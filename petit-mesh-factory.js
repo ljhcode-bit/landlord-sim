@@ -341,15 +341,15 @@ export function buildPlanetTerrainMesh(terrainGrid, envColors, seasonCfg) {
   ftnHolder.position.set(plazaPos.x, 0.13, plazaPos.z);
   build3DFloralFountain(ftnHolder, 1.05);
   root.add(ftnHolder);
-  staticColliders.push({ x: plazaPos.x, z: plazaPos.z, r: 1.42, kind: 'fountain' });
+  staticColliders.push({ x: plazaPos.x, z: plazaPos.z, r: 1.35, placeR: 1.44, kind: 'fountain' });
 
-  // 광장 네 모퉁이 3D 라벤더 골드 가로등 & 돌담 꽃화단 (동선을 가리지 않게 대칭 정돈)
+  // 광장 네 모퉁이 3D 라벤더 골드 가로등 & 돌담 꽃화단 (소형 조형물은 중심 기둥/몸통 기준 슬림 콜라이더 적용)
   for (const [lx, lz] of [[-2.95, -0.95], [2.95, -0.95], [-2.95, 2.55], [2.95, 2.55]]) {
     const lg = new THREE.Group();
     lg.position.set(lx, 0.12, lz);
     build3DLavenderLamp(lg, 1.0);
     root.add(lg);
-    staticColliders.push({ x: lx, z: lz, r: 0.45, kind: 'lamp' });
+    staticColliders.push({ x: lx, z: lz, r: 0.16, placeR: 0.44, kind: 'lamp' });
   }
   for (const [px, pz, ry] of [[-3.3, -2.5, 0.08], [3.3, -2.5, -0.08], [-3.2, 5.1, 0.15], [2.8, 5.1, -0.15]]) {
     const pg = new THREE.Group();
@@ -357,14 +357,14 @@ export function buildPlanetTerrainMesh(terrainGrid, envColors, seasonCfg) {
     pg.rotation.y = ry;
     build3DFlowerPlanter(pg, 0.96);
     root.add(pg);
-    staticColliders.push({ x: px, z: pz, rx: 0.75, rz: 0.56, kind: 'planter' });
+    staticColliders.push({ x: px, z: pz, rx: 0.34, rz: 0.24, placeRx: 0.75, placeRz: 0.56, kind: 'planter' });
   }
   const turtleGrp = new THREE.Group();
   turtleGrp.position.set(2.35, 0.12, -2.15);
   turtleGrp.rotation.y = -0.35;
   build3DBonsaiTurtle(turtleGrp, 1.0);
   root.add(turtleGrp);
-  staticColliders.push({ x: 2.35, z: -2.15, r: 0.72, kind: 'statue' });
+  staticColliders.push({ x: 2.35, z: -2.15, r: 0.34, placeR: 0.72, kind: 'statue' });
 
   // 카페 옆 전용 주차 베이 & 레드 로드스터
   addPart(root, boxGeo, pastelCobbleMat, -9.35, 0.135, 3.6, 0, 0.12, 0, 2.1, 0.04, 2.7);
@@ -373,7 +373,7 @@ export function buildPlanetTerrainMesh(terrainGrid, envColors, seasonCfg) {
   carGrp.rotation.y = 0.22;
   build3DRedRoadster(carGrp, 0.98);
   root.add(carGrp);
-  staticColliders.push({ x: -9.35, z: 3.6, rx: 0.82, rz: 1.2, kind: 'car' });
+  staticColliders.push({ x: -9.35, z: 3.6, rx: 0.54, rz: 0.82, placeRx: 0.82, placeRz: 1.2, kind: 'car' });
 
   // 시냇물 위 아치형 원목 다리 (동쪽 별빛 홀 & 테라스 비스트로 연결)
   const brPos = gridToWorld(9, 6);

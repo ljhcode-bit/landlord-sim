@@ -1862,57 +1862,85 @@ function resolveGroundY(x, z, curY) {
   return getTerrainHeightWorld(x, z);
 }
 
-// ==================== 충돌 박스(겹침 건설 차단 & 캐릭터 관통/반발 물리) ====================
-function getWorldObstacleColliders(ignorePlacedUid = null, includeFarmPlots = true) {
+// ==================== 충돌 박스(겹침 건설 차단 & 슬라이딩/밀어내기 물리) ====================
+function getWorldObstacleColliders(ignorePlacedUid = null, includeFarmPlots = true, forPlacement = false) {
   const obs = [];
   if (state.currentZone === 'indoor') {
     for (const it of state.indoorPlaced) {
       if (it.uid === ignorePlacedUid) continue;
       const cat = getCatalogItem(it.catalogId);
       if (!cat || cat.mountType === 'rug' || cat.mountType === 'wall' || cat.mountType === 'ceiling' || cat.mountType === 'clutter') continue;
-      obs.push({ x: it.pos[0], z: it.pos[2], rx: (cat.size?.[0] || 1.2) * 0.45, rz: (cat.size?.[2] || 1.2) * 0.45, kind: 'furn' });
+      const sx = cat.size?.[0] || 1.2;
+      const sz = cat.size?.[2] || 1.2;
+      if (forPlacement) {
+        obs.push({ x: it.pos[0], z: it.pos[2], rx: sx * 0.45, rz: sz * 0.45, kind: 'furn' });
+      } else if (Math.max(sx, sz) <= 1.25) {
+        obs.push({ x: it.pos[0], z: it.pos[2], r: Math.max(0.14, Math.min(sx, sz) * 0.2), kind: 'furn_small' });
+      } else {
+        obs.push({ x: it.pos[0], z: it.pos[2], rx: sx * 0.3, rz: sz * 0.3, kind: 'furn' });
+      }
     }
     return obs;
   }
 
-  // 1) 루카 나무 언덕 기단
+  // 1) 루카 나무 언덕 기단 (대형 구조물)
   const arborPos = gridToWorld(6.5, 2.2);
-  obs.push({ x: arborPos.x, z: arborPos.z, r: 1.75, kind: 'luca' });
+  obs.push({ x: arborPos.x, z: arborPos.z, r: forPlacement ? 1.75 : 1.55, kind: 'luca' });
 
-  // 2) 행성 주요 건물 풋프린트
+  // 2) 행성 주요 건물 풋프린트 (대형 구조물)
   for (const b of state.buildings) {
     const bm = PLANET_BUILDINGS.find((x) => x.id === b.id);
     if (!bm) continue;
     if (bm.unlockedByNeighbor && !state.invitedNeighbors.includes(bm.unlockedByNeighbor)) continue;
     const wp = gridToWorld(b.gx, b.gz);
-    obs.push({ x: wp.x, z: wp.z, rx: 1.88, rz: 1.56, kind: 'building', buildingId: b.id });
+    obs.push({ x: wp.x, z: wp.z, rx: forPlacement ? 1.88 : 1.66, rz: forPlacement ? 1.56 : 1.38, kind: 'building', buildingId: b.id });
   }
 
   // 3) 정적 마을 조형물(분수·가로등·꽃화단·로드스터·텃밭 울타리)
   if (planetRefs?.staticColliders) {
-    obs.push(...planetRefs.staticColliders);
+    for (const sc of planetRefs.staticColliders) {
+      if (forPlacement) {
+        obs.push({
+          ...sc,
+          r: sc.placeR ?? sc.r,
+          rx: sc.placeRx ?? sc.rx,
+          rz: sc.placeRz ?? sc.rz
+        });
+      } else {
+        obs.push(sc);
+      }
+    }
   }
 
-  // 4) 텃밭 개별 구획
+  // 4) 텃밭 개별 구획 (배치 시에만 체크)
   if (includeFarmPlots) {
     for (const p of state.cropPlots) {
       obs.push({ x: p.x, z: p.z, rx: 0.72, rz: 0.72, kind: 'crop' });
     }
   }
 
-  // 5) 이미 배치된 야외 가구/조형물 (아치 통로는 기둥 좌우만 충돌 처리)
+  // 5) 배치된 야외 가구/조형물 (보행 시 소형 소품은 중심 기둥/몸통 기준 축소 콜라이더 적용)
   for (const it of state.planetPlaced) {
     if (it.uid === ignorePlacedUid) continue;
     const cat = getCatalogItem(it.catalogId);
     if (!cat || cat.mountType === 'rug' || cat.mountType === 'clutter') continue;
     if (cat.id === 'pastel_rose_arch') {
       const cy = Math.cos(it.rotY || 0), sy = Math.sin(it.rotY || 0);
+      const pr = forPlacement ? 0.28 : 0.13;
       obs.push(
-        { x: it.pos[0] - cy * 0.82, z: it.pos[2] + sy * 0.82, r: 0.28, kind: 'arch_post' },
-        { x: it.pos[0] + cy * 0.82, z: it.pos[2] - sy * 0.82, r: 0.28, kind: 'arch_post' }
+        { x: it.pos[0] - cy * 0.82, z: it.pos[2] + sy * 0.82, r: pr, kind: 'arch_post' },
+        { x: it.pos[0] + cy * 0.82, z: it.pos[2] - sy * 0.82, r: pr, kind: 'arch_post' }
       );
     } else {
-      obs.push({ x: it.pos[0], z: it.pos[2], rx: (cat.size?.[0] || 1.2) * 0.44, rz: (cat.size?.[2] || 1.2) * 0.44, kind: 'furn' });
+      const sx = cat.size?.[0] || 1.2;
+      const sz = cat.size?.[2] || 1.2;
+      if (forPlacement) {
+        obs.push({ x: it.pos[0], z: it.pos[2], rx: sx * 0.44, rz: sz * 0.44, kind: 'furn' });
+      } else if (Math.max(sx, sz) >= 2.1) {
+        obs.push({ x: it.pos[0], z: it.pos[2], rx: sx * 0.38, rz: sz * 0.38, kind: 'building_decor' });
+      } else {
+        obs.push({ x: it.pos[0], z: it.pos[2], r: Math.max(0.14, Math.min(sx, sz) * 0.2), kind: 'furn_small' });
+      }
     }
   }
   return obs;
@@ -1947,7 +1975,7 @@ function isPlacementBlocked(wx, wy, wz, cat, ignoreUid = null) {
   }
 
   if (cat.mountType === 'rug' || cat.mountType === 'clutter') return false;
-  const obs = getWorldObstacleColliders(ignoreUid, true);
+  const obs = getWorldObstacleColliders(ignoreUid, true, true);
   for (const o of obs) {
     if (o.r !== undefined) {
       const dx = Math.max(0, Math.abs(wx - o.x) - rx);
@@ -1978,7 +2006,7 @@ function isBuildingCellBlocked(movingBId, gx, gz) {
   }
   if (planetRefs?.staticColliders) {
     for (const o of planetRefs.staticColliders) {
-      const rad = o.r || Math.max(o.rx || 0.8, o.rz || 0.8);
+      const rad = (o.placeR ?? o.r) || Math.max(o.placeRx ?? o.rx ?? 0.8, o.placeRz ?? o.rz ?? 0.8);
       if (Math.hypot(wp.x - o.x, wp.z - o.z) < 2.1 + rad) return true;
     }
   }
@@ -2001,24 +2029,34 @@ function pushOutCircleFromObstacle(pos, radius, o) {
     }
     return null;
   }
-  const cx = THREE.MathUtils.clamp(pos.x, o.x - o.rx, o.x + o.rx);
-  const cz = THREE.MathUtils.clamp(pos.z, o.z - o.rz, o.z + o.rz);
+  // 모서리 걸림 방지를 위한 라운드 박스(Rounded AABB) 밀어내기 보정
+  const cornerR = Math.min(0.16, o.rx * 0.42, o.rz * 0.42);
+  const irx = Math.max(0.02, o.rx - cornerR);
+  const irz = Math.max(0.02, o.rz - cornerR);
+  const effR = radius + cornerR;
+  const cx = THREE.MathUtils.clamp(pos.x, o.x - irx, o.x + irx);
+  const cz = THREE.MathUtils.clamp(pos.z, o.z - irz, o.z + irz);
   let dx = pos.x - cx;
   let dz = pos.z - cz;
   const dist = Math.hypot(dx, dz);
-  if (dist < radius) {
+  if (dist < effR) {
     if (dist < 0.0001) {
-      const penX = o.rx - Math.abs(pos.x - o.x);
-      const penZ = o.rz - Math.abs(pos.z - o.z);
-      if (penX < penZ) { dx = pos.x >= o.x ? 1 : -1; dz = 0; }
-      else { dx = 0; dz = pos.z >= o.z ? 1 : -1; }
-      pos.x += dx * (penX + radius);
-      pos.z += dz * (penZ + radius);
-      return { nx: dx, nz: dz, pen: radius };
+      const penX = irx - Math.abs(pos.x - o.x);
+      const penZ = irz - Math.abs(pos.z - o.z);
+      if (penX < penZ) {
+        dx = pos.x >= o.x ? 1 : -1;
+        dz = 0;
+        pos.x = o.x + dx * (irx + effR + 0.005);
+      } else {
+        dx = 0;
+        dz = pos.z >= o.z ? 1 : -1;
+        pos.z = o.z + dz * (irz + effR + 0.005);
+      }
+      return { nx: dx, nz: dz, pen: effR };
     }
     const nx = dx / dist;
     const nz = dz / dist;
-    const pen = radius - dist;
+    const pen = effR - dist;
     pos.x += nx * pen;
     pos.z += nz * pen;
     return { nx, nz, pen };
@@ -2029,7 +2067,7 @@ function pushOutCircleFromObstacle(pos, radius, o) {
 function canMoveTo(nx, nz, curY) {
   if (state.currentZone === 'indoor') {
     for (const b of (indoorRefs?.walkColliders || [])) {
-      if (nx + 0.38 > b.minX && nx - 0.38 < b.maxX && nz + 0.38 > b.minZ && nz - 0.38 < b.maxZ) return false;
+      if (nx + 0.34 > b.minX && nx - 0.34 < b.maxX && nz + 0.34 > b.minZ && nz - 0.34 < b.maxZ) return false;
     }
     return true;
   }
@@ -2039,7 +2077,7 @@ function canMoveTo(nx, nz, curY) {
     if (!g || state.terrain[g.gz][g.gx].water) return false;
   }
   const targetY = isOnWoodenBridge(nx, nz) ? 0.28 : getTerrainHeightWorld(nx, nz);
-  return Math.abs(targetY - curY) <= 0.85;
+  return (targetY - curY) <= 0.85 && (curY - targetY) <= 1.25;
 }
 
 function tickCropsAndCrossbreeding(dt) {
@@ -2165,10 +2203,13 @@ function animate(now) {
   }
 
   let moving = false;
-  const obsList = getWorldObstacleColliders(null, false);
-  const charRadius = 0.46;
+  const obsList = getWorldObstacleColliders(null, false, false);
+  const charRadius = 0.32;
+  const safeX = player.pos.x;
+  const safeZ = player.pos.z;
+  const mvDir = new THREE.Vector3();
 
-  // 플레이어 반발 속도 감쇠 적용
+  // 캐릭터 간 소프트 반발 속도 감쇠 적용
   if (Math.hypot(player.knockX, player.knockZ) > 0.02) {
     const kx = player.pos.x + player.knockX * dt;
     const kz = player.pos.z + player.knockZ * dt;
@@ -2176,8 +2217,8 @@ function animate(now) {
       player.pos.x = kx;
       player.pos.z = kz;
     }
-    player.knockX *= Math.pow(0.04, dt);
-    player.knockZ *= Math.pow(0.04, dt);
+    player.knockX *= Math.pow(0.03, dt);
+    player.knockZ *= Math.pow(0.03, dt);
   } else {
     player.knockX = 0;
     player.knockZ = 0;
@@ -2185,6 +2226,7 @@ function animate(now) {
 
   if (mv.lengthSq() > 0.001) {
     mv.normalize();
+    mvDir.copy(mv);
     player.facingYaw = Math.atan2(mv.x, mv.z);
     mv.multiplyScalar(4.6 * dt);
     moving = true;
@@ -2192,17 +2234,60 @@ function animate(now) {
     if (canMoveTo(player.pos.x, player.pos.z + mv.z, player.pos.y)) player.pos.z += mv.z;
   }
 
-  // 건물·분수·가로등·울타리·가구 충돌 밀어내기 & 소프트 바운스
-  for (const o of obsList) {
-    const hit = pushOutCircleFromObstacle(player.pos, charRadius, o);
-    if (hit) {
-      player.knockX = hit.nx * 1.65;
-      player.knockZ = hit.nz * 1.65;
-      if (player.walkTarget) player.walkTarget = null;
+  // 다중 패스 부드러운 밀어내기(Depenetration) + 접선 방향 슬라이딩 유지 (역방향 튕김 없음)
+  const smallKinds = new Set(['lamp', 'planter', 'arch_post', 'statue', 'furn_small']);
+  for (let pass = 0; pass < 3; pass++) {
+    for (const o of obsList) {
+      const hit = pushOutCircleFromObstacle(player.pos, charRadius, o);
+      if (hit && pass === 0 && moving && smallKinds.has(o.kind)) {
+        const intoDot = mvDir.x * hit.nx + mvDir.z * hit.nz;
+        if (intoDot < -0.72) {
+          const tx = -hit.nz;
+          const tz = hit.nx;
+          const side = (mvDir.x * tx + mvDir.z * tz) >= -0.0001 ? 1 : -1;
+          const slipX = player.pos.x + tx * side * 2.6 * dt;
+          const slipZ = player.pos.z + tz * side * 2.6 * dt;
+          if (canMoveTo(slipX, slipZ, player.pos.y)) {
+            player.pos.x = slipX;
+            player.pos.z = slipZ;
+            pushOutCircleFromObstacle(player.pos, charRadius, o);
+          }
+        }
+      }
     }
   }
 
-  // 이웃·라이벌 캐릭터 자율 산책 + 장애물 충돌 + 캐릭터 간 관통 방지 & 상호 밀쳐짐 물리
+  // 장애물 밀어내기로 인해 물·절벽 경계로 밀렸을 경우 안전한 지면으로 복원
+  if (!canMoveTo(player.pos.x, player.pos.z, player.pos.y)) {
+    if (canMoveTo(player.pos.x, safeZ, player.pos.y)) {
+      player.pos.z = safeZ;
+    } else if (canMoveTo(safeX, player.pos.z, player.pos.y)) {
+      player.pos.x = safeX;
+    } else if (canMoveTo(safeX, safeZ, player.pos.y)) {
+      player.pos.x = safeX;
+      player.pos.z = safeZ;
+    } else {
+      const toCenter = Math.hypot(player.pos.x, player.pos.z) || 1;
+      player.pos.x -= (player.pos.x / toCenter) * 0.16;
+      player.pos.z -= (player.pos.z / toCenter) * 0.16;
+    }
+  }
+
+  // 탭 이동 중 대형 벽에 완전히 막혔을 때만 목표 해제 (소형 소품은 슬라이딩 우회 유지)
+  if (player.walkTarget) {
+    if (Math.hypot(player.pos.x - safeX, player.pos.z - safeZ) < 0.35 * dt) {
+      player.stuckTimer = (player.stuckTimer || 0) + dt;
+      if (player.stuckTimer > 0.55) {
+        player.walkTarget = null;
+        player.stuckTimer = 0;
+        if (walkTargetRing) walkTargetRing.visible = false;
+      }
+    } else {
+      player.stuckTimer = 0;
+    }
+  }
+
+  // 이웃·라이벌 캐릭터 자율 산책 + 장애물 충돌 + 캐릭터 간 부드러운 분리 물리
   for (let i = 0; i < neighborEntities.length; i++) {
     const nb = neighborEntities[i];
     nb.wanderTimer -= dt;
@@ -2228,7 +2313,7 @@ function animate(now) {
       if (hit) nb.dirYaw = Math.atan2(hit.nx, hit.nz);
     }
 
-    // 플레이어 ↔ 이웃 캐릭터 충돌 반발 (관통/투시 완벽 차단!)
+    // 플레이어 ↔ 이웃 캐릭터 충돌 분리 (끼임 없이 부드럽게 비켜감)
     if (state.currentZone === 'planet') {
       const pdx = player.pos.x - nb.pos.x;
       const pdz = player.pos.z - nb.pos.z;
@@ -2238,14 +2323,18 @@ function animate(now) {
         const nx = pDist > 0.001 ? pdx / pDist : 1;
         const nz = pDist > 0.001 ? pdz / pDist : 0;
         const overlap = (minSep - pDist) * 0.52;
-        player.pos.x += nx * overlap;
-        player.pos.z += nz * overlap;
-        nb.pos.x -= nx * overlap;
-        nb.pos.z -= nz * overlap;
-        player.knockX = nx * 2.1;
-        player.knockZ = nz * 2.1;
-        nb.knockX = -nx * 2.1;
-        nb.knockZ = -nz * 2.1;
+        if (canMoveTo(player.pos.x + nx * overlap, player.pos.z + nz * overlap, player.pos.y)) {
+          player.pos.x += nx * overlap;
+          player.pos.z += nz * overlap;
+        }
+        if (canMoveTo(nb.pos.x - nx * overlap, nb.pos.z - nz * overlap, nb.pos.y)) {
+          nb.pos.x -= nx * overlap;
+          nb.pos.z -= nz * overlap;
+        }
+        player.knockX = nx * 0.85;
+        player.knockZ = nz * 0.85;
+        nb.knockX = -nx * 1.35;
+        nb.knockZ = -nz * 1.35;
         nb.dirYaw = Math.atan2(-nx, -nz);
       }
     }
@@ -2433,6 +2522,7 @@ function bootstrap() {
   initThree();
   bindEvents();
   updateHUD();
+  window.__ppDebug = { player, state, getWorldObstacleColliders, isPlacementBlocked };
 
   requestAnimationFrame(animate);
 }
