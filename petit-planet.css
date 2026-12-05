@@ -10,15 +10,7 @@
   --pp-peach: #FF9B85;
 }
 
-body.petit-planet-mode #splash-loading-screen,
-body.petit-planet-mode #main-game-header,
-body.petit-planet-mode #overlay-3d-layer,
-body.petit-planet-mode #room-isolation-vignette,
-body.petit-planet-mode #telescope-iris-vignette,
-body.petit-planet-mode #game-viewport-wrapper > section,
-body.petit-planet-mode #game-viewport-wrapper > footer,
-body.petit-planet-mode #game-viewport-wrapper > aside,
-body.petit-planet-mode #game-viewport-wrapper > nav {
+body.petit-planet-mode #game-viewport-wrapper {
   display: none !important;
 }
 
@@ -171,6 +163,9 @@ body.pp-decorate-open .pp-top-bar { padding-right: 368px; }
   flex-wrap: wrap;
   margin-top: 6px;
   pointer-events: none;
+}
+body.pp-decorate-open .pp-synergy-row {
+  display: none;
 }
 .pp-synergy-badge {
   background: rgba(255, 252, 244, 0.92);
@@ -682,6 +677,10 @@ body.pp-decorate-open #pp-udon-drawer { transform: translateX(0); }
   box-shadow: 0 6px 16px rgba(64, 42, 20, 0.16);
 }
 
+@media (min-width: 900px) {
+  .pp-touch-dpad { opacity: 0.55; transition: opacity 0.2s; }
+  .pp-touch-dpad:hover { opacity: 1; }
+}
 @media (max-width: 768px) {
   #pp-udon-drawer { width: 300px; }
   body.pp-decorate-open .pp-top-bar,
