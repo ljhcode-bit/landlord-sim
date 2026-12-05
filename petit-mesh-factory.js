@@ -360,11 +360,11 @@ export function buildPlanetTerrainMesh(terrainGrid, envColors, seasonCfg) {
     staticColliders.push({ x: px, z: pz, rx: 0.75, rz: 0.56, kind: 'planter' });
   }
   const turtleGrp = new THREE.Group();
-  turtleGrp.position.set(2.15, 0.12, 1.25);
-  turtleGrp.rotation.y = -0.55;
+  turtleGrp.position.set(2.35, 0.12, -2.15);
+  turtleGrp.rotation.y = -0.35;
   build3DBonsaiTurtle(turtleGrp, 1.0);
   root.add(turtleGrp);
-  staticColliders.push({ x: 2.15, z: 1.25, r: 0.72, kind: 'statue' });
+  staticColliders.push({ x: 2.35, z: -2.15, r: 0.72, kind: 'statue' });
 
   // 카페 옆 전용 주차 베이 & 레드 로드스터
   addPart(root, boxGeo, pastelCobbleMat, -9.35, 0.135, 3.6, 0, 0.12, 0, 2.1, 0.04, 2.7);
@@ -1303,12 +1303,22 @@ export function buildFurnitureMesh(item) {
       break;
     }
     case 'fantasy_bath': {
-      addPart(root, cylGeo, sage, 0, 0.05, 0, 0, 0, 0, 2.15, 0.1, 1.6);
-      addPart(root, cylGeo, pink, 0.22, 0.42, 0.08, 0, 0, 0, 1.35, 0.68, 0.98);
-      addPart(root, cylGeo, cream, 0.22, 0.75, 0.08, 0, 0, 0, 1.44, 0.12, 1.06);
-      addPart(root, cylGeo, sky, 0.22, 0.69, 0.08, 0, 0, 0, 1.24, 0.08, 0.86);
-      buildRubberDuck(root, 0.42, 0.72, 0.16, 0.9);
-      buildFluffyCloud(root, -0.52, 1.08, -0.25, 1.12);
+      // 클로풋 파스텔 욕조 + 황금 수전 + 거품 구름 & 러버덕
+      addContactShadow(root, 2.2, 1.65, 0.012);
+      const goldFoot = toonMat('#ECC056', 0.28, 0.38);
+      addPart(root, cylGeo, sage, 0, 0.04, 0, 0, 0, 0, 2.15, 0.08, 1.58);
+      for (const [fx, fz] of [[-0.42, -0.32], [0.82, -0.32], [-0.42, 0.44], [0.82, 0.44]]) {
+        addPart(root, sphereGeo, goldFoot, fx, 0.12, fz, 0, 0, 0, 0.16, 0.16, 0.16);
+      }
+      addPart(root, cylGeo, pink, 0.22, 0.46, 0.08, 0, 0, 0, 1.38, 0.66, 0.98);
+      addPart(root, cylGeo, cream, 0.22, 0.78, 0.08, 0, 0, 0, 1.48, 0.11, 1.08);
+      addPart(root, cylGeo, sky, 0.22, 0.73, 0.08, 0, 0, 0, 1.26, 0.06, 0.88);
+      addPart(root, cylGeo, goldFoot, -0.44, 0.92, 0.08, 0, 0, -0.25, 0.06, 0.28, 0.06);
+      for (const [bx, bz, bs] of [[0.02, -0.1, 0.26], [0.22, -0.18, 0.22], [0.55, -0.05, 0.24]]) {
+        addPart(root, sphereGeo, toonMat('#FFFDF9', 0.5), bx, 0.78, bz, 0, 0, 0, bs, bs * 0.75, bs);
+      }
+      buildRubberDuck(root, 0.42, 0.75, 0.18, 0.92);
+      buildFluffyCloud(root, -0.52, 1.08, -0.25, 1.08);
       break;
     }
     case 'garden_farm_bed': {
@@ -1414,11 +1424,27 @@ export function buildFurnitureMesh(item) {
       break;
     }
     case 'espresso_counter': {
-      addContactShadow(root, 2.0, 1.0, 0.012);
-      addPart(root, boxGeo, cream, 0, 0.48, 0, 0, 0, 0, 1.82, 0.96, 0.78);
-      addPart(root, boxGeo, woodWarm, 0, 0.99, 0, 0, 0, 0, 1.92, 0.08, 0.86);
-      addPart(root, boxGeo, sage, -0.48, 1.24, -0.1, 0, 0, 0, 0.48, 0.42, 0.38);
-      addPart(root, boxGeo, sky, 0.42, 1.18, 0, 0, 0, 0, 0.62, 0.3, 0.46);
+      // 민트 웨인스코팅 베이커리 키친바 + 원목 상판 + 유리 크루아상 진열장 + 에스프레소 머신
+      addContactShadow(root, 2.05, 1.05, 0.012);
+      const mintFront = toonMat('#AECBB2', 0.7);
+      const oak = toonMat('#CE9258', 0.65);
+      const gold = toonMat('#ECC056', 0.28, 0.38);
+      addPart(root, boxGeo, mintFront, 0, 0.48, 0, 0, 0, 0, 1.82, 0.92, 0.76);
+      for (const px of [-0.54, 0, 0.54]) {
+        addPart(root, boxGeo, cream, px, 0.48, 0.39, 0, 0, 0, 0.44, 0.62, 0.03);
+        addPart(root, sphereGeo, gold, px, 0.48, 0.42, 0, 0, 0, 0.06, 0.06, 0.06);
+      }
+      addPart(root, boxGeo, oak, 0, 0.97, 0.02, 0, 0, 0, 1.94, 0.08, 0.86);
+      // 세이지 에스프레소 머신 + 컵
+      addPart(root, boxGeo, toonMat('#8EB696', 0.52), -0.52, 1.2, -0.06, 0, 0, 0, 0.48, 0.38, 0.38);
+      addPart(root, cylGeo, gold, -0.52, 1.18, 0.16, Math.PI / 2, 0, 0, 0.1, 0.08, 0.1);
+      addPart(root, cylGeo, cream, -0.52, 1.06, 0.16, 0, 0, 0, 0.12, 0.1, 0.12);
+      // 크루아상 & 마카롱 유리 쇼케이스
+      addPart(root, boxGeo, toonMat('#FFF6E0', 0.2, 0.1, 0xFFE299, 0.35, 0.72), 0.38, 1.2, 0.02, 0, 0, 0, 0.82, 0.38, 0.46);
+      for (const cx of [0.16, 0.38, 0.6]) {
+        addPart(root, sphereGeo, toonMat('#E5943C', 0.55), cx, 1.22, 0.02, 0, 0, 0, 0.17, 0.1, 0.12);
+        addPart(root, sphereGeo, toonMat('#FF9EB5', 0.55), cx, 1.07, 0.06, 0, 0, 0, 0.14, 0.1, 0.14);
+      }
       break;
     }
     case 'wood_bookshelf': {

@@ -414,19 +414,19 @@ export const OMNI_GALLERY_CATALOG = [
 
 export const NEIGHBORS_DATA = [
   {
-    id: 'turtle_npc', name: '분재 거북이 회장님', role: '부동산 거목 멘토', favItem: 'dish_cream_udon',
+    id: 'turtle_npc', name: '분재 거북이 회장님', role: '거목 멘토', favItem: 'dish_cream_udon',
     img: './assets/ui/cut_char_turtle_tycoon.png', species: 'turtle', color: 'sage',
-    houseBuildingId: 'neighbor_house_1', greet: '허허, 프로방스 빌라와 커트어웨이 카페 배치가 아주 훌륭하구먼!'
+    houseBuildingId: 'neighbor_house_1', greet: '빌라와 카페 배치가 아주 훌륭하구먼!'
   },
   {
-    id: 'poodle_npc', name: '푸들 가이드 코코', role: '거리 투어 매니저', favItem: 'star_berry',
+    id: 'poodle_npc', name: '푸들 가이드 코코', role: '투어 매니저', favItem: 'star_berry',
     img: './assets/ui/cut_char_poodle_guide.png', species: 'poodle', color: 'peach',
-    houseBuildingId: null, greet: '건물 상점에서 건물을 업그레이드하면 행성 인기와 임대 보너스가 쑥쑥 올라가요!'
+    houseBuildingId: null, greet: '건물 강화로 인기와 수입을 높여보세요!'
   },
   {
-    id: 'bunny_npc', name: '라이벌 토끼 루루', role: '별빛 부티크 라이벌', favItem: 'star_ore',
+    id: 'bunny_npc', name: '라이벌 토끼 루루', role: '부티크 라이벌', favItem: 'star_ore',
     img: './assets/ui/cut_char_bunny_rival.png', species: 'bunny', color: 'lavender',
-    houseBuildingId: 'neighbor_house_2', greet: '흥, 내 별빛 트로피보다 더 예쁜 타운을 꾸밀 수 있는지 지켜볼 거야!'
+    houseBuildingId: 'neighbor_house_2', greet: '내 별빛 트로피보다 멋진 타운을 만들어 봐!'
   }
 ];
 
@@ -457,17 +457,17 @@ export const SYNERGY_SETS = [
 export const CURATED_BLUEPRINTS = [
   {
     id: 'preset_udon_signature',
-    name: '🏡 커트어웨이 카페 & 숲속 풀세트 (실내)',
-    badge: '시그니처',
+    name: '🏡 베이커리 & 파스텔 풀세트',
+    badge: '실내',
     scope: 'indoor',
     previewImg: './assets/ui/cut_bldg_cutaway_cafe.png',
-    desc: '판타지 욕조·숲속 식탁·소파·베이커리 키친바·블라인드 창문이 조화로운 실내 정석 배치',
+    desc: '판타지 욕조 · 티테이블 · 와플소파 · 키친바 · 샹들리에',
     items: [
       { catalogId: 'moss_rug', pos: [-2.1, 0.01, -1.6], rotY: 0 },
       { catalogId: 'forest_sofa', pos: [-2.1, 0, -2.0], rotY: 0 },
       { catalogId: 'fantasy_bath', pos: [2.25, 0, -2.05], rotY: -0.35 },
       { catalogId: 'forest_table', pos: [1.85, 0, 1.2], rotY: 0 },
-      { catalogId: 'clutter_latte_tray', pos: [1.65, 0.82, 1.15], rotY: 0.25 },
+      { catalogId: 'clutter_latte_tray', pos: [1.85, 0.82, 1.2], rotY: 0.25 },
       { catalogId: 'espresso_counter', pos: [-2.4, 0, 1.55], rotY: 1.57 },
       { catalogId: 'wall_wood_blind', pos: [0, 2.0, -3.84], rotY: 0 },
       { catalogId: 'wall_vine_mirror', pos: [2.4, 1.95, -3.84], rotY: 0 },
@@ -480,12 +480,12 @@ export const CURATED_BLUEPRINTS = [
     badge: '야외',
     scope: 'planet',
     previewImg: './assets/ui/cut_bldg_provence_villa.png',
-    desc: '장미 아치 · 꽃화단 · 밀크티 · 오리 연못',
+    desc: '장미 아치 · 오리 연못 · 보바 밀크티 · 별머니 캐논',
     items: [
       { catalogId: 'pastel_rose_arch', pos: [0.0, 0.13, 3.55], rotY: 0 },
-      { catalogId: 'outdoor_duck_pond', pos: [3.2, 0.13, 9.2], rotY: -0.2 },
-      { catalogId: 'boba_milk_tea_cup', pos: [-9.2, 0.28, 7.6], rotY: 0.15 },
-      { catalogId: 'star_money_cannon', pos: [4.2, 0.13, 4.8], rotY: -0.45 }
+      { catalogId: 'outdoor_duck_pond', pos: [2.6, 0.13, 8.8], rotY: -0.2 },
+      { catalogId: 'boba_milk_tea_cup', pos: [-4.45, 0.14, 2.35], rotY: 0.15 },
+      { catalogId: 'star_money_cannon', pos: [3.6, 0.13, 4.5], rotY: -0.45 }
     ]
   }
 ];

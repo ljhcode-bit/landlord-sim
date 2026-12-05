@@ -47,7 +47,7 @@ export function createSystemsController(ctx) {
       if (state.lucaLevel < lv.level && state.lucaEnergy >= lv.reqLuca) {
         state.lucaLevel = lv.level;
         leveledUp = true;
-        showToast(`🌳 축하합니다! 루카 나무가 [${lv.title}] 단계로 성장했어요! (${lv.unlocks})`);
+        showToast(`🌳 루카 나무 [${lv.title}] 성장!`);
       }
     }
     if (leveledUp) rebuildWorld();
@@ -207,10 +207,10 @@ export function createSystemsController(ctx) {
       if (!b) return;
       const lv = state.buildingLevels[b.id] || 1;
       const cost = Math.round((b.upgradeCost || 400) * lv);
-      if (state.coins < cost) { showToast(`🌰 업그레이드 코인이 부족해요! (${cost} 필요)`); return; }
+      if (state.coins < cost) { showToast(`🌰 코인 부족 (${cost})`); return; }
       state.coins -= cost;
       state.buildingLevels[b.id] = lv + 1;
-      grantLucaEnergy(35, `🏛️ [${b.name}] Lv.${lv + 1} 업그레이드 완료! 행성 인기와 수입이 크게 상승했어요!`);
+      grantLucaEnergy(35, `🏛️ ${b.name} Lv.${lv + 1} 강화 완료!`);
       renderBuildingShopApp(titleEl, contentEl);
     }));
     contentEl.querySelectorAll('[data-move-bldg]').forEach((btn) => btn.addEventListener('click', () => {
@@ -576,15 +576,19 @@ export function createSystemsController(ctx) {
               <img src="${nb.img}" alt="${nb.name}" />
             </div>
             <div>
-              <div style="font-weight:900; font-size:15px;">${nb.name} <span style="font-size:12px;color:#8D6545;">(${nb.role})</span> · ❤️ 친밀도 Lv.${aff}</div>
+              <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                <span style="font-weight:900; font-size:15px;">${nb.name}</span>
+                <span style="font-size:11.5px;color:#8D6545;">${nb.role}</span>
+                <span class="pp-stat-chip pp-stat-luca">❤️ Lv.${aff}</span>
+              </div>
               <div style="font-size:12px; color:#6E4B30; margin-top:2px;">"${nb.greet}"</div>
             </div>
           </div>
-          <div style="display:flex; gap:6px; flex-wrap:wrap;">
-            <button class="pp-btn pp-btn-butter" data-gift-nb="${nb.id}">🎁 다과 선물 (🌰60)</button>
+          <div style="display:flex; gap:6px; align-items:center;">
+            <button class="pp-btn pp-btn-butter" data-gift-nb="${nb.id}"><img src="./assets/ui/cut_coin_badge.png" style="width:14px;height:14px;" /> 60 선물</button>
             ${nb.houseBuildingId && !invited
-              ? `<button class="pp-btn pp-btn-sage" data-invite-nb="${nb.id}">🏠 이웃 집 건축 초대</button>`
-              : nb.houseBuildingId ? `<span class="pp-stat-chip pp-stat-inc">🏡 행성 거주 중</span>` : ''
+              ? `<button class="pp-btn pp-btn-sage" data-invite-nb="${nb.id}">🏠 초대</button>`
+              : nb.houseBuildingId ? `<span class="pp-stat-chip pp-stat-inc">거주 중</span>` : ''
             }
           </div>
         </div>

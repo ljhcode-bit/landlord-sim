@@ -42,7 +42,7 @@ import {
 import { createSystemsController } from './petit-systems.js';
 import { getSkyGradientTexture, getImageTexture } from './petit-textures.js';
 
-const SAVE_KEY = 'petit_planet_diorama_v5';
+const SAVE_KEY = 'petit_planet_diorama_v6';
 
 function createDefaultTerrain() {
   const grid = [];
@@ -54,10 +54,11 @@ function createDefaultTerrain() {
       let waterfall = false;
       let decal = null;
 
-      // 북쪽 루카 나무 언덕 & 테라스 (중앙 광장·빌라 시야가 시원하게 트이도록 정돈)
+      // 북쪽 루카 나무 언덕(h=2) & 북서·북동 전망 테라스(h=1)
       if (gz <= 2 && gx >= 5 && gx <= 8) h = 2;
       else if (gz === 3 && gx >= 5 && gx <= 9) h = 1;
-      else if (gz <= 3 && (gx <= 1 || gx >= 12)) h = 1;
+      else if (gz <= 2 && gx <= 3) h = 1;
+      else if (gz <= 3 && gx >= 12) h = 1;
 
       // 동쪽 절벽 폭포 -> 맑은 시냇물 & 연못 (gx=9 수로)
       if (gz === 2 && gx === 8) waterfall = true;
@@ -66,9 +67,9 @@ function createDefaultTerrain() {
         water = true;
       }
 
-      // 중앙 광장 중심 산책로(서쪽 빌라·카페 / 남서쪽 텃밭 / 동쪽 다리 연결)
+      // 중앙 광장 중심 산책로(서쪽 빌라·카페 / 남서쪽 텃밭 / 동쪽 다리 직결)
       if (gz >= 5 && gz <= 9 && gx === 6) decal = 'stone_path';
-      else if (gz === 6 && gx >= 3 && gx <= 10 && !water) decal = 'stone_path';
+      else if (gz === 6 && gx >= 4 && gx <= 10 && !water) decal = 'stone_path';
       else if (gz === 8 && gx >= 4 && gx <= 6) decal = 'wood_path';
       else if ((gx === 5 && gz === 5) || (gx === 7 && gz === 5)) decal = 'sakura_decal';
 
@@ -109,9 +110,9 @@ const state = {
     { id: 'plaza_hq', gx: 6, gz: 4, rotY: 0 },
     { id: 'player_house', gx: 3, gz: 4, rotY: 0.16 },
     { id: 'general_shop', gx: 3, gz: 7, rotY: 0.12 },
-    { id: 'omni_gallery', gx: 11, gz: 5, rotY: -0.22 },
+    { id: 'omni_gallery', gx: 11, gz: 4, rotY: -0.24 },
     { id: 'neighbor_house_1', gx: 11, gz: 9, rotY: -0.26 },
-    { id: 'neighbor_house_2', gx: 1, gz: 5, rotY: 0.34 }
+    { id: 'neighbor_house_2', gx: 2, gz: 2, rotY: 0.28 }
   ],
   invitedNeighbors: ['turtle_npc', 'poodle_npc', 'bunny_npc'],
   neighborAffinity: { turtle_npc: 3, poodle_npc: 2, bunny_npc: 2 },
@@ -200,8 +201,8 @@ let avatarPreview = null;
 let systems = null;
 
 const player = {
-  pos: new THREE.Vector3(-1.35, 0.2, 2.35),
-  savedPlanetPos: new THREE.Vector3(-1.35, 0.2, 2.35),
+  pos: new THREE.Vector3(-0.4, 0.2, 2.2),
+  savedPlanetPos: new THREE.Vector3(-0.4, 0.2, 2.2),
   walkTarget: null,
   velY: 0,
   knockX: 0,
@@ -218,32 +219,35 @@ const player = {
 
 // 쁘띠 플래닛 캐릭터 추종 카메라 & 자연스러운 줌 배속 리그 (자유 360도 회전 잠금!)
 const camRig = {
-  baseYaw: 0.34,
-  yaw: 0.34,
-  targetYaw: 0.34,
+  baseYaw: 0.32,
+  yaw: 0.32,
+  targetYaw: 0.32,
   userPolar: 0.98,
   curPolar: 0.98,
-  zoom: 0.92,
-  targetZoom: 0.92,
-  curDist: 25.5,
-  focus: new THREE.Vector3(-0.8, 0.9, 1.8)
+  zoom: 0.98,
+  targetZoom: 0.98,
+  curDist: 26.5,
+  focus: new THREE.Vector3(-0.2, 0.9, 1.5)
 };
+
+let toastTimer = null;
+function showToast(msg) {
+  const wrap = document.getElementById('pp-toast-wrap');
+  if (!wrap) return;
+  wrap.innerHTML = '';
+  if (toastTimer) clearTimeout(toastTimer);
+  const el = document.createElement('div');
+  el.className = 'pp-toast';
+  el.textContent = msg;
+  wrap.appendChild(el);
+  toastTimer = setTimeout(() => { el.remove(); toastTimer = null; }, 1900);
+}
 
 let walkTargetRing = null;
 const raycaster = new THREE.Raycaster();
 const centerNdc = new THREE.Vector2(0, 0);
 const pointerNdc = new THREE.Vector2(0, 0);
 let usePointerRay = true;
-
-function showToast(msg) {
-  const wrap = document.getElementById('pp-toast-wrap');
-  if (!wrap) return;
-  const el = document.createElement('div');
-  el.className = 'pp-toast';
-  el.textContent = msg;
-  wrap.appendChild(el);
-  setTimeout(() => el.remove(), 2700);
-}
 
 function getActivePlacedArray() {
   return state.currentZone === 'indoor' ? state.indoorPlaced : state.planetPlaced;
@@ -483,25 +487,25 @@ function mountUI() {
       </div>
     </div>
 
-    <!-- 아바타 외형 커스터마이징 모달 (헤어/컬러/눈/의상/모자) -->
+      <!-- 아바타 외형 커스터마이징 모달 -->
     <div id="pp-modal-avatar" class="pp-modal-backdrop hidden">
       <div class="pp-modal-card">
-        <div class="pp-modal-head">
-          <div class="pp-modal-title">🎀 캐릭터 외형 커스터마이징 (헤어 · 눈 · 컬러 · 의상)</div>
-          <button class="pp-btn pp-btn-sage" data-close-modal="pp-modal-avatar">저장 완료 ✨</button>
+        <div class="pp-modal-head" style="margin-bottom:8px;">
+          <div class="pp-modal-title">🎀 캐릭터 외형 스타일링</div>
+          <button class="pp-btn pp-btn-sage" data-close-modal="pp-modal-avatar">완료 ✨</button>
         </div>
-        <div style="display:grid; grid-template-columns: 195px 1fr; gap:14px; align-items:start;">
+        <div style="display:grid; grid-template-columns: 190px 1fr; gap:12px; align-items:start;">
           <div style="background:radial-gradient(circle,#FFFDF8 35%,#F2E4C8 100%); border:2.5px solid #DFC29B; border-radius:22px; padding:8px; text-align:center;">
-            <canvas id="pp-avatar-preview-canvas" width="180" height="210" style="width:180px;height:210px;display:block;margin:0 auto;"></canvas>
-            <div style="font-size:11.5px; color:#7E583A;">실시간 3D 아바타 프리뷰</div>
+            <canvas id="pp-avatar-preview-canvas" width="174" height="206" style="width:174px;height:206px;display:block;margin:0 auto;"></canvas>
+            <div style="font-size:11px; color:#7E583A;">3D 프리뷰</div>
           </div>
-          <div style="display:flex; flex-direction:column; gap:10px;">
-            <div><b style="font-size:13px;">🐾 프렌즈 바디·귀</b><div id="pp-avatar-species-grid" class="pp-choice-grid" style="margin-top:4px;"></div></div>
-            <div><b style="font-size:13px;">💇 헤어 스타일</b><div id="pp-avatar-hair-grid" class="pp-choice-grid" style="margin-top:4px;"></div></div>
-            <div><b style="font-size:13px;">👁️ 눈동자 컬러 & 반짝임</b><div id="pp-avatar-eye-grid" class="pp-choice-grid" style="margin-top:4px;"></div></div>
-            <div><b style="font-size:13px;">👗 의상 파츠</b><div id="pp-avatar-outfit-grid" class="pp-choice-grid" style="margin-top:4px;"></div></div>
-            <div><b style="font-size:13px;">👒 모자 & 장식</b><div id="pp-avatar-hat-grid" class="pp-choice-grid" style="margin-top:4px;"></div></div>
-            <div><b style="font-size:13px;">🎨 헤어·의상 시그니처 컬러</b><div id="pp-avatar-color-row" class="pp-swatch-row" style="margin-top:4px;"></div></div>
+          <div style="display:flex; flex-direction:column; gap:7px;">
+            <div><b style="font-size:12px;">🐾 캐릭터</b><div id="pp-avatar-species-grid" class="pp-choice-grid" style="margin-top:3px;"></div></div>
+            <div><b style="font-size:12px;">💇 헤어</b><div id="pp-avatar-hair-grid" class="pp-choice-grid" style="margin-top:3px;"></div></div>
+            <div><b style="font-size:12px;">👁️ 눈동자</b><div id="pp-avatar-eye-grid" class="pp-choice-grid" style="margin-top:3px;"></div></div>
+            <div><b style="font-size:12px;">👗 의상</b><div id="pp-avatar-outfit-grid" class="pp-choice-grid" style="margin-top:3px;"></div></div>
+            <div><b style="font-size:12px;">👒 모자</b><div id="pp-avatar-hat-grid" class="pp-choice-grid" style="margin-top:3px;"></div></div>
+            <div><b style="font-size:12px;">🎨 컬러</b><div id="pp-avatar-color-row" class="pp-swatch-row" style="margin-top:3px;"></div></div>
           </div>
         </div>
       </div>
@@ -621,13 +625,16 @@ function rebuildWorld() {
   indoorRefs = null;
 
   const zoneBtnTxt = document.getElementById('pp-zone-btn-txt');
+  const makerBtn = document.getElementById('pp-btn-maker');
   if (state.currentZone === 'indoor') {
     const stageCfg = SPACE_STAGES.find((s) => s.id === state.stageId) || SPACE_STAGES[0];
     indoorRefs = buildIndoorRoomEnvironment(stageCfg);
     worldGroup.add(indoorRefs.envGroup);
     for (const entry of state.indoorPlaced) mountPlacedEntry(entry);
-    if (zoneBtnTxt) zoneBtnTxt.textContent = '행성 외출';
+    if (zoneBtnTxt) zoneBtnTxt.textContent = '외출';
+    if (makerBtn) makerBtn.style.display = 'none';
   } else {
+    if (makerBtn) makerBtn.style.display = 'flex';
     const seasonCfg = getSeasonCfg();
     planetRefs = buildPlanetTerrainMesh(state.terrain, state.customEnv, seasonCfg);
     worldGroup.add(planetRefs.root);
@@ -1566,7 +1573,7 @@ function toggleDecorateMode(force) {
   syncViewToggleBtn();
   refreshAvatarVisuals();
   if (!state.decorateMode) setGhostCatalogItem(null);
-  else if (!state.selectedCatalogId) setGhostCatalogItem('royal_hotel_mini');
+  else if (!state.selectedCatalogId) setGhostCatalogItem(state.currentZone === 'indoor' ? 'forest_sofa' : 'pastel_flower_planter');
 }
 
 function openModal(id) {
@@ -1590,12 +1597,12 @@ function initAvatarPreviewStage() {
   const canvas = document.getElementById('pp-avatar-preview-canvas');
   if (!canvas) return;
   const sc = new THREE.Scene();
-  const cam = new THREE.PerspectiveCamera(42, 180 / 210, 0.1, 20);
-  cam.position.set(0, 0.95, 2.55);
-  cam.lookAt(0, 0.78, 0);
+  const cam = new THREE.PerspectiveCamera(40, 174 / 206, 0.1, 20);
+  cam.position.set(0, 1.04, 3.25);
+  cam.lookAt(0, 0.84, 0);
   const ren = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
   ren.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  ren.setSize(180, 210);
+  ren.setSize(174, 206);
   ren.outputColorSpace = THREE.SRGBColorSpace;
   sc.add(new THREE.HemisphereLight(0xFFFDF8, 0xE8C89E, 1.35));
   const dl = new THREE.DirectionalLight(0xFFF4DC, 1.2);
