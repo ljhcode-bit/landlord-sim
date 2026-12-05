@@ -42,7 +42,7 @@ import {
 import { createSystemsController } from './petit-systems.js';
 import { getSkyGradientTexture, getImageTexture } from './petit-textures.js';
 
-const SAVE_KEY = 'petit_planet_diorama_v4';
+const SAVE_KEY = 'petit_planet_diorama_v5';
 
 function createDefaultTerrain() {
   const grid = [];
@@ -54,22 +54,23 @@ function createDefaultTerrain() {
       let waterfall = false;
       let decal = null;
 
-      // 북쪽 루카 나무 언덕 & 동서 고원 테라스
-      if (gz <= 2 && gx >= 4 && gx <= 9) h = 2;
-      else if (gz === 3 && gx >= 3 && gx <= 10) h = 1;
-      else if (gz <= 4 && (gx <= 2 || gx >= 11)) h = 1;
+      // 북쪽 루카 나무 언덕 & 테라스 (중앙 광장·빌라 시야가 시원하게 트이도록 정돈)
+      if (gz <= 2 && gx >= 5 && gx <= 8) h = 2;
+      else if (gz === 3 && gx >= 5 && gx <= 9) h = 1;
+      else if (gz <= 3 && (gx <= 1 || gx >= 12)) h = 1;
 
-      // 절벽 폭포 -> 시냇물 & 연못 연결
-      if (gz === 2 && gx === 9) waterfall = true;
-      if ((gx === 9 && gz >= 3 && gz <= 8) || (gx === 10 && gz >= 6 && gz <= 8)) {
+      // 동쪽 절벽 폭포 -> 맑은 시냇물 & 연못 (gx=9 수로)
+      if (gz === 2 && gx === 8) waterfall = true;
+      if ((gx === 9 && gz >= 3 && gz <= 10) || (gx === 10 && gz >= 7 && gz <= 8)) {
         h = 0;
         water = true;
       }
 
-      // 광장 오솔길 & 꽃 데칼
-      if (gz >= 5 && gz <= 9 && gx >= 6 && gx <= 7) decal = 'stone_path';
-      else if (gz === 7 && gx >= 3 && gx <= 10 && !water) decal = 'wood_path';
-      else if ((gx === 5 && gz === 5) || (gx === 8 && gz === 5)) decal = 'sakura_decal';
+      // 중앙 광장 중심 산책로(서쪽 빌라·카페 / 남서쪽 텃밭 / 동쪽 다리 연결)
+      if (gz >= 5 && gz <= 9 && gx === 6) decal = 'stone_path';
+      else if (gz === 6 && gx >= 3 && gx <= 10 && !water) decal = 'stone_path';
+      else if (gz === 8 && gx >= 4 && gx <= 6) decal = 'wood_path';
+      else if ((gx === 5 && gz === 5) || (gx === 7 && gz === 5)) decal = 'sakura_decal';
 
       row.push({ h, water, waterfall, decal });
     }
@@ -105,24 +106,25 @@ const state = {
 
   terrain: createDefaultTerrain(),
   buildings: [
-    { id: 'plaza_hq', gx: 6, gz: 5, rotY: 0 },
-    { id: 'player_house', gx: 3, gz: 6, rotY: 0.18 },
-    { id: 'omni_gallery', gx: 10, gz: 5, rotY: -0.22 },
-    { id: 'general_shop', gx: 4, gz: 9, rotY: 0.12 },
-    { id: 'neighbor_house_1', gx: 10, gz: 9, rotY: -0.28 },
-    { id: 'neighbor_house_2', gx: 2, gz: 3, rotY: 0.32 }
+    { id: 'plaza_hq', gx: 6, gz: 4, rotY: 0 },
+    { id: 'player_house', gx: 3, gz: 4, rotY: 0.16 },
+    { id: 'general_shop', gx: 3, gz: 7, rotY: 0.12 },
+    { id: 'omni_gallery', gx: 11, gz: 5, rotY: -0.22 },
+    { id: 'neighbor_house_1', gx: 11, gz: 9, rotY: -0.26 },
+    { id: 'neighbor_house_2', gx: 1, gz: 5, rotY: 0.34 }
   ],
   invitedNeighbors: ['turtle_npc', 'poodle_npc', 'bunny_npc'],
   neighborAffinity: { turtle_npc: 3, poodle_npc: 2, bunny_npc: 2 },
   buildingLevels: { player_house: 1, general_shop: 1, omni_gallery: 1, neighbor_house_1: 1, plaza_hq: 1, neighbor_house_2: 1 },
 
+  // 남서쪽 피켓 울타리 전용 정원·텃밭 구역 (건물·길·광장과 겹치지 않도록 2×3 정렬 배치)
   cropPlots: [
-    { id: 'p0', x: -3.8, z: 4.4, cropId: 'star_berry', stage: 2, growTimer: 0, watered: true, fertilized: true, quality: 3 },
-    { id: 'p1', x: -2.4, z: 4.4, cropId: 'cloud_wheat', stage: 2, growTimer: 0, watered: true, fertilized: false, quality: 2 },
-    { id: 'p2', x: -1.0, z: 4.4, cropId: 'honey_pumpkin', stage: 1, growTimer: 4, watered: false, fertilized: false, quality: 1 },
-    { id: 'p3', x: -3.8, z: 5.7, cropId: 'star_berry', stage: 1, growTimer: 5, watered: false, fertilized: true, quality: 2 },
-    { id: 'p4', x: -2.4, z: 5.7, cropId: 'cloud_wheat', stage: 0, growTimer: 2, watered: false, fertilized: false, quality: 1 },
-    { id: 'p5', x: -1.0, z: 5.7, cropId: null, stage: 0, growTimer: 0, watered: false, fertilized: false, quality: 1 }
+    { id: 'p0', x: -7.9, z: 7.0, cropId: 'star_berry', stage: 2, growTimer: 0, watered: true, fertilized: true, quality: 3 },
+    { id: 'p1', x: -6.5, z: 7.0, cropId: 'cloud_wheat', stage: 2, growTimer: 0, watered: true, fertilized: false, quality: 2 },
+    { id: 'p2', x: -5.1, z: 7.0, cropId: 'honey_pumpkin', stage: 1, growTimer: 4, watered: true, fertilized: false, quality: 2 },
+    { id: 'p3', x: -7.9, z: 8.5, cropId: 'star_berry', stage: 2, growTimer: 0, watered: true, fertilized: true, quality: 2 },
+    { id: 'p4', x: -6.5, z: 8.5, cropId: 'cloud_wheat', stage: 1, growTimer: 3, watered: false, fertilized: false, quality: 1 },
+    { id: 'p5', x: -5.1, z: 8.5, cropId: 'star_berry', stage: 0, growTimer: 1, watered: false, fertilized: false, quality: 1 }
   ],
 
   inventory: {
@@ -198,10 +200,12 @@ let avatarPreview = null;
 let systems = null;
 
 const player = {
-  pos: new THREE.Vector3(-0.6, 0.2, 3.2),
-  savedPlanetPos: new THREE.Vector3(-0.6, 0.2, 3.2),
+  pos: new THREE.Vector3(-1.35, 0.2, 2.35),
+  savedPlanetPos: new THREE.Vector3(-1.35, 0.2, 2.35),
   walkTarget: null,
   velY: 0,
+  knockX: 0,
+  knockZ: 0,
   facingYaw: 0,
   bobPhase: 0,
   onGround: true,
@@ -212,16 +216,17 @@ const player = {
   lastPointerY: 0
 };
 
-// 쁘띠 플래닛 2.5D 미니어처 디오라마 & 조감도(버드뷰) 카메라 리그
+// 쁘띠 플래닛 캐릭터 추종 카메라 & 자연스러운 줌 배속 리그 (자유 360도 회전 잠금!)
 const camRig = {
-  yaw: 0.48,
-  targetYaw: 0.48,
-  userPolar: 0.96, // 하늘·구름·루카나무 수관까지 포근하게 담기는 쁘띠 플래닛 2.5D 하이앵글
-  curPolar: 0.96,
-  zoom: 1.0,
-  targetZoom: 1.0,
-  curDist: 28.5,
-  focus: new THREE.Vector3(-0.3, 0.9, 1.2)
+  baseYaw: 0.34,
+  yaw: 0.34,
+  targetYaw: 0.34,
+  userPolar: 0.98,
+  curPolar: 0.98,
+  zoom: 0.92,
+  targetZoom: 0.92,
+  curDist: 25.5,
+  focus: new THREE.Vector3(-0.8, 0.9, 1.8)
 };
 
 let walkTargetRing = null;
@@ -286,104 +291,104 @@ function mountUI() {
                   <span>·</span>
                   <span id="pp-season-weather-label">🌱 봄 · 🌤️ 맑음</span>
                 </div>
-                <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-top:3px;">
+                <div style="display:flex; gap:5px; align-items:center; flex-wrap:wrap; margin-top:2px;">
                   <span class="pp-stat-chip pp-stat-coin"><img src="./assets/ui/cut_coin_badge.png" alt="" /> <span id="pp-coin-val">4,800</span></span>
-                  <span class="pp-stat-chip pp-stat-luca"><img src="./assets/ui/cut_luca_badge.png" alt="" /> Lv.<span id="pp-luca-lv">1</span> (<span id="pp-luca-val">95</span>)</span>
+                  <span class="pp-stat-chip pp-stat-luca"><img src="./assets/ui/cut_luca_badge.png" alt="" /> Lv.<span id="pp-luca-lv">1</span></span>
                   <span class="pp-stat-chip pp-stat-luca"><img src="./assets/ui/cut_gem_badge.png" alt="" /> <span id="pp-gem-val">4</span></span>
-                  <span class="pp-stat-chip pp-stat-pop">인기 <span id="pp-pop-val">+0%</span></span>
-                  <span class="pp-stat-chip pp-stat-inc">수입 <span id="pp-inc-val">+0%</span></span>
+                  <span class="pp-stat-chip pp-stat-pop">♥ <span id="pp-pop-val">+0%</span></span>
+                  <span class="pp-stat-chip pp-stat-inc">💰 <span id="pp-inc-val">+0%</span></span>
                 </div>
               </div>
             </div>
 
-            <div class="pp-load-pill" title="현재 구역 배치 한도(Area Load)">
-              <span id="pp-sector-name">중앙 광장</span>
+            <div class="pp-load-pill" title="구역 배치 한도">
               <div class="pp-load-bar"><div id="pp-load-fill" class="pp-load-fill" style="width:22%;"></div></div>
               <span id="pp-load-text">180/600</span>
             </div>
           </div>
 
           <div class="pp-pill-group">
-            <button id="pp-btn-bldg-stamp" class="pp-btn pp-btn-peach" title="건물 상점 · 업그레이드 도감">
-              <img src="./assets/ui/cut_hud_stamp_seal.png" alt="" style="width:19px;height:19px;object-fit:contain;" />
-              <span>건물 도감</span>
+            <button id="pp-btn-bldg-stamp" class="pp-btn pp-btn-peach" title="건물 도감">
+              <img src="./assets/ui/cut_hud_stamp_seal.png" alt="" style="width:18px;height:18px;object-fit:contain;" />
+              <span>도감</span>
             </button>
-            <button id="pp-btn-cash-bonus" class="pp-btn pp-btn-butter" title="행성 인기 보너스 수령">
-              <img src="./assets/ui/cut_cash_burst.png" alt="" style="width:20px;height:20px;object-fit:contain;" />
-              <span>보너스 수령</span>
+            <button id="pp-btn-cash-bonus" class="pp-btn pp-btn-butter" title="보너스 수령">
+              <img src="./assets/ui/cut_cash_burst.png" alt="" style="width:18px;height:18px;object-fit:contain;" />
+              <span>보너스</span>
             </button>
-            <button id="pp-btn-lighting" class="pp-btn">☀️ 따스한 낮</button>
+            <button id="pp-btn-lighting" class="pp-btn">☀️ 낮</button>
+            <button id="pp-btn-zoom-in" class="pp-btn" title="줌 인" style="padding:5px 9px;">＋</button>
+            <button id="pp-btn-zoom-out" class="pp-btn" title="줌 아웃" style="padding:5px 9px;">－</button>
             <button id="pp-btn-view-toggle" class="pp-btn">
-              <img src="./assets/ui/cut_camera_btn.png" alt="" style="width:20px;height:20px;object-fit:contain;" />
-              <span id="pp-view-btn-txt">조감도 전환 (V)</span>
+              <img src="./assets/ui/cut_camera_btn.png" alt="" style="width:18px;height:18px;object-fit:contain;" />
+              <span id="pp-view-btn-txt">뷰 (V)</span>
             </button>
           </div>
         </div>
         <div id="pp-synergy-strip" class="pp-synergy-row"></div>
       </div>
 
-      <!-- 우측 쁘띠 플래닛 플로팅 허브 독 (커스텀 꽃슬롯 + 클레이 아이콘 연결) -->
+      <!-- 우측 쁘띠 플래닛 플로팅 허브 독 -->
       <nav id="pp-right-dock" aria-label="빠른 메뉴 독">
         <button id="pp-btn-phone" class="pp-dock-badge">
           <div class="pp-dock-slot"><img src="./assets/ui/cut_phone_icon.png" alt="" /></div>
-          <span>폰 허브</span>
+          <span>폰</span>
         </button>
         <button id="pp-btn-bldg-shop" class="pp-dock-badge">
           <div class="pp-dock-slot"><img src="./assets/ui/cut_bldg_cutaway_cafe.png" alt="" /></div>
-          <span>건물 상점</span>
+          <span>상점</span>
         </button>
         <button id="pp-btn-decorate" class="pp-dock-badge">
           <div class="pp-dock-slot"><img src="./assets/ui/cut_decor_btn.png" alt="" /></div>
           <span>꾸미기</span>
         </button>
         <button id="pp-btn-maker" class="pp-dock-badge">
-          <div class="pp-dock-slot"><img src="./assets/ui/cut_bldg_provence_villa.png" alt="" /></div>
-          <span>지형·배치</span>
+          <div class="pp-dock-slot"><img src="./assets/ui/cut_terr_cliff.png" alt="" /></div>
+          <span>지형</span>
         </button>
         <button id="pp-btn-zone-switch" class="pp-dock-badge">
-          <div class="pp-dock-slot"><img src="./assets/ui/cut_tour_stamp.png" alt="" /></div>
-          <span id="pp-zone-btn-txt">실내 입장</span>
+          <div class="pp-dock-slot"><img src="./assets/ui/cut_bldg_provence_villa.png" alt="" /></div>
+          <span id="pp-zone-btn-txt">실내</span>
         </button>
         <button id="pp-btn-avatar" class="pp-dock-badge">
           <div class="pp-dock-slot"><img src="./assets/ui/cut_char_poodle_guide.png" alt="" /></div>
-          <span>스타일링</span>
+          <span>의상</span>
         </button>
       </nav>
 
       <div class="pp-bottom-stack">
-        <!-- 통합 꾸미기 & Planet Maker 하단 스튜디오 툴바 -->
+        <!-- 통합 꾸미기 & Planet Maker 하단 스튜디오 툴바 (간결한 행동 중심 라벨 + 클레이 아이콘) -->
         <div id="pp-maker-toolbar" class="pp-maker-bar hidden" style="flex-direction:column;">
           <div class="pp-studio-tabs">
-            <button class="pp-studio-tab" id="pp-stab-furn">🪑 가구·소품 카드</button>
-            <button class="pp-studio-tab" id="pp-stab-terrain">⛰️ 지형·물·폭포·길</button>
-            <button class="pp-studio-tab" id="pp-stab-bldg">🏠 건물 배치·이동</button>
-            <button class="pp-studio-tab" id="pp-btn-presets">📐 설계도 프리셋</button>
-            <button class="pp-studio-tab" id="pp-btn-expand">🏡 집 확장</button>
-            <button class="pp-btn pp-btn-peach" id="pp-btn-close-maker" style="padding:4px 12px;font-size:12px;">완료 ✕</button>
+            <button class="pp-studio-tab" id="pp-stab-furn">🪑 가구</button>
+            <button class="pp-studio-tab" id="pp-stab-terrain">⛰️ 지형</button>
+            <button class="pp-studio-tab" id="pp-stab-bldg">🏠 건물</button>
+            <button class="pp-studio-tab" id="pp-btn-presets">📐 프리셋</button>
+            <button class="pp-studio-tab" id="pp-btn-expand">🏡 확장</button>
+            <button class="pp-btn pp-btn-peach" id="pp-btn-close-maker" style="font-size:12px;">완료 ✕</button>
           </div>
           <div id="pp-terrain-subtools" style="display:flex; gap:5px; flex-wrap:wrap; justify-content:center;">
-            <button class="pp-tool-chip active" data-mtool="raise">⛰️ 언덕 높이기</button>
-            <button class="pp-tool-chip" data-mtool="lower">⛏️ 낮추기</button>
-            <button class="pp-tool-chip" data-mtool="water">💧 강·연못</button>
-            <button class="pp-tool-chip" data-mtool="waterfall">🌊 절벽 폭포</button>
-            <button class="pp-tool-chip" data-mtool="wood_path">🧱 통나무길</button>
-            <button class="pp-tool-chip" data-mtool="stone_path">🪨 조약돌길</button>
-            <button class="pp-tool-chip" data-mtool="sakura_decal">🌸 꽃잎데칼</button>
-            <button class="pp-tool-chip" data-mtool="star_decal">⭐ 별데칼</button>
-            <button class="pp-tool-chip" data-mtool="erase_decal">🧹 지우기</button>
-            <button class="pp-tool-chip" data-mtool="move_building">🏠 건물 클릭 이동</button>
+            <button class="pp-tool-chip active" data-mtool="raise"><img src="./assets/ui/cut_terr_cliff.png" alt="" /> 언덕+</button>
+            <button class="pp-tool-chip" data-mtool="lower"><img src="./assets/ui/cut_terr_shore.png" alt="" /> 낮추기</button>
+            <button class="pp-tool-chip" data-mtool="water">💧 물길</button>
+            <button class="pp-tool-chip" data-mtool="waterfall">🌊 폭포</button>
+            <button class="pp-tool-chip" data-mtool="wood_path"><img src="./assets/ui/cut_terr_farm_plot.png" alt="" /> 나무길</button>
+            <button class="pp-tool-chip" data-mtool="stone_path"><img src="./assets/ui/cut_terr_cobble_path.png" alt="" /> 돌길</button>
+            <button class="pp-tool-chip" data-mtool="sakura_decal">🌸 꽃길</button>
+            <button class="pp-tool-chip" data-mtool="erase_decal">🧹 지움</button>
+            <button class="pp-tool-chip" data-mtool="move_building"><img src="./assets/ui/cut_bldg_provence_villa.png" alt="" /> 건물이동</button>
           </div>
         </div>
 
-        <!-- 하단 생활 도구 바 & 일괄 채집 버튼 & 방향 패드 -->
+        <!-- 하단 생활 도구 바 (짧은 행동 라벨) -->
         <div class="pp-bottom-bar" id="pp-play-bottom-bar">
           <div class="pp-quick-tools">
-            <button class="pp-tool-chip active" data-qtool="hand">1 ✋ 손·채집</button>
-            <button class="pp-tool-chip" data-qtool="watering">2 🚿 물뿌리개</button>
-            <button class="pp-tool-chip" data-qtool="rod">3 🎣 낚싯대</button>
+            <button class="pp-tool-chip active" data-qtool="hand">1 ✋ 채집</button>
+            <button class="pp-tool-chip" data-qtool="watering">2 🚿 물주기</button>
+            <button class="pp-tool-chip" data-qtool="rod">3 🎣 낚시</button>
             <button class="pp-tool-chip" data-qtool="net">4 🦋 포충망</button>
-            <button class="pp-tool-chip" data-qtool="hammer">5 ⛏️ 광석해머</button>
-            <button id="pp-btn-batch-action" class="pp-btn pp-btn-sage" style="padding:5px 12px;">✨ 주변 일괄 채집·물주기 (F)</button>
+            <button class="pp-tool-chip" data-qtool="hammer">5 ⛏️ 채광</button>
+            <button id="pp-btn-batch-action" class="pp-btn pp-btn-sage">✨ 일괄 (F)</button>
           </div>
 
           <div class="pp-touch-dpad" aria-label="이동 보조 패드">
@@ -418,10 +423,9 @@ function mountUI() {
       <div class="pp-drawer-footer">
         <div style="display:flex; gap:5px;">
           <button id="pp-btn-rotate-left" class="pp-btn" style="padding:4px 9px;font-size:11.5px;flex:1;">↺ 회전 (R)</button>
-          <button id="pp-btn-clear-hand" class="pp-btn" style="padding:4px 9px;font-size:11.5px;flex:1;">✋ 손 비우기</button>
+          <button id="pp-btn-clear-hand" class="pp-btn" style="padding:4px 9px;font-size:11.5px;flex:1;">✋ 비우기</button>
           <button id="pp-btn-remove-aimed" class="pp-btn pp-btn-peach" style="padding:4px 9px;font-size:11.5px;flex:1;">📦 회수 (X)</button>
         </div>
-        <div>💡 행성 야외·언덕·내 집 실내·식탁 위 어디든 자유 배치! 의자 앉기·조명·블라인드 토글 지원</div>
       </div>
     </aside>
 
@@ -692,25 +696,34 @@ function rebuildWorld() {
       bugEntities.push({ id: `bug_${idx}`, speciesId: spId, mesh: bm, baseX: bx, baseZ: bz, phase: idx * 1.7 });
     });
 
-    // 6) 산책하는 동물 이웃 NPC 스폰
+    // 6) 산책하는 동물 이웃·라이벌 NPC 스폰 (광장 산책로 주변 안전 지점)
+    const npcSpawns = [[-1.6, 1.8], [1.6, 2.8], [-2.2, 4.4]];
     NEIGHBORS_DATA.forEach((nb, idx) => {
       if (idx > 0 && !state.invitedNeighbors.includes(nb.id) && idx < 2) return;
       const nm = buildAvatarMesh(
         { species: nb.species, outfit: 'cardigan', hat: 'flower_crown', color: nb.color, hair: 'bob', eye: 'starry' },
         { species: AVATAR_SPECIES, colors: AVATAR_COLORS, eyes: AVATAR_EYES }
       );
-      const nx = -1.8 + idx * 2.2;
-      const nz = 2.6 + (idx % 2) * 1.8;
+      const [nx, nz] = npcSpawns[idx % npcSpawns.length];
       nm.position.set(nx, getTerrainHeightWorld(nx, nz), nz);
       nm.userData = { interactKind: 'neighbor', neighborId: nb.id };
       worldGroup.add(nm);
-      neighborEntities.push({ id: nb.id, data: nb, mesh: nm, baseX: nx, baseZ: nz, phase: idx * 2.1 });
+      neighborEntities.push({
+        id: nb.id,
+        data: nb,
+        mesh: nm,
+        pos: new THREE.Vector3(nx, getTerrainHeightWorld(nx, nz), nz),
+        dirYaw: idx * 2.1,
+        wanderTimer: 1.5 + idx,
+        knockX: 0,
+        knockZ: 0
+      });
     });
 
     // 7) 야외 배치된 가구 마운트
     for (const entry of state.planetPlaced) mountPlacedEntry(entry);
 
-    if (zoneBtnTxt) zoneBtnTxt.textContent = '실내 입장';
+    if (zoneBtnTxt) zoneBtnTxt.textContent = '실내';
   }
 
   scene.add(worldGroup);
@@ -757,29 +770,38 @@ function applyAtmosphere() {
   const wCfg = WEATHERS.find((w) => w.id === state.weather) || WEATHERS[0];
 
   if (state.lightingMode === 'day') {
-    scene.background = getImageTexture('./assets/ui/bg_starsea_pastel.png.png');
-    scene.fog.color.set('#FFF4E4');
-    hemiLight.intensity = state.weather === 'rain' ? 0.88 : 1.08;
-    sunLight.color.set('#FFF0C8');
-    sunLight.intensity = state.weather === 'rain' ? 0.95 : 1.85;
-    sunLight.position.set(18, 28, 22);
-    if (btn) btn.textContent = '☀️ 따스한 낮';
+    scene.background = getImageTexture('./assets/ui/sky_pastel_day.png');
+    scene.fog.color.set('#EBF6FF');
+    hemiLight.color.set('#E8F6FF');
+    hemiLight.groundColor.set('#F5BA86');
+    hemiLight.intensity = state.weather === 'rain' ? 0.9 : 1.12;
+    sunLight.color.set('#FFF2CE');
+    sunLight.intensity = state.weather === 'rain' ? 1.0 : 2.02;
+    sunLight.position.set(19, 29, 21);
+    fillLight.color.set('#FFD8E6');
+    fillLight.intensity = 0.42;
+    if (btn) btn.textContent = '☀️ 낮';
   } else if (state.lightingMode === 'sunset') {
-    scene.background = getSkyGradientTexture('sunset');
-    scene.fog.color.set('#FFD2B3');
-    hemiLight.intensity = 0.96;
-    sunLight.color.set('#FF9554');
-    sunLight.intensity = 1.75;
-    sunLight.position.set(-22, 14, 20);
-    if (btn) btn.textContent = '🌅 노을 오후';
+    scene.background = getImageTexture('./assets/ui/sky_sunset_rose.png');
+    scene.fog.color.set('#FAD0CE');
+    hemiLight.color.set('#FFD6DE');
+    hemiLight.groundColor.set('#D98B6C');
+    hemiLight.intensity = 0.98;
+    sunLight.color.set('#FF9A72');
+    sunLight.intensity = 1.92;
+    sunLight.position.set(-22, 15, 20);
+    fillLight.color.set('#E0B8FF');
+    fillLight.intensity = 0.48;
+    if (btn) btn.textContent = '🌅 노을';
   } else {
     scene.background = getSkyGradientTexture('night');
     scene.fog.color.set('#223056');
     hemiLight.intensity = 0.62;
     sunLight.color.set('#A8C5FF');
-    sunLight.intensity = 0.65;
+    sunLight.intensity = 0.68;
     sunLight.position.set(12, 26, -16);
-    if (btn) btn.textContent = '🌙 별빛 밤';
+    fillLight.intensity = 0.25;
+    if (btn) btn.textContent = '🌙 밤';
   }
 
   if (weatherParticles) {
@@ -1016,8 +1038,8 @@ function applyMakerClick() {
       const tHits = raycaster.intersectObjects(planetRefs.floorMeshes, false);
       if (tHits.length > 0) {
         const { gx, gz } = tHits[0].object.userData;
-        if (state.terrain[gz][gx].water) {
-          showToast('물 위에는 건물을 놓을 수 없어요! 육지 타일을 선택해 주세요.');
+        if (isBuildingCellBlocked(state.movingBuildingId, gx, gz)) {
+          showToast('🚫 물길·절벽·텃밭 또는 다른 시설과 겹치는 위치예요!');
           return;
         }
         const bEntry = state.buildings.find((b) => b.id === state.movingBuildingId);
@@ -1028,7 +1050,7 @@ function applyMakerClick() {
         state.movingBuildingId = null;
         rebuildWorld();
         saveState();
-        showToast('🏡 건물을 새로운 위치로 깔끔하게 이전했어요!');
+        showToast('🏡 건물 이전 완료!');
       }
       return;
     }
@@ -1215,12 +1237,14 @@ function computePlacementSnap() {
   if (fHits.length > 0 && fHits[0].distance < 120) {
     const p = fHits[0].point.clone();
     if (cat.mountType === 'rug') p.y += 0.01;
+    const blocked = isPlacementBlocked(p.x, p.y, p.z, cat, movingOriginBackup?.uid);
     ghostGroup.visible = true;
     ghostGroup.position.copy(p);
     ghostGroup.rotation.set(0, state.previewRotY, 0);
     ghostRing.visible = true;
+    ghostRing.material.color.setHex(blocked ? 0xFF5964 : 0x6EE07A);
     ghostRing.position.set(p.x, p.y + 0.03, p.z);
-    currentSnapPose = { pos: [p.x, p.y, p.z], rotY: state.previewRotY };
+    currentSnapPose = { pos: [p.x, p.y, p.z], rotY: state.previewRotY, blocked };
   } else {
     ghostGroup.visible = false;
     ghostRing.visible = false;
@@ -1230,6 +1254,10 @@ function computePlacementSnap() {
 
 function placeCurrentGhost() {
   if (!state.selectedCatalogId || !currentSnapPose) return;
+  if (currentSnapPose.blocked) {
+    showToast('🚫 기존 건물·조형물·텃밭·물길과 겹쳐 배치할 수 없어요!');
+    return;
+  }
   const cat = getCatalogItem(state.selectedCatalogId);
   if (!cat) return;
 
@@ -1508,10 +1536,9 @@ function renderCatalogCards() {
         </div>
         <div class="pp-card-info">
           <div class="pp-udon-item-title">${it.name}</div>
-          <div class="pp-udon-stat-line pop">인기 <strong>+${it.popularityPct}%</strong> · Load ${it.load || 15}</div>
-          <div class="pp-udon-stat-line">수입 <strong>+${it.incomePct}%</strong></div>
+          <div class="pp-udon-stat-line pop">♥ <strong>+${it.popularityPct}%</strong> · 💰 <strong>+${it.incomePct}%</strong></div>
           <div class="pp-card-price-row">
-            <span class="pp-price-pill">${locked ? '💡 Inspo 제작 필요' : `<img src="./assets/ui/cut_coin_badge.png" alt="" style="width:14px;height:14px;vertical-align:-2px;" /> ${it.price}`}</span>
+            <span class="pp-price-pill">${locked ? '💡 제작 필요' : `<img src="./assets/ui/cut_coin_badge.png" alt="" style="width:14px;height:14px;vertical-align:-2px;" /> ${it.price}`}</span>
             <span style="font-size:10.5px; color:#8A6B4F;">${selected ? '배치 중 ✨' : locked ? '잠김' : '선택'}</span>
           </div>
         </div>
@@ -1633,10 +1660,7 @@ function bindEvents() {
       player.dragMovedPx += Math.hypot(dx, dy);
       player.lastPointerX = e.clientX;
       player.lastPointerY = e.clientY;
-      camRig.targetYaw -= dx * 0.0065;
-      if (!state.decorateMode && !state.planetMakerMode && !state.birdEyeOverride) {
-        camRig.userPolar = THREE.MathUtils.clamp(camRig.userPolar - dy * 0.0045, 0.44, 1.04);
-      }
+      // 자유 360도 카메라 회전 잠금: 캐릭터 추종 카메라 시점 유지
     }
   });
 
@@ -1678,9 +1702,17 @@ function bindEvents() {
     if (state.decorateMode && state.selectedCatalogId && e.shiftKey) {
       state.previewRotY += (e.deltaY > 0 ? 1 : -1) * (Math.PI / 12);
     } else {
-      camRig.targetZoom = THREE.MathUtils.clamp(camRig.targetZoom + (e.deltaY > 0 ? 0.09 : -0.09), 0.56, 1.65);
+      const delta = THREE.MathUtils.clamp(e.deltaY * 0.00085, -0.14, 0.14);
+      camRig.targetZoom = THREE.MathUtils.clamp(camRig.targetZoom + delta, 0.60, 1.28);
     }
   }, { passive: true });
+
+  document.getElementById('pp-btn-zoom-in')?.addEventListener('click', () => {
+    camRig.targetZoom = THREE.MathUtils.clamp(camRig.targetZoom - 0.12, 0.60, 1.28);
+  });
+  document.getElementById('pp-btn-zoom-out')?.addEventListener('click', () => {
+    camRig.targetZoom = THREE.MathUtils.clamp(camRig.targetZoom + 0.12, 0.60, 1.28);
+  });
 
   document.querySelectorAll('.pp-dpad-btn').forEach((btn) => {
     const dir = btn.dataset.move;
@@ -1823,17 +1855,184 @@ function resolveGroundY(x, z, curY) {
   return getTerrainHeightWorld(x, z);
 }
 
+// ==================== 충돌 박스(겹침 건설 차단 & 캐릭터 관통/반발 물리) ====================
+function getWorldObstacleColliders(ignorePlacedUid = null, includeFarmPlots = true) {
+  const obs = [];
+  if (state.currentZone === 'indoor') {
+    for (const it of state.indoorPlaced) {
+      if (it.uid === ignorePlacedUid) continue;
+      const cat = getCatalogItem(it.catalogId);
+      if (!cat || cat.mountType === 'rug' || cat.mountType === 'wall' || cat.mountType === 'ceiling' || cat.mountType === 'clutter') continue;
+      obs.push({ x: it.pos[0], z: it.pos[2], rx: (cat.size?.[0] || 1.2) * 0.45, rz: (cat.size?.[2] || 1.2) * 0.45, kind: 'furn' });
+    }
+    return obs;
+  }
+
+  // 1) 루카 나무 언덕 기단
+  const arborPos = gridToWorld(6.5, 2.2);
+  obs.push({ x: arborPos.x, z: arborPos.z, r: 1.75, kind: 'luca' });
+
+  // 2) 행성 주요 건물 풋프린트
+  for (const b of state.buildings) {
+    const bm = PLANET_BUILDINGS.find((x) => x.id === b.id);
+    if (!bm) continue;
+    if (bm.unlockedByNeighbor && !state.invitedNeighbors.includes(bm.unlockedByNeighbor)) continue;
+    const wp = gridToWorld(b.gx, b.gz);
+    obs.push({ x: wp.x, z: wp.z, rx: 1.88, rz: 1.56, kind: 'building', buildingId: b.id });
+  }
+
+  // 3) 정적 마을 조형물(분수·가로등·꽃화단·로드스터·텃밭 울타리)
+  if (planetRefs?.staticColliders) {
+    obs.push(...planetRefs.staticColliders);
+  }
+
+  // 4) 텃밭 개별 구획
+  if (includeFarmPlots) {
+    for (const p of state.cropPlots) {
+      obs.push({ x: p.x, z: p.z, rx: 0.72, rz: 0.72, kind: 'crop' });
+    }
+  }
+
+  // 5) 이미 배치된 야외 가구/조형물 (아치 통로는 기둥 좌우만 충돌 처리)
+  for (const it of state.planetPlaced) {
+    if (it.uid === ignorePlacedUid) continue;
+    const cat = getCatalogItem(it.catalogId);
+    if (!cat || cat.mountType === 'rug' || cat.mountType === 'clutter') continue;
+    if (cat.id === 'pastel_rose_arch') {
+      const cy = Math.cos(it.rotY || 0), sy = Math.sin(it.rotY || 0);
+      obs.push(
+        { x: it.pos[0] - cy * 0.82, z: it.pos[2] + sy * 0.82, r: 0.28, kind: 'arch_post' },
+        { x: it.pos[0] + cy * 0.82, z: it.pos[2] - sy * 0.82, r: 0.28, kind: 'arch_post' }
+      );
+    } else {
+      obs.push({ x: it.pos[0], z: it.pos[2], rx: (cat.size?.[0] || 1.2) * 0.44, rz: (cat.size?.[2] || 1.2) * 0.44, kind: 'furn' });
+    }
+  }
+  return obs;
+}
+
+function isOnWoodenBridge(wx, wz) {
+  const bb = planetRefs?.bridgeBox;
+  return Boolean(bb && Math.abs(wx - bb.x) <= bb.rx && Math.abs(wz - bb.z) <= bb.rz);
+}
+
+function isPlacementBlocked(wx, wy, wz, cat, ignoreUid = null) {
+  if (!cat || cat.mountType === 'wall' || cat.mountType === 'ceiling') return false;
+  const rx = (cat.size?.[0] || 1.0) * 0.42;
+  const rz = (cat.size?.[2] || 1.0) * 0.42;
+
+  if (state.currentZone === 'planet') {
+    const g = worldToGrid(wx, wz);
+    if (!g) return true;
+    const cell = state.terrain[g.gz][g.gx];
+    if (cell.water && !isOnWoodenBridge(wx, wz)) return true;
+    // 경사·단차 모서리 검사 (러그/소품 제외)
+    if (cat.mountType !== 'clutter' && cat.mountType !== 'rug') {
+      for (const [ox, oz] of [[-rx, -rz], [rx, -rz], [-rx, rz], [rx, rz]]) {
+        const cg = worldToGrid(wx + ox, wz + oz);
+        if (!cg) return true;
+        const cc = state.terrain[cg.gz][cg.gx];
+        if (cc.water || cc.h !== cell.h) return true;
+      }
+      // 전용 텃밭 마당 내부 침범 방지
+      if (wx >= -9.0 && wx <= -4.1 && wz >= 5.8 && wz <= 9.65) return true;
+    }
+  }
+
+  if (cat.mountType === 'rug' || cat.mountType === 'clutter') return false;
+  const obs = getWorldObstacleColliders(ignoreUid, true);
+  for (const o of obs) {
+    if (o.r !== undefined) {
+      const dx = Math.max(0, Math.abs(wx - o.x) - rx);
+      const dz = Math.max(0, Math.abs(wz - o.z) - rz);
+      if (Math.hypot(dx, dz) < o.r * 0.92) return true;
+    } else if (Math.abs(wx - o.x) < rx + o.rx * 0.92 && Math.abs(wz - o.z) < rz + o.rz * 0.92) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function isBuildingCellBlocked(movingBId, gx, gz) {
+  if (gx < 1 || gx >= GRID_N - 1 || gz < 1 || gz >= GRID_N - 1) return true;
+  const baseH = state.terrain[gz][gx].h;
+  for (let dz = -1; dz <= 1; dz++) {
+    for (let dx = -1; dx <= 1; dx++) {
+      const c = state.terrain[gz + dz]?.[gx + dx];
+      if (!c || c.water || c.h !== baseH || c.decal === 'stone_path') return true;
+    }
+  }
+  const wp = gridToWorld(gx, gz);
+  if (wp.x >= -9.4 && wp.x <= -3.6 && wp.z >= 5.3 && wp.z <= 10.1) return true;
+  for (const b of state.buildings) {
+    if (b.id === movingBId) continue;
+    const other = gridToWorld(b.gx, b.gz);
+    if (Math.abs(wp.x - other.x) < 3.9 && Math.abs(wp.z - other.z) < 3.5) return true;
+  }
+  if (planetRefs?.staticColliders) {
+    for (const o of planetRefs.staticColliders) {
+      const rad = o.r || Math.max(o.rx || 0.8, o.rz || 0.8);
+      if (Math.hypot(wp.x - o.x, wp.z - o.z) < 2.1 + rad) return true;
+    }
+  }
+  return false;
+}
+
+function pushOutCircleFromObstacle(pos, radius, o) {
+  if (o.r !== undefined) {
+    const dx = pos.x - o.x;
+    const dz = pos.z - o.z;
+    const dist = Math.hypot(dx, dz);
+    const minD = radius + o.r;
+    if (dist < minD) {
+      const nx = dist > 0.0001 ? dx / dist : 1;
+      const nz = dist > 0.0001 ? dz / dist : 0;
+      const pen = minD - dist;
+      pos.x += nx * pen;
+      pos.z += nz * pen;
+      return { nx, nz, pen };
+    }
+    return null;
+  }
+  const cx = THREE.MathUtils.clamp(pos.x, o.x - o.rx, o.x + o.rx);
+  const cz = THREE.MathUtils.clamp(pos.z, o.z - o.rz, o.z + o.rz);
+  let dx = pos.x - cx;
+  let dz = pos.z - cz;
+  const dist = Math.hypot(dx, dz);
+  if (dist < radius) {
+    if (dist < 0.0001) {
+      const penX = o.rx - Math.abs(pos.x - o.x);
+      const penZ = o.rz - Math.abs(pos.z - o.z);
+      if (penX < penZ) { dx = pos.x >= o.x ? 1 : -1; dz = 0; }
+      else { dx = 0; dz = pos.z >= o.z ? 1 : -1; }
+      pos.x += dx * (penX + radius);
+      pos.z += dz * (penZ + radius);
+      return { nx: dx, nz: dz, pen: radius };
+    }
+    const nx = dx / dist;
+    const nz = dz / dist;
+    const pen = radius - dist;
+    pos.x += nx * pen;
+    pos.z += nz * pen;
+    return { nx, nz, pen };
+  }
+  return null;
+}
+
 function canMoveTo(nx, nz, curY) {
   if (state.currentZone === 'indoor') {
     for (const b of (indoorRefs?.walkColliders || [])) {
-      if (nx + 0.34 > b.minX && nx - 0.34 < b.maxX && nz + 0.34 > b.minZ && nz - 0.34 < b.maxZ) return false;
+      if (nx + 0.38 > b.minX && nx - 0.38 < b.maxX && nz + 0.38 > b.minZ && nz - 0.38 < b.maxZ) return false;
     }
     return true;
   }
-  if (Math.abs(nx) > 21.5 || Math.abs(nz) > 22.5) return false;
-  const targetY = getTerrainHeightWorld(nx, nz);
-  // 1단 절벽(0.85m)이나 점프 상태에서는 등반 허용, 너무 높은 수직 절벽만 제한
-  return (targetY - curY) <= 1.05;
+  if (Math.hypot(nx, nz) > 14.8) return false;
+  if (!isOnWoodenBridge(nx, nz)) {
+    const g = worldToGrid(nx, nz);
+    if (!g || state.terrain[g.gz][g.gx].water) return false;
+  }
+  const targetY = isOnWoodenBridge(nx, nz) ? 0.28 : getTerrainHeightWorld(nx, nz);
+  return Math.abs(targetY - curY) <= 0.85;
 }
 
 function tickCropsAndCrossbreeding(dt) {
@@ -1884,7 +2083,7 @@ const PROMPT_LABELS = {
 function syncViewToggleBtn() {
   const isBird = state.decorateMode || state.planetMakerMode || state.birdEyeOverride;
   const txt = document.getElementById('pp-view-btn-txt');
-  if (txt) txt.textContent = isBird ? '쿼터뷰 복귀 (V)' : '조감도 전환 (V)';
+  if (txt) txt.textContent = isBird ? '쿼터 (V)' : '뷰 (V)';
 }
 
 function tickPrompt() {
@@ -1959,16 +2158,115 @@ function animate(now) {
   }
 
   let moving = false;
+  const obsList = getWorldObstacleColliders(null, false);
+  const charRadius = 0.46;
+
+  // 플레이어 반발 속도 감쇠 적용
+  if (Math.hypot(player.knockX, player.knockZ) > 0.02) {
+    const kx = player.pos.x + player.knockX * dt;
+    const kz = player.pos.z + player.knockZ * dt;
+    if (canMoveTo(kx, kz, player.pos.y)) {
+      player.pos.x = kx;
+      player.pos.z = kz;
+    }
+    player.knockX *= Math.pow(0.04, dt);
+    player.knockZ *= Math.pow(0.04, dt);
+  } else {
+    player.knockX = 0;
+    player.knockZ = 0;
+  }
+
   if (mv.lengthSq() > 0.001) {
     mv.normalize();
     player.facingYaw = Math.atan2(mv.x, mv.z);
-    mv.multiplyScalar(4.8 * dt);
+    mv.multiplyScalar(4.6 * dt);
     moving = true;
     if (canMoveTo(player.pos.x + mv.x, player.pos.z, player.pos.y)) player.pos.x += mv.x;
     if (canMoveTo(player.pos.x, player.pos.z + mv.z, player.pos.y)) player.pos.z += mv.z;
   }
 
-  const floorY = resolveGroundY(player.pos.x, player.pos.z, player.pos.y);
+  // 건물·분수·가로등·울타리·가구 충돌 밀어내기 & 소프트 바운스
+  for (const o of obsList) {
+    const hit = pushOutCircleFromObstacle(player.pos, charRadius, o);
+    if (hit) {
+      player.knockX = hit.nx * 1.65;
+      player.knockZ = hit.nz * 1.65;
+      if (player.walkTarget) player.walkTarget = null;
+    }
+  }
+
+  // 이웃·라이벌 캐릭터 자율 산책 + 장애물 충돌 + 캐릭터 간 관통 방지 & 상호 밀쳐짐 물리
+  for (let i = 0; i < neighborEntities.length; i++) {
+    const nb = neighborEntities[i];
+    nb.wanderTimer -= dt;
+    if (nb.wanderTimer <= 0) {
+      nb.wanderTimer = 2.0 + Math.random() * 2.5;
+      nb.dirYaw += (Math.random() - 0.5) * 2.2;
+    }
+    const spd = 1.05;
+    const ndx = Math.sin(nb.dirYaw) * spd * dt + nb.knockX * dt;
+    const ndz = Math.cos(nb.dirYaw) * spd * dt + nb.knockZ * dt;
+    nb.knockX *= Math.pow(0.05, dt);
+    nb.knockZ *= Math.pow(0.05, dt);
+
+    if (canMoveTo(nb.pos.x + ndx, nb.pos.z + ndz, nb.pos.y) && Math.hypot(nb.pos.x + ndx, nb.pos.z + ndz) < 6.5) {
+      nb.pos.x += ndx;
+      nb.pos.z += ndz;
+    } else {
+      nb.dirYaw += Math.PI * 0.75;
+    }
+
+    for (const o of obsList) {
+      const hit = pushOutCircleFromObstacle(nb.pos, charRadius, o);
+      if (hit) nb.dirYaw = Math.atan2(hit.nx, hit.nz);
+    }
+
+    // 플레이어 ↔ 이웃 캐릭터 충돌 반발 (관통/투시 완벽 차단!)
+    if (state.currentZone === 'planet') {
+      const pdx = player.pos.x - nb.pos.x;
+      const pdz = player.pos.z - nb.pos.z;
+      const pDist = Math.hypot(pdx, pdz);
+      const minSep = charRadius * 2.05;
+      if (pDist < minSep) {
+        const nx = pDist > 0.001 ? pdx / pDist : 1;
+        const nz = pDist > 0.001 ? pdz / pDist : 0;
+        const overlap = (minSep - pDist) * 0.52;
+        player.pos.x += nx * overlap;
+        player.pos.z += nz * overlap;
+        nb.pos.x -= nx * overlap;
+        nb.pos.z -= nz * overlap;
+        player.knockX = nx * 2.1;
+        player.knockZ = nz * 2.1;
+        nb.knockX = -nx * 2.1;
+        nb.knockZ = -nz * 2.1;
+        nb.dirYaw = Math.atan2(-nx, -nz);
+      }
+    }
+
+    // NPC ↔ NPC 간 관통 방지
+    for (let j = i + 1; j < neighborEntities.length; j++) {
+      const nb2 = neighborEntities[j];
+      const ddx = nb.pos.x - nb2.pos.x;
+      const ddz = nb.pos.z - nb2.pos.z;
+      const dd = Math.hypot(ddx, ddz);
+      if (dd < charRadius * 2.0) {
+        const nx = dd > 0.001 ? ddx / dd : 1;
+        const nz = dd > 0.001 ? ddz / dd : 0;
+        const ov = (charRadius * 2.0 - dd) * 0.5;
+        nb.pos.x += nx * ov; nb.pos.z += nz * ov;
+        nb2.pos.x -= nx * ov; nb2.pos.z -= nz * ov;
+        nb.dirYaw = Math.atan2(nx, nz);
+        nb2.dirYaw = Math.atan2(-nx, -nz);
+      }
+    }
+
+    nb.pos.y = isOnWoodenBridge(nb.pos.x, nb.pos.z) ? 0.28 : getTerrainHeightWorld(nb.pos.x, nb.pos.z);
+    nb.mesh.position.copy(nb.pos);
+    const yawDiff = Math.atan2(Math.sin(nb.dirYaw - nb.mesh.rotation.y), Math.cos(nb.dirYaw - nb.mesh.rotation.y));
+    nb.mesh.rotation.y += yawDiff * Math.min(1, dt * 8);
+  }
+
+  const floorY = isOnWoodenBridge(player.pos.x, player.pos.z) ? 0.28 : resolveGroundY(player.pos.x, player.pos.z, player.pos.y);
   player.velY -= 15 * dt;
   player.pos.y += player.velY * dt;
   if (player.pos.y <= floorY) {
@@ -1982,25 +2280,32 @@ function animate(now) {
 
   if (worldAvatarMesh) {
     worldAvatarMesh.position.set(player.pos.x, player.pos.y + hopY, player.pos.z);
-    // 부드러운 회전 보간
     const diff = Math.atan2(Math.sin(player.facingYaw - worldAvatarMesh.rotation.y), Math.cos(player.facingYaw - worldAvatarMesh.rotation.y));
     worldAvatarMesh.rotation.y += diff * Math.min(1, dt * 12);
   }
 
-  // 2.5D 하이앵글 쿼터뷰 ↔ 꾸미기/메이커 2.5D 조감도(버드뷰) 부드러운 전환
+  // 쁘띠 플래닛 캐릭터 추종 카메라 + 부드러운 시선 리드 + 쾌적한 줌 배속
   const isBirdView = state.decorateMode || state.planetMakerMode || state.birdEyeOverride;
-  const desiredPolar = isBirdView ? 0.42 : camRig.userPolar;
-  const baseDist = state.currentZone === 'indoor' ? (isBirdView ? 23.5 : 19.5) : (isBirdView ? 40.5 : 29.5);
+  const zoomPolar = THREE.MathUtils.lerp(1.06, 0.88, THREE.MathUtils.clamp((camRig.zoom - 0.6) / 0.68, 0, 1));
+  const desiredPolar = isBirdView ? 0.46 : zoomPolar;
+  const baseDist = state.currentZone === 'indoor' ? (isBirdView ? 21.0 : 16.5) : (isBirdView ? 36.5 : 26.8);
 
-  camRig.yaw = THREE.MathUtils.lerp(camRig.yaw, camRig.targetYaw, Math.min(1, dt * 8.5));
-  camRig.curPolar = THREE.MathUtils.lerp(camRig.curPolar, desiredPolar, Math.min(1, dt * 5.5));
-  camRig.zoom = THREE.MathUtils.lerp(camRig.zoom, camRig.targetZoom, Math.min(1, dt * 8.0));
-  camRig.curDist = THREE.MathUtils.lerp(camRig.curDist, baseDist * camRig.zoom, Math.min(1, dt * 5.5));
+  // 캐릭터 위치·이동 방향에 맞춰 아주 부드럽게 따라가는 시야각 (360도 자유 회전 잠금)
+  camRig.targetYaw = isBirdView
+    ? camRig.baseYaw
+    : camRig.baseYaw + THREE.MathUtils.clamp(-player.pos.x * 0.012 + (moving ? Math.sin(player.facingYaw) * 0.06 : 0), -0.14, 0.14);
 
-  const desiredFocusX = isBirdView ? player.pos.x * 0.3 : player.pos.x * 0.55;
-  const desiredFocusZ = isBirdView ? player.pos.z * 0.25 : player.pos.z * 0.45 - 0.6;
-  const desiredFocusY = (isBirdView ? 0.6 : player.pos.y + 1.05);
-  camRig.focus.lerp(new THREE.Vector3(desiredFocusX, desiredFocusY, desiredFocusZ), Math.min(1, dt * 6.5));
+  const smoothCam = 1 - Math.exp(-9.5 * dt);
+  camRig.yaw = THREE.MathUtils.lerp(camRig.yaw, camRig.targetYaw, smoothCam);
+  camRig.curPolar = THREE.MathUtils.lerp(camRig.curPolar, desiredPolar, 1 - Math.exp(-6.5 * dt));
+  camRig.zoom = THREE.MathUtils.lerp(camRig.zoom, camRig.targetZoom, smoothCam);
+  camRig.curDist = THREE.MathUtils.lerp(camRig.curDist, baseDist * camRig.zoom, smoothCam);
+
+  const leadScale = !isBirdView && moving ? 0.85 : 0;
+  const desiredFocusX = isBirdView ? player.pos.x * 0.35 : player.pos.x * 0.82 + Math.sin(player.facingYaw) * leadScale;
+  const desiredFocusZ = isBirdView ? player.pos.z * 0.35 + 0.4 : player.pos.z * 0.82 + Math.cos(player.facingYaw) * leadScale - 0.35;
+  const desiredFocusY = isBirdView ? 0.55 : player.pos.y + 0.95;
+  camRig.focus.lerp(new THREE.Vector3(desiredFocusX, desiredFocusY, desiredFocusZ), 1 - Math.exp(-7.5 * dt));
 
   // 우측 꾸미기 드로어가 열려 있을 때 미니어처 디오라마가 좌측 가시 영역 중앙에 예쁘게 놓이도록 시선 보정
   const sideOffset = state.decorateMode ? 2.4 : 0;
@@ -2027,10 +2332,6 @@ function animate(now) {
     b.mesh.position.x = b.baseX + Math.cos(tSec * 1.8 + b.phase) * 1.1;
     b.mesh.position.z = b.baseZ + Math.sin(tSec * 1.5 + b.phase) * 1.1;
     b.mesh.position.y = getTerrainHeightWorld(b.mesh.position.x, b.mesh.position.z) + 0.85 + Math.sin(tSec * 4 + b.phase) * 0.18;
-  }
-  for (const nb of neighborEntities) {
-    nb.mesh.position.x = nb.baseX + Math.sin(tSec * 0.55 + nb.phase) * 1.4;
-    nb.mesh.rotation.y = Math.sin(tSec * 0.4 + nb.phase) * 0.8;
   }
   if (planetRefs?.waterfallMeshes) {
     planetRefs.waterfallMeshes.forEach((wm, idx) => {

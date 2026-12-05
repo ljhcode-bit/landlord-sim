@@ -12,7 +12,8 @@ import {
   getPastelCobbleTexture,
   getSoftShadowTexture,
   getCheckerTileTexture,
-  getTerracottaTileTexture
+  getTerracottaTileTexture,
+  getRepeatingImageTexture
 } from './petit-textures.js';
 
 const shadowPlaneGeo = new THREE.PlaneGeometry(1, 1);
@@ -114,14 +115,16 @@ export function worldToGrid(wx, wz) {
   return { gx, gz };
 }
 
-function buildFluffyCloud(parent, x, y, z, scale = 1, color = '#FFFDF8') {
+function buildFluffyCloud(parent, x, y, z, scale = 1, color = '#FFF8EC') {
   const g = new THREE.Group();
   g.position.set(x, y, z);
-  const m = toonMat(color, 0.85);
-  addPart(g, sphereGeo, m, 0, 0, 0, 0, 0, 0, 0.95 * scale, 0.7 * scale, 0.75 * scale);
-  addPart(g, sphereGeo, m, -0.38 * scale, -0.05 * scale, 0.03 * scale, 0, 0, 0, 0.68 * scale, 0.54 * scale, 0.6 * scale);
-  addPart(g, sphereGeo, m, 0.4 * scale, -0.05 * scale, -0.03 * scale, 0, 0, 0, 0.7 * scale, 0.56 * scale, 0.6 * scale);
-  addPart(g, sphereGeo, m, 0.1 * scale, 0.22 * scale, 0, 0, 0, 0, 0.62 * scale, 0.52 * scale, 0.56 * scale);
+  const mMain = toonMat(color, 0.82);
+  const mBlush = toonMat('#FAD4CC', 0.82);
+  const mSun = toonMat('#FFF3CE', 0.78);
+  addPart(g, sphereGeo, mMain, 0, 0.05 * scale, 0, 0, 0, 0, 1.02 * scale, 0.74 * scale, 0.78 * scale);
+  addPart(g, sphereGeo, mBlush, -0.42 * scale, -0.06 * scale, 0.05 * scale, 0, 0, 0, 0.7 * scale, 0.54 * scale, 0.62 * scale);
+  addPart(g, sphereGeo, mSun, 0.42 * scale, -0.04 * scale, -0.03 * scale, 0, 0, 0, 0.72 * scale, 0.56 * scale, 0.62 * scale);
+  addPart(g, sphereGeo, mBlush, 0.14 * scale, -0.1 * scale, 0.22 * scale, 0, 0, 0, 0.54 * scale, 0.42 * scale, 0.48 * scale);
   parent.add(g);
   return g;
 }
@@ -141,27 +144,33 @@ export function buildPlanetTerrainMesh(terrainGrid, envColors, seasonCfg) {
   const root = new THREE.Group();
   const floorMeshes = [];
   const waterfallMeshes = [];
+  const staticColliders = [];
 
-  const groundMat = new THREE.MeshStandardMaterial({ map: getGrassTexture(envColors.groundHex || '#64C23E', 1), roughness: 0.76 });
-  const cliffMat = new THREE.MeshStandardMaterial({ map: getCliffStrataTexture(envColors.cliffHex || '#C47A42'), roughness: 0.74 });
-  const sandMat = toonMat('#FCD892', 0.8);
-  const waterTex = getWaterCausticsTexture(envColors.waterHex || '#24C4EE');
+  const grassImgTex = getRepeatingImageTexture('./assets/ui/terr_pastel_grass.png', 1, 1);
+  const groundMat = new THREE.MeshStandardMaterial({
+    map: grassImgTex,
+    color: new THREE.Color('#FFFFFF'),
+    roughness: 0.78
+  });
+  const cliffMat = new THREE.MeshStandardMaterial({ map: getCliffStrataTexture(envColors.cliffHex || '#E8A87C'), roughness: 0.74 });
+  const sandMat = toonMat('#F8D8B0', 0.8);
+  const waterTex = getRepeatingImageTexture('./assets/ui/terr_pastel_water.png', 1, 1);
   const waterMat = new THREE.MeshStandardMaterial({
     map: waterTex,
-    roughness: 0.16,
+    roughness: 0.18,
     metalness: 0.08,
-    emissive: new THREE.Color('#147CA6'),
-    emissiveIntensity: 0.24,
+    emissive: new THREE.Color('#2AA8C8'),
+    emissiveIntensity: 0.16,
     transparent: true,
-    opacity: 0.93
+    opacity: 0.94
   });
-  const foamMat = toonMat('#FFFFFF', 0.22, 0, 0xD6F6FF, 0.6, 0.95);
+  const foamMat = toonMat('#FFFFFF', 0.22, 0, 0xD6F6FF, 0.5, 0.95);
   const starSeaMat = new THREE.MeshStandardMaterial({
-    map: getWaterCausticsTexture(envColors.waterHex || '#22BCE8'),
+    map: getRepeatingImageTexture('./assets/ui/terr_pastel_water.png', 7, 7),
     roughness: 0.22,
-    metalness: 0.1,
-    emissive: new THREE.Color('#156594'),
-    emissiveIntensity: 0.22
+    metalness: 0.08,
+    emissive: new THREE.Color('#238FAD'),
+    emissiveIntensity: 0.15
   });
 
   // 미니어처 디오라마 원목 받침대(Plinth) + 아담한 파스텔 별바다 수면 & 별 궤도 링
@@ -210,8 +219,15 @@ export function buildPlanetTerrainMesh(terrainGrid, envColors, seasonCfg) {
         const capGeo = isEdgeBeach ? cylGeo : boxGeo;
         const capScale = isEdgeBeach ? [TILE_SIZE * 1.28, 0.14, TILE_SIZE * 1.28] : [TILE_SIZE * 1.01, 0.14, TILE_SIZE * 1.01];
         const cap = addPart(root, capGeo, capMat, x, topY + 0.06, z, 0, 0, 0, capScale[0], capScale[1], capScale[2]);
-        cap.userData = { isTerrainTile: true, gx, gz, surfaceZone: 'outdoor' };
+        cap.userData = { isTerrainTile: true, gx, gz, surfaceZone: isEdgeBeach ? 'beach' : 'outdoor' };
         floorMeshes.push(cap);
+
+        // 해변 모래사장 조개껍데기·조약돌·하얀 파도 거품 디테일 (terr_sandy_shore 반영)
+        if (isEdgeBeach && ((gx * 5 + gz * 11) % 3 === 0)) {
+          addPart(root, sphereGeo, toonMat('#FFAEBE', 0.55), x + 0.28, topY + 0.15, z + 0.22, 0, 0.4, 0, 0.26, 0.09, 0.22);
+          addPart(root, sphereGeo, toonMat('#F6E8D0', 0.72), x - 0.34, topY + 0.15, z - 0.18, 0, 0, 0, 0.3, 0.12, 0.24);
+          addPart(root, sphereGeo, toonMat('#9CC2DE', 0.65), x - 0.12, topY + 0.14, z + 0.32, 0, 0, 0, 0.16, 0.08, 0.16);
+        }
       }
 
       // 절벽 폭포 (waterfall 플래그)
@@ -222,16 +238,18 @@ export function buildPlanetTerrainMesh(terrainGrid, envColors, seasonCfg) {
         waterfallMeshes.push(wf, splash);
       }
 
-      // 경로(Path) 및 데칼(Decal) 페인팅
+      // 경로(Path) 및 데칼(Decal) 페인팅 — terr_cobble_path 파스텔 모자이크 조약돌 반영
       if (cell.decal && !cell.water) {
         const dy = cell.h * ELEV_STEP + 0.135;
         if (cell.decal === 'wood_path') {
           for (let p = -1; p <= 1; p++) {
-            addPart(root, boxGeo, toonMat('#C78F5B', 0.72), x, dy, z + p * 0.56, 0, 0, 0, 1.62, 0.04, 0.42);
+            addPart(root, boxGeo, toonMat('#CE945E', 0.7), x, dy, z + p * 0.56, 0, 0, 0, 1.62, 0.045, 0.42);
           }
         } else if (cell.decal === 'stone_path') {
-          for (const [ox, oz, r] of [[-0.4, -0.35, 0.46], [0.38, -0.32, 0.42], [-0.3, 0.38, 0.44], [0.42, 0.38, 0.48], [0, 0, 0.52]]) {
-            addPart(root, cylGeo, toonMat('#EFE6D5', 0.78), x + ox, dy, z + oz, 0, 0, 0, r, 0.04, r);
+          const cobCols = ['#F5B8C4', '#FCE6C4', '#CBE2BF', '#F7C8B0', '#F9EBD4'];
+          const stones = [[-0.44, -0.38, 0.52, 0.44, 0], [0.38, -0.36, 0.48, 0.44, 1], [-0.36, 0.4, 0.48, 0.44, 2], [0.42, 0.38, 0.5, 0.46, 3], [0.02, 0.02, 0.56, 0.48, 4]];
+          for (const [ox, oz, sx, sz, ci] of stones) {
+            addPart(root, boxGeo, toonMat(cobCols[(gx + gz + ci) % cobCols.length], 0.72), x + ox, dy + 0.01, z + oz, 0, (ci * 0.25), 0, sx, 0.055, sz);
           }
         } else if (cell.decal === 'sakura_decal') {
           for (let i = 0; i < 6; i++) {
@@ -288,65 +306,90 @@ export function buildPlanetTerrainMesh(terrainGrid, envColors, seasonCfg) {
     }
   }
 
-  // 좌하단 잔디 정원 피크닉 존 보강
-  const picMat = new THREE.MeshStandardMaterial({ map: getStripedAwningTexture('#FF8DA6', '#FFF9EE'), roughness: 0.72 });
-  addPart(root, boxGeo, picMat, -6.8, 0.15, 7.6, 0, 0.28, 0, 2.35, 0.05, 1.85);
-  addPart(root, boxGeo, toonMat('#C4824A', 0.7), -7.35, 0.32, 7.25, 0, 0.5, 0, 0.52, 0.32, 0.4);
+  // 1) 남서쪽 전용 텃밭·정원 구역 (길·광장·건물과 분리된 깔끔한 피켓 울타리 텃밭 단지)
+  const farmCenter = { x: -6.5, z: 7.75 };
+  addPart(root, boxGeo, toonMat('#D9BA93', 0.82), farmCenter.x, 0.135, farmCenter.z, 0, 0, 0, 4.95, 0.04, 3.65);
+  const picketCream = toonMat('#FAF0E1', 0.72);
+  const picketGold = toonMat('#EBC05B', 0.3, 0.32);
+  // 북측·서측·남측 피켓 울타리 (동측은 광장 산책로와 연결되는 개방형 정원 입구!)
+  for (let i = 0; i < 9; i++) {
+    const fx = -8.85 + i * 0.58;
+    for (const fz of [5.85, 9.62]) {
+      addPart(root, boxGeo, picketCream, fx, 0.38, fz, 0, 0, 0, 0.16, 0.52, 0.07);
+      addPart(root, sphereGeo, picketGold, fx, 0.48, fz + (fz > 7 ? 0.05 : -0.05), 0, 0, 0, 0.06, 0.06, 0.06);
+    }
+  }
+  addPart(root, boxGeo, picketCream, farmCenter.x, 0.36, 5.85, 0, 0, 0, 4.75, 0.07, 0.05);
+  addPart(root, boxGeo, picketCream, farmCenter.x, 0.36, 9.62, 0, 0, 0, 4.75, 0.07, 0.05);
+  for (let j = 0; j < 6; j++) {
+    const fz = 6.18 + j * 0.62;
+    addPart(root, boxGeo, picketCream, -8.92, 0.38, fz, 0, 0, 0, 0.07, 0.52, 0.16);
+  }
+  addPart(root, boxGeo, picketCream, -8.92, 0.36, farmCenter.z, 0, 0, 0, 0.05, 0.07, 3.65);
+  staticColliders.push(
+    { x: farmCenter.x, z: 5.85, rx: 2.45, rz: 0.22, kind: 'fence' },
+    { x: farmCenter.x, z: 9.62, rx: 2.45, rz: 0.22, kind: 'fence' },
+    { x: -8.92, z: farmCenter.z, rx: 0.22, rz: 1.9, kind: 'fence' }
+  );
 
-  // 중앙 광장 파스텔 핑크·민트·크림 조약돌 광장 & 입체 3D 꽃분수·가로등·꽃화단·분재거북이·로드스터 배치
-  const plazaPos = gridToWorld(6.5, 7.2);
+  // 2) 중앙 광장 파스텔 조약돌 원형 플라자 & 3D 3단 플로럴 분수·가로등·화단·거북이·로드스터
+  const plazaPos = gridToWorld(6.5, 6.8);
   const pastelCobbleMat = new THREE.MeshStandardMaterial({ map: getPastelCobbleTexture(3), roughness: 0.76 });
-  addPart(root, cylGeo, pastelCobbleMat, plazaPos.x, 0.085, plazaPos.z, 0, 0, 0, 6.8, 0.05, 6.8);
+  addPart(root, cylGeo, pastelCobbleMat, plazaPos.x, 0.132, plazaPos.z, 0, 0, 0, 6.4, 0.04, 6.4);
 
   const ftnHolder = new THREE.Group();
-  ftnHolder.position.set(plazaPos.x, 0.11, plazaPos.z);
+  ftnHolder.position.set(plazaPos.x, 0.13, plazaPos.z);
   build3DFloralFountain(ftnHolder, 1.05);
   root.add(ftnHolder);
+  staticColliders.push({ x: plazaPos.x, z: plazaPos.z, r: 1.42, kind: 'fountain' });
 
-  // 광장 주변 3D 라벤더 골드 가로등 & 돌담 꽃화단 & 분재 거북이 신사 & 레드 로드스터
-  for (const [lx, lz] of [[-2.7, 1.3], [2.5, 1.3], [-4.5, 3.1], [2.6, 6.8]]) {
+  // 광장 네 모퉁이 3D 라벤더 골드 가로등 & 돌담 꽃화단 (동선을 가리지 않게 대칭 정돈)
+  for (const [lx, lz] of [[-2.95, -0.95], [2.95, -0.95], [-2.95, 2.55], [2.95, 2.55]]) {
     const lg = new THREE.Group();
-    lg.position.set(lx, 0.08, lz);
+    lg.position.set(lx, 0.12, lz);
     build3DLavenderLamp(lg, 1.0);
     root.add(lg);
+    staticColliders.push({ x: lx, z: lz, r: 0.45, kind: 'lamp' });
   }
-  for (const [px, pz, ry] of [[-3.4, -0.4, 0.1], [3.2, -0.4, -0.1], [-7.5, 5.0, 0.3], [-1.2, 8.3, 0.12]]) {
+  for (const [px, pz, ry] of [[-3.3, -2.5, 0.08], [3.3, -2.5, -0.08], [-3.2, 5.1, 0.15], [2.8, 5.1, -0.15]]) {
     const pg = new THREE.Group();
-    pg.position.set(px, 0.08, pz);
+    pg.position.set(px, 0.12, pz);
     pg.rotation.y = ry;
-    build3DFlowerPlanter(pg, 1.0);
+    build3DFlowerPlanter(pg, 0.96);
     root.add(pg);
+    staticColliders.push({ x: px, z: pz, rx: 0.75, rz: 0.56, kind: 'planter' });
   }
   const turtleGrp = new THREE.Group();
-  turtleGrp.position.set(plazaPos.x + 1.85, 0.09, plazaPos.z + 0.65);
-  turtleGrp.rotation.y = -0.45;
-  build3DBonsaiTurtle(turtleGrp, 1.05);
+  turtleGrp.position.set(2.15, 0.12, 1.25);
+  turtleGrp.rotation.y = -0.55;
+  build3DBonsaiTurtle(turtleGrp, 1.0);
   root.add(turtleGrp);
+  staticColliders.push({ x: 2.15, z: 1.25, r: 0.72, kind: 'statue' });
 
+  // 카페 옆 전용 주차 베이 & 레드 로드스터
+  addPart(root, boxGeo, pastelCobbleMat, -9.35, 0.135, 3.6, 0, 0.12, 0, 2.1, 0.04, 2.7);
   const carGrp = new THREE.Group();
-  carGrp.position.set(-6.65, 0.14, 7.55);
-  carGrp.rotation.y = 0.42;
-  build3DRedRoadster(carGrp, 1.0);
+  carGrp.position.set(-9.35, 0.14, 3.6);
+  carGrp.rotation.y = 0.22;
+  build3DRedRoadster(carGrp, 0.98);
   root.add(carGrp);
+  staticColliders.push({ x: -9.35, z: 3.6, rx: 0.82, rz: 1.2, kind: 'car' });
 
-  // 시냇물 위 아치형 원목 다리
+  // 시냇물 위 아치형 원목 다리 (동쪽 별빛 홀 & 테라스 비스트로 연결)
   const brPos = gridToWorld(9, 6);
   const woodBridgeMat = new THREE.MeshStandardMaterial({ map: getWoodPlankTexture('#D4956A', '#8A5632', 2, 1), roughness: 0.68 });
-  addPart(root, boxGeo, woodBridgeMat, brPos.x, 0.24, brPos.z, 0, 0, 0, 2.65, 0.14, 1.62);
-  for (const bz of [-0.72, 0.72]) {
-    addPart(root, boxGeo, toonMat('#8A5632', 0.7), brPos.x, 0.62, brPos.z + bz, 0, 0, 0, 2.65, 0.09, 0.09);
-    for (const bx of [-1.15, 0, 1.15]) {
+  const bridgeDeck = addPart(root, boxGeo, woodBridgeMat, brPos.x, 0.22, brPos.z, 0, 0, 0, 2.75, 0.14, 1.78);
+  bridgeDeck.userData = { isTerrainTile: true, gx: 9, gz: 6, surfaceZone: 'bridge' };
+  floorMeshes.push(bridgeDeck);
+  for (const bz of [-0.78, 0.78]) {
+    addPart(root, boxGeo, toonMat('#8A5632', 0.7), brPos.x, 0.62, brPos.z + bz, 0, 0, 0, 2.75, 0.09, 0.09);
+    for (const bx of [-1.18, 0, 1.18]) {
       addPart(root, cylGeo, toonMat('#8A5632', 0.7), brPos.x + bx, 0.42, brPos.z + bz, 0, 0, 0, 0.12, 0.55, 0.12);
     }
   }
 
-  for (let i = 0; i < 6; i++) {
-    addPart(root, boxGeo, toonMat('#FFF9ED', 0.72), -4.3 + i * 0.78, 0.28, 3.55, 0, 0, 0, 0.14, 0.48, 0.06);
-  }
-  addPart(root, boxGeo, toonMat('#E5B87E', 0.72), -2.35, 0.3, 3.55, 0, 0, 0, 4.1, 0.07, 0.04);
-
   // 남쪽 해변 선착장 & 3D 입체 별바다 항해선
-  const dockPos = gridToWorld(7, 13);
+  const dockPos = gridToWorld(6.5, 13);
   const dockGrp = new THREE.Group();
   dockGrp.position.set(dockPos.x, 0.08, dockPos.z + 1.8);
   addPart(dockGrp, boxGeo, toonMat('#D9A574', 0.72), 0, 0.08, 0, 0, 0, 0, 2.8, 0.18, 3.6);
@@ -358,7 +401,7 @@ export function buildPlanetTerrainMesh(terrainGrid, envColors, seasonCfg) {
   dockGrp.add(boat);
   root.add(dockGrp);
 
-  return { root, floorMeshes, waterfallMeshes, starSeaShip: boat };
+  return { root, floorMeshes, waterfallMeshes, starSeaShip: boat, staticColliders, bridgeBox: { x: brPos.x, z: brPos.z, rx: 1.45, rz: 0.9 } };
 }
 
 // ==================== 2. 루카 나무(Luca Arbor) 3D 입체 클레이 생성 ====================
@@ -1110,34 +1153,52 @@ export function buildPlanetBuildingMesh(bId) {
 // ==================== 4. 생활 루프 필드 오브젝트 (벽돌 화단 텃밭·별광석·물고기·곤충) ====================
 export function buildCropPlotMesh(plot, cropCfg) {
   const g = new THREE.Group();
-  const soilHex = plot.watered ? '#5C381E' : '#9E6B40';
-  const brickMat = toonMat('#D96B4B', 0.76);
-  addPart(g, boxGeo, brickMat, 0, 0.08, 0, 0, 0, 0, 1.28, 0.16, 1.28);
-  addPart(g, boxGeo, toonMat(soilHex, 0.9), 0, 0.12, 0, 0, 0, 0, 1.12, 0.12, 1.12);
-  addPart(g, boxGeo, toonMat('#E8C391', 0.72), -0.44, 0.28, -0.44, -0.15, 0.3, 0, 0.26, 0.2, 0.05);
+  addContactShadow(g, 1.55, 1.55, 0.012);
+  const woodFrame = new THREE.MeshStandardMaterial({ map: getWoodPlankTexture('#CE8C4E', '#8F5828', 1, 1), roughness: 0.68 });
+  const soilHex = plot.watered ? '#5B3820' : '#8A5632';
+  const soilMat = toonMat(soilHex, 0.88);
+
+  // terr_garden_farm_plot 반영: 결이 살아있는 원목 틀 + 둥근 모서리 기둥 + 3줄 흙이랑(Furrows)
+  addPart(g, boxGeo, woodFrame, 0, 0.1, 0, 0, 0, 0, 1.32, 0.2, 1.32);
+  for (const [cx, cz] of [[-0.6, -0.6], [0.6, -0.6], [-0.6, 0.6], [0.6, 0.6]]) {
+    addPart(g, cylGeo, woodFrame, cx, 0.12, cz, 0, 0, 0, 0.18, 0.24, 0.18);
+  }
+  addPart(g, boxGeo, soilMat, 0, 0.15, 0, 0, 0, 0, 1.14, 0.12, 1.14);
+  for (const rz of [-0.34, 0, 0.34]) {
+    addPart(g, cylGeo, soilMat, 0, 0.21, rz, 0, 0, Math.PI / 2, 0.22, 1.08, 0.14);
+  }
 
   if (plot.fertilized) {
     for (const [fx, fz] of [[-0.32, -0.3], [0.35, 0.28], [-0.26, 0.32], [0.3, -0.32]]) {
-      addPart(g, sphereGeo, toonMat('#FFE66D', 0.25, 0, 0xFFC830, 1.1), fx, 0.2, fz, 0, 0, 0, 0.11, 0.07, 0.11);
+      addPart(g, sphereGeo, toonMat('#FFE66D', 0.25, 0, 0xFFC830, 1.1), fx, 0.25, fz, 0, 0, 0, 0.1, 0.07, 0.1);
     }
   }
 
   if (plot.cropId && cropCfg) {
     const prog = plot.stage || 0;
     if (prog === 0) {
-      for (const ox of [-0.22, 0.22]) addPart(g, sphereGeo, toonMat('#76CE48', 0.75), ox, 0.22, 0, 0, 0, 0, 0.22, 0.18, 0.22);
+      // 떡잎 새싹 3포기
+      for (const ox of [-0.32, 0, 0.32]) {
+        addPart(g, sphereGeo, toonMat('#9EDB6E', 0.7), ox - 0.06, 0.29, 0.18, 0, 0, 0.4, 0.16, 0.08, 0.1);
+        addPart(g, sphereGeo, toonMat('#9EDB6E', 0.7), ox + 0.06, 0.29, 0.18, 0, 0, -0.4, 0.16, 0.08, 0.1);
+      }
     } else if (prog === 1) {
-      for (const [ox, oz] of [[-0.22, -0.18], [0.22, 0.18], [0, 0]]) {
-        addPart(g, sphereGeo, toonMat('#55B83B', 0.75), ox, 0.28, oz, 0, 0, 0, 0.34, 0.26, 0.34);
+      // 겹겹이 말린 파스텔 양배추/잎채소 포기
+      for (const [ox, oz] of [[-0.28, -0.2], [0.28, -0.2], [0, 0.22]]) {
+        addPart(g, sphereGeo, toonMat('#7AC26B', 0.74), ox, 0.3, oz, 0, 0, 0, 0.38, 0.24, 0.38);
+        addPart(g, sphereGeo, toonMat('#BEE59E', 0.7), ox, 0.34, oz, 0, 0, 0, 0.24, 0.22, 0.24);
       }
     } else {
+      // 탐스러운 열매 + 하얀 꽃잎
       const fruitMat = toonMat(cropCfg.color, 0.42, 0.08, cropCfg.isHybrid ? 0xFFD56B : 0x000000, cropCfg.isHybrid ? 0.55 : 0);
-      addPart(g, sphereGeo, toonMat('#4FB336', 0.76), 0, 0.26, 0, 0, 0, 0, 0.82, 0.28, 0.82);
-      for (const [ox, oz] of [[-0.2, -0.15], [0.22, -0.12], [0.02, 0.2]]) {
-        addPart(g, sphereGeo, fruitMat, ox, 0.46, oz, 0, 0, 0, 0.36, 0.36, 0.36);
+      for (const [ox, oz] of [[-0.28, -0.18], [0.28, -0.18], [0, 0.22]]) {
+        addPart(g, sphereGeo, toonMat('#74BE66', 0.74), ox, 0.31, oz, 0, 0, 0, 0.42, 0.22, 0.42);
+        addPart(g, sphereGeo, fruitMat, ox - 0.08, 0.36, oz + 0.1, 0, 0, 0, 0.22, 0.25, 0.22);
+        addPart(g, sphereGeo, fruitMat, ox + 0.09, 0.35, oz + 0.08, 0, 0, 0, 0.2, 0.23, 0.2);
+        addPart(g, sphereGeo, toonMat('#FFFDF7', 0.6), ox, 0.45, oz, 0, 0, 0, 0.15, 0.08, 0.15);
       }
       if (plot.quality >= 3 || cropCfg.isHybrid) {
-        addPart(g, octGeo, toonMat('#FFF078', 0.2, 0, 0xFFD43B, 1.3), 0, 0.78, 0, 0, 0, 0, 0.24, 0.24, 0.24);
+        addPart(g, get3DStarGeo(), toonMat('#FFE066', 0.22, 0.2, 0xFFC830, 0.9), 0, 0.72, 0, 0, 0, 0, 0.34, 0.34, 0.34);
       }
     }
   }
@@ -1250,51 +1311,110 @@ export function buildFurnitureMesh(item) {
       buildFluffyCloud(root, -0.52, 1.08, -0.25, 1.12);
       break;
     }
-    case 'forest_table': {
-      addPart(root, boxGeo, woodWarm, 0, 0.76, 0, 0, 0, 0, 2.02, 0.12, 1.22);
-      for (const [lx, lz] of [[-0.82, -0.45], [0.82, -0.45], [-0.82, 0.45], [0.82, 0.45]]) {
-        addPart(root, cylGeo, woodDark, lx, 0.38, lz, 0, 0, 0, 0.14, 0.76, 0.14);
+    case 'garden_farm_bed': {
+      const demoPlot = buildCropPlotMesh({ id: 'decor_bed', cropId: 'star_berry', stage: 2, watered: true, fertilized: false, quality: 2 }, { color: '#FF6B7E' });
+      root.add(demoPlot);
+      for (let i = -2; i <= 2; i++) {
+        addPart(root, boxGeo, cream, i * 0.26, 0.36, -0.66, 0, 0, 0, 0.14, 0.46, 0.06);
       }
-      addPart(root, boxGeo, pink, 0, 0.825, 0, 0, 0, 0, 1.55, 0.02, 1.25);
-      addPart(root, cylGeo, cream, -0.52, 0.24, 0.78, 0, 0, 0, 0.42, 0.48, 0.42);
-      addPart(root, cylGeo, cream, 0.52, 0.24, 0.78, 0, 0, 0, 0.42, 0.48, 0.42);
+      addPart(root, boxGeo, cream, 0, 0.34, -0.66, 0, 0, 0, 1.28, 0.06, 0.04);
+      break;
+    }
+    case 'forest_table': {
+      // furn_cafe_table_set 반영: 골드 페데스탈 라운드 티테이블 + 세이지 벤트우드 의자 2조 + 핑크 티포트·마카롱
+      addContactShadow(root, 2.0, 1.4, 0.012);
+      const goldPed = toonMat('#E8BC52', 0.28, 0.38);
+      const sageChair = toonMat('#A8CEA0', 0.68);
+      addPart(root, cylGeo, goldPed, 0, 0.06, 0, 0, 0, 0, 0.56, 0.12, 0.56);
+      addPart(root, cylGeo, goldPed, 0, 0.42, 0, 0, 0, 0, 0.12, 0.68, 0.12);
+      addPart(root, cylGeo, goldPed, 0, 0.76, 0, 0, 0, 0, 1.08, 0.07, 1.08);
+      addPart(root, cylGeo, cream, 0, 0.78, 0, 0, 0, 0, 1.0, 0.05, 1.0);
+      addPart(root, sphereGeo, toonMat('#F6A8B8', 0.52), 0, 0.92, -0.14, 0, 0, 0, 0.28, 0.24, 0.28);
+      addPart(root, sphereGeo, toonMat('#FF9EB5', 0.55), -0.08, 0.85, 0.16, 0, 0, 0, 0.13, 0.09, 0.13);
+      addPart(root, sphereGeo, toonMat('#C8ACEA', 0.55), 0.08, 0.85, 0.14, 0, 0, 0, 0.13, 0.09, 0.13);
+      for (const sx of [-0.78, 0.78]) {
+        addPart(root, cylGeo, sageChair, sx, 0.44, 0, 0, 0, 0, 0.48, 0.06, 0.48);
+        addPart(root, cylGeo, cream, sx, 0.48, 0, 0, 0, 0, 0.42, 0.07, 0.42);
+        for (const [lx, lz] of [[-0.15, -0.15], [0.15, -0.15], [-0.15, 0.15], [0.15, 0.15]]) {
+          addPart(root, cylGeo, sageChair, sx + lx, 0.22, lz, 0, 0, 0, 0.06, 0.44, 0.06);
+        }
+        addPart(root, new THREE.TorusGeometry(0.22, 0.035, 8, 18, Math.PI), sageChair, sx, 0.48, -0.18, 0, Math.sign(sx) * -1.2, 0, 1, 1.7, 1);
+      }
       break;
     }
     case 'forest_rack': {
-      addPart(root, cylGeo, sage, 0, 0.04, 0, 0, 0, 0, 1.4, 0.08, 1.1);
-      addPart(root, cylGeo, woodDark, -0.25, 0.75, -0.05, 0, 0, 0, 0.08, 1.35, 0.08);
-      addPart(root, coneGeo, cream, -0.25, 0.95, -0.05, 0, 0, 0, 0.58, 0.72, 0.48);
-      addPart(root, boxGeo, woodDark, 0.42, 0.82, -0.14, -0.1, 0, 0, 0.42, 1.5, 0.12);
-      addPart(root, sphereGeo, pink, 0.42, 1.18, -0.12, 0, 0, 0, 0.26, 0.24, 0.26);
-      break;
-    }
-    case 'forest_sofa': {
-      addPart(root, boxGeo, woodDark, -0.2, 0.1, 0, 0, 0, 0, 1.75, 0.12, 0.92);
-      addPart(root, boxGeo, sage, -0.2, 0.34, 0.04, 0, 0, 0, 1.68, 0.36, 0.84);
-      addPart(root, boxGeo, sageDark, -0.2, 0.72, -0.32, 0, 0, 0, 1.68, 0.62, 0.26);
-      addPart(root, boxGeo, sageDark, -0.98, 0.52, 0.02, 0, 0, 0, 0.24, 0.48, 0.88);
-      addPart(root, boxGeo, sageDark, 0.58, 0.52, 0.02, 0, 0, 0, 0.24, 0.48, 0.88);
-      addPart(root, sphereGeo, butter, -0.52, 0.62, -0.08, 0, 0, 0, 0.36, 0.32, 0.22);
-      addPart(root, sphereGeo, peach, 0.18, 0.62, -0.08, 0, 0, 0, 0.36, 0.32, 0.22);
-      addPart(root, cylGeo, woodWarm, 0.92, 0.85, -0.15, 0, 0, 0, 0.09, 1.55, 0.09);
-      addPart(root, sphereGeo, sage, 0.92, 1.56, -0.15, 0, 0, 0, 0.52, 0.44, 0.52);
-      addPart(root, sphereGeo, bulbMat, 0.82, 1.46, 0.04, 0, 0, 0, 0.18, 0.18, 0.18);
-      const pl = new THREE.PointLight(0xFFD584, 1.2, 6.5, 1.8);
-      pl.position.set(0.92, 1.55, 0.05);
+      // furn_wood_desk 반영: 원목 5서랍 스터디 데스크 + 스핀들 의자 + 민트 멜론 스탠드 + 파스텔 책·다육화분
+      addContactShadow(root, 1.85, 1.35, 0.012);
+      const oak = toonMat('#D49456', 0.65);
+      const goldKnob = toonMat('#E8BC52', 0.28, 0.38);
+      addPart(root, boxGeo, oak, 0, 0.74, -0.08, 0, 0, 0, 1.56, 0.09, 0.82);
+      for (const sx of [-0.52, 0.52]) {
+        addPart(root, boxGeo, oak, sx, 0.52, -0.08, 0, 0, 0, 0.42, 0.38, 0.74);
+        addPart(root, boxGeo, cream, sx, 0.6, 0.3, 0, 0, 0, 0.34, 0.14, 0.03);
+        addPart(root, boxGeo, cream, sx, 0.43, 0.3, 0, 0, 0, 0.34, 0.14, 0.03);
+        addPart(root, sphereGeo, goldKnob, sx, 0.6, 0.33, 0, 0, 0, 0.05, 0.05, 0.05);
+        addPart(root, sphereGeo, goldKnob, sx, 0.43, 0.33, 0, 0, 0, 0.05, 0.05, 0.05);
+      }
+      addPart(root, boxGeo, cream, 0, 0.62, 0.28, 0, 0, 0, 0.54, 0.12, 0.03);
+      for (const [lx, lz] of [[-0.64, -0.36], [0.64, -0.36], [-0.64, 0.2], [0.64, 0.2]]) {
+        addPart(root, cylGeo, oak, lx, 0.18, lz, 0, 0, 0, 0.08, 0.36, 0.08);
+      }
+      // 민트 멜론 램프 + 다육화분 + 의자
+      addPart(root, sphereGeo, toonMat('#9ED0B2', 0.6), -0.5, 0.86, -0.14, 0, 0, 0, 0.22, 0.16, 0.22);
+      addPart(root, sphereGeo, bulbMat, -0.5, 1.04, -0.14, 0, 0, 0, 0.38, 0.24, 0.38);
+      addPart(root, boxGeo, toonMat('#F5A4B8', 0.65), 0, 0.84, -0.12, 0, 0.1, 0, 0.32, 0.06, 0.24);
+      addPart(root, cylGeo, cream, 0.5, 0.85, -0.12, 0, 0, 0, 0.2, 0.16, 0.2);
+      addPart(root, sphereGeo, sage, 0.5, 0.96, -0.12, 0, 0, 0, 0.22, 0.14, 0.22);
+      addPart(root, cylGeo, oak, -0.05, 0.42, 0.46, 0, 0, 0, 0.44, 0.06, 0.44);
+      const pl = new THREE.PointLight(0xFFE094, 1.05, 5.5, 1.8);
+      pl.position.set(-0.5, 1.08, -0.05);
       root.add(pl);
       lights.push(pl);
       break;
     }
+    case 'forest_sofa': {
+      // furn_pastel_sofa 반영: 파스텔 코랄핑크 라운드 와플 소파 + 골드 버튼 + 크림 좌석 + 민트·스카이 쿠션
+      addContactShadow(root, 2.05, 1.25, 0.012);
+      const wafflePink = toonMat('#F4A5A8', 0.74);
+      addPart(root, boxGeo, wafflePink, 0, 0.24, 0, 0, 0, 0, 1.66, 0.18, 0.88);
+      addPart(root, sphereGeo, wafflePink, 0, 0.66, -0.32, 0, 0, 0, 1.64, 0.92, 0.32);
+      addPart(root, sphereGeo, wafflePink, -0.78, 0.48, 0.04, 0, 0, 0, 0.34, 0.56, 0.86);
+      addPart(root, sphereGeo, wafflePink, 0.78, 0.48, 0.04, 0, 0, 0, 0.34, 0.56, 0.86);
+      addPart(root, sphereGeo, toonMat('#EBC058', 0.28, 0.38), 0, 0.78, -0.16, 0, 0, 0, 0.08, 0.08, 0.06);
+      for (const cx of [-0.34, 0.34]) {
+        addPart(root, boxGeo, cream, cx, 0.38, 0.06, 0, 0, 0, 0.64, 0.18, 0.68);
+        addPart(root, cylGeo, woodWarm, cx * 1.9, 0.09, 0.3, 0, 0, 0, 0.1, 0.18, 0.1);
+        addPart(root, cylGeo, woodWarm, cx * 1.9, 0.09, -0.3, 0, 0, 0, 0.1, 0.18, 0.1);
+      }
+      addPart(root, boxGeo, toonMat('#BCE0C4', 0.72), -0.44, 0.58, -0.1, 0.18, 0.22, 0.12, 0.38, 0.36, 0.16);
+      addPart(root, boxGeo, toonMat('#A8C8E6', 0.72), 0.44, 0.58, -0.1, 0.18, -0.22, -0.12, 0.38, 0.36, 0.16);
+      break;
+    }
     case 'cloud_bed': {
-      addPart(root, boxGeo, woodWarm, 0, 0.24, 0, 0, 0, 0, 2.15, 0.36, 2.35);
-      addPart(root, boxGeo, cream, 0, 0.5, 0.05, 0, 0, 0, 2.0, 0.24, 2.15);
-      addPart(root, boxGeo, pink, 0, 0.55, 0.32, 0, 0, 0, 2.04, 0.2, 1.52);
-      buildFluffyCloud(root, 0, 1.05, -1.02, 1.45);
-      addPart(root, sphereGeo, butter, -0.45, 0.72, -0.68, 0, 0, 0, 0.48, 0.22, 0.36);
-      addPart(root, sphereGeo, butter, 0.45, 0.72, -0.68, 0, 0, 0, 0.48, 0.22, 0.36);
+      // furn_canopy_bed 반영: 세이지 민트 4주 캐노피 침대 + 조개 헤드보드 + 핑크 베개 + 매달린 황금 별
+      addContactShadow(root, 2.35, 2.55, 0.012);
+      const mintWood = toonMat('#B0CEA8', 0.68);
+      const goldStar = toonMat('#EDC058', 0.28, 0.35);
+      addPart(root, boxGeo, mintWood, 0, 0.26, 0, 0, 0, 0, 2.02, 0.28, 2.22);
+      addPart(root, boxGeo, cream, 0, 0.48, 0.05, 0, 0, 0, 1.88, 0.28, 2.02);
+      addPart(root, boxGeo, mintWood, 0, 0.54, 0.42, 0, 0, 0, 1.92, 0.2, 0.28);
+      addPart(root, sphereGeo, cream, 0, 0.88, -0.98, 0, 0, 0, 1.72, 0.85, 0.22);
+      for (const px of [-0.42, 0.42]) {
+        addPart(root, boxGeo, toonMat('#F5ABB8', 0.7), px, 0.68, -0.68, 0.25, 0, 0, 0.54, 0.22, 0.32);
+      }
+      for (const [cx, cz] of [[-0.96, -1.04], [0.96, -1.04], [-0.96, 1.04], [0.96, 1.04]]) {
+        addPart(root, cylGeo, mintWood, cx, 1.05, cz, 0, 0, 0, 0.14, 1.96, 0.14);
+        addPart(root, sphereGeo, mintWood, cx, 2.08, cz, 0, 0, 0, 0.22, 0.22, 0.22);
+      }
+      // 상단 시어 캐노피 천 & 황금 별 모빌
+      addPart(root, boxGeo, toonMat('#FAF2E4', 0.5, 0, 0, 0, 0.82), 0, 1.96, 0, 0, 0, 0, 1.96, 0.08, 2.12);
+      for (const sx of [-0.55, 0, 0.55]) {
+        addPart(root, get3DStarGeo(), goldStar, sx, 1.74, 1.02, 0, 0, 0, 0.26, 0.26, 0.26);
+      }
       break;
     }
     case 'espresso_counter': {
+      addContactShadow(root, 2.0, 1.0, 0.012);
       addPart(root, boxGeo, cream, 0, 0.48, 0, 0, 0, 0, 1.82, 0.96, 0.78);
       addPart(root, boxGeo, woodWarm, 0, 0.99, 0, 0, 0, 0, 1.92, 0.08, 0.86);
       addPart(root, boxGeo, sage, -0.48, 1.24, -0.1, 0, 0, 0, 0.48, 0.42, 0.38);
@@ -1302,14 +1422,43 @@ export function buildFurnitureMesh(item) {
       break;
     }
     case 'wood_bookshelf': {
-      addPart(root, boxGeo, woodWarm, 0, 0.97, 0, 0, 0, 0, 1.56, 1.94, 0.52);
-      for (const sy of [0.48, 0.98, 1.48]) addPart(root, boxGeo, woodDark, 0, sy, 0.03, 0, 0, 0, 1.44, 0.07, 0.48);
-      for (let i = 0; i < 7; i++) addPart(root, boxGeo, i % 2 ? peach : sage, -0.48 + i * 0.15, 1.16, 0.05, 0, 0, 0, 0.1, 0.28, 0.32);
+      // furn_bookshelf_display 반영: 아치형 원목 진열장 + 하단 크림 양문 + 트로피·테디베어·파스텔 책
+      addContactShadow(root, 1.65, 0.75, 0.012);
+      const oak = toonMat('#CE9054', 0.66);
+      const gold = toonMat('#ECC056', 0.26, 0.4);
+      addPart(root, boxGeo, oak, 0, 0.92, 0, 0, 0, 0, 1.38, 1.76, 0.48);
+      addPart(root, cylGeo, cream, 0, 1.8, 0, Math.PI / 2, 0, 0, 1.38, 0.48, 0.44);
+      for (const dx of [-0.31, 0.31]) {
+        addPart(root, boxGeo, cream, dx, 0.34, 0.24, 0, 0, 0, 0.58, 0.48, 0.04);
+        addPart(root, sphereGeo, gold, dx * 0.28, 0.34, 0.28, 0, 0, 0, 0.06, 0.06, 0.06);
+      }
+      for (const sy of [0.62, 1.06, 1.48]) addPart(root, boxGeo, woodDark, 0, sy, 0.03, 0, 0, 0, 1.26, 0.06, 0.44);
+      // 2단 테디베어 & 파우더블루 화병, 3단 골드 트로피
+      addPart(root, sphereGeo, toonMat('#F2DEC2', 0.76), 0, 1.22, 0.06, 0, 0, 0, 0.24, 0.22, 0.2);
+      addPart(root, sphereGeo, toonMat('#F2DEC2', 0.76), 0, 1.38, 0.06, 0, 0, 0, 0.22, 0.2, 0.2);
+      addPart(root, cylGeo, toonMat('#9CC0DC', 0.45), -0.38, 1.22, 0.06, 0, 0, 0, 0.2, 0.26, 0.2);
+      addPart(root, cylGeo, gold, 0, 1.64, 0.06, 0, 0, 0, 0.18, 0.24, 0.18);
       break;
     }
     case 'moss_rug': {
-      addPart(root, cylGeo, sage, 0, 0.02, 0, 0, 0, 0, 2.75, 0.04, 2.05);
-      addPart(root, cylGeo, cream, 0, 0.026, 0, 0, 0, 0, 2.25, 0.035, 1.62);
+      // furn_rug_floor_lamp 반영: 핑크·크림 동심원 브레이드 러그 + 세이지 구즈넥 플로어 램프
+      const p1 = toonMat('#F2A6AC', 0.82);
+      const p2 = toonMat('#FAF0DC', 0.82);
+      addPart(root, cylGeo, p1, -0.15, 0.02, 0.05, 0, 0, 0, 2.25, 0.04, 2.05);
+      addPart(root, cylGeo, p2, -0.15, 0.025, 0.05, 0, 0, 0, 1.75, 0.04, 1.6);
+      addPart(root, cylGeo, p1, -0.15, 0.03, 0.05, 0, 0, 0, 1.22, 0.04, 1.12);
+      addPart(root, cylGeo, p2, -0.15, 0.035, 0.05, 0, 0, 0, 0.68, 0.04, 0.62);
+      // 플로어 스탠드 램프
+      const gold = toonMat('#E8BC52', 0.28, 0.38);
+      const mintLamp = toonMat('#9DC49E', 0.66);
+      addPart(root, cylGeo, gold, 0.88, 0.05, -0.55, 0, 0, 0, 0.36, 0.09, 0.36);
+      addPart(root, cylGeo, mintLamp, 0.88, 0.68, -0.55, 0, 0, 0, 0.07, 1.18, 0.07);
+      addPart(root, sphereGeo, mintLamp, 0.66, 1.22, -0.42, 0, 0, 0.35, 0.38, 0.26, 0.38);
+      addPart(root, sphereGeo, bulbMat, 0.64, 1.15, -0.4, 0, 0, 0, 0.22, 0.14, 0.22);
+      const pl = new THREE.PointLight(0xFFD984, 1.15, 6.5, 1.8);
+      pl.position.set(0.62, 1.12, -0.38);
+      root.add(pl);
+      lights.push(pl);
       break;
     }
     case 'wall_wood_blind': {

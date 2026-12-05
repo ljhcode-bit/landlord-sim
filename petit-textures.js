@@ -175,20 +175,23 @@ export function getCliffStrataTexture(baseHex = '#C27A44') {
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, w, h);
 
-    // 지층 스트라이프 & 둥근 자갈 디테일
-    for (let i = 0; i < 7; i++) {
-      ctx.fillStyle = i % 2 === 0 ? 'rgba(255, 220, 175, 0.14)' : 'rgba(70, 34, 12, 0.14)';
-      ctx.fillRect(0, i * 36, w, 16);
+    // 파스텔 지층 스트라이프 & 둥근 조약돌 디테일 (terr_cliff_strata 톤 반영)
+    const strataCols = ['#F8DFBD', '#F5C69C', '#EEA898', '#E29E6B', '#F2CFA6'];
+    for (let i = 0; i < 5; i++) {
+      ctx.fillStyle = strataCols[i];
+      ctx.fillRect(0, 18 + i * 48, w, 48);
+      ctx.fillStyle = 'rgba(132, 72, 42, 0.16)';
+      ctx.fillRect(0, 18 + (i + 1) * 48 - 3, w, 3);
     }
-    const stoneCols = ['#E8C396', '#9D5B30', '#D99B66'];
-    for (let i = 0; i < 28; i++) {
+    const stoneCols = ['#F6E3C8', '#E5B293', '#D99572'];
+    for (let i = 0; i < 24; i++) {
       ctx.fillStyle = stoneCols[i % stoneCols.length];
       ctx.beginPath();
       ctx.ellipse((i * 83 + 19) % w, 40 + ((i * 61) % (h - 55)), 9, 6, (i % 4) * 0.3, 0, Math.PI * 2);
       ctx.fill();
     }
-    // 상단 초록 잔디 처마 드리움
-    ctx.fillStyle = '#5CB83C';
+    // 상단 파스텔 연두 잔디 처마 드리움
+    ctx.fillStyle = '#9AD376';
     ctx.fillRect(0, 0, w, 18);
     for (let x = 0; x < w; x += 22) {
       ctx.beginPath();
@@ -235,6 +238,20 @@ export function getImageTexture(url) {
     imgTexCache.set(url, t);
   }
   return imgTexCache.get(url);
+}
+
+export function getRepeatingImageTexture(url, repX = 1, repY = 1) {
+  const key = `${url}__rep_${repX}_${repY}`;
+  if (!imgTexCache.has(key)) {
+    const t = texLoader.load(url);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.wrapS = THREE.RepeatWrapping;
+    t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(repX, repY);
+    t.anisotropy = 4;
+    imgTexCache.set(key, t);
+  }
+  return imgTexCache.get(key);
 }
 
 export function getSoftShadowTexture() {

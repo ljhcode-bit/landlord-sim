@@ -18,7 +18,7 @@ body.petit-planet-mode {
   margin: 0;
   padding: 0;
   overflow: hidden;
-  background: #FCECF0 url('./assets/ui/bg_starsea_pastel.png.png') center / cover no-repeat;
+  background: #DCEFFF url('./assets/ui/sky_pastel_day.png') center / cover no-repeat;
   font-family: 'TmoneyRoundWind', 'Jua', 'Pretendard Variable', sans-serif;
   color: #5E3A24;
   user-select: none;
@@ -186,24 +186,7 @@ body.pp-decorate-open .pp-top-bar { padding-right: 368px; }
 }
 
 .pp-synergy-row {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-  margin-top: 6px;
-  pointer-events: none;
-}
-body.pp-decorate-open .pp-synergy-row {
-  display: none;
-}
-.pp-synergy-badge {
-  background: none;
-  border-style: solid;
-  border-width: 6px 22px;
-  border-image: url('./assets/ui/clean_stat_pill_mint.png') 56 190 62 190 fill / 6px 22px / 0 stretch;
-  color: #215B40;
-  padding: 1px 4px;
-  font-size: 11.5px;
-  font-weight: 900;
+  display: none !important;
 }
 
 /* Area Load 바 */
@@ -211,10 +194,11 @@ body.pp-decorate-open .pp-synergy-row {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: rgba(255, 252, 244, 0.94);
-  border: 2px solid #D9BC97;
-  border-radius: 999px;
-  padding: 3px 11px;
+  background: none;
+  border-style: solid;
+  border-width: 7px 15px;
+  border-image: url('./assets/ui/clean_toolbar_bar.png') 65 110 70 110 fill / 7px 15px / 0 stretch;
+  padding: 0 2px;
   font-size: 11.5px;
   font-weight: 800;
 }
@@ -402,15 +386,23 @@ body.pp-decorate-open #pp-right-dock {
 .pp-maker-bar.hidden { display: none !important; }
 
 .pp-tool-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   border-radius: 14px;
   border: 2px solid #DEC19C;
   background: #FFFFFF;
   color: #6E472B;
-  padding: 5px 10px;
+  padding: 4px 10px;
   font-family: inherit;
   font-size: 12px;
   font-weight: 800;
   cursor: pointer;
+}
+.pp-tool-chip img {
+  width: 17px;
+  height: 17px;
+  object-fit: contain;
 }
 .pp-tool-chip.active {
   background: none;
@@ -512,10 +504,13 @@ body.pp-decorate-open #pp-udon-drawer { transform: translateX(0); }
   cursor: pointer;
 }
 .pp-cat-tab.active {
-  background: #93C567;
-  border-color: #5D8B36;
-  color: #FFFFFF;
-  box-shadow: 0 2px 0 #5D8B36;
+  background: none;
+  border-style: solid;
+  border-width: 6px 11px;
+  border-image: url('./assets/ui/clean_btn_mint_round.png') 112 112 132 112 fill / 6px 11px / 0 stretch;
+  color: #1E5438;
+  padding: 0 3px;
+  box-shadow: none;
 }
 
 .pp-card-list {

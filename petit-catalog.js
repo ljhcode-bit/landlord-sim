@@ -94,18 +94,18 @@ export const WEATHERS = [
 ];
 
 export const PLANET_BUILDINGS = [
-  { id: 'player_house', name: '프로방스 파스텔 빌라', fixed: false, size: [2, 2], load: 90, basePop: 135, baseInc: 120, upgradeCost: 420, icon: './assets/ui/cut_bldg_provence_villa.png', desc: '살구·크림 회반죽 외벽과 테라코타 기와, 철제 발코니·라벤더 화분이 어우러진 내 집 빌라 (실내 입장·이동·업그레이드 가능)' },
-  { id: 'general_shop', name: '커트어웨이 베이커리 카페', fixed: false, size: [2, 2], load: 85, basePop: 128, baseInc: 132, upgradeCost: 390, icon: './assets/ui/cut_bldg_cutaway_cafe.png', desc: '민트 외벽과 핑크 스트라이프 어닝, 갓 구운 크루아상 진열대와 원목 테이블이 들여다보이는 커트어웨이 카페 상가' },
-  { id: 'omni_gallery', name: '어린왕자 별빛 박물관 홀', fixed: false, size: [2, 2], load: 110, basePop: 142, baseInc: 118, upgradeCost: 450, icon: './assets/ui/cut_bldg_little_prince_hall.png', desc: '황금 별 돔과 파우더블루 아치 창문, 전구 가랜드가 빛나는 만물 투어 박물관 홀' },
-  { id: 'neighbor_house_1', name: '지중해 테라스 비스트로', fixed: false, size: [2, 2], load: 85, basePop: 125, baseInc: 125, upgradeCost: 360, unlockedByNeighbor: 'turtle_npc', icon: './assets/ui/cut_bldg_terrace_bistro.png', desc: '버터크림 외벽과 테라코타 지붕, 핑크 파라솔 야외 테라스석이 있는 이웃 비스트로' },
-  { id: 'plaza_hq', name: '로얄 크라운 플라자 본관', fixed: true, size: [2, 2], load: 80, basePop: 150, baseInc: 140, upgradeCost: 480, icon: './assets/ui/cut_royal_hotel.png', desc: '행성의 중심 랜드마크 3층 로얄 부티크 타워 (위치 고정 · 업그레이드 가능)' },
-  { id: 'neighbor_house_2', name: '푸들 가이드의 장미 빌라', fixed: false, size: [2, 2], load: 85, basePop: 118, baseInc: 112, upgradeCost: 350, unlockedByNeighbor: 'bunny_npc', icon: './assets/ui/cut_item_rose_arch.png', desc: '라이벌 토끼와 푸들 프렌즈가 머무는 파스텔 플라워 하우스' }
+  { id: 'player_house', name: '프로방스 파스텔 빌라', fixed: false, size: [2, 2], load: 90, basePop: 135, baseInc: 120, upgradeCost: 420, icon: './assets/ui/cut_bldg_provence_villa.png', desc: '내 집 · 실내 꾸미기' },
+  { id: 'general_shop', name: '커트어웨이 베이커리 카페', fixed: false, size: [2, 2], load: 85, basePop: 128, baseInc: 132, upgradeCost: 390, icon: './assets/ui/cut_bldg_cutaway_cafe.png', desc: '카페 · 배달 · 상점' },
+  { id: 'omni_gallery', name: '어린왕자 별빛 박물관 홀', fixed: false, size: [2, 2], load: 110, basePop: 142, baseInc: 118, upgradeCost: 450, icon: './assets/ui/cut_bldg_little_prince_hall.png', desc: '만물 전시 · 도감' },
+  { id: 'neighbor_house_1', name: '지중해 테라스 비스트로', fixed: false, size: [2, 2], load: 85, basePop: 125, baseInc: 125, upgradeCost: 360, unlockedByNeighbor: 'turtle_npc', icon: './assets/ui/cut_bldg_terrace_bistro.png', desc: '테라스 레스토랑' },
+  { id: 'plaza_hq', name: '로얄 크라운 플라자 본관', fixed: true, size: [2, 2], load: 80, basePop: 150, baseInc: 140, upgradeCost: 480, icon: './assets/ui/cut_royal_hotel.png', desc: '중앙 광장 랜드마크' },
+  { id: 'neighbor_house_2', name: '푸들 장미 정원 하우스', fixed: false, size: [2, 2], load: 85, basePop: 118, baseInc: 112, upgradeCost: 350, unlockedByNeighbor: 'bunny_npc', icon: './assets/ui/cut_item_rose_arch.png', desc: '이웃 플라워 하우스' }
 ];
 
 export const SPACE_STAGES = [
-  { id: 1, code: 'small', name: '소형 · 커트어웨이 베이커리 원룸', subtitle: '따뜻한 민트·원목 1층 카페형 스튜디오', cost: 0, width: 9, depth: 8, wallH: 3.6, hasLoft: false, popularityCapBonus: 15, previewImg: './assets/ui/cut_bldg_cutaway_cafe.png', desc: '아늑한 원목 대들보와 펜던트 조명, 햇살 창문이 있는 첫 실내 공간' },
-  { id: 2, code: 'medium', name: '중형 · 지중해 테라스 하우스', subtitle: '넓어진 거실과 다이닝 비스트로 홀 확장', cost: 900, width: 12.5, depth: 9.5, wallH: 3.8, hasLoft: false, popularityCapBonus: 35, previewImg: './assets/ui/cut_bldg_terrace_bistro.png', desc: '베이커리 키친·식탁·휴식존을 여유롭게 분리할 수 있는 중형 하우스' },
-  { id: 3, code: 'large_loft', name: '대형 · 프로방스 2층 복층 빌라', subtitle: '통나무 계단 & 2층 발코니 다락 로프트 확장', cost: 2100, width: 14.5, depth: 11, wallH: 6.9, hasLoft: true, loftY: 3.45, popularityCapBonus: 70, previewImg: './assets/ui/cut_bldg_provence_villa.png', desc: '계단으로 걸어 올라가 2층 다락방까지 자유롭게 꾸미는 프로방스 복층 빌라' }
+  { id: 1, code: 'small', name: '소형 · 베이커리 스튜디오', subtitle: '1층 원룸', cost: 0, width: 9, depth: 8, wallH: 3.6, hasLoft: false, popularityCapBonus: 15, previewImg: './assets/ui/cut_bldg_cutaway_cafe.png', desc: '9×8m 아늑한 스튜디오' },
+  { id: 2, code: 'medium', name: '중형 · 테라스 다이닝 홀', subtitle: '확장형 거실', cost: 900, width: 12.5, depth: 9.5, wallH: 3.8, hasLoft: false, popularityCapBonus: 35, previewImg: './assets/ui/cut_bldg_terrace_bistro.png', desc: '12.5×9.5m 중형 하우스' },
+  { id: 3, code: 'large_loft', name: '대형 · 프로방스 복층 빌라', subtitle: '2층 다락 로프트', cost: 2100, width: 14.5, depth: 11, wallH: 6.9, hasLoft: true, loftY: 3.45, popularityCapBonus: 70, previewImg: './assets/ui/cut_bldg_provence_villa.png', desc: '14.5×11m 복층 빌라' }
 ];
 
 export const ITEM_CATEGORIES = [
@@ -205,47 +205,52 @@ export const FURNITURE_CATALOG = [
   {
     id: 'pastel_cobble_tile', name: '파스텔 모자이크 돌길', category: 'outdoor', mountType: 'rug', theme: 'forest',
     popularityPct: 45, incomePct: 40, price: 120, load: 10, size: [2.2, 0.05, 2.2],
-    icon: './assets/ui/cut_pastel_cobble.png', interactLabel: '파스텔 돌길 산책하기', interactType: 'sparkle'
+    icon: './assets/ui/cut_terr_cobble_path.png', interactLabel: '산책하기', interactType: 'sparkle'
+  },
+  {
+    id: 'garden_farm_bed', name: '원목 울타리 텃밭 화단', category: 'outdoor', mountType: 'outdoor', theme: 'forest',
+    popularityPct: 72, incomePct: 68, price: 210, load: 18, size: [1.6, 0.85, 1.5],
+    icon: './assets/ui/cut_terr_farm_plot.png', interactLabel: '작물 돌보기', interactType: 'sakura'
+  },
+  {
+    id: 'forest_sofa', name: '파스텔 핑크 와플 소파', category: 'signature', mountType: 'floor', theme: 'forest',
+    popularityPct: 104, incomePct: 86, price: 360, load: 36, size: [1.9, 1.2, 1.1], topSurfaceY: 0.52,
+    icon: './assets/ui/cut_furn_pastel_sofa.png', interactLabel: '앉아 쉬기', interactType: 'sit'
+  },
+  {
+    id: 'cloud_bed', name: '별빛 민트 캐노피 침대', category: 'signature', mountType: 'floor', theme: 'cloud',
+    popularityPct: 112, incomePct: 94, price: 410, load: 42, size: [2.2, 2.1, 2.3], topSurfaceY: 0.58,
+    icon: './assets/ui/cut_furn_canopy_bed.png', interactLabel: '침대 휴식', interactType: 'sit'
+  },
+  {
+    id: 'forest_table', name: '골드 티타임 테이블 세트', category: 'signature', mountType: 'floor', theme: 'tea',
+    popularityPct: 94, incomePct: 82, price: 320, load: 32, size: [1.9, 0.85, 1.2], topSurfaceY: 0.82,
+    icon: './assets/ui/cut_furn_cafe_table_set.png', interactLabel: '티타임 앉기', interactType: 'sit'
+  },
+  {
+    id: 'forest_rack', name: '원목 스터디 데스크 세트', category: 'signature', mountType: 'floor', theme: 'tea',
+    popularityPct: 88, incomePct: 78, price: 290, load: 28, size: [1.65, 1.15, 1.15], topSurfaceY: 0.78, hasLight: true,
+    icon: './assets/ui/cut_furn_wood_desk.png', interactLabel: '책상 조명 토글', interactType: 'toggle_light'
+  },
+  {
+    id: 'wood_bookshelf', name: '아치 원목 테디 진열장', category: 'signature', mountType: 'floor', theme: 'tea',
+    popularityPct: 84, incomePct: 72, price: 260, load: 28, size: [1.5, 1.95, 0.58], topSurfaceY: 1.95,
+    icon: './assets/ui/cut_furn_bookshelf_display.png', interactLabel: '진열장 보기', interactType: 'sparkle'
+  },
+  {
+    id: 'moss_rug', name: '핑크 브레이드 러그 & 램프', category: 'signature', mountType: 'rug', theme: 'cloud',
+    popularityPct: 68, incomePct: 58, price: 190, load: 16, size: [2.4, 1.35, 2.2], hasLight: true,
+    icon: './assets/ui/cut_furn_rug_floor_lamp.png', interactLabel: '플로어 램프 토글', interactType: 'toggle_light'
   },
   {
     id: 'fantasy_bath', name: '숲속 판타지 욕조', category: 'signature', mountType: 'floor', theme: 'forest',
     popularityPct: 102, incomePct: 98, price: 420, load: 45, size: [2.2, 1.85, 1.65],
-    icon: './assets/ui/cut_item_bath.png', interactLabel: '구름 거품목욕 즐기기', interactType: 'bath'
-  },
-  {
-    id: 'forest_table', name: '숲속 식탁', category: 'signature', mountType: 'floor', theme: 'tea',
-    popularityPct: 86, incomePct: 53, price: 300, load: 35, size: [2.1, 0.82, 1.3], topSurfaceY: 0.82,
-    icon: './assets/ui/cut_item_table.png', interactLabel: '식탁 의자에 앉아 브런치 즐기기', interactType: 'sit'
-  },
-  {
-    id: 'forest_rack', name: '숲속 옷걸이', category: 'signature', mountType: 'floor', theme: 'forest',
-    popularityPct: 56, incomePct: 68, price: 240, load: 25, size: [1.45, 1.75, 1.15],
-    icon: './assets/ui/cut_item_rack.png', interactLabel: '아바타 스타일링 거울 열기', interactType: 'wardrobe'
-  },
-  {
-    id: 'forest_sofa', name: '숲속 소파', category: 'signature', mountType: 'floor', theme: 'forest',
-    popularityPct: 96, incomePct: 79, price: 360, load: 38, size: [2.25, 1.65, 1.15], topSurfaceY: 0.52, hasLight: true,
-    icon: './assets/ui/cut_item_sofa.png', interactLabel: '소파에 폭신하게 앉아 쉬기', interactType: 'sit'
-  },
-  {
-    id: 'cloud_bed', name: '구름 캐노피 침대', category: 'signature', mountType: 'floor', theme: 'cloud',
-    popularityPct: 94, incomePct: 84, price: 390, load: 42, size: [2.3, 1.55, 2.5], topSurfaceY: 0.58,
-    icon: './assets/ui/cut_item_bed.png', interactLabel: '구름 침대에 누워 낮잠 자기', interactType: 'sit'
+    icon: './assets/ui/cut_item_bath.png', interactLabel: '거품목욕', interactType: 'bath'
   },
   {
     id: 'espresso_counter', name: '우드 베이커리 키친바', category: 'signature', mountType: 'floor', theme: 'tea',
     popularityPct: 78, incomePct: 74, price: 310, load: 34, size: [1.9, 1.02, 0.85], topSurfaceY: 1.02,
-    icon: './assets/furniture/furn_lp_espresso_bar.png', interactLabel: '향긋한 요리 & StarDash 메뉴 조리하기', interactType: 'cook'
-  },
-  {
-    id: 'wood_bookshelf', name: '도토리 원목 책장', category: 'signature', mountType: 'floor', theme: 'tea',
-    popularityPct: 62, incomePct: 58, price: 220, load: 28, size: [1.6, 1.95, 0.58], topSurfaceY: 1.95,
-    icon: './assets/furniture/furn_wood_bookshelf.png', interactLabel: '별바다 동화책 읽기', interactType: 'sparkle'
-  },
-  {
-    id: 'moss_rug', name: '보들 이끼꽃 러그', category: 'signature', mountType: 'rug', theme: 'forest',
-    popularityPct: 42, incomePct: 36, price: 130, load: 12, size: [2.8, 0.04, 2.1],
-    icon: './assets/furniture/furn_butter_beanbag.png', interactLabel: '러그 위에서 기지개 켜기', interactType: 'sparkle'
+    icon: './assets/furniture/furn_lp_espresso_bar.png', interactLabel: '요리 조리', interactType: 'cook'
   },
   // 요리·소품 클러터
   {
@@ -471,17 +476,16 @@ export const CURATED_BLUEPRINTS = [
   },
   {
     id: 'preset_planet_plaza',
-    name: '🌸 프로방스 장미 아치 & 테라스 세트 (야외)',
-    badge: '행성 야외',
+    name: '🌸 프로방스 장미 아치 & 테라스 세트',
+    badge: '야외',
     scope: 'planet',
     previewImg: './assets/ui/cut_bldg_provence_villa.png',
-    desc: '장미 덩굴 아치, 플라워 화단, 보바 밀크티와 오리 연못을 한 번에 꾸미는 야외 프리셋',
+    desc: '장미 아치 · 꽃화단 · 밀크티 · 오리 연못',
     items: [
-      { catalogId: 'pastel_rose_arch', pos: [0.0, 0, 4.9], rotY: 0 },
-      { catalogId: 'pastel_flower_planter', pos: [-5.4, 0, 1.8], rotY: 0.2 },
-      { catalogId: 'outdoor_duck_pond', pos: [5.4, 0, 7.8], rotY: -0.25 },
-      { catalogId: 'boba_milk_tea_cup', pos: [-5.8, 0.16, 7.6], rotY: 0.15 },
-      { catalogId: 'star_money_cannon', pos: [4.2, 0, 5.8], rotY: -0.45 }
+      { catalogId: 'pastel_rose_arch', pos: [0.0, 0.13, 3.55], rotY: 0 },
+      { catalogId: 'outdoor_duck_pond', pos: [3.2, 0.13, 9.2], rotY: -0.2 },
+      { catalogId: 'boba_milk_tea_cup', pos: [-9.2, 0.28, 7.6], rotY: 0.15 },
+      { catalogId: 'star_money_cannon', pos: [4.2, 0.13, 4.8], rotY: -0.45 }
     ]
   }
 ];

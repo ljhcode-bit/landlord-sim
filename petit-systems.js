@@ -166,13 +166,10 @@ export function createSystemsController(ctx) {
 
   // ==================== 1-B. 건물 상점 · 업그레이드 & 인테리어 도감 ====================
   function renderBuildingShopApp(titleEl, contentEl) {
-    titleEl.innerHTML = `<img src="./assets/ui/cut_hud_stamp_seal.png" style="width:28px;height:28px;object-fit:contain;" /> 🏛️ 건물 상점 · 업그레이드 & 커트어웨이 도감`;
+    titleEl.innerHTML = `<img src="./assets/ui/cut_hud_stamp_seal.png" style="width:26px;height:26px;object-fit:contain;" /> 🏛️ 건물 상점 · 업그레이드`;
     if (!state.buildingLevels) state.buildingLevels = {};
     contentEl.innerHTML = `
-      <p style="font-size:12.5px; color:#7A5538; margin:0 0 10px;">
-        행성의 핵심 랜드마크 건물들을 업그레이드해 인기와 임대 보너스를 높이고, 위치를 옮기거나 실내 인테리어를 둘러보세요!
-      </p>
-      <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap:10px;">
+      <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(305px, 1fr)); gap:10px;">
         ${PLANET_BUILDINGS.map((b) => {
           const lv = state.buildingLevels[b.id] || 1;
           const isUnlocked = !b.unlockedByNeighbor || state.invitedNeighbors.includes(b.unlockedByNeighbor);
@@ -181,23 +178,22 @@ export function createSystemsController(ctx) {
           const cost = Math.round((b.upgradeCost || 400) * lv);
           return `
             <div class="pp-udon-item-card" style="cursor:default; align-items:center;">
-              <div class="pp-card-thumb-box" style="width:94px;height:94px;padding:9px 10px 18px;">
+              <div class="pp-card-thumb-box" style="width:88px;height:88px;padding:8px 10px 17px;">
                 <img src="${b.icon}" alt="${b.name}" />
-                <span class="pp-mount-tag">Lv.${lv} ${b.fixed ? '랜드마크' : '이동가능'}</span>
+                <span class="pp-mount-tag">Lv.${lv}</span>
               </div>
               <div class="pp-card-info">
                 <div class="pp-udon-item-title">${b.name}</div>
-                <div class="pp-udon-stat-line pop">인기 <strong>+${popVal}%</strong> · 수입 <strong>+${incVal}%</strong></div>
-                <div style="font-size:11px; color:#7D5C43; line-height:1.32; margin:2px 0 4px;">${b.desc}</div>
-                <div style="display:flex; gap:5px; flex-wrap:wrap;">
+                <div class="pp-udon-stat-line pop">♥ <strong>+${popVal}%</strong> · 💰 <strong>+${incVal}%</strong></div>
+                <div style="display:flex; gap:5px; flex-wrap:wrap; margin-top:4px;">
                   ${!isUnlocked
-                    ? `<button class="pp-btn pp-btn-peach" data-open-nb="1" style="font-size:11px;">🐾 이웃 초대 필요</button>`
+                    ? `<button class="pp-btn pp-btn-peach" data-open-nb="1" style="font-size:11px;">🐾 초대</button>`
                     : lv < 3
-                      ? `<button class="pp-btn pp-btn-sage" data-up-bldg="${b.id}" style="font-size:11.5px;"><img src="./assets/ui/cut_coin_badge.png" style="width:14px;height:14px;" /> ${cost} 업그레이드</button>`
-                      : `<span class="pp-stat-chip pp-stat-inc">✨ 최고 등급</span>`
+                      ? `<button class="pp-btn pp-btn-sage" data-up-bldg="${b.id}" style="font-size:11.5px;"><img src="./assets/ui/cut_coin_badge.png" style="width:14px;height:14px;" /> ${cost} 강화</button>`
+                      : `<span class="pp-stat-chip pp-stat-inc">MAX</span>`
                   }
-                  ${isUnlocked && !b.fixed ? `<button class="pp-btn" data-move-bldg="${b.id}" style="font-size:11px;padding:4px 9px;">📍 위치 이동</button>` : ''}
-                  ${b.id === 'player_house' ? `<button class="pp-btn pp-btn-peach" data-enter-bldg="1" style="font-size:11px;">🚪 실내 입장</button>` : ''}
+                  ${isUnlocked && !b.fixed ? `<button class="pp-btn" data-move-bldg="${b.id}" style="font-size:11px;padding:4px 9px;">📍 이동</button>` : ''}
+                  ${b.id === 'player_house' ? `<button class="pp-btn pp-btn-peach" data-enter-bldg="1" style="font-size:11px;">🚪 입장</button>` : ''}
                 </div>
               </div>
             </div>
