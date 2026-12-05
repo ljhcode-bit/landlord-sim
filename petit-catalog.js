@@ -94,12 +94,12 @@ export const WEATHERS = [
 ];
 
 export const PLANET_BUILDINGS = [
-  { id: 'plaza_hq', name: '스타 플라자 본관', fixed: true, size: [2, 2], load: 80, icon: './assets/petit_planet/badge_petit_emblem.jpg', desc: '행성의 중심 기준점 광장 본관 (위치 이동 불가 · 루카 게시판)' },
-  { id: 'player_house', name: '내 우동 코티지', fixed: false, size: [2, 2], load: 90, icon: './assets/petit_planet/item_forest_sofa.jpg', desc: '언제든 문을 열고 실내로 들어가 꾸밀 수 있는 내 집 (이동 가능)' },
-  { id: 'omni_gallery', name: '만물 박물관', fixed: false, size: [2, 2], load: 110, icon: './assets/petit_planet/sys_omni_gallery.jpg', fallbackIcon: './assets/petit_planet/badge_petit_emblem.jpg', desc: '작물·물고기·곤충·광석·요리를 기증하고 전시하는 박물관 (이동 가능)' },
-  { id: 'general_shop', name: '별숲 잡화·마켓 상점', fixed: false, size: [2, 1], load: 75, icon: './assets/petit_planet/sys_stardash.jpg', fallbackIcon: './assets/petit_planet/item_forest_table.jpg', desc: '씨앗·비료 구매와 StarDash 배달, 은하 교환이 열리는 상점 (이동 가능)' },
-  { id: 'neighbor_house_1', name: '보바 수달의 티하우스', fixed: false, size: [2, 2], load: 85, unlockedByNeighbor: 'otter_npc', icon: './assets/characters/char_01_boba_otter.png', desc: '이웃 프렌즈 보바 수달의 아늑한 오두막 (이동 및 마당 꾸미기 가능)' },
-  { id: 'neighbor_house_2', name: '밀크 토끼의 꽃집', fixed: false, size: [2, 2], load: 85, unlockedByNeighbor: 'bunny_npc', icon: './assets/characters/char_01_bunny.png', desc: '이웃 프렌즈 밀크 토끼의 정원 하우스 (이동 및 마당 꾸미기 가능)' }
+  { id: 'plaza_hq', name: '로얄 크라운 플라자 본관', fixed: true, size: [2, 2], load: 80, icon: './assets/ui/item_royal_hotel.png.png', desc: '행성의 중심 랜드마크 로얄 본관 (위치 이동 불가 · 행성 설정)' },
+  { id: 'player_house', name: '내 파스텔 코티지', fixed: false, size: [2, 2], load: 90, icon: './assets/ui/hud_decor_btn.png.png', desc: '언제든 문을 열고 실내로 들어가 꾸밀 수 있는 내 집 (이동 가능)' },
+  { id: 'omni_gallery', name: '만물 투어 박물관', fixed: false, size: [2, 2], load: 110, icon: './assets/ui/hud_tour_stamp_icon.png.png', desc: '작물·물고기·곤충·광석·요리를 기증하고 전시하는 박물관 (이동 가능)' },
+  { id: 'general_shop', name: '핑크 어닝 플라워 부티크', fixed: false, size: [2, 1], load: 75, icon: './assets/ui/item_cafe_awning.png.png', desc: '씨앗·비료 구매와 StarDash 배달, 은하 교환이 열리는 상점 (이동 가능)' },
+  { id: 'neighbor_house_1', name: '보바 수달의 밀크티 하우스', fixed: false, size: [2, 2], load: 85, unlockedByNeighbor: 'otter_npc', icon: './assets/ui/item_boba_drink.png.png', desc: '이웃 프렌즈의 달콤한 보바 티하우스 (이동 가능)' },
+  { id: 'neighbor_house_2', name: '푸들 프렌즈의 꽃집', fixed: false, size: [2, 2], load: 85, unlockedByNeighbor: 'bunny_npc', icon: './assets/ui/hud_neighbor_btn.png.png', desc: '이웃 프렌즈의 파스텔 플라워 하우스 (이동 가능)' }
 ];
 
 export const SPACE_STAGES = [
@@ -118,6 +118,65 @@ export const ITEM_CATEGORIES = [
 ];
 
 export const FURNITURE_CATALOG = [
+  {
+    id: 'royal_hotel_mini', name: '로얄 크라운 부티크', category: 'outdoor', mountType: 'outdoor', theme: 'cloud',
+    popularityPct: 145, incomePct: 135, price: 520, load: 50, size: [2.4, 3.2, 2.0],
+    icon: './assets/ui/item_royal_hotel.png.png', cutoutUrl: './assets/ui/cut_royal_hotel.png', cutoutSize: [2.9, 3.2],
+    interactLabel: '로얄 크라운 부티크 감상하기', interactType: 'sparkle'
+  },
+  {
+    id: 'floral_plaza_fountain', name: '플로럴 3단 광장 분수', category: 'outdoor', mountType: 'outdoor', theme: 'forest',
+    popularityPct: 118, incomePct: 96, price: 430, load: 40, size: [2.3, 2.2, 2.3],
+    icon: './assets/ui/item_fountain_plaza.png.png', cutoutUrl: './assets/ui/cut_fountain_plaza.png', cutoutSize: [2.5, 2.5],
+    interactLabel: '꽃분수 물방울에 소원 빌기', interactType: 'bath'
+  },
+  {
+    id: 'pink_cafe_awning', name: '핑크 어닝 플라워 부스', category: 'outdoor', mountType: 'outdoor', theme: 'tea',
+    popularityPct: 92, incomePct: 88, price: 340, load: 32, size: [2.0, 2.1, 1.4], topSurfaceY: 0.9,
+    icon: './assets/ui/item_cafe_awning.png.png', cutoutUrl: './assets/ui/cut_cafe_awning.png', cutoutSize: [2.2, 2.2],
+    interactLabel: '플라워 부스 향기로운 차 내리기', interactType: 'cook'
+  },
+  {
+    id: 'bonsai_turtle_friend', name: '분재 신사 거북이', category: 'outdoor', mountType: 'outdoor', theme: 'forest',
+    popularityPct: 110, incomePct: 95, price: 380, load: 26, size: [1.5, 1.6, 1.5],
+    icon: './assets/ui/item_bonsai_turtle.png.png', cutoutUrl: './assets/ui/cut_bonsai_turtle.png', cutoutSize: [1.75, 1.75],
+    interactLabel: '분재 거북이 신사에게 인사하기', interactType: 'pet'
+  },
+  {
+    id: 'red_roadster_car', name: '클래식 레드 로드스터', category: 'outdoor', mountType: 'outdoor', theme: 'tea',
+    popularityPct: 125, incomePct: 110, price: 460, load: 36, size: [2.2, 1.4, 1.6],
+    icon: './assets/ui/item_sports_car.png.png', cutoutUrl: './assets/ui/cut_sports_car.png', cutoutSize: [2.3, 2.0],
+    interactLabel: '클래식 오픈카 시트 앉아보기', interactType: 'sit'
+  },
+  {
+    id: 'pastel_flower_planter', name: '파스텔 돌담 꽃화단', category: 'outdoor', mountType: 'outdoor', theme: 'forest',
+    popularityPct: 64, incomePct: 54, price: 180, load: 16, size: [1.3, 1.2, 1.1],
+    icon: './assets/ui/item_flower_planter.png.png', cutoutUrl: './assets/ui/cut_flower_planter.png', cutoutSize: [1.45, 1.45],
+    interactLabel: '파스텔 꽃화단 향기 맡기', interactType: 'sakura'
+  },
+  {
+    id: 'lavender_gold_lamp', name: '라벤더 골드 가로등', category: 'outdoor', mountType: 'outdoor', theme: 'cloud',
+    popularityPct: 58, incomePct: 49, price: 195, load: 16, size: [0.9, 2.3, 0.9], hasLight: true,
+    icon: './assets/ui/item_street_lamp.png.png', cutoutUrl: './assets/ui/cut_street_lamp.png', cutoutSize: [1.35, 2.15],
+    interactLabel: '라벤더 가로등 불빛 켜기/끄기', interactType: 'toggle_light'
+  },
+  {
+    id: 'boba_milk_tea_cup', name: '흑당 버블 밀크티', category: 'clutter', mountType: 'clutter', theme: 'tea',
+    popularityPct: 48, incomePct: 52, price: 95, load: 8, size: [0.5, 0.65, 0.5],
+    icon: './assets/ui/item_boba_drink.png.png', cutoutUrl: './assets/ui/cut_boba_drink.png', cutoutSize: [0.75, 0.78],
+    interactLabel: '달콤쫀득 흑당 버블티 마시기', interactType: 'tea'
+  },
+  {
+    id: 'star_money_cannon', name: '별머니 캐논 파티건', category: 'clutter', mountType: 'clutter', theme: 'cloud',
+    popularityPct: 98, incomePct: 128, price: 290, load: 14, size: [0.7, 0.8, 0.7],
+    icon: './assets/ui/item_money_cannon.png.png', cutoutUrl: './assets/ui/cut_money_cannon.png', cutoutSize: [1.05, 1.05],
+    interactLabel: '별머니 파티 축포 터뜨리기!', interactType: 'sparkle'
+  },
+  {
+    id: 'pastel_cobble_tile', name: '파스텔 모자이크 돌길', category: 'outdoor', mountType: 'rug', theme: 'forest',
+    popularityPct: 45, incomePct: 40, price: 120, load: 10, size: [2.2, 0.05, 2.2],
+    icon: './assets/ui/item_pastel_cobble.png.png', interactLabel: '파스텔 돌길 산책하기', interactType: 'sparkle'
+  },
   {
     id: 'fantasy_bath', name: '숲속 판타지 욕조', category: 'signature', mountType: 'floor', theme: 'forest',
     popularityPct: 102, incomePct: 98, price: 420, load: 45, size: [2.2, 1.85, 1.65],
@@ -384,12 +443,12 @@ export const CURATED_BLUEPRINTS = [
     name: '🌸 별바다 정원 테라스 세트 (야외)',
     badge: '행성 야외',
     scope: 'planet',
-    desc: '내 집 앞마당에 벚꽃나무, 오리 연못, 피크닉 매트와 구름 가로등을 한 번에 꾸미는 야외 프리셋',
+    desc: '내 집 앞마당에 플라워 화단, 라벤더 골드 가로등, 보바 밀크티와 오리 연못을 한 번에 꾸미는 야외 프리셋',
     items: [
-      { catalogId: 'outdoor_sakura_tree', pos: [-5.5, 0, 5.2], rotY: 0.3 },
-      { catalogId: 'outdoor_duck_pond', pos: [5.2, 0, 5.4], rotY: -0.25 },
-      { catalogId: 'outdoor_picnic_set', pos: [-2.4, 0, 6.6], rotY: 0.15 },
-      { catalogId: 'outdoor_cloud_lantern', pos: [2.5, 0, 4.2], rotY: 0 }
+      { catalogId: 'pastel_flower_planter', pos: [-5.4, 0, 1.8], rotY: 0.2 },
+      { catalogId: 'outdoor_duck_pond', pos: [2.4, 0, 8.2], rotY: -0.25 },
+      { catalogId: 'boba_milk_tea_cup', pos: [-6.1, 0.16, 7.3], rotY: 0.15 },
+      { catalogId: 'star_money_cannon', pos: [4.8, 0, 5.2], rotY: -0.35 }
     ]
   }
 ];

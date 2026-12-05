@@ -18,9 +18,9 @@ body.petit-planet-mode {
   margin: 0;
   padding: 0;
   overflow: hidden;
-  background: #D9F1FF;
+  background: #FCECF0 url('./assets/ui/bg_starsea_pastel.png.png') center / cover no-repeat;
   font-family: 'TmoneyRoundWind', 'Jua', 'Pretendard Variable', sans-serif;
-  color: var(--pp-wood-dark);
+  color: #5E3A24;
   user-select: none;
 }
 
@@ -69,45 +69,65 @@ body.pp-decorate-open .pp-top-bar { padding-right: 368px; }
 .pp-wood-capsule {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
-  background: linear-gradient(180deg, #FFFDF9 0%, #FBF0DA 100%);
-  border: 2.5px solid #D7B68E;
-  border-radius: 999px;
-  padding: 5px 13px 5px 7px;
-  box-shadow: 0 4px 0 rgba(138, 92, 54, 0.18), 0 6px 14px rgba(90, 58, 30, 0.11);
-  color: var(--pp-wood-dark);
+  gap: 10px;
+  background: none;
+  border-style: solid;
+  border-width: 14px 22px;
+  border-image: url('./assets/ui/ui_panel_cream_wood.png.png') 160 210 160 210 fill / 14px 22px / 0 stretch;
+  padding: 1px 6px;
+  filter: drop-shadow(0 6px 14px rgba(96, 56, 26, 0.16));
+  color: #5E3A24;
   font-size: 13px;
   font-weight: 800;
 }
 
 .pp-avatar-chip {
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, #FFEAB6, #D7F0B6);
-  border: 2.5px solid #8F5E3B;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: url('./assets/ui/ui_card_item_slot.png.png') center / 100% 100% no-repeat;
+  border: none;
   overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  padding: 0;
+  padding: 5px;
 }
-.pp-avatar-chip img { width: 100%; height: 100%; object-fit: cover; }
+.pp-avatar-chip img { width: 100%; height: 100%; object-fit: contain; mix-blend-mode: multiply; }
 
 .pp-stat-chip {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 3px 9px;
+  gap: 5px;
+  padding: 4px 10px;
   border-radius: 999px;
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 900;
 }
-.pp-stat-pop { background: #FFF0E6; color: #C75D42; border: 1.5px solid #F6C5B4; }
-.pp-stat-inc { background: #EEF8E3; color: #558B2F; border: 1.5px solid #C5E2A6; }
-.pp-stat-coin { background: #FFF7D6; color: #8C5820; border: 1.5px solid #F0D27A; }
-.pp-stat-luca { background: #F1ECFF; color: #6749C7; border: 1.5px solid #CBBDF9; }
+.pp-stat-chip img {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+}
+.pp-stat-pop {
+  background: none;
+  border-style: solid;
+  border-width: 6px 20px;
+  border-image: url('./assets/ui/clean_stat_pill_pink.png') 58 190 64 190 fill / 6px 20px / 0 stretch;
+  color: #7A293B;
+  padding: 0 3px;
+}
+.pp-stat-inc {
+  background: none;
+  border-style: solid;
+  border-width: 6px 20px;
+  border-image: url('./assets/ui/clean_stat_pill_mint.png') 56 190 62 190 fill / 6px 20px / 0 stretch;
+  color: #215B40;
+  padding: 0 3px;
+}
+.pp-stat-coin { background: #FFF5D4; color: #7C4B18; border: 1.8px solid #ECC66C; }
+.pp-stat-luca { background: #FFF0F6; color: #7D3B68; border: 1.8px solid #F2B8D2; }
 
 .pp-btn {
   pointer-events: auto;
@@ -168,13 +188,14 @@ body.pp-decorate-open .pp-synergy-row {
   display: none;
 }
 .pp-synergy-badge {
-  background: rgba(255, 252, 244, 0.92);
-  border: 1.8px solid #B7D996;
-  color: #4D7A2A;
-  padding: 2px 10px;
-  border-radius: 999px;
+  background: none;
+  border-style: solid;
+  border-width: 6px 22px;
+  border-image: url('./assets/ui/clean_stat_pill_mint.png') 56 190 62 190 fill / 6px 22px / 0 stretch;
+  color: #215B40;
+  padding: 1px 4px;
   font-size: 11.5px;
-  font-weight: 800;
+  font-weight: 900;
 }
 
 /* Area Load 바 */
@@ -214,16 +235,16 @@ body.pp-decorate-open .pp-synergy-row {
   transform: translateX(-50%);
   z-index: 22;
   pointer-events: auto;
-  background: rgba(255, 251, 240, 0.96);
-  border: 2.5px solid #9E6E46;
-  border-radius: 18px;
-  padding: 6px 15px;
-  box-shadow: 0 4px 0 rgba(128, 84, 46, 0.2), 0 8px 18px rgba(68, 42, 18, 0.16);
+  background: url('./assets/ui/clean_dialog_bubble.png') center / 100% 100% no-repeat;
+  border: none;
+  padding: 13px 26px 21px;
+  filter: drop-shadow(0 6px 14px rgba(88, 44, 48, 0.2));
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   font-size: 13px;
-  font-weight: 800;
+  font-weight: 900;
+  color: #633928;
 }
 #pp-interact-prompt.hidden {
   opacity: 0;
@@ -273,42 +294,54 @@ body.pp-decorate-open #pp-right-dock {
   transform: translateY(-50%) translateX(30px);
 }
 .pp-dock-badge {
-  width: 64px;
-  padding: 7px 4px 6px;
-  border-radius: 20px;
-  background: linear-gradient(180deg, #FFFDF9 0%, #FBF0DA 100%);
-  border: 2.5px solid #9B6A43;
-  box-shadow: 0 4px 0 #9B6A43, 0 6px 14px rgba(72, 42, 16, 0.18);
+  width: 72px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  box-shadow: none;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 3px;
   cursor: pointer;
   font-family: inherit;
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 900;
-  color: #6B4324;
+  color: #5E3A24;
   transition: transform 0.14s ease;
 }
-.pp-dock-badge:hover { transform: scale(1.06) translateX(-2px); }
-.pp-dock-badge.highlight {
-  background: linear-gradient(180deg, #FFE990 0%, #F8C952 100%);
-  border-color: #9A661B;
-  box-shadow: 0 4px 0 #9A661B, 0 6px 14px rgba(140, 92, 20, 0.24);
-}
+.pp-dock-badge:hover { transform: scale(1.07) translateX(-2px); }
+.pp-dock-badge.highlight,
 .pp-dock-badge.sage {
-  background: linear-gradient(180deg, #B9E48B 0%, #86C253 100%);
-  border-color: #54822E;
-  color: #FFFFFF;
-  text-shadow: 0 1px 0 rgba(48, 82, 18, 0.6);
-  box-shadow: 0 4px 0 #54822E;
+  background: transparent;
+  border: none;
+  color: #5E3A24;
+  text-shadow: none;
+  box-shadow: none;
 }
-.pp-dock-badge img {
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
+.pp-dock-slot {
+  width: 62px;
+  height: 62px;
+  background: url('./assets/ui/ui_card_item_slot.png.png') center / 100% 100% no-repeat;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px;
+  filter: drop-shadow(0 5px 10px rgba(92, 54, 24, 0.18));
+}
+.pp-dock-slot img {
+  width: 100%;
+  height: 100%;
   object-fit: contain;
-  mix-blend-mode: multiply;
+  mix-blend-mode: normal;
+}
+.pp-dock-badge span {
+  background: rgba(255, 250, 240, 0.95);
+  border: 1.8px solid #DFAF80;
+  border-radius: 999px;
+  padding: 1.5px 8px;
+  box-shadow: 0 2px 5px rgba(84, 48, 20, 0.12);
+  white-space: nowrap;
 }
 
 /* 하단 꾸미기·플래닛 메이커 통합 스튜디오 툴바 */
@@ -343,15 +376,17 @@ body.pp-decorate-open #pp-right-dock {
 .pp-maker-bar {
   pointer-events: auto;
   align-self: center;
-  background: linear-gradient(180deg, #FFFDF9 0%, #FAF0DA 100%);
-  border: 2.5px solid #9B6A43;
-  border-radius: 22px;
-  padding: 8px 12px;
+  background: none;
+  border-style: solid;
+  border-width: 13px 24px;
+  border-image: url('./assets/ui/clean_toolbar_bar.png') 65 110 70 110 fill / 13px 24px / 0 stretch;
+  outline: none;
+  padding: 2px 6px;
   display: flex;
   align-items: center;
   gap: 6px;
   flex-wrap: wrap;
-  box-shadow: 0 8px 22px rgba(68, 42, 18, 0.18);
+  filter: drop-shadow(0 6px 14px rgba(68, 42, 18, 0.16));
 }
 .pp-maker-bar.hidden { display: none !important; }
 
@@ -385,13 +420,14 @@ body.pp-decorate-open #pp-right-dock {
   pointer-events: auto;
   display: flex;
   align-items: center;
-  gap: 6px;
-  background: rgba(255, 252, 244, 0.93);
-  border: 2px solid #D8BA96;
-  border-radius: 20px;
-  padding: 6px 10px;
+  gap: 7px;
+  background: none;
+  border-style: solid;
+  border-width: 13px 24px;
+  border-image: url('./assets/ui/clean_toolbar_bar.png') 65 110 70 110 fill / 13px 24px / 0 stretch;
+  padding: 2px 6px;
   flex-wrap: wrap;
-  box-shadow: 0 4px 12px rgba(84, 52, 24, 0.11);
+  filter: drop-shadow(0 6px 14px rgba(68, 44, 20, 0.16));
 }
 
 .pp-touch-dpad {
@@ -498,21 +534,21 @@ body.pp-decorate-open #pp-udon-drawer { transform: translateX(0); }
 .pp-udon-item-card.locked { opacity: 0.68; }
 
 .pp-card-thumb-box {
-  width: 82px;
-  height: 82px;
+  width: 88px;
+  height: 88px;
   flex-shrink: 0;
-  border-radius: 17px;
-  background: radial-gradient(circle at 50% 45%, #FFFDF9 45%, #F7EBD5 100%);
-  border: 1.5px solid #F0DFC4;
+  background: url('./assets/ui/ui_card_item_slot.png.png') center / 100% 100% no-repeat;
+  border: none;
   display: flex;
   align-items: center;
   justify-content: center;
   overflow: hidden;
   position: relative;
+  padding: 9px 12px 19px;
 }
 .pp-card-thumb-box img {
-  width: 92%;
-  height: 92%;
+  width: 100%;
+  height: 100%;
   object-fit: contain;
   mix-blend-mode: multiply;
 }
@@ -583,25 +619,28 @@ body.pp-decorate-open #pp-udon-drawer { transform: translateX(0); }
   max-width: 740px;
   max-height: 87vh;
   overflow-y: auto;
-  background: linear-gradient(180deg, #FFFDF9 0%, #FFF5E2 100%);
-  border: 3.5px solid #9B6A43;
-  border-radius: 28px;
-  box-shadow: 0 14px 36px rgba(56, 34, 14, 0.28);
-  padding: 18px 20px;
+  background: none;
+  border-style: solid;
+  border-width: 24px 28px;
+  border-image: url('./assets/ui/ui_panel_cream_wood.png.png') 160 210 160 210 fill / 24px 28px / 0 stretch;
+  filter: drop-shadow(0 14px 32px rgba(56, 34, 14, 0.28));
+  padding: 4px 8px;
   color: var(--pp-wood-dark);
 }
 
 /* 스타폰 스마트폰 베젤 카드 */
 .pp-phone-shell {
   width: 100%;
-  max-width: 470px;
+  max-width: 492px;
   max-height: 86vh;
   overflow-y: auto;
-  background: linear-gradient(180deg, #FFFDF9 0%, #FAF0DB 100%);
-  border: 5px solid #9D6E47;
-  border-radius: 38px;
-  box-shadow: 0 18px 42px rgba(46, 28, 12, 0.34);
-  padding: 16px 18px 20px;
+  background: none;
+  border-style: solid;
+  border-width: 24px 28px;
+  border-image: url('./assets/ui/ui_panel_cream_wood.png.png') 160 210 160 210 fill / 24px 28px / 0 stretch;
+  outline: none;
+  filter: drop-shadow(0 16px 36px rgba(46, 28, 12, 0.3));
+  padding: 2px 6px 8px;
 }
 .pp-phone-notch {
   width: 88px;
@@ -630,17 +669,18 @@ body.pp-decorate-open #pp-udon-drawer { transform: translateX(0); }
   font-weight: 800;
 }
 .pp-phone-app-icon {
-  width: 70px;
-  height: 70px;
-  border-radius: 22px;
-  background: radial-gradient(circle at 50% 42%, #FFFDF9 40%, #FCEAD0 100%);
-  border: 2.5px solid #DFBD92;
-  box-shadow: 0 4px 0 #DFBD92, 0 6px 12px rgba(108, 70, 34, 0.14);
+  width: 74px;
+  height: 74px;
+  background: url('./assets/ui/ui_card_item_slot.png.png') center / 100% 100% no-repeat;
+  border: none;
+  box-shadow: none;
+  padding: 11px;
   display: flex;
   align-items: center;
   justify-content: center;
   overflow: hidden;
   transition: transform 0.14s ease;
+  filter: drop-shadow(0 4px 8px rgba(108, 70, 34, 0.14));
 }
 .pp-phone-app-btn:hover .pp-phone-app-icon { transform: scale(1.07) translateY(-2px); }
 .pp-phone-app-icon img { width: 88%; height: 88%; object-fit: contain; mix-blend-mode: multiply; }
@@ -737,14 +777,13 @@ body.pp-decorate-open #pp-udon-drawer { transform: translateX(0); }
   pointer-events: none;
 }
 .pp-toast {
-  background: rgba(255, 252, 243, 0.97);
-  border: 2.5px solid #8DBE5E;
-  color: #53402E;
-  padding: 7px 16px;
-  border-radius: 999px;
+  background: url('./assets/ui/clean_dialog_bubble.png') center / 100% 100% no-repeat;
+  border: none;
+  color: #5C3524;
+  padding: 12px 26px 19px;
   font-size: 13px;
-  font-weight: 800;
-  box-shadow: 0 6px 16px rgba(64, 42, 20, 0.16);
+  font-weight: 900;
+  filter: drop-shadow(0 6px 14px rgba(84, 44, 42, 0.18));
 }
 
 @media (min-width: 900px) {

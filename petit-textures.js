@@ -225,6 +225,39 @@ export function getWaterCausticsTexture(baseHex = '#2BC4EB') {
   }, 1, 1);
 }
 
+const imgTexCache = new Map();
+const texLoader = new THREE.TextureLoader();
+
+export function getImageTexture(url) {
+  if (!imgTexCache.has(url)) {
+    const t = texLoader.load(url);
+    t.colorSpace = THREE.SRGBColorSpace;
+    imgTexCache.set(url, t);
+  }
+  return imgTexCache.get(url);
+}
+
+export function getPastelCobbleTexture(rep = 2) {
+  return makeCanvasTex('pastel_cobble_v1', 256, 256, (ctx, w, h) => {
+    ctx.fillStyle = '#F6E8D5';
+    ctx.fillRect(0, 0, w, h);
+    const cols = ['#F7BEC8', '#FCEAC8', '#CBE5C3', '#FAD0B4'];
+    const n = 4;
+    const cell = w / n;
+    for (let r = 0; r < n; r++) {
+      for (let c = 0; c < n; c++) {
+        ctx.fillStyle = cols[(r * 3 + c) % cols.length];
+        ctx.beginPath();
+        ctx.roundRect(c * cell + 4, r * cell + 4, cell - 8, cell - 8, 12);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+    }
+  }, rep, rep);
+}
+
 export function getSkyGradientTexture(mode = 'day', customSky = '#78CAFF') {
   return makeCanvasTex(`sky_${mode}_${customSky}`, 32, 512, (ctx, w, h) => {
     const g = ctx.createLinearGradient(0, 0, 0, h);

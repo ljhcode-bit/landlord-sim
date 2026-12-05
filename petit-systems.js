@@ -69,23 +69,24 @@ export function createSystemsController(ctx) {
     if (!body) return;
     const galleryPct = Math.round((state.donatedIds.length / OMNI_GALLERY_CATALOG.length) * 100);
     body.innerHTML = `
-      <div style="background:#FFF6E3; border:2px solid #E6CCA5; border-radius:20px; padding:10px 13px; margin-bottom:10px;">
-        <div style="font-size:12px; color:#8C5D38; font-weight:800;">✨ 내 별바다 패스포트 · ${getOriginCfg().name}</div>
-        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:5px; font-size:12px;">
-          <span>🌳 루카 Lv.${state.lucaLevel} (${state.lucaEnergy} E)</span>
-          <span>🏛️ 도감 ${galleryPct}%</span>
-          <span>💎 별광석 ${state.inventory.star_ore || 0}</span>
-          <span>🍾 표류별 ${state.inventory.drift_star || 0}</span>
+      <div style="position:relative; border-radius:20px; overflow:hidden; border:2.5px solid #E5C185; margin-bottom:12px; height:96px; background:url('./assets/ui/bg_title_diorama.png.png') center/cover no-repeat;">
+        <div style="position:absolute; inset:0; background:linear-gradient(90deg, rgba(255,250,240,0.92) 0%, rgba(255,250,240,0.68) 62%, rgba(255,250,240,0.2) 100%); padding:12px 15px; display:flex; flex-direction:column; justify-content:center;">
+          <div style="font-size:13px; color:#7A4B2A; font-weight:900;">✨ ${getOriginCfg().name}</div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:6px; font-size:12px; font-weight:800; color:#5E3B22;">
+            <span>🌟 루카 Lv.${state.lucaLevel} (${state.lucaEnergy}E)</span>
+            <span>📖 도감 ${galleryPct}%</span>
+            <span>💖 보석 ${(state.inventory.star_ore || 0) + (state.inventory.drift_star || 0)}</span>
+          </div>
         </div>
       </div>
 
       <div class="pp-phone-app-grid">
         <button class="pp-phone-app-btn" data-app="luca">
-          <div class="pp-phone-app-icon"><img src="./assets/petit_planet/sys_luca_arbor.jpg" alt="" /></div>
+          <div class="pp-phone-app-icon"><img src="./assets/ui/hud_luca_tree_icon.png.png" alt="" /></div>
           <span>루카 나무</span>
         </button>
         <button class="pp-phone-app-btn" data-app="maker_guide">
-          <div class="pp-phone-app-icon"><img src="./assets/petit_planet/sys_planet_maker.jpg" alt="" /></div>
+          <div class="pp-phone-app-icon"><img src="./assets/ui/hud_decor_btn.png.png" alt="" /></div>
           <span>플래닛메이커</span>
         </button>
         <button class="pp-phone-app-btn" data-app="inspo">
@@ -93,23 +94,23 @@ export function createSystemsController(ctx) {
           <span>Inspo 제작</span>
         </button>
         <button class="pp-phone-app-btn" data-app="gallery">
-          <div class="pp-phone-app-icon"><img src="./assets/petit_planet/sys_omni_gallery.jpg" alt="" /></div>
+          <div class="pp-phone-app-icon"><img src="./assets/ui/hud_tour_stamp_icon.png.png" alt="" /></div>
           <span>만물박물관</span>
         </button>
         <button class="pp-phone-app-btn" data-app="stardash">
-          <div class="pp-phone-app-icon"><img src="./assets/petit_planet/sys_stardash.jpg" alt="" /></div>
+          <div class="pp-phone-app-icon"><img src="./assets/ui/hud_car_btn.png.png" alt="" /></div>
           <span>요리·배달</span>
         </button>
         <button class="pp-phone-app-btn" data-app="neighbors">
-          <div class="pp-phone-app-icon"><img src="./assets/characters/char_01_boba_otter.png" alt="" /></div>
+          <div class="pp-phone-app-icon"><img src="./assets/ui/hud_neighbor_btn.png.png" alt="" /></div>
           <span>이웃 프렌즈</span>
         </button>
         <button class="pp-phone-app-btn" data-app="voyage">
-          <div class="pp-phone-app-icon"><img src="./assets/petit_planet/sys_starsea_ship.jpg" alt="" /></div>
+          <div class="pp-phone-app-icon"><img src="./assets/ui/hud_voyage_btn.png.png" alt="" /></div>
           <span>별바다항해</span>
         </button>
         <button class="pp-phone-app-btn" data-app="market">
-          <div class="pp-phone-app-icon"><img src="./assets/petit_planet/sys_meteor_drift.jpg" alt="" /></div>
+          <div class="pp-phone-app-icon"><img src="./assets/ui/hud_shop_btn.png.png" alt="" /></div>
           <span>은하마켓</span>
         </button>
       </div>

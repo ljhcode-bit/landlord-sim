@@ -40,7 +40,7 @@ import {
   buildFirstPersonHands
 } from './petit-mesh-factory.js';
 import { createSystemsController } from './petit-systems.js';
-import { getSkyGradientTexture } from './petit-textures.js';
+import { getSkyGradientTexture, getImageTexture } from './petit-textures.js';
 
 const SAVE_KEY = 'petit_planet_diorama_v3';
 
@@ -285,9 +285,10 @@ function mountUI() {
                   <span>·</span>
                   <span id="pp-season-weather-label">🌱 봄 · 🌤️ 맑음</span>
                 </div>
-                <div style="display:flex; gap:5px; align-items:center; flex-wrap:wrap; margin-top:2px;">
-                  <span class="pp-stat-chip pp-stat-coin">🌰 <span id="pp-coin-val">4,800</span></span>
-                  <span class="pp-stat-chip pp-stat-luca">✨ 루카 Lv.<span id="pp-luca-lv">1</span> (<span id="pp-luca-val">95</span>)</span>
+                <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-top:3px;">
+                  <span class="pp-stat-chip pp-stat-coin"><img src="./assets/ui/cut_coin_badge.png" alt="" /> <span id="pp-coin-val">4,800</span></span>
+                  <span class="pp-stat-chip pp-stat-luca"><img src="./assets/ui/cut_luca_tree.png" alt="" /> Lv.<span id="pp-luca-lv">1</span> (<span id="pp-luca-val">95</span>)</span>
+                  <span class="pp-stat-chip pp-stat-luca"><img src="./assets/ui/cut_gem_badge.png" alt="" /> <span id="pp-gem-val">4</span></span>
                   <span class="pp-stat-chip pp-stat-pop">인기 <span id="pp-pop-val">+0%</span></span>
                   <span class="pp-stat-chip pp-stat-inc">수입 <span id="pp-inc-val">+0%</span></span>
                 </div>
@@ -302,33 +303,40 @@ function mountUI() {
           </div>
 
           <div class="pp-pill-group">
-            <button id="pp-btn-lighting" class="pp-btn">☀️ 낮</button>
-            <button id="pp-btn-view-toggle" class="pp-btn">🦅 조감도 전환 (V)</button>
+            <button id="pp-btn-cash-bonus" class="pp-btn pp-btn-butter" title="행성 인기 보너스 수령">
+              <img src="./assets/ui/cut_cash_burst.png" alt="" style="width:20px;height:20px;object-fit:contain;" />
+              <span>보너스 수령</span>
+            </button>
+            <button id="pp-btn-lighting" class="pp-btn">☀️ 따스한 낮</button>
+            <button id="pp-btn-view-toggle" class="pp-btn">
+              <img src="./assets/ui/cut_camera_btn.png" alt="" style="width:20px;height:20px;object-fit:contain;" />
+              <span id="pp-view-btn-txt">조감도 전환 (V)</span>
+            </button>
           </div>
         </div>
         <div id="pp-synergy-strip" class="pp-synergy-row"></div>
       </div>
 
-      <!-- 우측 쁘띠 플래닛 플로팅 허브 독 -->
+      <!-- 우측 쁘띠 플래닛 플로팅 허브 독 (커스텀 꽃슬롯 + 클레이 아이콘 연결) -->
       <nav id="pp-right-dock" aria-label="빠른 메뉴 독">
-        <button id="pp-btn-phone" class="pp-dock-badge highlight">
-          <img src="./assets/petit_planet/sys_stardash.jpg" alt="" />
+        <button id="pp-btn-phone" class="pp-dock-badge">
+          <div class="pp-dock-slot"><img src="./assets/ui/cut_phone_icon.png" alt="" /></div>
           <span>폰 허브</span>
         </button>
-        <button id="pp-btn-decorate" class="pp-dock-badge sage">
-          <img src="./assets/petit_planet/item_forest_sofa.jpg" alt="" />
+        <button id="pp-btn-decorate" class="pp-dock-badge">
+          <div class="pp-dock-slot"><img src="./assets/ui/cut_decor_btn.png" alt="" /></div>
           <span>꾸미기</span>
         </button>
         <button id="pp-btn-maker" class="pp-dock-badge">
-          <img src="./assets/petit_planet/sys_planet_maker.jpg" alt="" />
+          <div class="pp-dock-slot"><img src="./assets/ui/cut_shop_btn.png" alt="" /></div>
           <span>지형·건물</span>
         </button>
         <button id="pp-btn-zone-switch" class="pp-dock-badge">
-          <img src="./assets/petit_planet/badge_petit_emblem.jpg" alt="" />
+          <div class="pp-dock-slot"><img src="./assets/ui/hud_tour_stamp_icon.png.png" alt="" style="mix-blend-mode:multiply;" /></div>
           <span id="pp-zone-btn-txt">실내 입장</span>
         </button>
         <button id="pp-btn-avatar" class="pp-dock-badge">
-          <img src="./assets/characters/char_01_boba_otter.png" alt="" />
+          <div class="pp-dock-slot"><img src="./assets/ui/hud_neighbor_btn.png.png" alt="" style="mix-blend-mode:multiply;" /></div>
           <span>스타일링</span>
         </button>
       </nav>
@@ -390,7 +398,7 @@ function mountUI() {
       <div class="pp-drawer-header">
         <div class="pp-drawer-title-row">
           <div class="pp-drawer-title">
-            <img src="./assets/petit_planet/badge_petit_emblem.jpg" alt="" style="width:28px;height:28px;border-radius:50%;object-fit:cover;" />
+            <img src="./assets/ui/cut_decor_btn.png" alt="" style="width:30px;height:30px;object-fit:contain;" />
             <span>초자유 공간 꾸미기</span>
           </div>
           <button id="pp-btn-close-drawer" class="pp-btn" style="padding:4px 10px;font-size:11.5px;">닫기 ✕</button>
@@ -413,7 +421,10 @@ function mountUI() {
       <div class="pp-phone-shell">
         <div class="pp-phone-notch"></div>
         <div class="pp-modal-head" style="margin-bottom:8px;">
-          <div class="pp-modal-title" style="font-size:17px;">📱 별바다 StarPhone</div>
+          <div class="pp-modal-title" style="font-size:17px;">
+            <img src="./assets/ui/cut_phone_icon.png" alt="" style="width:28px;height:28px;object-fit:contain;" />
+            <span>별바다 StarPhone</span>
+          </div>
           <button class="pp-btn" data-close-modal="pp-modal-phone" style="padding:4px 10px;">닫기</button>
         </div>
         <div id="pp-phone-body"></div>
@@ -490,8 +501,8 @@ function mountUI() {
 function initThree() {
   const wrap = document.getElementById('petit-planet-canvas-wrap');
   scene = new THREE.Scene();
-  scene.background = getSkyGradientTexture('day', '#88D8FF');
-  scene.fog = new THREE.FogExp2('#FFF4DC', 0.0022);
+  scene.background = getImageTexture('./assets/ui/bg_starsea_pastel.png.png');
+  scene.fog = new THREE.FogExp2('#FFF4E4', 0.0018);
 
   // 31도 망원 렌즈로 과장된 3D 원근 왜곡을 없애고 따뜻한 2.5D 미니어처 디오라마 감성 연출
   camera = new THREE.PerspectiveCamera(31, window.innerWidth / window.innerHeight, 0.5, 240);
@@ -737,8 +748,8 @@ function applyAtmosphere() {
   const wCfg = WEATHERS.find((w) => w.id === state.weather) || WEATHERS[0];
 
   if (state.lightingMode === 'day') {
-    scene.background = getSkyGradientTexture('day', state.customEnv.skyHex || '#88D8FF');
-    scene.fog.color.set('#FFF4DC');
+    scene.background = getImageTexture('./assets/ui/bg_starsea_pastel.png.png');
+    scene.fog.color.set('#FFF4E4');
     hemiLight.intensity = state.weather === 'rain' ? 0.88 : 1.08;
     sunLight.color.set('#FFF0C8');
     sunLight.intensity = state.weather === 'rain' ? 0.95 : 1.85;
@@ -1425,6 +1436,7 @@ function updateHUD() {
   setTxt('pp-coin-val', Math.floor(state.coins).toLocaleString('ko-KR'));
   setTxt('pp-luca-lv', state.lucaLevel);
   setTxt('pp-luca-val', state.lucaEnergy);
+  setTxt('pp-gem-val', (state.inventory.star_ore || 0) + (state.inventory.drift_star || 0));
   setTxt('pp-pop-val', `+${pop}%`);
   setTxt('pp-inc-val', `+${inc}%`);
 
@@ -1481,7 +1493,7 @@ function renderCatalogCards() {
           <div class="pp-udon-stat-line pop">인기 <strong>+${it.popularityPct}%</strong> · Load ${it.load || 15}</div>
           <div class="pp-udon-stat-line">수입 <strong>+${it.incomePct}%</strong></div>
           <div class="pp-card-price-row">
-            <span class="pp-price-pill">${locked ? '💡 Inspo 제작 필요' : `🌰 ${it.price}`}</span>
+            <span class="pp-price-pill">${locked ? '💡 Inspo 제작 필요' : `<img src="./assets/ui/cut_coin_badge.png" alt="" style="width:14px;height:14px;vertical-align:-2px;" /> ${it.price}`}</span>
             <span style="font-size:10.5px; color:#8A6B4F;">${selected ? '배치 중 ✨' : locked ? '잠김' : '선택'}</span>
           </div>
         </div>
@@ -1509,7 +1521,7 @@ function toggleDecorateMode(force) {
   syncViewToggleBtn();
   refreshAvatarVisuals();
   if (!state.decorateMode) setGhostCatalogItem(null);
-  else if (!state.selectedCatalogId) setGhostCatalogItem('fantasy_bath');
+  else if (!state.selectedCatalogId) setGhostCatalogItem('royal_hotel_mini');
 }
 
 function openModal(id) {
@@ -1698,6 +1710,15 @@ function bindEvents() {
   document.getElementById('pp-btn-presets')?.addEventListener('click', () => openModal('pp-modal-presets'));
   document.getElementById('pp-btn-expand')?.addEventListener('click', () => openModal('pp-modal-expand'));
   document.getElementById('pp-btn-batch-action')?.addEventListener('click', () => performMultiTileBatchAction());
+  document.getElementById('pp-btn-cash-bonus')?.addEventListener('click', () => {
+    const { pop, inc } = computeDecorStats();
+    const bonus = Math.max(100, Math.round((pop + inc) * 0.25));
+    state.coins += bonus;
+    spawnBurst(player.pos, '#FFE066');
+    updateHUD();
+    saveState();
+    showToast(`💸 행성 인기 수익 보너스 +${bonus.toLocaleString()} 코인 수령!`);
+  });
   document.getElementById('pp-interact-prompt')?.addEventListener('click', () => handleContextInteraction());
 
   document.getElementById('pp-btn-lighting')?.addEventListener('click', () => {
@@ -1842,8 +1863,8 @@ const PROMPT_LABELS = {
 
 function syncViewToggleBtn() {
   const isBird = state.decorateMode || state.planetMakerMode || state.birdEyeOverride;
-  const btn = document.getElementById('pp-btn-view-toggle');
-  if (btn) btn.textContent = isBird ? '🎥 쿼터뷰 복귀 (V)' : '🦅 조감도 전환 (V)';
+  const txt = document.getElementById('pp-view-btn-txt');
+  if (txt) txt.textContent = isBird ? '쿼터뷰 복귀 (V)' : '조감도 전환 (V)';
 }
 
 function tickPrompt() {
@@ -1974,6 +1995,18 @@ function animate(now) {
     lookPoint.z + Math.cos(camRig.yaw) * horizDist
   );
   camera.lookAt(lookPoint);
+
+  // 2.5D 클레이 스탠디 오브젝트들이 언제나 카메라 회전·앙각을 자연스럽게 바라보도록 정렬
+  if (worldGroup) {
+    const standeeTilt = -Math.max(0.22, Math.min(0.72, (Math.PI * 0.5 - camRig.curPolar) * 0.62));
+    worldGroup.traverse((obj) => {
+      if (obj.userData?.isStandeePlane) {
+        const parentRot = obj.parent?.parent?.rotation?.y || 0;
+        obj.rotation.y = camRig.yaw - parentRot;
+        obj.rotation.x = standeeTilt;
+      }
+    });
+  }
 
   // 생물 & 폭포 & 파티클 생동감 업데이트
   const tSec = now * 0.001;
