@@ -1,21 +1,15 @@
-/* ==================== 쁘띠 플래닛 × 우동호텔 감성 UI 스타일시트 ==================== */
+/* ==================== 쁘띠 플래닛(Petit Planet) × 우동호텔 통합 UI 스타일 ==================== */
 :root {
   --pp-cream: #FFFDF7;
   --pp-cream-soft: #FAF2E1;
-  --pp-cream-card: #FFF9EC;
   --pp-wood-dark: #6E472B;
   --pp-wood-mid: #8F5E3B;
-  --pp-wood-light: #C69468;
   --pp-wood-border: #DEC29F;
   --pp-sage: #93C567;
-  --pp-sage-dark: #6B9B42;
   --pp-butter: #FFE47A;
   --pp-peach: #FF9B85;
-  --pp-stat-pop: #7D5A44;
-  --pp-stat-inc: #6A8B45;
 }
 
-/* 기존 레거시 오버레이 비활성화 (최소 침습 전환) */
 body.petit-planet-mode #splash-loading-screen,
 body.petit-planet-mode #main-game-header,
 body.petit-planet-mode #overlay-3d-layer,
@@ -32,7 +26,7 @@ body.petit-planet-mode {
   margin: 0;
   padding: 0;
   overflow: hidden;
-  background: #DFEFD2;
+  background: #D9F1FF;
   font-family: 'TmoneyRoundWind', 'Jua', 'Pretendard Variable', sans-serif;
   color: var(--pp-wood-dark);
   user-select: none;
@@ -44,14 +38,13 @@ body.petit-planet-mode {
   z-index: 1;
   cursor: grab;
 }
-#petit-planet-canvas-wrap:active {
-  cursor: grabbing;
-}
-body.pp-decorate-open #petit-planet-canvas-wrap {
+#petit-planet-canvas-wrap:active { cursor: grabbing; }
+body.pp-decorate-open #petit-planet-canvas-wrap,
+body.pp-maker-open #petit-planet-canvas-wrap {
   cursor: crosshair;
 }
 
-/* ==================== 1. 상단 미니멀 우드·크림 HUD ==================== */
+/* ==================== 1. 상단 & 하단 우드·크림 HUD ==================== */
 #pp-hud-root {
   position: fixed;
   inset: 0;
@@ -60,25 +53,23 @@ body.pp-decorate-open #petit-planet-canvas-wrap {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 14px 18px;
+  padding: 12px 16px;
 }
 
 .pp-top-bar {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 8px;
   flex-wrap: wrap;
   transition: padding-right 0.28s ease;
 }
-body.pp-decorate-open .pp-top-bar {
-  padding-right: 368px;
-}
+body.pp-decorate-open .pp-top-bar { padding-right: 368px; }
 
 .pp-pill-group {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 7px;
   pointer-events: auto;
   flex-wrap: wrap;
 }
@@ -90,10 +81,10 @@ body.pp-decorate-open .pp-top-bar {
   background: linear-gradient(180deg, #FFFDF9 0%, #FBF0DA 100%);
   border: 2.5px solid #D7B68E;
   border-radius: 999px;
-  padding: 6px 14px 6px 8px;
-  box-shadow: 0 5px 0 rgba(138, 92, 54, 0.18), 0 8px 18px rgba(90, 58, 30, 0.12);
+  padding: 5px 13px 5px 7px;
+  box-shadow: 0 4px 0 rgba(138, 92, 54, 0.18), 0 6px 14px rgba(90, 58, 30, 0.11);
   color: var(--pp-wood-dark);
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 800;
 }
 
@@ -108,91 +99,72 @@ body.pp-decorate-open .pp-top-bar {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: transform 0.16s ease;
   padding: 0;
 }
-.pp-avatar-chip:hover {
-  transform: scale(1.08) rotate(-3deg);
-}
-.pp-avatar-chip img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
+.pp-avatar-chip img { width: 100%; height: 100%; object-fit: cover; }
 
 .pp-stat-chip {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 4px 10px;
+  gap: 4px;
+  padding: 3px 9px;
   border-radius: 999px;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 800;
 }
-.pp-stat-pop {
-  background: #FFF0E6;
-  color: #C75D42;
-  border: 1.5px solid #F6C5B4;
-}
-.pp-stat-inc {
-  background: #EEF8E3;
-  color: #558B2F;
-  border: 1.5px solid #C5E2A6;
-}
-.pp-stat-coin {
-  background: #FFF7D6;
-  color: #8C5820;
-  border: 1.5px solid #F0D27A;
-}
+.pp-stat-pop { background: #FFF0E6; color: #C75D42; border: 1.5px solid #F6C5B4; }
+.pp-stat-inc { background: #EEF8E3; color: #558B2F; border: 1.5px solid #C5E2A6; }
+.pp-stat-coin { background: #FFF7D6; color: #8C5820; border: 1.5px solid #F0D27A; }
+.pp-stat-luca { background: #F1ECFF; color: #6749C7; border: 1.5px solid #CBBDF9; }
 
 .pp-btn {
   pointer-events: auto;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 5px;
   border-radius: 999px;
   padding: 6px 12px;
   font-family: inherit;
   font-size: 12.5px;
   font-weight: 800;
   cursor: pointer;
-  border: 2.5px solid #8F5E3B;
+  border: 2px solid #8F5E3B;
   background: linear-gradient(180deg, #FFFDF9 0%, #F8E8CB 100%);
   color: var(--pp-wood-dark);
-  box-shadow: 0 4px 0 #B5885E, 0 6px 14px rgba(82, 50, 24, 0.14);
-  transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.15s ease;
+  box-shadow: 0 3.5px 0 #B5885E, 0 5px 12px rgba(82, 50, 24, 0.12);
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
 }
-.pp-btn:hover {
-  transform: translateY(-1.5px);
-}
-.pp-btn:active {
-  transform: translateY(2px);
-  box-shadow: 0 1.5px 0 #B5885E;
-}
-
+.pp-btn:hover { transform: translateY(-1px); }
+.pp-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #B5885E; }
 .pp-btn-sage {
   background: linear-gradient(180deg, #B7E289 0%, #8BC359 100%);
   border-color: #5A8734;
   color: #FFFFFF;
-  text-shadow: 0 1.5px 0 rgba(58, 92, 26, 0.55);
-  box-shadow: 0 4px 0 #5A8734, 0 6px 14px rgba(88, 138, 44, 0.25);
+  text-shadow: 0 1px 0 rgba(58, 92, 26, 0.55);
+  box-shadow: 0 3.5px 0 #5A8734;
 }
 .pp-btn-peach {
   background: linear-gradient(180deg, #FFB39F 0%, #F5846B 100%);
   border-color: #B4523D;
   color: #FFFFFF;
-  text-shadow: 0 1.5px 0 rgba(128, 46, 30, 0.45);
-  box-shadow: 0 4px 0 #B4523D, 0 6px 14px rgba(196, 86, 62, 0.24);
+  text-shadow: 0 1px 0 rgba(128, 46, 30, 0.45);
+  box-shadow: 0 3.5px 0 #B4523D;
 }
 .pp-btn-butter {
   background: linear-gradient(180deg, #FFEB94 0%, #F7CC59 100%);
   border-color: #A87628;
   color: #694114;
-  box-shadow: 0 4px 0 #B58331, 0 6px 14px rgba(168, 118, 40, 0.22);
+  box-shadow: 0 3.5px 0 #B58331;
+}
+.pp-btn-violet {
+  background: linear-gradient(180deg, #D5C5FF 0%, #A88DF2 100%);
+  border-color: #654BA8;
+  color: #FFFFFF;
+  text-shadow: 0 1px 0 rgba(62, 38, 114, 0.5);
+  box-shadow: 0 3.5px 0 #654BA8;
 }
 
-/* 시너지 배지 스트립 */
 .pp-synergy-row {
   display: flex;
   gap: 6px;
@@ -202,16 +174,40 @@ body.pp-decorate-open .pp-top-bar {
 }
 .pp-synergy-badge {
   background: rgba(255, 252, 244, 0.92);
-  border: 2px solid #B7D996;
+  border: 1.8px solid #B7D996;
   color: #4D7A2A;
-  padding: 3px 11px;
+  padding: 2px 10px;
   border-radius: 999px;
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 800;
-  box-shadow: 0 3px 8px rgba(74, 108, 42, 0.12);
 }
 
-/* ==================== 2. 중앙 1인칭 조준점 & 근접 상호작용 프롬프트 ==================== */
+/* Area Load 바 */
+.pp-load-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(255, 252, 244, 0.94);
+  border: 2px solid #D9BC97;
+  border-radius: 999px;
+  padding: 3px 11px;
+  font-size: 11.5px;
+  font-weight: 800;
+}
+.pp-load-bar {
+  width: 64px;
+  height: 8px;
+  background: #EFE1C8;
+  border-radius: 999px;
+  overflow: hidden;
+}
+.pp-load-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #8BC359, #F5B84B);
+  transition: width 0.2s ease;
+}
+
+/* ==================== 2. 조준점 & 근접 상호작용 ==================== */
 #pp-crosshair {
   position: fixed;
   left: 50%;
@@ -219,110 +215,139 @@ body.pp-decorate-open .pp-top-bar {
   transform: translate(-50%, -50%);
   z-index: 16;
   pointer-events: none;
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
   border-radius: 50%;
   border: 2.5px solid rgba(255, 253, 246, 0.92);
   background: rgba(147, 197, 103, 0.45);
-  box-shadow: 0 0 0 2px rgba(110, 71, 43, 0.35), 0 2px 8px rgba(0, 0, 0, 0.18);
+  box-shadow: 0 0 0 2px rgba(110, 71, 43, 0.3);
   transition: transform 0.14s ease, background 0.14s ease;
 }
 #pp-crosshair.has-target {
-  transform: translate(-50%, -50%) scale(1.38);
-  background: rgba(255, 224, 112, 0.85);
+  transform: translate(-50%, -50%) scale(1.4);
+  background: rgba(255, 224, 112, 0.9);
 }
 
 #pp-interact-prompt {
   position: fixed;
   left: 50%;
-  top: calc(50% + 28px);
+  top: calc(50% + 26px);
   transform: translateX(-50%);
   z-index: 22;
   pointer-events: auto;
   background: rgba(255, 251, 240, 0.96);
   border: 2.5px solid #9E6E46;
   border-radius: 18px;
-  padding: 7px 16px;
-  box-shadow: 0 5px 0 rgba(128, 84, 46, 0.22), 0 8px 20px rgba(68, 42, 18, 0.18);
+  padding: 6px 15px;
+  box-shadow: 0 4px 0 rgba(128, 84, 46, 0.2), 0 8px 18px rgba(68, 42, 18, 0.16);
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 13.5px;
+  gap: 7px;
+  font-size: 13px;
   font-weight: 800;
-  color: var(--pp-wood-dark);
-  transition: opacity 0.15s ease, transform 0.15s ease;
 }
 #pp-interact-prompt.hidden {
   opacity: 0;
   pointer-events: none;
-  transform: translateX(-50%) translateY(6px);
 }
+
 .pp-key-cap {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 24px;
-  height: 24px;
-  padding: 0 6px;
-  border-radius: 8px;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  border-radius: 7px;
   background: #FFE588;
-  border: 2px solid #9E6E46;
+  border: 1.8px solid #9E6E46;
   color: #6B421B;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 900;
 }
 
-/* ==================== 3. 하단 심플 컨트롤 독 ==================== */
+/* ==================== 3. 하단 퀵 도구바 & Planet Maker 바 ==================== */
+.pp-bottom-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: padding-right 0.28s ease;
+}
+body.pp-decorate-open .pp-bottom-stack { padding-right: 368px; }
+
+.pp-maker-bar {
+  pointer-events: auto;
+  align-self: center;
+  background: linear-gradient(180deg, #FFFDF9 0%, #FAF0DA 100%);
+  border: 2.5px solid #9B6A43;
+  border-radius: 22px;
+  padding: 8px 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  box-shadow: 0 8px 22px rgba(68, 42, 18, 0.18);
+}
+.pp-maker-bar.hidden { display: none !important; }
+
+.pp-tool-chip {
+  border-radius: 14px;
+  border: 2px solid #DEC19C;
+  background: #FFFFFF;
+  color: #6E472B;
+  padding: 5px 10px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.pp-tool-chip.active {
+  background: #93C567;
+  border-color: #598732;
+  color: #FFFFFF;
+  box-shadow: 0 2.5px 0 #598732;
+}
+
 .pp-bottom-bar {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 12px;
-  transition: padding-right 0.28s ease;
-}
-body.pp-decorate-open .pp-bottom-bar {
-  padding-right: 368px;
-}
-
-.pp-guide-pill {
-  pointer-events: auto;
-  background: rgba(255, 252, 244, 0.92);
-  backdrop-filter: blur(6px);
-  border: 2px solid #D8BA96;
-  border-radius: 18px;
-  padding: 8px 14px;
-  font-size: 12.5px;
-  color: #775033;
-  display: flex;
-  align-items: center;
   gap: 10px;
   flex-wrap: wrap;
-  box-shadow: 0 4px 12px rgba(84, 52, 24, 0.12);
 }
 
-/* 모바일·트랙패드 겸용 소프트 조이스틱 패드 */
+.pp-quick-tools {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(255, 252, 244, 0.93);
+  border: 2px solid #D8BA96;
+  border-radius: 20px;
+  padding: 6px 10px;
+  flex-wrap: wrap;
+  box-shadow: 0 4px 12px rgba(84, 52, 24, 0.11);
+}
+
 .pp-touch-dpad {
   pointer-events: auto;
   display: grid;
-  grid-template-columns: repeat(3, 36px);
-  grid-template-rows: repeat(2, 36px);
+  grid-template-columns: repeat(3, 34px);
+  grid-template-rows: repeat(2, 34px);
   gap: 4px;
-  background: rgba(255, 251, 240, 0.84);
+  background: rgba(255, 251, 240, 0.86);
   border: 2px solid #D8BA96;
-  border-radius: 18px;
-  padding: 6px;
+  border-radius: 16px;
+  padding: 5px;
 }
 .pp-dpad-btn {
-  border-radius: 10px;
+  border-radius: 9px;
   border: 1.5px solid #B88E65;
   background: #FFFDF8;
   color: #6E472B;
   font-weight: 900;
-  font-size: 14px;
+  font-size: 13px;
   cursor: pointer;
-}
-.pp-dpad-btn:active {
-  background: #FFE588;
 }
 
 /* ==================== 4. 우동호텔 스타일 우측 물결 카탈로그 드로어 ==================== */
@@ -331,7 +356,7 @@ body.pp-decorate-open .pp-bottom-bar {
   top: 0;
   right: 0;
   bottom: 0;
-  width: 362px;
+  width: 360px;
   max-width: 90vw;
   z-index: 26;
   background: linear-gradient(180deg, #FFFDF9 0%, #FFF7E8 100%);
@@ -342,11 +367,8 @@ body.pp-decorate-open .pp-bottom-bar {
   transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
   pointer-events: auto;
 }
-body.pp-decorate-open #pp-udon-drawer {
-  transform: translateX(0);
-}
+body.pp-decorate-open #pp-udon-drawer { transform: translateX(0); }
 
-/* 우동호텔 레퍼런스 이미지의 좌측 크림·피치 이중 물결 경계선 */
 .pp-udon-wave-edge {
   position: absolute;
   top: 0;
@@ -356,94 +378,65 @@ body.pp-decorate-open #pp-udon-drawer {
   pointer-events: none;
   overflow: hidden;
 }
-.pp-udon-wave-edge svg {
-  width: 100%;
-  height: 100%;
-  display: block;
-}
+.pp-udon-wave-edge svg { width: 100%; height: 100%; display: block; }
 
-.pp-drawer-header {
-  padding: 16px 16px 10px;
-  border-bottom: 2px dashed #EAD3B3;
-}
-.pp-drawer-title-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 10px;
-}
-.pp-drawer-title {
-  font-size: 18px;
-  font-weight: 900;
-  color: #6E472B;
-  display: flex;
-  align-items: center;
-  gap: 7px;
-}
+.pp-drawer-header { padding: 14px 14px 10px; border-bottom: 2px dashed #EAD3B3; }
+.pp-drawer-title-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.pp-drawer-title { font-size: 17px; font-weight: 900; display: flex; align-items: center; gap: 7px; }
 
-.pp-cat-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-}
+.pp-cat-tabs { display: flex; flex-wrap: wrap; gap: 4px; }
 .pp-cat-tab {
   border-radius: 999px;
-  border: 2px solid #DFC39D;
+  border: 1.8px solid #DFC39D;
   background: #FFF9EE;
   color: #7D5536;
-  padding: 4px 9px;
+  padding: 4px 8px;
   font-family: inherit;
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 800;
   cursor: pointer;
-  transition: all 0.14s ease;
 }
 .pp-cat-tab.active {
   background: #93C567;
   border-color: #5D8B36;
   color: #FFFFFF;
-  box-shadow: 0 3px 0 #5D8B36;
+  box-shadow: 0 2px 0 #5D8B36;
 }
 
-/* 우동호텔 시그니처 아이템 카드 리스트 */
 .pp-card-list {
   flex: 1;
   overflow-y: auto;
-  padding: 12px 14px 18px;
+  padding: 10px 12px 16px;
   display: flex;
   flex-direction: column;
-  gap: 11px;
+  gap: 10px;
 }
 
 .pp-udon-item-card {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 11px;
   background: #FFFFFF;
   border: 2.5px solid #EFE0C6;
   border-radius: 22px;
-  padding: 10px 12px;
+  padding: 9px 11px;
   cursor: pointer;
-  position: relative;
-  box-shadow: 0 5px 14px rgba(124, 84, 44, 0.08);
-  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+  box-shadow: 0 4px 12px rgba(124, 84, 44, 0.08);
+  transition: transform 0.15s ease, border-color 0.15s ease;
 }
-.pp-udon-item-card:hover {
-  transform: translateY(-2px);
-  border-color: #B7D994;
-  box-shadow: 0 8px 18px rgba(114, 152, 68, 0.16);
-}
+.pp-udon-item-card:hover { transform: translateY(-2px); border-color: #B7D994; }
 .pp-udon-item-card.selected {
   border-color: #7FB650;
   background: linear-gradient(135deg, #FFFFFF 0%, #F4FCEB 100%);
-  box-shadow: 0 0 0 3px rgba(147, 197, 103, 0.35), 0 8px 18px rgba(96, 140, 52, 0.18);
+  box-shadow: 0 0 0 3px rgba(147, 197, 103, 0.32);
 }
+.pp-udon-item-card.locked { opacity: 0.68; }
 
 .pp-card-thumb-box {
-  width: 88px;
-  height: 88px;
+  width: 82px;
+  height: 82px;
   flex-shrink: 0;
-  border-radius: 18px;
+  border-radius: 17px;
   background: radial-gradient(circle at 50% 45%, #FFFDF9 45%, #F7EBD5 100%);
   border: 1.5px solid #F0DFC4;
   display: flex;
@@ -457,205 +450,221 @@ body.pp-decorate-open #pp-udon-drawer {
   height: 92%;
   object-fit: contain;
   mix-blend-mode: multiply;
-  filter: drop-shadow(0 4px 6px rgba(90, 58, 28, 0.12));
 }
-
 .pp-mount-tag {
   position: absolute;
-  bottom: 4px;
+  bottom: 3px;
   left: 50%;
   transform: translateX(-50%);
-  background: rgba(110, 71, 43, 0.82);
+  background: rgba(110, 71, 43, 0.84);
   color: #FFFDF8;
-  font-size: 10px;
-  padding: 1px 7px;
+  font-size: 9.5px;
+  padding: 1px 6px;
   border-radius: 999px;
   white-space: nowrap;
 }
 
-.pp-card-info {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-/* 우동호텔 레퍼런스의 노란 크림 아웃라인 타이틀 */
+.pp-card-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .pp-udon-item-title {
-  font-size: 16.5px;
+  font-size: 15.5px;
   font-weight: 900;
   color: #FFF3A1;
-  -webkit-text-stroke: 3.5px #8A5A36;
+  -webkit-text-stroke: 3.2px #8A5A36;
   paint-order: stroke fill;
-  letter-spacing: -0.01em;
   line-height: 1.2;
-  filter: drop-shadow(0 1.5px 0 rgba(110, 71, 43, 0.25));
 }
+.pp-udon-stat-line { font-size: 12.5px; font-weight: 800; color: #7B5D47; }
+.pp-udon-stat-line strong { color: #5E8D38; }
+.pp-udon-stat-line.pop strong { color: #D46548; }
 
-.pp-udon-stat-line {
-  font-size: 13px;
-  font-weight: 800;
-  color: #7B5D47;
-  line-height: 1.28;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.pp-udon-stat-line strong {
-  color: #5E8D38;
-}
-.pp-udon-stat-line.pop strong {
-  color: #D46548;
-}
-
-.pp-card-price-row {
-  margin-top: 3px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-}
+.pp-card-price-row { margin-top: 2px; display: flex; align-items: center; justify-content: space-between; }
 .pp-price-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
   background: #FFF5D1;
   border: 1.5px solid #E8C56B;
   color: #82531D;
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 800;
-  padding: 2px 9px;
+  padding: 1.5px 8px;
   border-radius: 999px;
 }
 
 .pp-drawer-footer {
-  padding: 10px 14px 14px;
+  padding: 10px 12px 12px;
   background: #FAF0DC;
   border-top: 2px solid #E7CFA9;
-  font-size: 12px;
+  font-size: 11.5px;
   color: #754E30;
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 6px;
 }
 
-/* ==================== 5. 모달 (프리셋 / 공간 확장 / 아바타 스타일링) ==================== */
+/* ==================== 5. StarPhone(스타폰) & 통합 모달 ==================== */
 .pp-modal-backdrop {
   position: fixed;
   inset: 0;
   z-index: 45;
-  background: rgba(58, 38, 22, 0.42);
+  background: rgba(54, 34, 18, 0.44);
   backdrop-filter: blur(4px);
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 16px;
+  padding: 14px;
 }
-.pp-modal-backdrop.hidden {
-  display: none !important;
-}
+.pp-modal-backdrop.hidden { display: none !important; }
 
 .pp-modal-card {
   width: 100%;
-  max-width: 660px;
-  max-height: 86vh;
+  max-width: 740px;
+  max-height: 87vh;
   overflow-y: auto;
   background: linear-gradient(180deg, #FFFDF9 0%, #FFF5E2 100%);
   border: 3.5px solid #9B6A43;
   border-radius: 28px;
   box-shadow: 0 14px 36px rgba(56, 34, 14, 0.28);
-  padding: 20px 22px;
+  padding: 18px 20px;
   color: var(--pp-wood-dark);
 }
+
+/* 스타폰 스마트폰 베젤 카드 */
+.pp-phone-shell {
+  width: 100%;
+  max-width: 470px;
+  max-height: 86vh;
+  overflow-y: auto;
+  background: linear-gradient(180deg, #FFFDF9 0%, #FAF0DB 100%);
+  border: 5px solid #9D6E47;
+  border-radius: 38px;
+  box-shadow: 0 18px 42px rgba(46, 28, 12, 0.34);
+  padding: 16px 18px 20px;
+}
+.pp-phone-notch {
+  width: 88px;
+  height: 7px;
+  border-radius: 999px;
+  background: #DFC39E;
+  margin: 0 auto 12px;
+}
+.pp-phone-app-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-top: 8px;
+}
+.pp-phone-app-btn {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  font-family: inherit;
+  color: #6E472B;
+  font-size: 12px;
+  font-weight: 800;
+}
+.pp-phone-app-icon {
+  width: 68px;
+  height: 68px;
+  border-radius: 20px;
+  background: #FFFFFF;
+  border: 2.5px solid #E8D2B0;
+  box-shadow: 0 4px 10px rgba(108, 70, 34, 0.12);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  transition: transform 0.14s ease;
+}
+.pp-phone-app-btn:hover .pp-phone-app-icon { transform: scale(1.07) translateY(-2px); }
+.pp-phone-app-icon img { width: 88%; height: 88%; object-fit: contain; mix-blend-mode: multiply; }
 
 .pp-modal-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 14px;
-  padding-bottom: 10px;
+  margin-bottom: 12px;
+  padding-bottom: 8px;
   border-bottom: 2px dashed #E5CCA8;
 }
-.pp-modal-title {
-  font-size: 20px;
-  font-weight: 900;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
+.pp-modal-title { font-size: 19px; font-weight: 900; display: flex; align-items: center; gap: 8px; }
 
 .pp-preset-card {
   background: #FFFFFF;
   border: 2px solid #E8D2B0;
-  border-radius: 20px;
-  padding: 13px 15px;
+  border-radius: 18px;
+  padding: 11px 14px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 10px;
+  gap: 10px;
+  margin-bottom: 9px;
 }
 
-.pp-swatch-row {
-  display: flex;
+.pp-gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
   gap: 8px;
-  flex-wrap: wrap;
 }
+.pp-gallery-cell {
+  background: #FFFFFF;
+  border: 2px solid #E7D2B2;
+  border-radius: 16px;
+  padding: 9px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12.5px;
+}
+.pp-gallery-cell.donated {
+  background: #F4FCEB;
+  border-color: #8AC25A;
+}
+
+.pp-swatch-row { display: flex; gap: 7px; flex-wrap: wrap; }
 .pp-color-swatch {
-  width: 36px;
-  height: 36px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
   border: 3px solid #FFFFFF;
   box-shadow: 0 0 0 2px #C7A682;
   cursor: pointer;
-  transition: transform 0.14s ease;
 }
-.pp-color-swatch.active {
-  transform: scale(1.18);
-  box-shadow: 0 0 0 3px #6E472B;
-}
+.pp-color-swatch.active { transform: scale(1.16); box-shadow: 0 0 0 3px #6E472B; }
 
 .pp-choice-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 7px;
 }
 .pp-choice-btn {
-  border-radius: 16px;
+  border-radius: 14px;
   border: 2px solid #E3CAA6;
   background: #FFFFFF;
-  padding: 8px 10px;
+  padding: 7px 9px;
   font-family: inherit;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 800;
   color: #6E472B;
   cursor: pointer;
   display: flex;
   align-items: center;
-  gap: 7px;
-  text-align: left;
+  gap: 6px;
 }
 .pp-choice-btn.active {
   border-color: #76AD48;
   background: #F2FBE8;
-  box-shadow: 0 3px 0 #76AD48;
+  box-shadow: 0 2.5px 0 #76AD48;
 }
-.pp-choice-btn img {
-  width: 32px;
-  height: 32px;
-  object-fit: contain;
-  border-radius: 50%;
-  background: #FFF6E3;
-}
+.pp-choice-btn img { width: 28px; height: 28px; object-fit: contain; border-radius: 50%; }
 
-/* 토스트 알림 */
 #pp-toast-wrap {
   position: fixed;
-  top: 74px;
+  top: 72px;
   left: 50%;
   transform: translateX(-50%);
-  z-index: 60;
+  z-index: 65;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -666,23 +675,15 @@ body.pp-decorate-open #pp-udon-drawer {
   background: rgba(255, 252, 243, 0.97);
   border: 2.5px solid #8DBE5E;
   color: #53402E;
-  padding: 8px 18px;
+  padding: 7px 16px;
   border-radius: 999px;
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 800;
-  box-shadow: 0 6px 18px rgba(64, 42, 20, 0.16);
-  animation: ppToastPop 0.22s ease;
-}
-@keyframes ppToastPop {
-  from { opacity: 0; transform: translateY(-8px) scale(0.95); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
+  box-shadow: 0 6px 16px rgba(64, 42, 20, 0.16);
 }
 
 @media (max-width: 768px) {
-  #pp-udon-drawer {
-    width: 300px;
-  }
-  body.pp-decorate-open .pp-bottom-bar {
-    padding-right: 0;
-  }
+  #pp-udon-drawer { width: 300px; }
+  body.pp-decorate-open .pp-top-bar,
+  body.pp-decorate-open .pp-bottom-stack { padding-right: 0; }
 }

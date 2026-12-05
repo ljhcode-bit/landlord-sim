@@ -1,39 +1,150 @@
-// 쁘띠 플래닛: 우동 포레스트 하우스 — 메인 1인칭 엔진, 자유 배치, 프리셋 & UI 컨트롤러
+// 쁘띠 플래닛(Petit Planet): 별바다 행성 필드 & 1인칭 자유 꾸미기 메인 엔진
 import * as THREE from 'three';
 import {
+  PLANET_ORIGINS,
+  LUCA_ARBOR_LEVELS,
+  SEASONS,
+  WEATHERS,
+  PLANET_BUILDINGS,
   SPACE_STAGES,
   ITEM_CATEGORIES,
   FURNITURE_CATALOG,
+  INSPO_CARDS,
+  CROPS_CATALOG,
+  NEIGHBORS_DATA,
   SYNERGY_SETS,
   CURATED_BLUEPRINTS,
   AVATAR_SPECIES,
+  AVATAR_HAIRS,
+  AVATAR_EYES,
   AVATAR_OUTFITS,
   AVATAR_HATS,
   AVATAR_COLORS
 } from './petit-catalog.js';
 import {
+  GRID_N,
+  TILE_SIZE,
+  ELEV_STEP,
+  gridToWorld,
+  worldToGrid,
+  buildPlanetTerrainMesh,
+  buildLucaArborMesh,
+  buildPlanetBuildingMesh,
+  buildCropPlotMesh,
+  buildStarOreMesh,
+  buildFishShadowMesh,
+  buildBugMesh,
   buildFurnitureMesh,
-  buildCottageEnvironment,
+  buildIndoorRoomEnvironment,
   buildAvatarMesh,
   buildFirstPersonHands
 } from './petit-mesh-factory.js';
+import { createSystemsController } from './petit-systems.js';
 
-const SAVE_KEY = 'petit_planet_udon_save_v1';
+const SAVE_KEY = 'petit_planet_starsea_v2';
+
+function createDefaultTerrain() {
+  const grid = [];
+  for (let gz = 0; gz < GRID_N; gz++) {
+    const row = [];
+    for (let gx = 0; gx < GRID_N; gx++) {
+      let h = 0;
+      let water = false;
+      let waterfall = false;
+      let decal = null;
+
+      // 북쪽 루카 나무 언덕 & 동서 고원 테라스
+      if (gz <= 2 && gx >= 4 && gx <= 9) h = 2;
+      else if (gz === 3 && gx >= 3 && gx <= 10) h = 1;
+      else if (gz <= 4 && (gx <= 2 || gx >= 11)) h = 1;
+
+      // 절벽 폭포 -> 시냇물 & 연못 연결
+      if (gz === 2 && gx === 9) waterfall = true;
+      if ((gx === 9 && gz >= 3 && gz <= 8) || (gx === 10 && gz >= 6 && gz <= 8)) {
+        h = 0;
+        water = true;
+      }
+
+      // 광장 오솔길 & 꽃 데칼
+      if (gz >= 5 && gz <= 9 && gx >= 6 && gx <= 7) decal = 'stone_path';
+      else if (gz === 7 && gx >= 3 && gx <= 10 && !water) decal = 'wood_path';
+      else if ((gx === 5 && gz === 5) || (gx === 8 && gz === 5)) decal = 'sakura_decal';
+
+      row.push({ h, water, waterfall, decal });
+    }
+    grid.push(row);
+  }
+  return grid;
+}
 
 const state = {
-  coins: 4200,
+  hasPickedOrigin: false,
+  planetOrigin: 'meadow',
+  customEnv: { groundHex: '#9ED370', waterHex: '#7AD7F0', skyHex: '#D6F0FF', cliffHex: '#B68352' },
+  season: 'spring',
+  weather: 'clear',
+  lightingMode: 'day', // 'day' | 'sunset' | 'night'
+  currentZone: 'planet', // 'planet' | 'indoor'
+  coins: 4800,
+  lucaEnergy: 95,
+  lucaLevel: 1,
+  starDashBonusPop: 0,
   stageId: 1,
   unlockedStages: [1],
   decorateMode: false,
+  planetMakerMode: false,
+  makerTool: 'raise', // 'raise'|'lower'|'water'|'waterfall'|'wood_path'|'stone_path'|'sakura_decal'|'star_decal'|'erase_decal'|'move_building'
+  movingBuildingId: null,
+  activeTool: 'hand', // 'hand'|'watering'|'rod'|'net'|'hammer'
+  selectedSeedId: 'star_berry',
   selectedCategory: 'all',
   selectedCatalogId: null,
   previewRotY: 0,
-  lightingMode: 'day', // 'day' | 'sunset' | 'night'
   thirdPersonPeek: false,
-  placedItems: [], // { uid, catalogId, pos:[x,y,z], rotY, lightOn }
+
+  terrain: createDefaultTerrain(),
+  buildings: [
+    { id: 'plaza_hq', gx: 6, gz: 5, rotY: 0 },
+    { id: 'player_house', gx: 3, gz: 6, rotY: 0.15 },
+    { id: 'omni_gallery', gx: 11, gz: 5, rotY: -0.2 },
+    { id: 'general_shop', gx: 4, gz: 9, rotY: 0 },
+    { id: 'neighbor_house_1', gx: 2, gz: 3, rotY: 0.3 },
+    { id: 'neighbor_house_2', gx: 11, gz: 9, rotY: -0.3 }
+  ],
+  invitedNeighbors: ['otter_npc'],
+  neighborAffinity: { otter_npc: 2, bunny_npc: 1, alpaca_npc: 1 },
+
+  cropPlots: [
+    { id: 'p0', x: -8.2, z: 6.2, cropId: 'star_berry', stage: 2, growTimer: 0, watered: true, fertilized: true, quality: 3 },
+    { id: 'p1', x: -6.7, z: 6.2, cropId: 'cloud_wheat', stage: 2, growTimer: 0, watered: true, fertilized: false, quality: 2 },
+    { id: 'p2', x: -5.2, z: 6.2, cropId: 'honey_pumpkin', stage: 1, growTimer: 4, watered: false, fertilized: false, quality: 1 },
+    { id: 'p3', x: -8.2, z: 7.7, cropId: 'star_berry', stage: 1, growTimer: 5, watered: false, fertilized: true, quality: 2 },
+    { id: 'p4', x: -6.7, z: 7.7, cropId: 'cloud_wheat', stage: 0, growTimer: 2, watered: false, fertilized: false, quality: 1 },
+    { id: 'p5', x: -5.2, z: 7.7, cropId: null, stage: 0, growTimer: 0, watered: false, fertilized: false, quality: 1 }
+  ],
+
+  inventory: {
+    wood: 8,
+    star_ore: 3,
+    drift_star: 1,
+    fertilizer: 3,
+    star_berry: 2,
+    cloud_wheat: 2,
+    honey_pumpkin: 1
+  },
+  unlockedInspoIds: ['card_meteor_lamp'],
+  craftedFurnitureIds: [],
+  donatedIds: ['star_berry'],
+
+  planetPlaced: [...CURATED_BLUEPRINTS[1].items.map((it, i) => ({ uid: `out_${i}`, ...it, lightOn: true, blindOpen: true }))],
+  indoorPlaced: [...CURATED_BLUEPRINTS[0].items.map((it, i) => ({ uid: `in_${i}`, ...it, lightOn: true, blindOpen: true }))],
   customBlueprints: [null, null, null],
+
   avatar: {
     species: 'otter',
+    hair: 'bob',
+    hairColor: 'sage',
+    eye: 'starry',
     outfit: 'apron',
     hat: 'sprout',
     color: 'sage'
@@ -43,57 +154,52 @@ const state = {
 function loadState() {
   try {
     const raw = localStorage.getItem(SAVE_KEY);
-    if (!raw) return false;
-    const parsed = JSON.parse(raw);
-    if (typeof parsed.coins === 'number') state.coins = parsed.coins;
-    if (parsed.stageId) state.stageId = parsed.stageId;
-    if (Array.isArray(parsed.unlockedStages)) state.unlockedStages = parsed.unlockedStages;
-    if (Array.isArray(parsed.placedItems)) state.placedItems = parsed.placedItems;
-    if (Array.isArray(parsed.customBlueprints)) state.customBlueprints = parsed.customBlueprints;
-    if (parsed.avatar) Object.assign(state.avatar, parsed.avatar);
-    if (parsed.lightingMode) state.lightingMode = parsed.lightingMode;
-    return true;
-  } catch (_) {
-    return false;
-  }
+    if (!raw) return;
+    const p = JSON.parse(raw);
+    Object.assign(state, p);
+    if (!Array.isArray(state.terrain) || state.terrain.length !== GRID_N) state.terrain = createDefaultTerrain();
+  } catch (_) {}
 }
 
 function saveState() {
   try {
-    localStorage.setItem(SAVE_KEY, JSON.stringify({
-      coins: Math.floor(state.coins),
-      stageId: state.stageId,
-      unlockedStages: state.unlockedStages,
-      placedItems: state.placedItems,
-      customBlueprints: state.customBlueprints,
-      avatar: state.avatar,
-      lightingMode: state.lightingMode
-    }));
+    const copy = { ...state };
+    delete copy.decorateMode;
+    delete copy.planetMakerMode;
+    delete copy.movingBuildingId;
+    localStorage.setItem(SAVE_KEY, JSON.stringify(copy));
   } catch (_) {}
 }
 
-// ==================== Three.js 씬 & 조명 & 파티클 초기화 ====================
-let scene, camera, renderer;
-let hemiLight, sunLight, fillLight;
-let envData = null;
+// ==================== Three.js 전역 런타임 ====================
+let scene, camera, renderer, hemiLight, sunLight, fillLight;
+let worldGroup = null;
+let planetRefs = null;
+let indoorRefs = null;
 let fpHandsGroup = null;
 let worldAvatarMesh = null;
-let dustParticles = null;
+let weatherParticles = null;
 let fxParticles = [];
 
-const placedMeshes = new Map(); // uid -> Group
+const placedMeshes = new Map();
+const cropMeshes = new Map();
+const resourceNodes = []; // { id, kind, mesh, x, z }
+const fishEntities = [];
+const bugEntities = [];
+const neighborEntities = [];
+
 let ghostGroup = null;
 let ghostRing = null;
-let ghostCatalogId = null;
 let currentSnapPose = null;
-let hoveredPlacedUid = null;
 let movingOriginBackup = null;
+let avatarPreview = null;
+let systems = null;
 
-// 1인칭 플레이어 상태
 const player = {
-  pos: new THREE.Vector3(0, 0, 3.1),
+  pos: new THREE.Vector3(0, 0.2, 8.5),
+  savedPlanetPos: new THREE.Vector3(0, 0.2, 8.5),
   velY: 0,
-  eyeHeight: 1.56,
+  eyeHeight: 1.58,
   yaw: 0,
   pitch: -0.06,
   bobPhase: 0,
@@ -108,18 +214,7 @@ const player = {
 const raycaster = new THREE.Raycaster();
 const centerNdc = new THREE.Vector2(0, 0);
 const pointerNdc = new THREE.Vector2(0, 0);
-let usePointerRayInDecorate = false;
-
-// 아바타 모달 전용 미니 3D 프리뷰 렌더러
-let avatarPreview = null;
-
-function getCatalogItem(id) {
-  return FURNITURE_CATALOG.find((it) => it.id === id) || null;
-}
-
-function getStageConfig(id = state.stageId) {
-  return SPACE_STAGES.find((s) => s.id === id) || SPACE_STAGES[0];
-}
+let usePointerRay = false;
 
 function showToast(msg) {
   const wrap = document.getElementById('pp-toast-wrap');
@@ -128,178 +223,223 @@ function showToast(msg) {
   el.className = 'pp-toast';
   el.textContent = msg;
   wrap.appendChild(el);
-  setTimeout(() => el.remove(), 2500);
+  setTimeout(() => el.remove(), 2700);
 }
 
-// ==================== UI 마크업 주입 ====================
+function getActivePlacedArray() {
+  return state.currentZone === 'indoor' ? state.indoorPlaced : state.planetPlaced;
+}
+
+function getCatalogItem(id) {
+  return FURNITURE_CATALOG.find((it) => it.id === id) || null;
+}
+
+function getSeasonCfg() {
+  return SEASONS.find((s) => s.id === state.season) || SEASONS[0];
+}
+
+function getLucaCapCfg() {
+  return LUCA_ARBOR_LEVELS.find((l) => l.level === state.lucaLevel) || LUCA_ARBOR_LEVELS[0];
+}
+
+// ==================== UI 마운트 ====================
 function mountUI() {
   document.body.classList.add('petit-planet-mode');
-  document.title = '쁘띠 플래닛: 우동 포레스트 하우스';
+  document.title = '쁘띠 플래닛(Petit Planet): 별바다 & 우동 포레스트';
 
   const root = document.createElement('div');
   root.id = 'petit-planet-app';
   root.innerHTML = `
     <div id="petit-planet-canvas-wrap"></div>
     <div id="pp-crosshair"></div>
-
     <div id="pp-interact-prompt" class="hidden">
       <span class="pp-key-cap">E</span>
       <span id="pp-interact-text">상호작용</span>
     </div>
-
     <div id="pp-toast-wrap"></div>
 
     <div id="pp-hud-root">
-      <!-- 상단 HUD -->
       <div>
         <div class="pp-top-bar">
           <div class="pp-pill-group">
             <div class="pp-wood-capsule">
-              <button id="pp-btn-open-avatar-chip" class="pp-avatar-chip" title="아바타 스타일링 열기">
-                <img id="pp-hud-avatar-img" src="./assets/characters/char_01_boba_otter.png" alt="내 아바타" />
+              <button id="pp-btn-open-avatar-chip" class="pp-avatar-chip" title="아바타 커스터마이징">
+                <img id="pp-hud-avatar-img" src="./assets/characters/char_01_boba_otter.png" alt="아바타" />
               </button>
               <div>
-                <div style="font-size:11px; color:#9B6E46;" id="pp-space-badge-label">소형 · 아늑한 통나무 스튜디오</div>
-                <div style="display:flex; gap:6px; align-items:center; margin-top:2px;">
-                  <span class="pp-stat-chip pp-stat-coin">🌰 <span id="pp-coin-val">4,200</span></span>
+                <div style="display:flex; align-items:center; gap:6px; font-size:11px; color:#8F6039;">
+                  <span id="pp-zone-label">🪐 에메랄드 우동 숲 행성</span>
+                  <span>·</span>
+                  <span id="pp-season-weather-label">🌱 봄 · 🌤️ 맑음</span>
+                </div>
+                <div style="display:flex; gap:5px; align-items:center; flex-wrap:wrap; margin-top:2px;">
+                  <span class="pp-stat-chip pp-stat-coin">🌰 <span id="pp-coin-val">4,800</span></span>
+                  <span class="pp-stat-chip pp-stat-luca">✨ 루카 Lv.<span id="pp-luca-lv">1</span> (<span id="pp-luca-val">95</span>)</span>
                   <span class="pp-stat-chip pp-stat-pop">인기 <span id="pp-pop-val">+0%</span></span>
                   <span class="pp-stat-chip pp-stat-inc">수입 <span id="pp-inc-val">+0%</span></span>
                 </div>
               </div>
             </div>
-            <button id="pp-btn-bonus-collect" class="pp-btn pp-btn-butter" title="현재 공간 인기·수입 보너스 즉시 수령">
-              ✨ 방문객 환영 보상 받기
-            </button>
+
+            <div class="pp-load-pill" title="현재 구역 배치 한도(Area Load)">
+              <span id="pp-sector-name">중앙 광장</span>
+              <div class="pp-load-bar"><div id="pp-load-fill" class="pp-load-fill" style="width:22%;"></div></div>
+              <span id="pp-load-text">180/600</span>
+            </div>
           </div>
 
           <div class="pp-pill-group">
-            <button id="pp-btn-lighting" class="pp-btn" title="시간대 및 조명 분위기 전환">☀️ 따스한 낮</button>
-            <button id="pp-btn-view-toggle" class="pp-btn" title="1인칭 / 내 아바타 보기 전환 (V)">👀 1인칭 시점</button>
-            <button id="pp-btn-avatar" class="pp-btn">🎀 스타일링</button>
-            <button id="pp-btn-presets" class="pp-btn">📐 프리셋</button>
-            <button id="pp-btn-expand" class="pp-btn">🏡 공간 확장</button>
-            <button id="pp-btn-decorate" class="pp-btn pp-btn-sage">🪑 꾸미기 모드 (Tab)</button>
+            <button id="pp-btn-phone" class="pp-btn pp-btn-butter">📱 스타폰 (P)</button>
+            <button id="pp-btn-zone-switch" class="pp-btn">🏡 내 집 실내 입장</button>
+            <button id="pp-btn-maker" class="pp-btn">🗺️ 플래닛 메이커 (M)</button>
+            <button id="pp-btn-decorate" class="pp-btn pp-btn-sage">🪑 꾸미기 (Tab)</button>
+            <button id="pp-btn-lighting" class="pp-btn">☀️ 낮</button>
+            <button id="pp-btn-avatar" class="pp-btn">🎀 외형</button>
+            <button id="pp-btn-presets" class="pp-btn">📐 설계도</button>
+            <button id="pp-btn-expand" class="pp-btn">🏠 집 확장</button>
           </div>
         </div>
         <div id="pp-synergy-strip" class="pp-synergy-row"></div>
       </div>
 
-      <!-- 하단 심플 조작 가이드 & 모바일 패드 -->
-      <div class="pp-bottom-bar">
-        <div class="pp-guide-pill" id="pp-bottom-guide">
-          <span><span class="pp-key-cap">WASD</span> 이동</span>
-          <span><span class="pp-key-cap">드래그</span> 시야 회전</span>
-          <span><span class="pp-key-cap">Space</span> 점프</span>
-          <span><span class="pp-key-cap">E</span> 가구 상호작용</span>
-          <span><span class="pp-key-cap">Tab</span> 꾸미기 전환</span>
+      <div class="pp-bottom-stack">
+        <!-- Planet Maker 툴바 -->
+        <div id="pp-maker-toolbar" class="pp-maker-bar hidden">
+          <strong style="font-size:12.5px; margin-right:4px;">🗺️ Planet Maker:</strong>
+          <button class="pp-tool-chip active" data-mtool="raise">⛰️ 언덕 높이기</button>
+          <button class="pp-tool-chip" data-mtool="lower">⛏️ 낮추기</button>
+          <button class="pp-tool-chip" data-mtool="water">💧 강·연못</button>
+          <button class="pp-tool-chip" data-mtool="waterfall">🌊 절벽 폭포</button>
+          <button class="pp-tool-chip" data-mtool="wood_path">🧱 통나무길</button>
+          <button class="pp-tool-chip" data-mtool="stone_path">🪨 조약돌길</button>
+          <button class="pp-tool-chip" data-mtool="sakura_decal">🌸 꽃잎데칼</button>
+          <button class="pp-tool-chip" data-mtool="star_decal">⭐ 별데칼</button>
+          <button class="pp-tool-chip" data-mtool="erase_decal">🧹 지우기</button>
+          <button class="pp-tool-chip" data-mtool="move_building">🏠 건물 옮기기</button>
+          <button class="pp-btn pp-btn-peach" id="pp-btn-close-maker" style="padding:4px 10px;font-size:11.5px;">종료</button>
         </div>
 
-        <div class="pp-touch-dpad" aria-label="이동 보조 패드">
-          <span></span>
-          <button class="pp-dpad-btn" data-move="w">▲</button>
-          <span></span>
-          <button class="pp-dpad-btn" data-move="a">◀</button>
-          <button class="pp-dpad-btn" data-move="s">▼</button>
-          <button class="pp-dpad-btn" data-move="d">▶</button>
+        <!-- 하단 생활 도구 바 & 일괄 채집 버튼 & 방향 패드 -->
+        <div class="pp-bottom-bar">
+          <div class="pp-quick-tools">
+            <button class="pp-tool-chip active" data-qtool="hand">1 ✋ 손·채집</button>
+            <button class="pp-tool-chip" data-qtool="watering">2 🚿 물뿌리개</button>
+            <button class="pp-tool-chip" data-qtool="rod">3 🎣 낚싯대</button>
+            <button class="pp-tool-chip" data-qtool="net">4 🦋 포충망</button>
+            <button class="pp-tool-chip" data-qtool="hammer">5 ⛏️ 광석해머</button>
+            <button id="pp-btn-batch-action" class="pp-btn pp-btn-sage" style="padding:5px 12px;">✨ 주변 다중 칸 채집·물주기 (F)</button>
+            <button id="pp-btn-view-toggle" class="pp-btn" style="padding:5px 10px;">👀 1인칭 (V)</button>
+          </div>
+
+          <div class="pp-touch-dpad" aria-label="이동 보조 패드">
+            <span></span><button class="pp-dpad-btn" data-move="w">▲</button><span></span>
+            <button class="pp-dpad-btn" data-move="a">◀</button>
+            <button class="pp-dpad-btn" data-move="s">▼</button>
+            <button class="pp-dpad-btn" data-move="d">▶</button>
+          </div>
         </div>
       </div>
     </div>
 
-    <!-- 우동호텔 스타일 우측 물결 카탈로그 드로어 -->
-    <aside id="pp-udon-drawer" aria-label="가구 및 소품 카탈로그">
+    <!-- 우동호텔 스타일 우측 꾸미기 카탈로그 드로어 -->
+    <aside id="pp-udon-drawer">
       <div class="pp-udon-wave-edge" aria-hidden="true">
         <svg viewBox="0 0 32 800" preserveAspectRatio="none">
           <path d="M32,0 L18,0 C4,65 28,130 14,195 C2,260 28,325 14,390 C2,455 28,520 14,585 C2,650 28,725 16,800 L32,800 Z" fill="#F5CBB5" opacity="0.65"/>
           <path d="M32,0 L22,0 C8,65 31,130 19,195 C7,260 31,325 19,390 C7,455 31,520 19,585 C7,650 31,725 21,800 L32,800 Z" fill="#FFFDF9"/>
         </svg>
       </div>
-
       <div class="pp-drawer-header">
         <div class="pp-drawer-title-row">
           <div class="pp-drawer-title">
-            <img src="./assets/petit_planet/badge_petit_emblem.jpg" alt="" style="width:30px;height:30px;border-radius:50%;object-fit:cover;" />
-            <span>내 맘대로 공간 꾸미기</span>
+            <img src="./assets/petit_planet/badge_petit_emblem.jpg" alt="" style="width:28px;height:28px;border-radius:50%;object-fit:cover;" />
+            <span>초자유 공간 꾸미기</span>
           </div>
-          <button id="pp-btn-close-drawer" class="pp-btn" style="padding:4px 11px;font-size:12px;">닫기 ✕</button>
+          <button id="pp-btn-close-drawer" class="pp-btn" style="padding:4px 10px;font-size:11.5px;">닫기 ✕</button>
         </div>
         <div id="pp-cat-tabs" class="pp-cat-tabs"></div>
       </div>
-
       <div id="pp-card-list" class="pp-card-list"></div>
-
       <div class="pp-drawer-footer">
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
-          <button id="pp-btn-rotate-left" class="pp-btn" style="padding:5px 10px;font-size:12px;flex:1;">↺ 회전 (R)</button>
-          <button id="pp-btn-clear-hand" class="pp-btn" style="padding:5px 10px;font-size:12px;flex:1;">✋ 손 비우기</button>
-          <button id="pp-btn-remove-aimed" class="pp-btn pp-btn-peach" style="padding:5px 10px;font-size:12px;flex:1;">📦 회수 (X)</button>
+        <div style="display:flex; gap:5px;">
+          <button id="pp-btn-rotate-left" class="pp-btn" style="padding:4px 9px;font-size:11.5px;flex:1;">↺ 회전 (R)</button>
+          <button id="pp-btn-clear-hand" class="pp-btn" style="padding:4px 9px;font-size:11.5px;flex:1;">✋ 손 비우기</button>
+          <button id="pp-btn-remove-aimed" class="pp-btn pp-btn-peach" style="padding:4px 9px;font-size:11.5px;flex:1;">📦 회수 (X)</button>
         </div>
-        <div>💡 <b>클릭</b>: 배치/집기 · <b>휠/R</b>: 회전 · <b>식탁·선반 위</b>에 작은 소품을 바로 얹을 수 있어요!</div>
+        <div>💡 행성 야외·언덕·내 집 실내·식탁 위 어디든 자유 배치! 의자 앉기·조명·블라인드 토글 지원</div>
       </div>
     </aside>
 
-    <!-- 프리셋(블루프린트) 모달 -->
+    <!-- StarPhone 모달 -->
+    <div id="pp-modal-phone" class="pp-modal-backdrop hidden">
+      <div class="pp-phone-shell">
+        <div class="pp-phone-notch"></div>
+        <div class="pp-modal-head" style="margin-bottom:8px;">
+          <div class="pp-modal-title" style="font-size:17px;">📱 별바다 StarPhone</div>
+          <button class="pp-btn" data-close-modal="pp-modal-phone" style="padding:4px 10px;">닫기</button>
+        </div>
+        <div id="pp-phone-body"></div>
+      </div>
+    </div>
+
+    <!-- StarPhone 서브 앱 공용 모달 -->
+    <div id="pp-modal-universal" class="pp-modal-backdrop hidden">
+      <div class="pp-modal-card">
+        <div class="pp-modal-head">
+          <div id="pp-univ-title" class="pp-modal-title">앱</div>
+          <div style="display:flex; gap:6px;">
+            <button class="pp-btn pp-btn-butter" id="pp-btn-back-phone">📱 폰 홈으로</button>
+            <button class="pp-btn" data-close-modal="pp-modal-universal">닫기</button>
+          </div>
+        </div>
+        <div id="pp-univ-body"></div>
+      </div>
+    </div>
+
+    <!-- 프리셋 설계도 모달 -->
     <div id="pp-modal-presets" class="pp-modal-backdrop hidden">
       <div class="pp-modal-card">
         <div class="pp-modal-head">
-          <div class="pp-modal-title">📐 꾸미기 프리셋 & 내 블루프린트</div>
+          <div class="pp-modal-title">📐 꾸미기 설계도 (프리셋 저장 · 불러오기)</div>
           <button class="pp-btn" data-close-modal="pp-modal-presets">닫기</button>
         </div>
-        <p style="font-size:13px; margin:0 0 12px; color:#7E583A;">
-          마음에 드는 추천 스타일을 한 번에 적용하거나, 직접 꾸민 나만의 배치를 블루프린트 슬롯에 저장해 언제든 불러올 수 있어요. (기존 배치 가구는 100% 정산됩니다)
-        </p>
-        <h4 style="margin:8px 0; font-size:15px;">🌿 우동호텔 추천 테마 프리셋</h4>
+        <h4 style="margin:6px 0; font-size:14.5px;">🌿 추천 테마 설계도</h4>
         <div id="pp-curated-presets-list"></div>
-
-        <h4 style="margin:16px 0 8px; font-size:15px;">💾 내가 저장한 블루프린트 슬롯</h4>
+        <h4 style="margin:14px 0 6px; font-size:14.5px;">💾 내 커스텀 설계도 슬롯</h4>
         <div id="pp-custom-presets-list"></div>
       </div>
     </div>
 
-    <!-- 공간 확장 모달 -->
+    <!-- 실내 하우징 확장 모달 -->
     <div id="pp-modal-expand" class="pp-modal-backdrop hidden">
       <div class="pp-modal-card">
         <div class="pp-modal-head">
-          <div class="pp-modal-title">🏡 공간 크기 & 복층 확장</div>
+          <div class="pp-modal-title">🏠 내 우동 코티지 실내 확장</div>
           <button class="pp-btn" data-close-modal="pp-modal-expand">닫기</button>
         </div>
-        <p style="font-size:13px; margin:0 0 12px; color:#7E583A;">
-          공간을 넓히면 더 많은 가구와 정원 소품을 배치할 수 있고, <b>대형 복층 빌라</b>에서는 통나무 계단으로 2층 다락방과 발코니까지 올라가 꾸밀 수 있어요!
-        </p>
         <div id="pp-space-stages-list"></div>
       </div>
     </div>
 
-    <!-- 아바타 스타일링 모달 -->
+    <!-- 아바타 외형 커스터마이징 모달 (헤어/컬러/눈/의상/모자) -->
     <div id="pp-modal-avatar" class="pp-modal-backdrop hidden">
       <div class="pp-modal-card">
         <div class="pp-modal-head">
-          <div class="pp-modal-title">🎀 캐릭터 · 아바타 스타일링</div>
-          <button class="pp-btn pp-btn-sage" data-close-modal="pp-modal-avatar">완료 ✨</button>
+          <div class="pp-modal-title">🎀 캐릭터 외형 커스터마이징 (헤어 · 눈 · 컬러 · 의상)</div>
+          <button class="pp-btn pp-btn-sage" data-close-modal="pp-modal-avatar">저장 완료 ✨</button>
         </div>
-
-        <div style="display:grid; grid-template-columns: 210px 1fr; gap:16px; align-items:start;">
-          <div style="background:radial-gradient(circle,#FFFDF8 35%,#F2E4C8 100%); border:2.5px solid #DFC29B; border-radius:22px; padding:10px; text-align:center;">
-            <canvas id="pp-avatar-preview-canvas" width="190" height="220" style="width:190px;height:220px;display:block;margin:0 auto;"></canvas>
-            <div style="font-size:12px; color:#7E583A; margin-top:4px;">드래그 없이 자동 회전 프리뷰</div>
+        <div style="display:grid; grid-template-columns: 195px 1fr; gap:14px; align-items:start;">
+          <div style="background:radial-gradient(circle,#FFFDF8 35%,#F2E4C8 100%); border:2.5px solid #DFC29B; border-radius:22px; padding:8px; text-align:center;">
+            <canvas id="pp-avatar-preview-canvas" width="180" height="210" style="width:180px;height:210px;display:block;margin:0 auto;"></canvas>
+            <div style="font-size:11.5px; color:#7E583A;">실시간 3D 아바타 프리뷰</div>
           </div>
-
-          <div style="display:flex; flex-direction:column; gap:12px;">
-            <div>
-              <div style="font-size:13.5px; font-weight:900; margin-bottom:6px;">🐾 동물 프렌즈 외형</div>
-              <div id="pp-avatar-species-grid" class="pp-choice-grid"></div>
-            </div>
-            <div>
-              <div style="font-size:13.5px; font-weight:900; margin-bottom:6px;">👗 의상 스타일</div>
-              <div id="pp-avatar-outfit-grid" class="pp-choice-grid"></div>
-            </div>
-            <div>
-              <div style="font-size:13.5px; font-weight:900; margin-bottom:6px;">👒 모자 & 머리 장식</div>
-              <div id="pp-avatar-hat-grid" class="pp-choice-grid"></div>
-            </div>
-            <div>
-              <div style="font-size:13.5px; font-weight:900; margin-bottom:6px;">🎨 파스텔 시그니처 컬러</div>
-              <div id="pp-avatar-color-row" class="pp-swatch-row"></div>
-            </div>
+          <div style="display:flex; flex-direction:column; gap:10px;">
+            <div><b style="font-size:13px;">🐾 프렌즈 바디·귀</b><div id="pp-avatar-species-grid" class="pp-choice-grid" style="margin-top:4px;"></div></div>
+            <div><b style="font-size:13px;">💇 헤어 스타일</b><div id="pp-avatar-hair-grid" class="pp-choice-grid" style="margin-top:4px;"></div></div>
+            <div><b style="font-size:13px;">👁️ 눈동자 컬러 & 반짝임</b><div id="pp-avatar-eye-grid" class="pp-choice-grid" style="margin-top:4px;"></div></div>
+            <div><b style="font-size:13px;">👗 의상 파츠</b><div id="pp-avatar-outfit-grid" class="pp-choice-grid" style="margin-top:4px;"></div></div>
+            <div><b style="font-size:13px;">👒 모자 & 장식</b><div id="pp-avatar-hat-grid" class="pp-choice-grid" style="margin-top:4px;"></div></div>
+            <div><b style="font-size:13px;">🎨 헤어·의상 시그니처 컬러</b><div id="pp-avatar-color-row" class="pp-swatch-row" style="margin-top:4px;"></div></div>
           </div>
         </div>
       </div>
@@ -308,14 +448,14 @@ function mountUI() {
   document.body.appendChild(root);
 }
 
-// ==================== 3D 월드 초기화 & 공간 리빌드 ====================
-function initThreeWorld() {
+// ==================== 3D 월드 초기화 & 행성/실내 리빌드 ====================
+function initThree() {
   const wrap = document.getElementById('petit-planet-canvas-wrap');
   scene = new THREE.Scene();
-  scene.background = new THREE.Color('#D9F1FF');
-  scene.fog = new THREE.FogExp2('#E6F5E0', 0.016);
+  scene.background = new THREE.Color('#D6F0FF');
+  scene.fog = new THREE.FogExp2('#E6F6DF', 0.011);
 
-  camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.1, 140);
+  camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.1, 180);
   camera.rotation.order = 'YXZ';
   scene.add(camera);
 
@@ -329,39 +469,38 @@ function initThreeWorld() {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   wrap.appendChild(renderer.domElement);
 
-  hemiLight = new THREE.HemisphereLight(0xFFFDF6, 0xC8E09E, 1.15);
+  hemiLight = new THREE.HemisphereLight(0xFFFDF6, 0xC8E09E, 1.16);
   scene.add(hemiLight);
 
-  sunLight = new THREE.DirectionalLight(0xFFF3D6, 1.45);
-  sunLight.position.set(14, 24, 16);
+  sunLight = new THREE.DirectionalLight(0xFFF3D6, 1.42);
+  sunLight.position.set(22, 34, 20);
   sunLight.castShadow = true;
   sunLight.shadow.mapSize.set(2048, 2048);
-  sunLight.shadow.camera.left = -22;
-  sunLight.shadow.camera.right = 22;
-  sunLight.shadow.camera.top = 22;
-  sunLight.shadow.camera.bottom = -22;
+  sunLight.shadow.camera.left = -32;
+  sunLight.shadow.camera.right = 32;
+  sunLight.shadow.camera.top = 32;
+  sunLight.shadow.camera.bottom = -32;
   sunLight.shadow.camera.near = 2;
-  sunLight.shadow.camera.far = 65;
-  sunLight.shadow.bias = -0.0006;
+  sunLight.shadow.camera.far = 95;
+  sunLight.shadow.bias = -0.0005;
   scene.add(sunLight);
 
-  fillLight = new THREE.DirectionalLight(0xFFDCE5, 0.38);
-  fillLight.position.set(-14, 12, -10);
+  fillLight = new THREE.DirectionalLight(0xFFDCE5, 0.35);
+  fillLight.position.set(-18, 15, -14);
   scene.add(fillLight);
 
-  // 바닥 배치 가이드 링
   ghostRing = new THREE.Mesh(
-    new THREE.RingGeometry(0.45, 0.56, 32),
-    new THREE.MeshBasicMaterial({ color: 0x88D65C, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
+    new THREE.RingGeometry(0.5, 0.65, 32),
+    new THREE.MeshBasicMaterial({ color: 0x88D65C, side: THREE.DoubleSide, transparent: true, opacity: 0.88 })
   );
   ghostRing.rotation.x = -Math.PI / 2;
   ghostRing.visible = false;
   scene.add(ghostRing);
 
-  initDustMotes();
-  rebuildSpaceStage();
+  initWeatherParticles();
+  rebuildWorld();
   refreshAvatarVisuals();
-  applyLightingPreset(state.lightingMode);
+  applyAtmosphere();
 
   window.addEventListener('resize', () => {
     camera.aspect = window.innerWidth / window.innerHeight;
@@ -370,132 +509,162 @@ function initThreeWorld() {
   });
 }
 
-function initDustMotes() {
-  const count = 90;
-  const positions = new Float32Array(count * 3);
+function initWeatherParticles() {
+  const count = 130;
+  const pos = new Float32Array(count * 3);
   for (let i = 0; i < count; i++) {
-    positions[i * 3] = (Math.random() - 0.5) * 24;
-    positions[i * 3 + 1] = 0.5 + Math.random() * 6.5;
-    positions[i * 3 + 2] = (Math.random() - 0.5) * 24;
+    pos[i * 3] = (Math.random() - 0.5) * 44;
+    pos[i * 3 + 1] = 0.5 + Math.random() * 14;
+    pos[i * 3 + 2] = (Math.random() - 0.5) * 44;
   }
   const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-  const mat = new THREE.PointsMaterial({
-    color: 0xFFF2AE,
-    size: 0.12,
-    transparent: true,
-    opacity: 0.75
-  });
-  dustParticles = new THREE.Points(geo, mat);
-  scene.add(dustParticles);
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  weatherParticles = new THREE.Points(
+    geo,
+    new THREE.PointsMaterial({ color: 0xFFF2AE, size: 0.16, transparent: true, opacity: 0.82 })
+  );
+  scene.add(weatherParticles);
 }
 
-function spawnInteractionBurst(worldPos, colorHex = '#FFE066') {
-  for (let i = 0; i < 12; i++) {
-    const m = new THREE.Mesh(
-      new THREE.SphereGeometry(0.08, 8, 8),
-      new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.95 })
-    );
-    m.position.copy(worldPos);
-    m.position.y += 0.5;
-    scene.add(m);
-    fxParticles.push({
-      mesh: m,
-      vel: new THREE.Vector3((Math.random() - 0.5) * 1.8, 1.1 + Math.random() * 1.4, (Math.random() - 0.5) * 1.8),
-      life: 0.95
-    });
-  }
-}
-
-function rebuildSpaceStage() {
-  if (envData?.envGroup) {
-    scene.remove(envData.envGroup);
-  }
-  const stageCfg = getStageConfig(state.stageId);
-  envData = buildCottageEnvironment(stageCfg);
-  scene.add(envData.envGroup);
-
-  const badgeEl = document.getElementById('pp-space-badge-label');
-  if (badgeEl) badgeEl.textContent = stageCfg.name;
-
-  // 배치된 가구 전체 다시 마운트
-  for (const [, grp] of placedMeshes) scene.remove(grp);
+function clearDynamicEntities() {
   placedMeshes.clear();
-  for (const entry of state.placedItems) {
-    mountPlacedEntry(entry);
-  }
-  updateStatsHUD();
+  cropMeshes.clear();
+  resourceNodes.length = 0;
+  fishEntities.length = 0;
+  bugEntities.length = 0;
+  neighborEntities.length = 0;
 }
 
-function refreshAvatarVisuals() {
-  const sp = AVATAR_SPECIES.find((s) => s.id === state.avatar.species) || AVATAR_SPECIES[0];
-  const imgEl = document.getElementById('pp-hud-avatar-img');
-  if (imgEl) imgEl.src = sp.img;
-
-  if (fpHandsGroup) camera.remove(fpHandsGroup);
-  fpHandsGroup = buildFirstPersonHands(state.avatar, AVATAR_SPECIES, AVATAR_COLORS);
-  fpHandsGroup.visible = !state.thirdPersonPeek;
-  if (fpHandsGroup.userData.wand) {
-    fpHandsGroup.userData.wand.visible = state.decorateMode;
-  }
-  camera.add(fpHandsGroup);
-
-  if (worldAvatarMesh) scene.remove(worldAvatarMesh);
-  worldAvatarMesh = buildAvatarMesh(state.avatar, AVATAR_SPECIES, AVATAR_COLORS);
-  worldAvatarMesh.visible = state.thirdPersonPeek;
-  scene.add(worldAvatarMesh);
-
-  if (avatarPreview?.scene) {
-    if (avatarPreview.mesh) avatarPreview.scene.remove(avatarPreview.mesh);
-    avatarPreview.mesh = buildAvatarMesh(state.avatar, AVATAR_SPECIES, AVATAR_COLORS);
-    avatarPreview.scene.add(avatarPreview.mesh);
-  }
+function getTerrainHeightWorld(wx, wz) {
+  const g = worldToGrid(wx, wz);
+  if (!g) return -0.35;
+  const cell = state.terrain[g.gz][g.gx];
+  if (cell.water) return Math.max(-0.1, cell.h * ELEV_STEP - 0.12);
+  return cell.h * ELEV_STEP + 0.13;
 }
 
-function applyLightingPreset(mode) {
-  state.lightingMode = mode;
-  const btn = document.getElementById('pp-btn-lighting');
-  if (mode === 'day') {
-    scene.background.set('#D9F1FF');
-    scene.fog.color.set('#E6F5E0');
-    hemiLight.color.set('#FFFDF6');
-    hemiLight.groundColor.set('#C8E09E');
-    hemiLight.intensity = 1.18;
-    sunLight.color.set('#FFF3D6');
-    sunLight.intensity = 1.45;
-    sunLight.position.set(14, 24, 16);
-    if (dustParticles) dustParticles.material.color.set('#FFF3B8');
-    if (btn) btn.textContent = '☀️ 따스한 낮';
-  } else if (mode === 'sunset') {
-    scene.background.set('#FFD6BA');
-    scene.fog.color.set('#F9D6BE');
-    hemiLight.color.set('#FFE4C4');
-    hemiLight.groundColor.set('#C99A72');
-    hemiLight.intensity = 1.02;
-    sunLight.color.set('#FFA96E');
-    sunLight.intensity = 1.38;
-    sunLight.position.set(-18, 11, 16);
-    if (dustParticles) dustParticles.material.color.set('#FFD089');
-    if (btn) btn.textContent = '🌅 노을빛 오후';
+function rebuildWorld() {
+  if (worldGroup) scene.remove(worldGroup);
+  worldGroup = new THREE.Group();
+  clearDynamicEntities();
+  planetRefs = null;
+  indoorRefs = null;
+
+  const zoneBtn = document.getElementById('pp-btn-zone-switch');
+
+  if (state.currentZone === 'indoor') {
+    const stageCfg = SPACE_STAGES.find((s) => s.id === state.stageId) || SPACE_STAGES[0];
+    indoorRefs = buildIndoorRoomEnvironment(stageCfg);
+    worldGroup.add(indoorRefs.envGroup);
+    for (const entry of state.indoorPlaced) mountPlacedEntry(entry);
+    if (zoneBtn) zoneBtn.textContent = '🪐 별바다 행성 필드로 나가기';
   } else {
-    scene.background.set('#2A3550');
-    scene.fog.color.set('#2F3C58');
-    hemiLight.color.set('#9DB4E8');
-    hemiLight.groundColor.set('#4D5C48');
-    hemiLight.intensity = 0.58;
-    sunLight.color.set('#B8CEFF');
-    sunLight.intensity = 0.42;
-    sunLight.position.set(10, 20, -12);
-    if (dustParticles) dustParticles.material.color.set('#DAFF8A');
-    if (btn) btn.textContent = '✨ 반딧불 밤';
+    const seasonCfg = getSeasonCfg();
+    planetRefs = buildPlanetTerrainMesh(state.terrain, state.customEnv, seasonCfg);
+    worldGroup.add(planetRefs.root);
+
+    // 1) 북쪽 중앙 언덕 위 신비로운 루카 나무(Luca Arbor) 배치
+    const arborPos = gridToWorld(6.5, 1.5);
+    const arborY = getTerrainHeightWorld(arborPos.x, arborPos.z);
+    const arborMesh = buildLucaArborMesh(state.lucaLevel, seasonCfg);
+    arborMesh.position.set(arborPos.x, arborY, arborPos.z);
+    worldGroup.add(arborMesh);
+    planetRefs.lucaArbor = arborMesh;
+
+    // 2) 주요 행성 건물 배치 (초대된 이웃 집만 노출)
+    planetRefs.buildingMeshes = [];
+    for (const bState of state.buildings) {
+      const bMeta = PLANET_BUILDINGS.find((x) => x.id === bState.id);
+      if (!bMeta) continue;
+      if (bMeta.unlockedByNeighbor && !state.invitedNeighbors.includes(bMeta.unlockedByNeighbor)) continue;
+      const wp = gridToWorld(bState.gx, bState.gz);
+      const by = getTerrainHeightWorld(wp.x, wp.z);
+      const bm = buildPlanetBuildingMesh(bState.id);
+      bm.position.set(wp.x, by, wp.z);
+      bm.rotation.y = bState.rotY || 0;
+      worldGroup.add(bm);
+      planetRefs.buildingMeshes.push(bm);
+    }
+
+    // 3) 텃밭 작물 타일 마운트
+    for (const plot of state.cropPlots) {
+      mountCropPlot(plot);
+    }
+
+    // 4) 유성 별광석 & 해변 표류별 유리병 스폰
+    const oreCoords = [[-12, -12, false], [14, -10, false], [-14, 15, true], [11, 17, true]];
+    if (state.weather === 'meteor' || state.planetOrigin === 'starsea') {
+      oreCoords.push([4, -13, false], [-3, 17, true]);
+    }
+    oreCoords.forEach(([ox, oz, isDrift], idx) => {
+      const id = `node_${idx}`;
+      const m = buildStarOreMesh(id, isDrift);
+      m.position.set(ox, getTerrainHeightWorld(ox, oz), oz);
+      worldGroup.add(m);
+      resourceNodes.push({ id, kind: isDrift ? 'drift_star' : 'star_ore', mesh: m, x: ox, z: oz });
+    });
+
+    // 5) 물가 물고기 그림자 & 꽃밭 곤충 스폰
+    for (let gz = 0; gz < GRID_N; gz++) {
+      for (let gx = 0; gx < GRID_N; gx++) {
+        if (state.terrain[gz][gx].water && fishEntities.length < 5) {
+          const wp = gridToWorld(gx, gz);
+          const fid = `fish_${gx}_${gz}`;
+          const fm = buildFishShadowMesh(fid);
+          fm.position.set(wp.x, 0.02, wp.z);
+          worldGroup.add(fm);
+          fishEntities.push({ id: fid, mesh: fm, baseX: wp.x, baseZ: wp.z, phase: Math.random() * 6 });
+        }
+      }
+    }
+
+    const bugTypes = ['bug_sakura_moth', 'bug_luca_firefly', 'bug_honey_beetle'];
+    [[-4, -2], [6, 3], [-9, 2], [9, -2]].forEach(([bx, bz], idx) => {
+      const spId = bugTypes[idx % bugTypes.length];
+      const bm = buildBugMesh(`bug_${idx}`, spId);
+      bm.position.set(bx, getTerrainHeightWorld(bx, bz) + 0.9, bz);
+      worldGroup.add(bm);
+      bugEntities.push({ id: `bug_${idx}`, speciesId: spId, mesh: bm, baseX: bx, baseZ: bz, phase: idx * 1.7 });
+    });
+
+    // 6) 산책하는 동물 이웃 NPC 스폰
+    NEIGHBORS_DATA.forEach((nb, idx) => {
+      if (idx > 0 && !state.invitedNeighbors.includes(nb.id) && idx < 2) return;
+      const nm = buildAvatarMesh(
+        { species: nb.species, outfit: 'cardigan', hat: 'flower_crown', color: nb.color, hair: 'bob', eye: 'starry' },
+        { species: AVATAR_SPECIES, colors: AVATAR_COLORS, eyes: AVATAR_EYES }
+      );
+      const nx = -2.5 + idx * 4.5;
+      const nz = 3.5 + (idx % 2) * 2.5;
+      nm.position.set(nx, getTerrainHeightWorld(nx, nz), nz);
+      nm.userData = { interactKind: 'neighbor', neighborId: nb.id };
+      worldGroup.add(nm);
+      neighborEntities.push({ id: nb.id, data: nb, mesh: nm, baseX: nx, baseZ: nz, phase: idx * 2.1 });
+    });
+
+    // 7) 야외 배치된 가구 마운트
+    for (const entry of state.planetPlaced) mountPlacedEntry(entry);
+
+    if (zoneBtn) zoneBtn.textContent = '🏡 내 집 실내 입장';
   }
-  saveState();
+
+  scene.add(worldGroup);
+  updateHUD();
 }
 
-// ==================== 가구 배치 · 스냅 · 프리뷰 시스템 ====================
+function mountCropPlot(plot) {
+  const old = cropMeshes.get(plot.id);
+  if (old && worldGroup) worldGroup.remove(old);
+  const cropCfg = CROPS_CATALOG.find((c) => c.id === plot.cropId) || null;
+  const mesh = buildCropPlotMesh(plot, cropCfg);
+  mesh.position.set(plot.x, getTerrainHeightWorld(plot.x, plot.z), plot.z);
+  if (worldGroup) worldGroup.add(mesh);
+  cropMeshes.set(plot.id, mesh);
+}
+
 function mountPlacedEntry(entry) {
   const cat = getCatalogItem(entry.catalogId);
-  if (!cat) return null;
+  if (!cat || !worldGroup) return null;
   const mesh = buildFurnitureMesh(cat);
   mesh.position.set(entry.pos[0], entry.pos[1], entry.pos[2]);
   mesh.rotation.y = entry.rotY || 0;
@@ -506,9 +675,350 @@ function mountPlacedEntry(entry) {
   if (entry.lightOn === false && mesh.userData.lights) {
     mesh.userData.lights.forEach((l) => { l.visible = false; });
   }
-  scene.add(mesh);
+  if (entry.blindOpen === false && mesh.userData.blindSlats) {
+    mesh.userData.blindSlats.forEach((s) => { s.rotation.x = 1.38; });
+    if (mesh.userData.sunPane) mesh.userData.sunPane.visible = false;
+    mesh.userData.lights?.forEach((l) => { l.visible = false; });
+  }
+  worldGroup.add(mesh);
   placedMeshes.set(entry.uid, mesh);
   return mesh;
+}
+
+// ==================== 조명 · 계절 · 날씨 연출 ====================
+function applyAtmosphere() {
+  const btn = document.getElementById('pp-btn-lighting');
+  const seasonCfg = getSeasonCfg();
+  const wCfg = WEATHERS.find((w) => w.id === state.weather) || WEATHERS[0];
+
+  if (state.lightingMode === 'day') {
+    scene.background.set(state.customEnv.skyHex || '#D6F0FF');
+    scene.fog.color.set('#E6F6DF');
+    hemiLight.intensity = state.weather === 'rain' ? 0.9 : 1.18;
+    sunLight.color.set('#FFF3D6');
+    sunLight.intensity = state.weather === 'rain' ? 0.78 : 1.42;
+    sunLight.position.set(22, 34, 20);
+    if (btn) btn.textContent = '☀️ 낮';
+  } else if (state.lightingMode === 'sunset') {
+    scene.background.set('#FFD4B8');
+    scene.fog.color.set('#F7D2BA');
+    hemiLight.intensity = 1.0;
+    sunLight.color.set('#FFA366');
+    sunLight.intensity = 1.35;
+    sunLight.position.set(-24, 13, 18);
+    if (btn) btn.textContent = '🌅 노을';
+  } else {
+    scene.background.set('#232F4D');
+    scene.fog.color.set('#283656');
+    hemiLight.intensity = 0.56;
+    sunLight.color.set('#B5CCFF');
+    sunLight.intensity = 0.42;
+    sunLight.position.set(12, 26, -16);
+    if (btn) btn.textContent = '🌙 별밤';
+  }
+
+  if (weatherParticles) {
+    if (state.weather === 'rain') weatherParticles.material.color.set('#99DCFF');
+    else if (state.weather === 'meteor' || state.lightingMode === 'night') weatherParticles.material.color.set('#FFE875');
+    else weatherParticles.material.color.set(seasonCfg.particleHex);
+  }
+
+  const swEl = document.getElementById('pp-season-weather-label');
+  if (swEl) swEl.textContent = `${seasonCfg.label} · ${wCfg.label}`;
+}
+
+function refreshAvatarVisuals() {
+  const catalogs = { species: AVATAR_SPECIES, colors: AVATAR_COLORS, eyes: AVATAR_EYES };
+  const sp = AVATAR_SPECIES.find((s) => s.id === state.avatar.species) || AVATAR_SPECIES[0];
+  const imgEl = document.getElementById('pp-hud-avatar-img');
+  if (imgEl) imgEl.src = sp.img;
+
+  if (fpHandsGroup) camera.remove(fpHandsGroup);
+  const handTool = state.decorateMode || state.planetMakerMode ? 'wand' : state.activeTool;
+  fpHandsGroup = buildFirstPersonHands(state.avatar, catalogs, handTool);
+  fpHandsGroup.visible = !state.thirdPersonPeek;
+  camera.add(fpHandsGroup);
+
+  if (worldAvatarMesh) scene.remove(worldAvatarMesh);
+  worldAvatarMesh = buildAvatarMesh(state.avatar, catalogs);
+  worldAvatarMesh.visible = state.thirdPersonPeek;
+  scene.add(worldAvatarMesh);
+
+  if (avatarPreview?.scene) {
+    if (avatarPreview.mesh) avatarPreview.scene.remove(avatarPreview.mesh);
+    avatarPreview.mesh = buildAvatarMesh(state.avatar, catalogs);
+    avatarPreview.scene.add(avatarPreview.mesh);
+  }
+}
+
+function spawnBurst(pos, hex = '#FFE066') {
+  for (let i = 0; i < 10; i++) {
+    const m = new THREE.Mesh(
+      new THREE.SphereGeometry(0.09, 8, 8),
+      new THREE.MeshBasicMaterial({ color: hex, transparent: true, opacity: 0.95 })
+    );
+    m.position.set(pos.x, pos.y + 0.5, pos.z);
+    scene.add(m);
+    fxParticles.push({
+      mesh: m,
+      vel: new THREE.Vector3((Math.random() - 0.5) * 2.1, 1.2 + Math.random() * 1.5, (Math.random() - 0.5) * 2.1),
+      life: 0.9
+    });
+  }
+}
+
+// ==================== 실내 · 행성 필드 전환 ====================
+function enterOrExitHouse(targetZone) {
+  const next = targetZone || (state.currentZone === 'planet' ? 'indoor' : 'planet');
+  if (next === state.currentZone) return;
+
+  if (next === 'indoor') {
+    player.savedPlanetPos.copy(player.pos);
+    state.currentZone = 'indoor';
+    if (state.planetMakerMode) togglePlanetMaker(false);
+    player.pos.set(0, 0.1, 2.4);
+    player.yaw = 0;
+    showToast('🏡 따뜻한 내 우동 코티지 실내로 들어왔어요!');
+  } else {
+    state.currentZone = 'planet';
+    player.pos.copy(player.savedPlanetPos);
+    showToast('🪐 시원한 별바다 행성 필드로 나왔어요!');
+  }
+  setGhostCatalogItem(null);
+  rebuildWorld();
+}
+
+// ==================== 주변 다중 칸 일괄 채집 · 일괄 물주기 (F키) ====================
+function performMultiTileBatchAction() {
+  if (state.currentZone !== 'planet') {
+    showToast('행성 야외 필드에서 주변 텃밭·광석·곤충을 한 번에 채집·물주기할 수 있어요!');
+    return;
+  }
+  const radius = 6.2;
+  let watered = 0;
+  let harvested = 0;
+  let ores = 0;
+  let bugs = 0;
+
+  for (const plot of state.cropPlots) {
+    if (Math.hypot(plot.x - player.pos.x, plot.z - player.pos.z) <= radius) {
+      if (!plot.cropId) {
+        // 빈 밭엔 선택 씨앗 자동 파종!
+        const seedCfg = CROPS_CATALOG.find((c) => c.id === state.selectedSeedId) || CROPS_CATALOG[0];
+        if (state.coins >= seedCfg.seedCost) {
+          state.coins -= seedCfg.seedCost;
+          plot.cropId = seedCfg.id;
+          plot.stage = 0;
+          plot.watered = true;
+          plot.fertilized = (state.inventory.fertilizer || 0) > 0;
+          if (plot.fertilized) state.inventory.fertilizer--;
+          plot.quality = plot.fertilized ? 3 : 1;
+          watered++;
+          mountCropPlot(plot);
+        }
+      } else if (plot.stage >= 2) {
+        harvestSinglePlot(plot, true);
+        harvested++;
+      } else if (!plot.watered) {
+        plot.watered = true;
+        watered++;
+        mountCropPlot(plot);
+      }
+    }
+  }
+
+  for (let i = resourceNodes.length - 1; i >= 0; i--) {
+    const n = resourceNodes[i];
+    if (Math.hypot(n.x - player.pos.x, n.z - player.pos.z) <= radius) {
+      collectResourceNode(n, i, true);
+      ores++;
+    }
+  }
+
+  for (let i = bugEntities.length - 1; i >= 0; i--) {
+    const b = bugEntities[i];
+    if (b.mesh.position.distanceTo(player.pos) <= radius) {
+      systems.addInv(b.speciesId, 1);
+      worldGroup.remove(b.mesh);
+      bugEntities.splice(i, 1);
+      bugs++;
+    }
+  }
+
+  spawnBurst(player.pos, '#9AE66E');
+  const total = watered + harvested + ores + bugs;
+  if (total === 0) {
+    showToast('주변 6m 내에 수확·물주기·채집할 대상이 없어요! 텃밭이나 해변·언덕 가까이 다가가 보세요.');
+  } else {
+    systems.grantLucaEnergy(total * 8, `주변 일괄 처리 완료! (물주기/파종 ${watered} · 수확 ${harvested} · 별광물 ${ores} · 곤충 ${bugs})`);
+  }
+}
+
+function harvestSinglePlot(plot, silent = false) {
+  const cfg = CROPS_CATALOG.find((c) => c.id === plot.cropId);
+  if (!cfg) return;
+  const starMult = plot.quality >= 3 ? 1.6 : plot.quality === 2 ? 1.25 : 1.0;
+  const sellVal = Math.round(cfg.baseSell * starMult);
+  systems.addInv(cfg.id, 1);
+  state.coins += Math.round(sellVal * 0.45);
+  const stars = '★'.repeat(plot.quality || 1);
+  spawnBurst(new THREE.Vector3(plot.x, 0.4, plot.z), cfg.color);
+
+  plot.cropId = null;
+  plot.stage = 0;
+  plot.watered = false;
+  plot.fertilized = false;
+  plot.quality = 1;
+  mountCropPlot(plot);
+
+  if (!silent) {
+    systems.grantLucaEnergy(12, `[${stars} ${cfg.name}] 수확 성공! 가방에 담았어요.`);
+  }
+}
+
+function collectResourceNode(node, idx, silent = false) {
+  systems.addInv(node.kind, 1);
+  systems.addInv('wood', 1);
+  if (node.kind === 'drift_star') systems.unlockInspo('card_star_fountain');
+  else systems.unlockInspo('card_meteor_lamp');
+  spawnBurst(node.mesh.position, '#D8B4FF');
+  worldGroup.remove(node.mesh);
+  resourceNodes.splice(idx, 1);
+  if (!silent) {
+    systems.grantLucaEnergy(18, node.kind === 'drift_star' ? '🍾 해변에서 신비한 표류별 유리병을 주웠어요!' : '💎 반짝이는 별똥별 광석을 채광했어요!');
+  }
+}
+
+// ==================== Planet Maker 지형·수계·건물 에디터 ====================
+function togglePlanetMaker(force) {
+  if (state.currentZone !== 'planet') {
+    enterOrExitHouse('planet');
+  }
+  state.planetMakerMode = typeof force === 'boolean' ? force : !state.planetMakerMode;
+  if (state.planetMakerMode && state.decorateMode) toggleDecorateMode(false);
+  state.movingBuildingId = null;
+  document.body.classList.toggle('pp-maker-open', state.planetMakerMode);
+  document.getElementById('pp-maker-toolbar')?.classList.toggle('hidden', !state.planetMakerMode);
+  const btn = document.getElementById('pp-btn-maker');
+  if (btn) btn.classList.toggle('pp-btn-peach', state.planetMakerMode);
+  refreshAvatarVisuals();
+}
+
+function applyMakerClick() {
+  if (!planetRefs) return;
+  const ndc = usePointerRay ? pointerNdc : centerNdc;
+  raycaster.setFromCamera(ndc, camera);
+
+  // 건물 옮기기 툴
+  if (state.makerTool === 'move_building') {
+    if (!state.movingBuildingId) {
+      const bHits = raycaster.intersectObjects(planetRefs.buildingMeshes, true);
+      if (bHits.length > 0) {
+        let obj = bHits[0].object;
+        while (obj.parent && !obj.userData.buildingId) obj = obj.parent;
+        const bId = obj.userData.buildingId;
+        const meta = PLANET_BUILDINGS.find((b) => b.id === bId);
+        if (meta?.fixed) {
+          showToast('🏛️ 스타 플라자 본관은 행성의 중심 기준점이라 옮길 수 없어요!');
+          return;
+        }
+        state.movingBuildingId = bId;
+        showToast(`🏠 [${meta?.name}] 건물을 선택했어요! 옮길 지형 타일을 클릭하세요.`);
+        return;
+      }
+      showToast('옮길 건물(내 집·박물관·상점·이웃 집)을 클릭해 주세요!');
+      return;
+    } else {
+      const tHits = raycaster.intersectObjects(planetRefs.floorMeshes, false);
+      if (tHits.length > 0) {
+        const { gx, gz } = tHits[0].object.userData;
+        if (state.terrain[gz][gx].water) {
+          showToast('물 위에는 건물을 놓을 수 없어요! 육지 타일을 선택해 주세요.');
+          return;
+        }
+        const bEntry = state.buildings.find((b) => b.id === state.movingBuildingId);
+        if (bEntry) {
+          bEntry.gx = gx;
+          bEntry.gz = gz;
+        }
+        state.movingBuildingId = null;
+        rebuildWorld();
+        saveState();
+        showToast('🏡 건물을 새로운 위치로 깔끔하게 이전했어요!');
+      }
+      return;
+    }
+  }
+
+  // 지형 / 물 / 폭포 / 데칼 브러시
+  const hits = raycaster.intersectObjects(planetRefs.floorMeshes, false);
+  if (hits.length === 0) return;
+  const { gx, gz } = hits[0].object.userData;
+  if (gx === undefined || gz === undefined) return;
+
+  // 광장 본관 타일 보호
+  const hq = state.buildings.find((b) => b.id === 'plaza_hq');
+  if (hq && Math.abs(gx - hq.gx) <= 1 && Math.abs(gz - hq.gz) <= 1 && ['raise', 'lower', 'water'].includes(state.makerTool)) {
+    showToast('🏛️ 광장 본관 바로 아래 지형은 평평하게 유지해야 해요!');
+    return;
+  }
+
+  const cell = state.terrain[gz][gx];
+  const maxCliff = getLucaCapCfg().cliffMax || 3;
+
+  if (state.makerTool === 'raise') {
+    cell.water = false;
+    cell.h = Math.min(maxCliff, cell.h + 1);
+  } else if (state.makerTool === 'lower') {
+    cell.h = Math.max(0, cell.h - 1);
+    if (cell.h === 0) cell.waterfall = false;
+  } else if (state.makerTool === 'water') {
+    cell.water = !cell.water;
+    if (cell.water) cell.decal = null;
+  } else if (state.makerTool === 'waterfall') {
+    if (cell.h < 1) cell.h = 1;
+    cell.water = false;
+    cell.waterfall = !cell.waterfall;
+  } else if (state.makerTool === 'erase_decal') {
+    cell.decal = null;
+  } else {
+    cell.water = false;
+    cell.decal = state.makerTool;
+  }
+
+  rebuildWorld();
+  saveState();
+}
+
+// ==================== 자유 가구·소품 배치 및 Area Load ====================
+function getSectorInfo(wx, wz) {
+  if (state.currentZone === 'indoor') return { key: 'indoor', name: '실내 하우스' };
+  if (Math.abs(wx) < 7 && Math.abs(wz) < 7) return { key: 'center', name: '중앙 광장 구역' };
+  if (wz < 0) return { key: 'north', name: '북쪽 루카 언덕' };
+  if (wx < 0) return { key: 'west', name: '서쪽 텃밭 구역' };
+  return { key: 'south', name: '남동 별해변 구역' };
+}
+
+function computeCurrentSectorLoad() {
+  const curSec = getSectorInfo(player.pos.x, player.pos.z);
+  const cap = getLucaCapCfg().areaLoadCap || 600;
+  let used = 0;
+  for (const it of getActivePlacedArray()) {
+    if (getSectorInfo(it.pos[0], it.pos[2]).key === curSec.key) {
+      const cat = getCatalogItem(it.catalogId);
+      used += cat?.load || 20;
+    }
+  }
+  if (state.currentZone === 'planet') {
+    for (const b of state.buildings) {
+      const wp = gridToWorld(b.gx, b.gz);
+      if (getSectorInfo(wp.x, wp.z).key === curSec.key) {
+        const bm = PLANET_BUILDINGS.find((x) => x.id === b.id);
+        used += bm?.load || 70;
+      }
+    }
+  }
+  return { name: curSec.name, used, cap };
 }
 
 function setGhostCatalogItem(catalogId) {
@@ -517,21 +1027,25 @@ function setGhostCatalogItem(catalogId) {
     scene.remove(ghostGroup);
     ghostGroup = null;
   }
-  ghostCatalogId = catalogId;
   if (!catalogId) {
-    ghostRing.visible = false;
+    if (ghostRing) ghostRing.visible = false;
     renderCatalogCards();
     return;
   }
   const cat = getCatalogItem(catalogId);
   if (!cat) return;
+  if (cat.requiresInspo && !state.craftedFurnitureIds.includes(cat.id)) {
+    showToast('💡 먼저 [📱 스타폰 → Inspo 제작]에서 이 레시피 카드를 제작해 해금해 주세요!');
+    state.selectedCatalogId = null;
+    return;
+  }
   ghostGroup = buildFurnitureMesh(cat);
-  ghostGroup.traverse((child) => {
-    if (child.isMesh) {
-      child.material = child.material.clone();
-      child.material.transparent = true;
-      child.material.opacity = 0.64;
-      child.castShadow = false;
+  ghostGroup.traverse((ch) => {
+    if (ch.isMesh) {
+      ch.material = ch.material.clone();
+      ch.material.transparent = true;
+      ch.material.opacity = 0.64;
+      ch.castShadow = false;
     }
   });
   scene.add(ghostGroup);
@@ -539,7 +1053,7 @@ function setGhostCatalogItem(catalogId) {
 }
 
 function computePlacementSnap() {
-  if (!state.decorateMode || !state.selectedCatalogId || !ghostGroup || !envData) {
+  if (!state.decorateMode || !state.selectedCatalogId || !ghostGroup) {
     if (ghostGroup) ghostGroup.visible = false;
     if (ghostRing) ghostRing.visible = false;
     currentSnapPose = null;
@@ -548,24 +1062,29 @@ function computePlacementSnap() {
   const cat = getCatalogItem(state.selectedCatalogId);
   if (!cat) return;
 
-  const ndc = usePointerRayInDecorate ? pointerNdc : centerNdc;
+  const ndc = usePointerRay ? pointerNdc : centerNdc;
   raycaster.setFromCamera(ndc, camera);
 
+  const floors = state.currentZone === 'indoor' ? (indoorRefs?.placementTargets.floors || []) : (planetRefs?.floorMeshes || []);
+  const walls = state.currentZone === 'indoor' ? (indoorRefs?.placementTargets.walls || []) : [];
+  const ceilings = state.currentZone === 'indoor' ? (indoorRefs?.placementTargets.ceilings || []) : [];
+
   if (cat.mountType === 'wall') {
-    const hits = raycaster.intersectObjects(envData.placementTargets.walls, false);
-    if (hits.length > 0 && hits[0].distance < 16) {
-      const hit = hits[0];
-      const normal = hit.face.normal.clone().transformDirection(hit.object.matrixWorld).normalize();
-      if (Math.abs(normal.y) < 0.4) {
-        const pos = hit.point.clone().addScaledVector(normal, 0.03);
-        pos.y = THREE.MathUtils.clamp(pos.y, 0.85, getStageConfig().wallH - 0.65);
-        const rotY = Math.atan2(normal.x, normal.z);
-        ghostGroup.visible = true;
-        ghostGroup.position.copy(pos);
-        ghostGroup.rotation.set(0, rotY, 0);
-        ghostRing.visible = false;
-        currentSnapPose = { pos: [pos.x, pos.y, pos.z], rotY };
-        return;
+    if (walls.length > 0) {
+      const hits = raycaster.intersectObjects(walls, false);
+      if (hits.length > 0 && hits[0].distance < 18) {
+        const hit = hits[0];
+        const normal = hit.face.normal.clone().transformDirection(hit.object.matrixWorld).normalize();
+        if (Math.abs(normal.y) < 0.4) {
+          const pos = hit.point.clone().addScaledVector(normal, 0.04);
+          const rotY = Math.atan2(normal.x, normal.z);
+          ghostGroup.visible = true;
+          ghostGroup.position.copy(pos);
+          ghostGroup.rotation.set(0, rotY, 0);
+          ghostRing.visible = false;
+          currentSnapPose = { pos: [pos.x, pos.y, pos.z], rotY };
+          return;
+        }
       }
     }
     ghostGroup.visible = false;
@@ -573,58 +1092,34 @@ function computePlacementSnap() {
     return;
   }
 
-  if (cat.mountType === 'ceiling') {
-    const ceilHits = raycaster.intersectObjects(envData.placementTargets.ceilings, false);
-    if (ceilHits.length > 0 && ceilHits[0].distance < 18) {
-      const p = ceilHits[0].point.clone();
+  if (cat.mountType === 'ceiling' && ceilings.length > 0) {
+    const cHits = raycaster.intersectObjects(ceilings, false);
+    if (cHits.length > 0) {
+      const p = cHits[0].point.clone();
       p.y -= 0.05;
       ghostGroup.visible = true;
       ghostGroup.position.copy(p);
       ghostGroup.rotation.set(0, state.previewRotY, 0);
-      ghostRing.visible = false;
       currentSnapPose = { pos: [p.x, p.y, p.z], rotY: state.previewRotY };
       return;
     }
-    // 바닥 조준 시 현재 층 천장 높이로 스마트 투영
-    const floorHits = raycaster.intersectObjects(envData.placementTargets.floors, false);
-    if (floorHits.length > 0 && floorHits[0].distance < 16) {
-      const fp = floorHits[0].point;
-      const stage = getStageConfig();
-      const ceilY = (stage.hasLoft && fp.y < 1.0 && fp.z < 0.2) ? (stage.loftY - 0.1) : (stage.wallH - 0.05);
-      ghostGroup.visible = true;
-      ghostGroup.position.set(fp.x, ceilY, fp.z);
-      ghostGroup.rotation.set(0, state.previewRotY, 0);
-      ghostRing.visible = true;
-      ghostRing.position.set(fp.x, fp.y + 0.04, fp.z);
-      currentSnapPose = { pos: [fp.x, ceilY, fp.z], rotY: state.previewRotY };
-      return;
-    }
-    ghostGroup.visible = false;
-    ghostRing.visible = false;
-    currentSnapPose = null;
-    return;
   }
 
-  // 소품(clutter): 이미 놓인 가구 윗면(식탁/선반/침대/홈바)에 먼저 스냅 시도!
   if (cat.mountType === 'clutter') {
-    const surfaceParents = [];
-    for (const [, grp] of placedMeshes) {
-      if (grp.userData.topSurfaceY) surfaceParents.push(grp);
-    }
-    if (surfaceParents.length > 0) {
-      const surfHits = raycaster.intersectObjects(surfaceParents, true);
-      if (surfHits.length > 0 && surfHits[0].distance < 12) {
-        let topGrp = surfHits[0].object;
+    const surfParents = Array.from(placedMeshes.values()).filter((g) => g.userData.topSurfaceY);
+    if (surfParents.length > 0) {
+      const sHits = raycaster.intersectObjects(surfParents, true);
+      if (sHits.length > 0 && sHits[0].distance < 15) {
+        let topGrp = sHits[0].object;
         while (topGrp.parent && !topGrp.userData.placedUid) topGrp = topGrp.parent;
         if (topGrp.userData.topSurfaceY) {
-          const p = surfHits[0].point.clone();
+          const p = sHits[0].point.clone();
           p.y = topGrp.position.y + topGrp.userData.topSurfaceY;
           ghostGroup.visible = true;
           ghostGroup.position.copy(p);
           ghostGroup.rotation.set(0, state.previewRotY, 0);
           ghostRing.visible = true;
-          ghostRing.scale.setScalar(0.55);
-          ghostRing.position.set(p.x, p.y + 0.015, p.z);
+          ghostRing.position.set(p.x, p.y + 0.02, p.z);
           currentSnapPose = { pos: [p.x, p.y, p.z], rotY: state.previewRotY };
           return;
         }
@@ -632,17 +1127,15 @@ function computePlacementSnap() {
     }
   }
 
-  // 일반 바닥 / 러그 / 야외 정원 배치
-  const floorHits = raycaster.intersectObjects(envData.placementTargets.floors, false);
-  if (floorHits.length > 0 && floorHits[0].distance < 20) {
-    const p = floorHits[0].point.clone();
-    if (cat.mountType === 'rug') p.y += 0.008;
+  const fHits = raycaster.intersectObjects(floors, false);
+  if (fHits.length > 0 && fHits[0].distance < 26) {
+    const p = fHits[0].point.clone();
+    if (cat.mountType === 'rug') p.y += 0.01;
     ghostGroup.visible = true;
     ghostGroup.position.copy(p);
     ghostGroup.rotation.set(0, state.previewRotY, 0);
     ghostRing.visible = true;
-    ghostRing.scale.setScalar(Math.max(0.75, (cat.size?.[0] || 1) * 0.55));
-    ghostRing.position.set(p.x, p.y + 0.025, p.z);
+    ghostRing.position.set(p.x, p.y + 0.03, p.z);
     currentSnapPose = { pos: [p.x, p.y, p.z], rotY: state.previewRotY };
   } else {
     ghostGroup.visible = false;
@@ -656,167 +1149,229 @@ function placeCurrentGhost() {
   const cat = getCatalogItem(state.selectedCatalogId);
   if (!cat) return;
 
-  if (!movingOriginBackup && state.coins < cat.price) {
-    showToast(`🌰 도토리 코인이 부족해요! (${cat.price} 필요)`);
+  const { used, cap } = computeCurrentSectorLoad();
+  if (used + (cat.load || 20) > cap) {
+    showToast('⚠️ 이 구역의 Area Load 한도가 가득 찼어요! 루카 나무를 성장시키면 한도가 늘어나요.');
     return;
   }
-
-  if (!movingOriginBackup) {
-    state.coins -= cat.price;
+  if (!movingOriginBackup && state.coins < cat.price) {
+    showToast(`🌰 코인이 부족해요! (${cat.price} 필요)`);
+    return;
   }
+  if (!movingOriginBackup) state.coins -= cat.price;
+
   const entry = {
-    uid: `item_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+    uid: `item_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
     catalogId: cat.id,
     pos: [...currentSnapPose.pos],
     rotY: currentSnapPose.rotY,
-    lightOn: true
+    lightOn: true,
+    blindOpen: true
   };
-  state.placedItems.push(entry);
+  getActivePlacedArray().push(entry);
   const mesh = mountPlacedEntry(entry);
-  if (mesh) spawnInteractionBurst(mesh.position, '#B7E67A');
+  if (mesh) spawnBurst(mesh.position, '#A8E66E');
 
   if (movingOriginBackup) {
     movingOriginBackup = null;
     setGhostCatalogItem(null);
-    showToast(`✨ '${cat.name}' 위치를 옮겼어요!`);
+    showToast(`✨ '${cat.name}' 자리 이동 완료!`);
   } else {
-    showToast(`🌿 '${cat.name}' 배치 완료! (인기 +${cat.popularityPct}%)`);
+    systems.grantLucaEnergy(6, `'${cat.name}' 배치 완료! (인기 +${cat.popularityPct}%)`);
   }
-  updateStatsHUD();
+  updateHUD();
   saveState();
 }
 
-function getAimedPlacedItem(maxDist = 9.5) {
-  const groups = Array.from(placedMeshes.values());
-  if (groups.length === 0) return null;
-  const ndc = (state.decorateMode && usePointerRayInDecorate) ? pointerNdc : centerNdc;
+function getAimedObject(maxDist = 7.5) {
+  const ndc = (state.decorateMode || state.planetMakerMode) && usePointerRay ? pointerNdc : centerNdc;
   raycaster.setFromCamera(ndc, camera);
-  const hits = raycaster.intersectObjects(groups, true);
-  if (hits.length === 0 || hits[0].distance > maxDist) return null;
-  let obj = hits[0].object;
-  while (obj.parent && !obj.userData.placedUid) obj = obj.parent;
-  if (!obj.userData.placedUid) return null;
-  return obj;
+  if (!worldGroup) return null;
+  const hits = raycaster.intersectObjects(worldGroup.children, true);
+  for (const h of hits) {
+    if (h.distance > maxDist) break;
+    let cur = h.object;
+    while (cur && cur !== worldGroup) {
+      if (cur.userData?.placedUid || cur.userData?.interactKind) return cur;
+      cur = cur.parent;
+    }
+  }
+  return null;
 }
 
-function pickUpPlacedItemForMove(uid) {
-  const idx = state.placedItems.findIndex((it) => it.uid === uid);
-  if (idx === -1) return;
-  const entry = state.placedItems[idx];
-  state.placedItems.splice(idx, 1);
-  const grp = placedMeshes.get(uid);
-  if (grp) {
-    scene.remove(grp);
-    placedMeshes.delete(uid);
-  }
-  movingOriginBackup = entry;
-  state.previewRotY = entry.rotY || 0;
-  setGhostCatalogItem(entry.catalogId);
-  showToast('✋ 가구를 집었어요! 원하는 위치에 클릭해 다시 놓아보세요.');
-  updateStatsHUD();
-}
+// ==================== 눈앞 단일 상호작용 (E키 / 클릭) ====================
+function handleContextInteraction() {
+  const target = getAimedObject(6.5);
+  if (!target) return;
 
-function retrievePlacedItem(uid) {
-  const idx = state.placedItems.findIndex((it) => it.uid === uid);
-  if (idx === -1) return;
-  const entry = state.placedItems[idx];
-  const cat = getCatalogItem(entry.catalogId);
-  state.placedItems.splice(idx, 1);
-  const grp = placedMeshes.get(uid);
-  if (grp) {
-    spawnInteractionBurst(grp.position, '#FFD875');
-    scene.remove(grp);
-    placedMeshes.delete(uid);
-  }
-  if (cat) {
-    state.coins += cat.price;
-    showToast(`📦 '${cat.name}' 회수 완료! (+${cat.price} 🌰 환급)`);
-  }
-  updateStatsHUD();
-  saveState();
-}
+  // 1) 배치된 가구 상호작용 (앉기 / 조명 토글 / 원목 블라인드 토글 / 요리 / 옷장)
+  if (target.userData.placedUid) {
+    const arr = getActivePlacedArray();
+    const entry = arr.find((x) => x.uid === target.userData.placedUid);
+    const cat = getCatalogItem(target.userData.catalogId);
+    if (!entry || !cat) return;
 
-// ==================== 눈앞 가구 근접 상호작용 (1인칭 라이프 경험) ====================
-function triggerProximityInteraction() {
-  const targetGrp = getAimedPlacedItem(5.2);
-  if (!targetGrp) return;
-  const entry = state.placedItems.find((it) => it.uid === targetGrp.userData.placedUid);
-  const cat = getCatalogItem(targetGrp.userData.catalogId);
-  if (!entry || !cat) return;
+    if (cat.interactType === 'toggle_blind' && target.userData.blindSlats) {
+      entry.blindOpen = entry.blindOpen === false ? true : false;
+      target.userData.blindSlats.forEach((s) => { s.rotation.x = entry.blindOpen ? 0.15 : 1.38; });
+      if (target.userData.sunPane) target.userData.sunPane.visible = entry.blindOpen;
+      target.userData.lights?.forEach((l) => { l.visible = entry.blindOpen; });
+      showToast(entry.blindOpen ? '🪟 원목 블라인드를 열어 따사로운 햇살을 들였어요!' : '🪟 원목 블라인드를 차분하게 내렸어요.');
+      saveState();
+      return;
+    }
+    if (cat.interactType === 'toggle_light' && target.userData.lights?.length) {
+      entry.lightOn = entry.lightOn === false ? true : false;
+      target.userData.lights.forEach((l) => { l.visible = entry.lightOn; });
+      showToast(entry.lightOn ? `💡 '${cat.name}' 조명을 켰어요!` : `🌙 '${cat.name}' 조명을 껐어요.`);
+      saveState();
+      return;
+    }
+    if (cat.interactType === 'cook') {
+      systems.openSubAppModal('stardash');
+      return;
+    }
+    if (cat.interactType === 'wardrobe') {
+      openModal('pp-modal-avatar');
+      return;
+    }
+    if (cat.interactType === 'sit') {
+      const dir = new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), entry.rotY || 0);
+      player.pos.set(target.position.x + dir.x * 0.4, target.position.y, target.position.z + dir.z * 0.4);
+      player.yaw = entry.rotY || 0;
+      spawnBurst(target.position, '#FFB6C8');
+      state.coins += 20;
+      updateHUD();
+      showToast(`☁️ '${cat.name}'에 앉아 아늑한 휴식을 즐겼어요! (+🌰20)`);
+      return;
+    }
+    spawnBurst(target.position, '#FFE37A');
+    state.coins += 15;
+    updateHUD();
+    showToast(`✨ ${cat.interactLabel}! (+🌰15)`);
+    return;
+  }
 
-  if (cat.interactType === 'toggle_light' && targetGrp.userData.lights?.length) {
-    entry.lightOn = entry.lightOn === false ? true : false;
-    targetGrp.userData.lights.forEach((l) => { l.visible = entry.lightOn; });
-    spawnInteractionBurst(targetGrp.position, '#FFE794');
-    showToast(entry.lightOn ? `💡 '${cat.name}'의 따뜻한 조명을 켰어요!` : `🌙 '${cat.name}' 조명을 껐어요.`);
+  // 2) 행성 건물 / 루카 나무 / 작물 / 물고기 / 곤충 / 광석 / 이웃 상호작용
+  const kind = target.userData.interactKind;
+  if (kind === 'exit_house') {
+    enterOrExitHouse('planet');
+  } else if (kind === 'luca_arbor') {
+    systems.openSubAppModal('luca');
+  } else if (kind === 'starsea_voyage') {
+    systems.openSubAppModal('voyage');
+  } else if (kind === 'building') {
+    const bId = target.userData.buildingId;
+    if (bId === 'player_house') enterOrExitHouse('indoor');
+    else if (bId === 'omni_gallery') systems.openSubAppModal('gallery');
+    else if (bId === 'general_shop') systems.openSubAppModal('stardash');
+    else if (bId === 'plaza_hq') systems.openSubAppModal('origin');
+    else systems.openSubAppModal('neighbors');
+  } else if (kind === 'crop_plot') {
+    const plot = state.cropPlots.find((p) => p.id === target.userData.plotId);
+    if (!plot) return;
+    if (!plot.cropId) {
+      const seedCfg = CROPS_CATALOG.find((c) => c.id === state.selectedSeedId) || CROPS_CATALOG[0];
+      if (state.coins < seedCfg.seedCost) { showToast('🌰 씨앗 비용이 부족해요!'); return; }
+      state.coins -= seedCfg.seedCost;
+      plot.cropId = seedCfg.id;
+      plot.stage = 0;
+      plot.watered = true;
+      if ((state.inventory.fertilizer || 0) > 0) {
+        state.inventory.fertilizer--;
+        plot.fertilized = true;
+        plot.quality = 3;
+      }
+      mountCropPlot(plot);
+      showToast(`🌱 [${seedCfg.name}] 씨앗을 심고 물을 주었어요!`);
+    } else if (plot.stage >= 2) {
+      harvestSinglePlot(plot, false);
+    } else {
+      plot.watered = true;
+      if ((state.inventory.fertilizer || 0) > 0 && !plot.fertilized) {
+        state.inventory.fertilizer--;
+        plot.fertilized = true;
+        plot.quality = 3;
+        showToast('🌟 반짝 영양 비료와 물을 듬뿍 주었어요!');
+      } else {
+        showToast('🚿 작물에 시원한 물을 주었어요!');
+      }
+      mountCropPlot(plot);
+    }
+    updateHUD();
     saveState();
-    return;
+  } else if (kind === 'star_ore' || kind === 'drift_star') {
+    const idx = resourceNodes.findIndex((n) => n.id === target.userData.nodeId);
+    if (idx !== -1) collectResourceNode(resourceNodes[idx], idx, false);
+  } else if (kind === 'fish_spot') {
+    const pool = ['fish_cloud_carp', 'fish_star_koi', 'fish_udon_puffer'];
+    const pick = pool[Math.floor(Math.random() * pool.length)];
+    const names = { fish_cloud_carp: '구름붕어', fish_star_koi: '별빛비단잉어', fish_udon_puffer: '통통 우동복어' };
+    systems.addInv(pick, 1);
+    spawnBurst(target.position, '#8CE2FF');
+    systems.grantLucaEnergy(16, `🎣 월척이에요! [${names[pick]}]를 낚았어요!`);
+  } else if (kind === 'bug_spot') {
+    const idx = bugEntities.findIndex((b) => b.id === target.userData.bugId);
+    if (idx !== -1) {
+      const b = bugEntities[idx];
+      systems.addInv(b.speciesId, 1);
+      spawnBurst(b.mesh.position, '#E5FF8A');
+      worldGroup.remove(b.mesh);
+      bugEntities.splice(idx, 1);
+      systems.grantLucaEnergy(15, '🦋 살금살금 포충망으로 곤충 채집 성공!');
+    }
+  } else if (kind === 'neighbor') {
+    systems.openSubAppModal('neighbors');
   }
-
-  if (cat.interactType === 'wardrobe') {
-    openModal('pp-modal-avatar');
-    return;
-  }
-
-  if (cat.interactType === 'sit') {
-    const dir = new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), entry.rotY || 0);
-    player.pos.set(targetGrp.position.x + dir.x * 0.45, targetGrp.position.y, targetGrp.position.z + dir.z * 0.45);
-    player.yaw = entry.rotY || 0;
-    spawnInteractionBurst(targetGrp.position, '#FFB5C5');
-    state.coins += 25;
-    updateStatsHUD();
-    showToast(`☁️ '${cat.name}'에서 포근하게 휴식하며 힐링 보너스 +25🌰!`);
-    return;
-  }
-
-  const colorMap = { bath: '#A7E4FF', tea: '#FFD39B', pet: '#FFB5C8', sakura: '#FFC2D6' };
-  spawnInteractionBurst(targetGrp.position, colorMap[cat.interactType] || '#FFE47A');
-  state.coins += 20;
-  updateStatsHUD();
-  showToast(`✨ ${cat.interactLabel}! (+20 🌰)`);
 }
 
-// ==================== 인기·수입 스탯 및 테마 시너지 계산 ====================
+// ==================== 스탯 & HUD & 카탈로그 ====================
 function computeDecorStats() {
-  let pop = 0;
+  let pop = state.starDashBonusPop || 0;
   let inc = 0;
-  const themeCounts = { forest: 0, tea: 0, cloud: 0 };
+  const counts = { forest: 0, tea: 0, cloud: 0 };
+  const allPlaced = [...state.planetPlaced, ...state.indoorPlaced];
 
-  for (const it of state.placedItems) {
+  for (const it of allPlaced) {
     const cat = getCatalogItem(it.catalogId);
     if (!cat) continue;
     pop += cat.popularityPct;
     inc += cat.incomePct;
-    if (cat.theme && themeCounts[cat.theme] !== undefined) {
-      themeCounts[cat.theme]++;
-    }
+    if (cat.theme && counts[cat.theme] !== undefined) counts[cat.theme]++;
   }
 
   const activeSynergies = [];
   for (const syn of SYNERGY_SETS) {
-    if ((themeCounts[syn.requiredTheme] || 0) >= syn.minCount) {
+    if ((counts[syn.requiredTheme] || 0) >= syn.minCount) {
       pop += syn.bonusPop;
       inc += syn.bonusInc;
       activeSynergies.push(syn);
     }
   }
-  const stageBonus = getStageConfig().popularityCapBonus || 0;
-  pop += stageBonus;
-
+  if (state.planetOrigin === 'sakura') pop = Math.round(pop * 1.2);
+  if (state.lucaLevel >= 5) pop += 50;
   return { pop, inc, activeSynergies };
 }
 
-function updateStatsHUD() {
+function updateHUD() {
   const { pop, inc, activeSynergies } = computeDecorStats();
-  const coinEl = document.getElementById('pp-coin-val');
-  const popEl = document.getElementById('pp-pop-val');
-  const incEl = document.getElementById('pp-inc-val');
+  const originCfg = PLANET_ORIGINS.find((o) => o.id === state.planetOrigin) || PLANET_ORIGINS[0];
+
+  const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+  setTxt('pp-zone-label', state.currentZone === 'indoor' ? `🏡 ${SPACE_STAGES.find((s) => s.id === state.stageId)?.name}` : originCfg.name);
+  setTxt('pp-coin-val', Math.floor(state.coins).toLocaleString('ko-KR'));
+  setTxt('pp-luca-lv', state.lucaLevel);
+  setTxt('pp-luca-val', state.lucaEnergy);
+  setTxt('pp-pop-val', `+${pop}%`);
+  setTxt('pp-inc-val', `+${inc}%`);
+
+  const loadInfo = computeCurrentSectorLoad();
+  setTxt('pp-sector-name', loadInfo.name);
+  setTxt('pp-load-text', `${loadInfo.used}/${loadInfo.cap}`);
+  const fillEl = document.getElementById('pp-load-fill');
+  if (fillEl) fillEl.style.width = `${Math.min(100, Math.round((loadInfo.used / loadInfo.cap) * 100))}%`;
+
   const synStrip = document.getElementById('pp-synergy-strip');
-
-  if (coinEl) coinEl.textContent = Math.floor(state.coins).toLocaleString('ko-KR');
-  if (popEl) popEl.textContent = `+${pop}%`;
-  if (incEl) incEl.textContent = `+${inc}%`;
-
   if (synStrip) {
     synStrip.innerHTML = activeSynergies
       .map((s) => `<span class="pp-synergy-badge">${s.name} (인기+${s.bonusPop}% · 수입+${s.bonusInc}%)</span>`)
@@ -824,15 +1379,7 @@ function updateStatsHUD() {
   }
 }
 
-// ==================== 우동호텔 스타일 카탈로그 & 모달 렌더링 ====================
-const MOUNT_LABELS = {
-  floor: '바닥 가구',
-  rug: '바닥 러그',
-  clutter: '소품·선반위',
-  wall: '벽걸이',
-  ceiling: '천장 조명',
-  outdoor: '정원·테라스'
-};
+const MOUNT_LABELS = { floor: '바닥 가구', rug: '러그', clutter: '요리·소품', wall: '벽·블라인드', ceiling: '천장 조명', outdoor: '행성·정원' };
 
 function renderCategoryTabs() {
   const wrap = document.getElementById('pp-cat-tabs');
@@ -854,26 +1401,25 @@ function renderCategoryTabs() {
 function renderCatalogCards() {
   const listEl = document.getElementById('pp-card-list');
   if (!listEl) return;
-  const filtered = FURNITURE_CATALOG.filter(
-    (it) => state.selectedCategory === 'all' || it.category === state.selectedCategory
-  );
+  const filtered = FURNITURE_CATALOG.filter((it) => state.selectedCategory === 'all' || it.category === state.selectedCategory);
 
   listEl.innerHTML = filtered.map((it) => {
     const selected = state.selectedCatalogId === it.id;
-    const fallbackAttr = it.fallbackIcon ? `onerror="this.onerror=null;this.src='${it.fallbackIcon}';"` : '';
+    const locked = it.requiresInspo && !state.craftedFurnitureIds.includes(it.id);
+    const fb = it.fallbackIcon ? `onerror="this.onerror=null;this.src='${it.fallbackIcon}';"` : '';
     return `
-      <div class="pp-udon-item-card ${selected ? 'selected' : ''}" data-item-id="${it.id}">
+      <div class="pp-udon-item-card ${selected ? 'selected' : ''} ${locked ? 'locked' : ''}" data-item-id="${it.id}">
         <div class="pp-card-thumb-box">
-          <img src="${it.icon}" alt="${it.name}" ${fallbackAttr} />
+          <img src="${it.icon}" alt="${it.name}" ${fb} />
           <span class="pp-mount-tag">${MOUNT_LABELS[it.mountType] || '자유배치'}</span>
         </div>
         <div class="pp-card-info">
           <div class="pp-udon-item-title">${it.name}</div>
-          <div class="pp-udon-stat-line pop">인기 <strong>+${it.popularityPct}%</strong></div>
+          <div class="pp-udon-stat-line pop">인기 <strong>+${it.popularityPct}%</strong> · Load ${it.load || 15}</div>
           <div class="pp-udon-stat-line">수입 <strong>+${it.incomePct}%</strong></div>
           <div class="pp-card-price-row">
-            <span class="pp-price-pill">🌰 ${it.price}</span>
-            <span style="font-size:11px; color:#8A6B4F;">${selected ? '배치 중 ✨' : '클릭해 선택'}</span>
+            <span class="pp-price-pill">${locked ? '💡 Inspo 제작 필요' : `🌰 ${it.price}`}</span>
+            <span style="font-size:10.5px; color:#8A6B4F;">${selected ? '배치 중 ✨' : locked ? '잠김' : '선택'}</span>
           </div>
         </div>
       </div>
@@ -891,196 +1437,33 @@ function renderCatalogCards() {
 
 function toggleDecorateMode(force) {
   state.decorateMode = typeof force === 'boolean' ? force : !state.decorateMode;
+  if (state.decorateMode && state.planetMakerMode) togglePlanetMaker(false);
   document.body.classList.toggle('pp-decorate-open', state.decorateMode);
   const btn = document.getElementById('pp-btn-decorate');
   if (btn) {
-    btn.textContent = state.decorateMode ? '✅ 꾸미기 완료 (Tab)' : '🪑 꾸미기 모드 (Tab)';
+    btn.textContent = state.decorateMode ? '✅ 꾸미기 완료 (Tab)' : '🪑 꾸미기 (Tab)';
     btn.classList.toggle('pp-btn-peach', state.decorateMode);
     btn.classList.toggle('pp-btn-sage', !state.decorateMode);
   }
-  if (fpHandsGroup?.userData?.wand) {
-    fpHandsGroup.userData.wand.visible = state.decorateMode;
-  }
-  if (!state.decorateMode) {
-    if (movingOriginBackup) {
-      state.placedItems.push(movingOriginBackup);
-      mountPlacedEntry(movingOriginBackup);
-      movingOriginBackup = null;
-    }
-    setGhostCatalogItem(null);
-  } else {
-    if (document.pointerLockElement) document.exitPointerLock();
-    if (!state.selectedCatalogId) setGhostCatalogItem('fantasy_bath');
-  }
+  refreshAvatarVisuals();
+  if (!state.decorateMode) setGhostCatalogItem(null);
+  else if (!state.selectedCatalogId) setGhostCatalogItem('fantasy_bath');
 }
 
-// ==================== 프리셋 / 공간 확장 / 아바타 모달 로직 ====================
 function openModal(id) {
   if (document.pointerLockElement) document.exitPointerLock();
-  if (id === 'pp-modal-presets') renderPresetsModal();
-  if (id === 'pp-modal-expand') renderExpandModal();
+  if (id === 'pp-modal-phone') systems.renderPhoneHome();
+  if (id === 'pp-modal-presets') systems.renderPresetsModal();
+  if (id === 'pp-modal-expand') systems.renderExpandModal();
   if (id === 'pp-modal-avatar') {
-    renderAvatarModal();
+    systems.renderAvatarModal();
     initAvatarPreviewStage();
   }
   document.getElementById(id)?.classList.remove('hidden');
 }
 
-function applyBlueprintItems(itemsList, labelName) {
-  // 기존 배치 가구 전액 정산 후 프리셋 적용
-  let refund = 0;
-  for (const old of state.placedItems) {
-    const c = getCatalogItem(old.catalogId);
-    if (c) refund += c.price;
-  }
-  let needed = 0;
-  for (const next of itemsList) {
-    const c = getCatalogItem(next.catalogId);
-    if (c) needed += c.price;
-  }
-  if (state.coins + refund < needed) {
-    showToast(`🌰 프리셋 가구 비용이 조금 부족해요! (추가 ${needed - (state.coins + refund)} 필요)`);
-    return;
-  }
-  state.coins = state.coins + refund - needed;
-  state.placedItems = itemsList.map((it, i) => ({
-    uid: `bp_${Date.now()}_${i}`,
-    catalogId: it.catalogId,
-    pos: [...it.pos],
-    rotY: it.rotY || 0,
-    lightOn: it.lightOn !== false
-  }));
-  rebuildSpaceStage();
-  saveState();
-  document.getElementById('pp-modal-presets')?.classList.add('hidden');
-  showToast(`✨ '${labelName}' 배치가 한 번에 적용되었어요!`);
-}
-
-function renderPresetsModal() {
-  const curatedEl = document.getElementById('pp-curated-presets-list');
-  const customEl = document.getElementById('pp-custom-presets-list');
-  if (curatedEl) {
-    curatedEl.innerHTML = CURATED_BLUEPRINTS.map((bp) => `
-      <div class="pp-preset-card">
-        <div>
-          <div style="font-size:15px; font-weight:900;">${bp.name} <span class="pp-stat-chip pp-stat-inc" style="font-size:11px;">${bp.badge}</span></div>
-          <div style="font-size:12.5px; color:#7E583A; margin-top:3px;">${bp.desc} (${bp.items.length}개 가구·소품 포함)</div>
-        </div>
-        <button class="pp-btn pp-btn-sage" data-apply-curated="${bp.id}">한 번에 적용</button>
-      </div>
-    `).join('');
-    curatedEl.querySelectorAll('[data-apply-curated]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const bp = CURATED_BLUEPRINTS.find((b) => b.id === btn.dataset.applyCurated);
-        if (bp) applyBlueprintItems(bp.items, bp.name);
-      });
-    });
-  }
-
-  if (customEl) {
-    customEl.innerHTML = [0, 1, 2].map((slotIdx) => {
-      const saved = state.customBlueprints[slotIdx];
-      return `
-        <div class="pp-preset-card">
-          <div>
-            <div style="font-size:14.5px; font-weight:900;">슬롯 ${slotIdx + 1}: ${saved ? saved.name : '비어 있음'}</div>
-            <div style="font-size:12px; color:#8A684C;">
-              ${saved ? `${saved.items.length}개 배치 저장됨 · ${saved.savedAt}` : '현재 꾸민 배치를 이 슬롯에 저장해 보세요!'}
-            </div>
-          </div>
-          <div style="display:flex; gap:6px;">
-            <button class="pp-btn pp-btn-butter" data-save-slot="${slotIdx}">현재 배치 저장</button>
-            ${saved ? `<button class="pp-btn pp-btn-sage" data-load-slot="${slotIdx}">불러오기</button>` : ''}
-          </div>
-        </div>
-      `;
-    }).join('');
-
-    customEl.querySelectorAll('[data-save-slot]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const idx = Number(btn.dataset.saveSlot);
-        const now = new Date();
-        state.customBlueprints[idx] = {
-          name: `나만의 우동하우스 #${idx + 1}`,
-          savedAt: `${now.getHours()}:${String(now.getMinutes()).padStart(2, '0')}`,
-          items: state.placedItems.map((it) => ({
-            catalogId: it.catalogId,
-            pos: [...it.pos],
-            rotY: it.rotY,
-            lightOn: it.lightOn
-          }))
-        };
-        saveState();
-        renderPresetsModal();
-        showToast(`💾 블루프린트 슬롯 ${idx + 1}에 현재 배치를 저장했어요!`);
-      });
-    });
-
-    customEl.querySelectorAll('[data-load-slot]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const idx = Number(btn.dataset.loadSlot);
-        const saved = state.customBlueprints[idx];
-        if (saved) applyBlueprintItems(saved.items, saved.name);
-      });
-    });
-  }
-}
-
-function renderExpandModal() {
-  const listEl = document.getElementById('pp-space-stages-list');
-  if (!listEl) return;
-  listEl.innerHTML = SPACE_STAGES.map((st) => {
-    const unlocked = state.unlockedStages.includes(st.id);
-    const active = state.stageId === st.id;
-    return `
-      <div class="pp-preset-card" style="${active ? 'border-color:#7FB650;background:#F5FCEB;' : ''}">
-        <div>
-          <div style="font-size:16px; font-weight:900;">
-            ${st.name}
-            <span class="pp-stat-chip pp-stat-pop" style="font-size:11px;">기본 인기 +${st.popularityCapBonus}%</span>
-          </div>
-          <div style="font-size:12.5px; color:#6E4D32; margin-top:2px;">${st.subtitle}</div>
-          <div style="font-size:12px; color:#927053; margin-top:3px;">${st.desc}</div>
-        </div>
-        <div>
-          ${active
-            ? `<span class="pp-btn" style="opacity:0.75;cursor:default;">현재 사용 중</span>`
-            : unlocked
-              ? `<button class="pp-btn pp-btn-sage" data-switch-stage="${st.id}">이 공간으로 전환</button>`
-              : `<button class="pp-btn pp-btn-butter" data-unlock-stage="${st.id}">🌰 ${st.cost.toLocaleString()} 확장하기</button>`
-          }
-        </div>
-      </div>
-    `;
-  }).join('');
-
-  listEl.querySelectorAll('[data-switch-stage]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      state.stageId = Number(btn.dataset.switchStage);
-      rebuildSpaceStage();
-      saveState();
-      renderExpandModal();
-      showToast(`🏡 '${getStageConfig().name}' 공간으로 전환했어요!`);
-    });
-  });
-
-  listEl.querySelectorAll('[data-unlock-stage]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const target = SPACE_STAGES.find((s) => s.id === Number(btn.dataset.unlockStage));
-      if (!target) return;
-      if (state.coins < target.cost) {
-        showToast(`🌰 코인이 부족해요! (${target.cost.toLocaleString()} 필요)`);
-        return;
-      }
-      state.coins -= target.cost;
-      state.unlockedStages.push(target.id);
-      state.stageId = target.id;
-      rebuildSpaceStage();
-      saveState();
-      renderExpandModal();
-      showToast(`🎉 축하합니다! '${target.name}' 확장이 완료되었어요!`);
-    });
-  });
+function closeModal(id) {
+  document.getElementById(id)?.classList.add('hidden');
 }
 
 function initAvatarPreviewStage() {
@@ -1088,97 +1471,24 @@ function initAvatarPreviewStage() {
   const canvas = document.getElementById('pp-avatar-preview-canvas');
   if (!canvas) return;
   const sc = new THREE.Scene();
-  const cam = new THREE.PerspectiveCamera(42, 190 / 220, 0.1, 20);
+  const cam = new THREE.PerspectiveCamera(42, 180 / 210, 0.1, 20);
   cam.position.set(0, 0.95, 2.55);
   cam.lookAt(0, 0.78, 0);
-
   const ren = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
   ren.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  ren.setSize(190, 220);
+  ren.setSize(180, 210);
   ren.outputColorSpace = THREE.SRGBColorSpace;
-
   sc.add(new THREE.HemisphereLight(0xFFFDF8, 0xE8C89E, 1.35));
   const dl = new THREE.DirectionalLight(0xFFF4DC, 1.2);
   dl.position.set(3, 5, 4);
   sc.add(dl);
-
-  const pedestal = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.62, 0.68, 0.12, 24),
-    new THREE.MeshStandardMaterial({ color: '#9AC96E', roughness: 0.75 })
-  );
-  pedestal.position.y = -0.05;
-  sc.add(pedestal);
-
-  const mesh = buildAvatarMesh(state.avatar, AVATAR_SPECIES, AVATAR_COLORS);
+  const mesh = buildAvatarMesh(state.avatar, { species: AVATAR_SPECIES, colors: AVATAR_COLORS, eyes: AVATAR_EYES });
   sc.add(mesh);
   avatarPreview = { scene: sc, camera: cam, renderer: ren, mesh };
 }
 
-function renderAvatarModal() {
-  const spGrid = document.getElementById('pp-avatar-species-grid');
-  const outGrid = document.getElementById('pp-avatar-outfit-grid');
-  const hatGrid = document.getElementById('pp-avatar-hat-grid');
-  const colRow = document.getElementById('pp-avatar-color-row');
-
-  if (spGrid) {
-    spGrid.innerHTML = AVATAR_SPECIES.map((sp) => `
-      <button class="pp-choice-btn ${state.avatar.species === sp.id ? 'active' : ''}" data-sp="${sp.id}">
-        <img src="${sp.img}" alt="${sp.name}" />
-        <span>${sp.name}</span>
-      </button>
-    `).join('');
-    spGrid.querySelectorAll('[data-sp]').forEach((b) => b.addEventListener('click', () => {
-      state.avatar.species = b.dataset.sp;
-      refreshAvatarVisuals();
-      renderAvatarModal();
-      saveState();
-    }));
-  }
-
-  if (outGrid) {
-    outGrid.innerHTML = AVATAR_OUTFITS.map((o) => `
-      <button class="pp-choice-btn ${state.avatar.outfit === o.id ? 'active' : ''}" data-out="${o.id}">
-        <span>${o.name}</span>
-      </button>
-    `).join('');
-    outGrid.querySelectorAll('[data-out]').forEach((b) => b.addEventListener('click', () => {
-      state.avatar.outfit = b.dataset.out;
-      refreshAvatarVisuals();
-      renderAvatarModal();
-      saveState();
-    }));
-  }
-
-  if (hatGrid) {
-    hatGrid.innerHTML = AVATAR_HATS.map((h) => `
-      <button class="pp-choice-btn ${state.avatar.hat === h.id ? 'active' : ''}" data-hat="${h.id}">
-        <span>${h.name}</span>
-      </button>
-    `).join('');
-    hatGrid.querySelectorAll('[data-hat]').forEach((b) => b.addEventListener('click', () => {
-      state.avatar.hat = b.dataset.hat;
-      refreshAvatarVisuals();
-      renderAvatarModal();
-      saveState();
-    }));
-  }
-
-  if (colRow) {
-    colRow.innerHTML = AVATAR_COLORS.map((c) => `
-      <button class="pp-color-swatch ${state.avatar.color === c.id ? 'active' : ''}"
-        style="background:${c.hex};" title="${c.name}" data-col="${c.id}"></button>
-    `).join('');
-    colRow.querySelectorAll('[data-col]').forEach((b) => b.addEventListener('click', () => {
-      state.avatar.color = b.dataset.col;
-      refreshAvatarVisuals();
-      renderAvatarModal();
-      saveState();
-    }));
-  }
-}
-
-// ==================== 입력 이벤트 바인딩 ====================
-function bindInputs() {
+// ==================== 이벤트 바인딩 ====================
+function bindEvents() {
   const wrap = document.getElementById('petit-planet-canvas-wrap');
 
   window.addEventListener('keydown', (e) => {
@@ -1187,35 +1497,20 @@ function bindInputs() {
     if (k === 's' || e.key === 'ArrowDown') player.keys.s = true;
     if (k === 'a' || e.key === 'ArrowLeft') player.keys.a = true;
     if (k === 'd' || e.key === 'ArrowRight') player.keys.d = true;
-
-    if (e.code === 'Space' && player.onGround) {
-      player.velY = 5.2;
-      player.onGround = false;
-    }
-    if (e.code === 'Tab') {
-      e.preventDefault();
-      toggleDecorateMode();
-    }
-    if (k === 'r' && state.decorateMode) {
-      state.previewRotY += Math.PI / 6;
-    }
-    if (k === 'x' && state.decorateMode) {
-      const aimed = getAimedPlacedItem(12);
-      if (aimed) retrievePlacedItem(aimed.userData.placedUid);
-    }
-    if (k === 'g' && state.decorateMode && !state.selectedCatalogId) {
-      const aimed = getAimedPlacedItem(12);
-      if (aimed) pickUpPlacedItemForMove(aimed.userData.placedUid);
-    }
-    if (k === 'e' && !state.decorateMode) {
-      triggerProximityInteraction();
-    }
+    if (e.code === 'Space' && player.onGround) { player.velY = 5.6; player.onGround = false; }
+    if (e.code === 'Tab') { e.preventDefault(); toggleDecorateMode(); }
+    if (k === 'm') togglePlanetMaker();
+    if (k === 'p') openModal('pp-modal-phone');
+    if (k === 'f') performMultiTileBatchAction();
+    if (k === 'e' && !state.decorateMode && !state.planetMakerMode) handleContextInteraction();
+    if (k === 'r' && state.decorateMode) state.previewRotY += Math.PI / 6;
+    if (k === 'x' && state.decorateMode) removeAimedPlacedItem();
     if (k === 'v') {
-      toggleViewPerspective();
+      state.thirdPersonPeek = !state.thirdPersonPeek;
+      refreshAvatarVisuals();
     }
-    if (e.code === 'Escape' && state.selectedCatalogId) {
-      setGhostCatalogItem(null);
-    }
+    const toolMap = { '1': 'hand', '2': 'watering', '3': 'rod', '4': 'net', '5': 'hammer' };
+    if (toolMap[k]) selectQuickTool(toolMap[k]);
   });
 
   window.addEventListener('keyup', (e) => {
@@ -1226,13 +1521,8 @@ function bindInputs() {
     if (k === 'd' || e.key === 'ArrowRight') player.keys.d = false;
   });
 
-  // 마우스 / 터치 시점 드래그 + 배치 클릭
   wrap.addEventListener('pointerdown', (e) => {
-    if (e.button === 2 && state.decorateMode) {
-      const aimed = getAimedPlacedItem(14);
-      if (aimed) retrievePlacedItem(aimed.userData.placedUid);
-      return;
-    }
+    if (e.button === 2 && state.decorateMode) { removeAimedPlacedItem(); return; }
     player.draggingLook = true;
     player.dragMovedPx = 0;
     player.lastPointerX = e.clientX;
@@ -1242,13 +1532,8 @@ function bindInputs() {
   window.addEventListener('pointermove', (e) => {
     pointerNdc.x = (e.clientX / window.innerWidth) * 2 - 1;
     pointerNdc.y = -(e.clientY / window.innerHeight) * 2 + 1;
-    usePointerRayInDecorate = !document.pointerLockElement;
+    usePointerRay = !document.pointerLockElement;
 
-    if (document.pointerLockElement === wrap) {
-      player.yaw -= e.movementX * 0.0024;
-      player.pitch = THREE.MathUtils.clamp(player.pitch - e.movementY * 0.0022, -1.18, 1.15);
-      return;
-    }
     if (player.draggingLook) {
       const dx = e.clientX - player.lastPointerX;
       const dy = e.clientY - player.lastPointerY;
@@ -1263,263 +1548,333 @@ function bindInputs() {
   window.addEventListener('pointerup', (e) => {
     if (!player.draggingLook) return;
     player.draggingLook = false;
-    if (e.target !== renderer.domElement) return;
+    if (e.target !== renderer.domElement || player.dragMovedPx >= 6 || e.button !== 0) return;
 
-    // 짧은 클릭 시: 꾸미기 모드에서는 배치/집기, 탐색 모드에서는 눈앞 가구 상호작용
-    if (player.dragMovedPx < 6 && e.button === 0) {
-      if (state.decorateMode) {
-        if (state.selectedCatalogId) {
-          placeCurrentGhost();
-        } else {
-          const aimed = getAimedPlacedItem(13);
-          if (aimed) pickUpPlacedItemForMove(aimed.userData.placedUid);
-        }
-      } else {
-        triggerProximityInteraction();
+    if (state.planetMakerMode) {
+      applyMakerClick();
+    } else if (state.decorateMode) {
+      if (state.selectedCatalogId) placeCurrentGhost();
+      else {
+        const aimed = getAimedObject(15);
+        if (aimed?.userData?.placedUid) pickUpPlacedForMove(aimed.userData.placedUid);
       }
-    }
-  });
-
-  wrap.addEventListener('dblclick', () => {
-    if (!state.decorateMode && wrap.requestPointerLock) {
-      wrap.requestPointerLock();
+    } else {
+      handleContextInteraction();
     }
   });
 
   wrap.addEventListener('contextmenu', (e) => e.preventDefault());
-
   wrap.addEventListener('wheel', (e) => {
-    if (state.decorateMode && state.selectedCatalogId) {
-      state.previewRotY += (e.deltaY > 0 ? 1 : -1) * (Math.PI / 12);
-    }
+    if (state.decorateMode && state.selectedCatalogId) state.previewRotY += (e.deltaY > 0 ? 1 : -1) * (Math.PI / 12);
   }, { passive: true });
 
-  // 모바일/마우스 온스크린 패드
   document.querySelectorAll('.pp-dpad-btn').forEach((btn) => {
     const dir = btn.dataset.move;
-    const setKey = (val) => { player.keys[dir] = val; };
-    btn.addEventListener('pointerdown', () => setKey(true));
-    btn.addEventListener('pointerup', () => setKey(false));
-    btn.addEventListener('pointerleave', () => setKey(false));
+    btn.addEventListener('pointerdown', () => { player.keys[dir] = true; });
+    btn.addEventListener('pointerup', () => { player.keys[dir] = false; });
+    btn.addEventListener('pointerleave', () => { player.keys[dir] = false; });
   });
 
-  // HUD 버튼들
+  document.querySelectorAll('[data-qtool]').forEach((btn) => {
+    btn.addEventListener('click', () => selectQuickTool(btn.dataset.qtool));
+  });
+
+  document.querySelectorAll('[data-mtool]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.makerTool = btn.dataset.mtool;
+      state.movingBuildingId = null;
+      document.querySelectorAll('[data-mtool]').forEach((x) => x.classList.toggle('active', x === btn));
+    });
+  });
+
+  document.getElementById('pp-btn-phone')?.addEventListener('click', () => openModal('pp-modal-phone'));
+  document.getElementById('pp-btn-back-phone')?.addEventListener('click', () => {
+    closeModal('pp-modal-universal');
+    openModal('pp-modal-phone');
+  });
+  document.getElementById('pp-btn-zone-switch')?.addEventListener('click', () => enterOrExitHouse());
+  document.getElementById('pp-btn-maker')?.addEventListener('click', () => togglePlanetMaker());
+  document.getElementById('pp-btn-close-maker')?.addEventListener('click', () => togglePlanetMaker(false));
   document.getElementById('pp-btn-decorate')?.addEventListener('click', () => toggleDecorateMode());
   document.getElementById('pp-btn-close-drawer')?.addEventListener('click', () => toggleDecorateMode(false));
-  document.getElementById('pp-btn-presets')?.addEventListener('click', () => openModal('pp-modal-presets'));
-  document.getElementById('pp-btn-expand')?.addEventListener('click', () => openModal('pp-modal-expand'));
   document.getElementById('pp-btn-avatar')?.addEventListener('click', () => openModal('pp-modal-avatar'));
   document.getElementById('pp-btn-open-avatar-chip')?.addEventListener('click', () => openModal('pp-modal-avatar'));
-  document.getElementById('pp-interact-prompt')?.addEventListener('click', () => triggerProximityInteraction());
+  document.getElementById('pp-btn-presets')?.addEventListener('click', () => openModal('pp-modal-presets'));
+  document.getElementById('pp-btn-expand')?.addEventListener('click', () => openModal('pp-modal-expand'));
+  document.getElementById('pp-btn-batch-action')?.addEventListener('click', () => performMultiTileBatchAction());
+  document.getElementById('pp-interact-prompt')?.addEventListener('click', () => handleContextInteraction());
 
   document.getElementById('pp-btn-lighting')?.addEventListener('click', () => {
     const order = ['day', 'sunset', 'night'];
-    const next = order[(order.indexOf(state.lightingMode) + 1) % order.length];
-    applyLightingPreset(next);
-  });
-
-  document.getElementById('pp-btn-view-toggle')?.addEventListener('click', () => toggleViewPerspective());
-
-  document.getElementById('pp-btn-bonus-collect')?.addEventListener('click', () => {
-    const { pop, inc } = computeDecorStats();
-    const reward = Math.max(80, Math.round(60 + (pop + inc) * 0.85));
-    state.coins += reward;
-    spawnInteractionBurst(player.pos, '#FFE36E');
-    updateStatsHUD();
+    state.lightingMode = order[(order.indexOf(state.lightingMode) + 1) % order.length];
+    applyAtmosphere();
     saveState();
-    showToast(`🎉 숲속 손님들이 공간에 감탄하며 +${reward.toLocaleString()} 🌰 선물을 남겼어요!`);
   });
 
-  document.getElementById('pp-btn-rotate-left')?.addEventListener('click', () => {
-    state.previewRotY += Math.PI / 4;
+  document.getElementById('pp-btn-view-toggle')?.addEventListener('click', () => {
+    state.thirdPersonPeek = !state.thirdPersonPeek;
+    refreshAvatarVisuals();
   });
-  document.getElementById('pp-btn-clear-hand')?.addEventListener('click', () => {
-    setGhostCatalogItem(null);
-  });
-  document.getElementById('pp-btn-remove-aimed')?.addEventListener('click', () => {
-    const aimed = getAimedPlacedItem(14);
-    if (aimed) retrievePlacedItem(aimed.userData.placedUid);
-    else showToast('회수할 가구를 화면 중앙이나 마우스로 가리켜 주세요!');
-  });
+
+  document.getElementById('pp-btn-rotate-left')?.addEventListener('click', () => { state.previewRotY += Math.PI / 4; });
+  document.getElementById('pp-btn-clear-hand')?.addEventListener('click', () => setGhostCatalogItem(null));
+  document.getElementById('pp-btn-remove-aimed')?.addEventListener('click', () => removeAimedPlacedItem());
 
   document.querySelectorAll('[data-close-modal]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      document.getElementById(btn.dataset.closeModal)?.classList.add('hidden');
-    });
+    btn.addEventListener('click', () => closeModal(btn.dataset.closeModal));
   });
 }
 
-function toggleViewPerspective() {
-  state.thirdPersonPeek = !state.thirdPersonPeek;
-  if (fpHandsGroup) fpHandsGroup.visible = !state.thirdPersonPeek;
-  if (worldAvatarMesh) worldAvatarMesh.visible = state.thirdPersonPeek;
-  const btn = document.getElementById('pp-btn-view-toggle');
-  if (btn) btn.textContent = state.thirdPersonPeek ? '🧸 아바타 시점' : '👀 1인칭 시점';
+function selectQuickTool(toolId) {
+  state.activeTool = toolId;
+  document.querySelectorAll('[data-qtool]').forEach((b) => b.classList.toggle('active', b.dataset.qtool === toolId));
+  refreshAvatarVisuals();
 }
 
-// ==================== 1인칭 이동 · 계단/복층 물리 · 메인 루프 ====================
-function resolveFloorHeightAt(x, z, currentY) {
-  if (!envData) return 0;
-  const st = envData.stairZone;
-  if (st && x >= st.minX && x <= st.maxX && z <= st.startZ && z >= st.endZ) {
-    const t = THREE.MathUtils.clamp((st.startZ - z) / (st.startZ - st.endZ), 0, 1);
-    return t * st.loftY;
-  }
-  const lb = envData.loftBounds;
-  if (lb && currentY >= lb.loftY - 0.85) {
-    const onIndoorLoft = x >= lb.minX && x <= lb.maxX && z >= lb.minZ && z <= lb.maxZ;
-    const onFrontBalcony = x >= -5.85 && x <= 0.65 && z >= getStageConfig().depth / 2 - 0.4 && z <= getStageConfig().depth / 2 + 2.5;
-    if (onIndoorLoft || onFrontBalcony) return lb.loftY + 0.08;
-  }
-  return 0.06;
+function pickUpPlacedForMove(uid) {
+  const arr = getActivePlacedArray();
+  const idx = arr.findIndex((x) => x.uid === uid);
+  if (idx === -1) return;
+  const entry = arr.splice(idx, 1)[0];
+  const grp = placedMeshes.get(uid);
+  if (grp && worldGroup) worldGroup.remove(grp);
+  placedMeshes.delete(uid);
+  movingOriginBackup = entry;
+  state.previewRotY = entry.rotY || 0;
+  setGhostCatalogItem(entry.catalogId);
+  updateHUD();
 }
 
-function collidesWithWall(nx, nz, curY) {
-  if (!envData) return false;
-  // 2층 발코니 출입 시 2층에서는 앞벽 통과 허용
-  if (curY > 2.4 && nz > 0) return false;
-  const r = 0.34;
-  for (const box of envData.walkColliders) {
-    if (nx + r > box.minX && nx - r < box.maxX && nz + r > box.minZ && nz - r < box.maxZ) {
-      return true;
+function removeAimedPlacedItem() {
+  const aimed = getAimedObject(15);
+  if (!aimed?.userData?.placedUid) {
+    showToast('회수할 가구를 가리켜 주세요!');
+    return;
+  }
+  const arr = getActivePlacedArray();
+  const idx = arr.findIndex((x) => x.uid === aimed.userData.placedUid);
+  if (idx === -1) return;
+  const entry = arr.splice(idx, 1)[0];
+  const cat = getCatalogItem(entry.catalogId);
+  const grp = placedMeshes.get(entry.uid);
+  if (grp && worldGroup) {
+    spawnBurst(grp.position, '#FFD875');
+    worldGroup.remove(grp);
+  }
+  placedMeshes.delete(entry.uid);
+  if (cat) {
+    state.coins += cat.price;
+    showToast(`📦 '${cat.name}' 회수 (+🌰${cat.price} 환급)`);
+  }
+  updateHUD();
+  saveState();
+}
+
+// ==================== 물리 · 작물 교배 성장 · 실시간 루프 ====================
+function resolveGroundY(x, z, curY) {
+  if (state.currentZone === 'indoor') {
+    const st = indoorRefs?.stairZone;
+    if (st && x >= st.minX && x <= st.maxX && z <= st.startZ && z >= st.endZ) {
+      return THREE.MathUtils.clamp((st.startZ - z) / (st.startZ - st.endZ), 0, 1) * st.loftY;
+    }
+    const lb = indoorRefs?.loftBounds;
+    if (lb && curY >= lb.loftY - 0.85 && x >= lb.minX && x <= lb.maxX && z >= lb.minZ && z <= lb.maxZ) {
+      return lb.loftY + 0.08;
+    }
+    return 0.06;
+  }
+  return getTerrainHeightWorld(x, z);
+}
+
+function canMoveTo(nx, nz, curY) {
+  if (state.currentZone === 'indoor') {
+    for (const b of (indoorRefs?.walkColliders || [])) {
+      if (nx + 0.34 > b.minX && nx - 0.34 < b.maxX && nz + 0.34 > b.minZ && nz - 0.34 < b.maxZ) return false;
+    }
+    return true;
+  }
+  if (Math.abs(nx) > 21.5 || Math.abs(nz) > 22.5) return false;
+  const targetY = getTerrainHeightWorld(nx, nz);
+  // 1단 절벽(0.85m)이나 점프 상태에서는 등반 허용, 너무 높은 수직 절벽만 제한
+  return (targetY - curY) <= 1.05;
+}
+
+function tickCropsAndCrossbreeding(dt) {
+  const growMult = state.planetOrigin === 'meadow' ? 1.25 : 1.0;
+  for (const plot of state.cropPlots) {
+    if (state.weather === 'rain' && plot.cropId && !plot.watered) {
+      plot.watered = true;
+      mountCropPlot(plot);
+    }
+    if (!plot.cropId || !plot.watered || plot.stage >= 2) continue;
+    const cfg = CROPS_CATALOG.find((c) => c.id === plot.cropId);
+    if (!cfg) continue;
+    plot.growTimer = (plot.growTimer || 0) + dt * growMult;
+    const nextStage = plot.growTimer >= cfg.growSec ? 2 : plot.growTimer >= cfg.growSec * 0.5 ? 1 : 0;
+    if (nextStage !== plot.stage) {
+      plot.stage = nextStage;
+      if (nextStage === 2) {
+        // 인접 작물 교배 변이 체크!
+        if (cfg.hybridWith && cfg.hybridResult) {
+          const neighborMatch = state.cropPlots.some(
+            (other) => other.id !== plot.id && other.cropId === cfg.hybridWith && Math.hypot(other.x - plot.x, other.z - plot.z) < 2.2
+          );
+          const chance = (plot.fertilized ? 0.65 : 0.25) + (state.weather === 'rainbow' ? 0.25 : 0);
+          if (neighborMatch && Math.random() < chance) {
+            plot.cropId = cfg.hybridResult;
+            plot.quality = 3;
+            showToast(`🌈 놀라워요! 텃밭에서 교배 변종 [${CROPS_CATALOG.find((x) => x.id === cfg.hybridResult)?.name}]가 탄생했어요!`);
+          }
+        }
+      }
+      mountCropPlot(plot);
     }
   }
-  return Math.hypot(nx, nz - 2.5) > 21.5;
 }
 
-function tickPlayer(dt) {
-  const forward = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
-  const right = new THREE.Vector3(Math.cos(player.yaw), 0, -Math.sin(player.yaw));
-  const move = new THREE.Vector3();
+const PROMPT_LABELS = {
+  exit_house: '별바다 행성 필드로 나가기',
+  luca_arbor: '루카 나무(Luca Arbor) 에너지 & 환경 열매 열기',
+  starsea_voyage: '구름 항해선 타고 별바다 아일랜드 출항하기',
+  star_ore: '별똥별 크리스탈 광석 채광하기',
+  drift_star: '해변 표류별 유리병 줍기',
+  fish_spot: '물고기 그림자에 낚싯대 드리우기',
+  bug_spot: '포충망으로 곤충 채집하기',
+  neighbor: '이웃 프렌즈와 대화 · 선물하기',
+  crop_plot: '텃밭 파종 · 물주기 · 수확하기'
+};
 
-  if (player.keys.w) move.add(forward);
-  if (player.keys.s) move.sub(forward);
-  if (player.keys.d) move.add(right);
-  if (player.keys.a) move.sub(right);
-
-  const speed = 4.5;
-  let moving = false;
-  if (move.lengthSq() > 0.001) {
-    move.normalize().multiplyScalar(speed * dt);
-    moving = true;
-    const tryX = player.pos.x + move.x;
-    if (!collidesWithWall(tryX, player.pos.z, player.pos.y)) player.pos.x = tryX;
-    const tryZ = player.pos.z + move.z;
-    if (!collidesWithWall(player.pos.x, tryZ, player.pos.y)) player.pos.z = tryZ;
-  }
-
-  const targetFloorY = resolveFloorHeightAt(player.pos.x, player.pos.z, player.pos.y);
-  player.velY -= 14.5 * dt;
-  player.pos.y += player.velY * dt;
-  if (player.pos.y <= targetFloorY) {
-    player.pos.y = targetFloorY;
-    player.velY = 0;
-    player.onGround = true;
-  }
-
-  if (moving && player.onGround) {
-    player.bobPhase += dt * 10.5;
-  } else {
-    player.bobPhase = THREE.MathUtils.lerp(player.bobPhase, 0, dt * 6);
-  }
-  const bobY = moving ? Math.sin(player.bobPhase) * 0.038 : 0;
-  const bobX = moving ? Math.cos(player.bobPhase * 0.5) * 0.02 : 0;
-
-  if (worldAvatarMesh) {
-    worldAvatarMesh.position.set(player.pos.x, player.pos.y, player.pos.z);
-    worldAvatarMesh.rotation.y = player.yaw + Math.PI;
-  }
-
-  if (state.thirdPersonPeek) {
-    const camBack = new THREE.Vector3(Math.sin(player.yaw), 0.55, Math.cos(player.yaw)).multiplyScalar(2.65);
-    camera.position.set(player.pos.x + camBack.x, player.pos.y + 1.45, player.pos.z + camBack.z);
-    camera.lookAt(player.pos.x, player.pos.y + 0.95, player.pos.z);
-  } else {
-    camera.position.set(player.pos.x + bobX, player.pos.y + player.eyeHeight + bobY, player.pos.z);
-    camera.rotation.y = player.yaw;
-    camera.rotation.x = player.pitch;
-  }
-
-  if (fpHandsGroup) {
-    fpHandsGroup.position.y = Math.sin(player.bobPhase) * 0.014;
-  }
-}
-
-function tickHoverAndPrompt() {
+function tickPrompt() {
   const promptEl = document.getElementById('pp-interact-prompt');
   const promptTxt = document.getElementById('pp-interact-text');
   const crossEl = document.getElementById('pp-crosshair');
 
   if (state.decorateMode) {
     computePlacementSnap();
-    const aimed = !state.selectedCatalogId ? getAimedPlacedItem(12) : null;
-    if (aimed && promptEl && promptTxt) {
-      const cat = getCatalogItem(aimed.userData.catalogId);
-      promptTxt.textContent = `${cat?.name || '가구'} · 클릭해 이동 / X 회수`;
-      promptEl.classList.remove('hidden');
-      crossEl?.classList.add('has-target');
-    } else {
-      promptEl?.classList.add('hidden');
-      crossEl?.classList.toggle('has-target', !!currentSnapPose);
-    }
+    crossEl?.classList.toggle('has-target', !!currentSnapPose);
+    promptEl?.classList.add('hidden');
     return;
   }
+  if (ghostGroup) ghostGroup.visible = false;
+  if (ghostRing) ghostRing.visible = false;
 
-  const aimed = getAimedPlacedItem(5.0);
+  const aimed = getAimedObject(6.2);
   if (aimed && promptEl && promptTxt) {
-    const cat = getCatalogItem(aimed.userData.catalogId);
-    hoveredPlacedUid = aimed.userData.placedUid;
-    promptTxt.textContent = cat?.interactLabel || `${cat?.name || '오브젝트'} 살펴보기`;
+    let label = '상호작용';
+    if (aimed.userData.placedUid) {
+      label = getCatalogItem(aimed.userData.catalogId)?.interactLabel || '가구 상호작용';
+    } else if (aimed.userData.interactKind === 'building') {
+      const bm = PLANET_BUILDINGS.find((b) => b.id === aimed.userData.buildingId);
+      label = aimed.userData.buildingId === 'player_house' ? '내 우동 코티지 실내 들어가기' : `${bm?.name || '건물'} 열기`;
+    } else {
+      label = PROMPT_LABELS[aimed.userData.interactKind] || '살펴보기';
+    }
+    promptTxt.textContent = label;
     promptEl.classList.remove('hidden');
     crossEl?.classList.add('has-target');
   } else {
-    hoveredPlacedUid = null;
     promptEl?.classList.add('hidden');
     crossEl?.classList.remove('has-target');
   }
 }
 
 let lastTime = performance.now();
-let passiveTimer = 0;
+let passiveAcc = 0;
 
 function animate(now) {
   requestAnimationFrame(animate);
   const dt = Math.min(0.05, (now - lastTime) / 1000);
   lastTime = now;
 
-  tickPlayer(dt);
-  tickHoverAndPrompt();
+  // 플레이어 1인칭 이동
+  const fwd = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
+  const rgt = new THREE.Vector3(Math.cos(player.yaw), 0, -Math.sin(player.yaw));
+  const mv = new THREE.Vector3();
+  if (player.keys.w) mv.add(fwd);
+  if (player.keys.s) mv.sub(fwd);
+  if (player.keys.d) mv.add(rgt);
+  if (player.keys.a) mv.sub(rgt);
 
-  // 부유 먼지/반딧불 애니메이션
-  if (dustParticles) {
-    dustParticles.rotation.y += dt * 0.03;
-    dustParticles.position.y = Math.sin(now * 0.0008) * 0.18;
+  let moving = false;
+  if (mv.lengthSq() > 0.001) {
+    mv.normalize().multiplyScalar(5.4 * dt);
+    moving = true;
+    if (canMoveTo(player.pos.x + mv.x, player.pos.z, player.pos.y)) player.pos.x += mv.x;
+    if (canMoveTo(player.pos.x, player.pos.z + mv.z, player.pos.y)) player.pos.z += mv.z;
   }
 
-  // 상호작용 버스트 파티클 업데이트
+  const floorY = resolveGroundY(player.pos.x, player.pos.z, player.pos.y);
+  player.velY -= 15 * dt;
+  player.pos.y += player.velY * dt;
+  if (player.pos.y <= floorY) {
+    player.pos.y = THREE.MathUtils.lerp(player.pos.y, floorY, 0.45);
+    player.velY = 0;
+    player.onGround = true;
+  }
+
+  player.bobPhase = moving && player.onGround ? player.bobPhase + dt * 10.5 : THREE.MathUtils.lerp(player.bobPhase, 0, dt * 6);
+  const bobY = moving ? Math.sin(player.bobPhase) * 0.036 : 0;
+
+  if (worldAvatarMesh) {
+    worldAvatarMesh.position.copy(player.pos);
+    worldAvatarMesh.rotation.y = player.yaw + Math.PI;
+  }
+
+  if (state.thirdPersonPeek) {
+    const back = new THREE.Vector3(Math.sin(player.yaw), 0.55, Math.cos(player.yaw)).multiplyScalar(2.8);
+    camera.position.set(player.pos.x + back.x, player.pos.y + 1.5, player.pos.z + back.z);
+    camera.lookAt(player.pos.x, player.pos.y + 0.95, player.pos.z);
+  } else {
+    camera.position.set(player.pos.x, player.pos.y + player.eyeHeight + bobY, player.pos.z);
+    camera.rotation.y = player.yaw;
+    camera.rotation.x = player.pitch;
+  }
+
+  // 생물 & 폭포 & 파티클 생동감 업데이트
+  const tSec = now * 0.001;
+  for (const f of fishEntities) {
+    f.mesh.position.x = f.baseX + Math.sin(tSec * 1.3 + f.phase) * 0.65;
+    f.mesh.position.z = f.baseZ + Math.cos(tSec * 1.1 + f.phase) * 0.65;
+    f.mesh.rotation.y = Math.atan2(Math.cos(tSec * 1.3 + f.phase), -Math.sin(tSec * 1.1 + f.phase));
+  }
+  for (const b of bugEntities) {
+    b.mesh.position.x = b.baseX + Math.cos(tSec * 1.8 + b.phase) * 1.1;
+    b.mesh.position.z = b.baseZ + Math.sin(tSec * 1.5 + b.phase) * 1.1;
+    b.mesh.position.y = getTerrainHeightWorld(b.mesh.position.x, b.mesh.position.z) + 0.85 + Math.sin(tSec * 4 + b.phase) * 0.18;
+  }
+  for (const nb of neighborEntities) {
+    nb.mesh.position.x = nb.baseX + Math.sin(tSec * 0.55 + nb.phase) * 1.4;
+    nb.mesh.rotation.y = Math.sin(tSec * 0.4 + nb.phase) * 0.8;
+  }
+  if (planetRefs?.waterfallMeshes) {
+    planetRefs.waterfallMeshes.forEach((wm, idx) => {
+      wm.scale.y = 1 + Math.sin(tSec * 6 + idx) * 0.04;
+    });
+  }
+  if (weatherParticles) {
+    weatherParticles.rotation.y += dt * 0.03;
+    weatherParticles.position.y = state.weather === 'rain' ? -((tSec * 4) % 4) : Math.sin(tSec * 0.8) * 0.25;
+  }
+
   for (let i = fxParticles.length - 1; i >= 0; i--) {
     const p = fxParticles[i];
     p.life -= dt;
     p.mesh.position.addScaledVector(p.vel, dt);
     p.mesh.material.opacity = Math.max(0, p.life);
-    if (p.life <= 0) {
-      scene.remove(p.mesh);
-      fxParticles.splice(i, 1);
-    }
+    if (p.life <= 0) { scene.remove(p.mesh); fxParticles.splice(i, 1); }
   }
 
-  // 꾸미기 수입 +% 기반 자동 도토리 코인 적립
-  passiveTimer += dt;
-  if (passiveTimer >= 2.0) {
-    passiveTimer = 0;
+  tickCropsAndCrossbreeding(dt);
+  tickPrompt();
+
+  passiveAcc += dt;
+  if (passiveAcc >= 2.5) {
+    passiveAcc = 0;
     const { inc } = computeDecorStats();
-    if (inc > 0) {
-      state.coins += Math.max(1, Math.round(inc * 0.08));
-      updateStatsHUD();
-    }
+    if (inc > 0) state.coins += Math.max(1, Math.round(inc * 0.06));
+    updateHUD();
   }
 
-  // 아바타 스타일링 모달이 열려 있을 때 미니 턴테이블 회전 렌더
   if (avatarPreview && !document.getElementById('pp-modal-avatar')?.classList.contains('hidden')) {
     if (avatarPreview.mesh) avatarPreview.mesh.rotation.y += dt * 1.1;
     avatarPreview.renderer.render(avatarPreview.scene, avatarPreview.camera);
@@ -1530,24 +1885,60 @@ function animate(now) {
 
 // ==================== 부트스트랩 ====================
 function bootstrap() {
-  const hasSaved = loadState();
-  if (!hasSaved) {
-    // 첫 진입 시 따뜻한 우동호텔 환영 기본 세트를 미리 배치해 두어 바로 구경·상호작용·수정이 가능하도록 구성
-    state.placedItems = CURATED_BLUEPRINTS[0].items.map((it, idx) => ({
-      uid: `starter_${idx}`,
-      catalogId: it.catalogId,
-      pos: [...it.pos],
-      rotY: it.rotY || 0,
-      lightOn: true
-    }));
-  }
-
+  loadState();
   mountUI();
+
+  systems = createSystemsController({
+    state,
+    showToast,
+    saveState,
+    rebuildWorld,
+    refreshAvatarVisuals,
+    updateHUD,
+    openModal,
+    closeModal,
+    togglePlanetMaker,
+    applyAtmosphere,
+    renderCatalogCards,
+    enterOrExitHouse,
+    waterAllCrops: () => {
+      state.cropPlots.forEach((p) => { if (p.cropId) p.watered = true; mountCropPlot(p); });
+    },
+    spawnExtraMeteors: (cnt) => {
+      for (let i = 0; i < cnt; i++) {
+        const ox = (Math.random() - 0.5) * 26;
+        const oz = (Math.random() - 0.5) * 26;
+        const id = `meteor_${Date.now()}_${i}`;
+        const m = buildStarOreMesh(id, false);
+        m.position.set(ox, getTerrainHeightWorld(ox, oz), oz);
+        if (worldGroup) worldGroup.add(m);
+        resourceNodes.push({ id, kind: 'star_ore', mesh: m, x: ox, z: oz });
+      }
+    },
+    applyBlueprintToZone: (bp) => {
+      const targetZone = bp.scope || state.currentZone;
+      if (targetZone !== state.currentZone) enterOrExitHouse(targetZone);
+      const arr = targetZone === 'indoor' ? state.indoorPlaced : state.planetPlaced;
+      arr.length = 0;
+      bp.items.forEach((it, idx) => arr.push({
+        uid: `bp_${Date.now()}_${idx}`,
+        catalogId: it.catalogId,
+        pos: [...it.pos],
+        rotY: it.rotY || 0,
+        lightOn: it.lightOn !== false,
+        blindOpen: it.blindOpen !== false
+      }));
+      rebuildWorld();
+      saveState();
+      showToast(`✨ '${bp.name}' 설계도가 적용되었어요!`);
+    }
+  });
+
   renderCategoryTabs();
   renderCatalogCards();
-  initThreeWorld();
-  bindInputs();
-  updateStatsHUD();
+  initThree();
+  bindEvents();
+  updateHUD();
 
   requestAnimationFrame(animate);
 }
