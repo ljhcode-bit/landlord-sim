@@ -1,6 +1,7 @@
 // 쁘띠 플래닛(Petit Planet): 별바다 행성 필드 & 1인칭 자유 꾸미기 메인 엔진
 import * as THREE from 'three';
 import {
+  CRAFT_MATERIALS,
   PLANET_ORIGINS,
   LUCA_ARBOR_LEVELS,
   SEASONS,
@@ -32,6 +33,7 @@ import {
   buildPlanetBuildingMesh,
   buildCropPlotMesh,
   buildStarOreMesh,
+  buildForageNodeMesh,
   buildFishShadowMesh,
   buildBugMesh,
   buildFurnitureMesh,
@@ -42,7 +44,7 @@ import {
 import { createSystemsController } from './petit-systems.js';
 import { getSkyGradientTexture, getImageTexture } from './petit-textures.js';
 
-const SAVE_KEY = 'petit_planet_diorama_v6';
+const SAVE_KEY = 'petit_planet_diorama_v7';
 
 function createDefaultTerrain() {
   const grid = [];
@@ -129,13 +131,29 @@ const state = {
   ],
 
   inventory: {
-    wood: 8,
-    star_ore: 3,
+    clover: 2,
+    wood: 3,
+    herb_berry: 1,
+    lavender: 1,
+    pink_rose: 1,
+    cream_sand: 2,
+    terracotta: 2,
+    mint_quartz: 1,
+    star_ore: 1,
+    gold_flake: 0,
+    dew_drop: 2,
+    star_shell: 1,
+    silk_ribbon: 1,
     drift_star: 1,
     fertilizer: 3,
     star_berry: 2,
     cloud_wheat: 2,
     honey_pumpkin: 1
+  },
+  p2pMarket: {
+    myListings: [],
+    peerListings: [],
+    history: []
   },
   unlockedInspoIds: ['card_meteor_lamp'],
   craftedFurnitureIds: [],
@@ -240,7 +258,7 @@ function showToast(msg) {
   el.className = 'pp-toast';
   el.textContent = msg;
   wrap.appendChild(el);
-  toastTimer = setTimeout(() => { el.remove(); toastTimer = null; }, 1900);
+  toastTimer = setTimeout(() => { el.remove(); toastTimer = null; }, 2400);
 }
 
 let walkTargetRing = null;
@@ -299,6 +317,7 @@ function mountUI() {
                   <span class="pp-stat-chip pp-stat-coin"><img src="./assets/ui/cut_coin_badge.png" alt="" /> <span id="pp-coin-val">4,800</span></span>
                   <span class="pp-stat-chip pp-stat-luca"><img src="./assets/ui/cut_luca_badge.png" alt="" /> Lv.<span id="pp-luca-lv">1</span></span>
                   <span class="pp-stat-chip pp-stat-luca"><img src="./assets/ui/cut_gem_badge.png" alt="" /> <span id="pp-gem-val">4</span></span>
+                  <button id="pp-btn-mat-pill" type="button" class="pp-stat-chip pp-stat-luca" style="cursor:pointer;" title="부자재함 & 유저 거래 상점">🎒 <span id="pp-mat-val">18</span></button>
                   <span class="pp-stat-chip pp-stat-pop">♥ <span id="pp-pop-val">+0%</span></span>
                   <span class="pp-stat-chip pp-stat-inc">💰 <span id="pp-inc-val">+0%</span></span>
                 </div>
@@ -667,7 +686,7 @@ function rebuildWorld() {
       mountCropPlot(plot);
     }
 
-    // 4) 유성 별광석 & 해변 표류별 유리병 스폰 (컴팩트 디오라마 반경에 밀도 있게 배치)
+    // 4) 유성 별광석 · 해변 표류별 · 야생 허브 수풀 · 광맥 바위 스폰 (미니어처 비율)
     const oreCoords = [[-8.2, -7.8, false], [9.4, -6.8, false], [-9.2, 10.2, true], [7.8, 11.4, true]];
     if (state.weather === 'meteor' || state.planetOrigin === 'starsea') {
       oreCoords.push([2.8, -8.8, false], [-2.2, 11.2, true]);
@@ -678,6 +697,22 @@ function rebuildWorld() {
       m.position.set(ox, getTerrainHeightWorld(ox, oz), oz);
       worldGroup.add(m);
       resourceNodes.push({ id, kind: isDrift ? 'drift_star' : 'star_ore', mesh: m, x: ox, z: oz });
+    });
+
+    const forageCoords = [
+      [-5.1, -0.6, 'herb'],
+      [4.7, 1.3, 'herb'],
+      [-3.5, 8.2, 'herb'],
+      [-6.6, -5.6, 'mineral'],
+      [5.3, -4.9, 'mineral'],
+      [4.1, 8.5, 'mineral']
+    ];
+    forageCoords.forEach(([fx, fz, variant], idx) => {
+      const id = `forage_${idx}`;
+      const m = buildForageNodeMesh(id, variant);
+      m.position.set(fx, getTerrainHeightWorld(fx, fz), fz);
+      worldGroup.add(m);
+      resourceNodes.push({ id, kind: variant === 'mineral' ? 'mineral_spot' : 'forage_spot', variant, mesh: m, x: fx, z: fz });
     });
 
     // 5) 물가 물고기 그림자 & 꽃밭 곤충 스폰
@@ -845,7 +880,7 @@ function refreshAvatarVisuals() {
 
   if (avatarPreview?.scene) {
     if (avatarPreview.mesh) avatarPreview.scene.remove(avatarPreview.mesh);
-    avatarPreview.mesh = buildAvatarMesh(state.avatar, catalogs);
+    avatarPreview.mesh = buildAvatarMesh(state.avatar, catalogs, 1.0);
     avatarPreview.scene.add(avatarPreview.mesh);
   }
 }
@@ -912,6 +947,7 @@ function performMultiTileBatchAction() {
           plot.fertilized = (state.inventory.fertilizer || 0) > 0;
           if (plot.fertilized) state.inventory.fertilizer--;
           plot.quality = plot.fertilized ? 3 : 1;
+          systems.addInv('dew_drop', 1);
           watered++;
           mountCropPlot(plot);
         }
@@ -920,6 +956,7 @@ function performMultiTileBatchAction() {
         harvested++;
       } else if (!plot.watered) {
         plot.watered = true;
+        systems.addInv('dew_drop', 1);
         watered++;
         mountCropPlot(plot);
       }
@@ -938,6 +975,8 @@ function performMultiTileBatchAction() {
     const b = bugEntities[i];
     if (b.mesh.position.distanceTo(player.pos) <= radius) {
       systems.addInv(b.speciesId, 1);
+      systems.addInv('silk_ribbon', 1);
+      systems.addInv('lavender', 1);
       worldGroup.remove(b.mesh);
       bugEntities.splice(i, 1);
       bugs++;
@@ -947,9 +986,10 @@ function performMultiTileBatchAction() {
   spawnBurst(player.pos, '#9AE66E');
   const total = watered + harvested + ores + bugs;
   if (total === 0) {
-    showToast('주변 6m 내에 수확·물주기·채집할 대상이 없어요! 텃밭이나 해변·언덕 가까이 다가가 보세요.');
+    showToast('주변 6m 내 채집·수확 대상 없음');
   } else {
-    systems.grantLucaEnergy(total * 8, `주변 일괄 처리 완료! (물주기/파종 ${watered} · 수확 ${harvested} · 별광물 ${ores} · 곤충 ${bugs})`);
+    renderCatalogCards();
+    systems.grantLucaEnergy(total * 8, `✨ 일괄 완료! (텃밭 ${watered + harvested} · 채집/광물 ${ores} · 곤충 ${bugs})`);
   }
 }
 
@@ -959,8 +999,14 @@ function harvestSinglePlot(plot, silent = false) {
   const starMult = plot.quality >= 3 ? 1.6 : plot.quality === 2 ? 1.25 : 1.0;
   const sellVal = Math.round(cfg.baseSell * starMult);
   systems.addInv(cfg.id, 1);
+  // 밭 수확 연동 부자재 드롭
+  systems.addInv('clover', 1);
+  systems.addInv('herb_berry', 1);
+  const bonusTags = ['🍀+1', '🍒+1'];
+  if ((plot.quality || 1) >= 2) { systems.addInv('pink_rose', 1); bonusTags.push('🌹+1'); }
+  if ((plot.quality || 1) >= 3 || cfg.isHybrid) { systems.addInv('gold_flake', 1); bonusTags.push('✨+1'); }
+
   state.coins += Math.round(sellVal * 0.45);
-  const stars = '★'.repeat(plot.quality || 1);
   spawnBurst(new THREE.Vector3(plot.x, 0.4, plot.z), cfg.color);
 
   plot.cropId = null;
@@ -969,22 +1015,71 @@ function harvestSinglePlot(plot, silent = false) {
   plot.fertilized = false;
   plot.quality = 1;
   mountCropPlot(plot);
+  renderCatalogCards();
 
   if (!silent) {
-    systems.grantLucaEnergy(12, `[${stars} ${cfg.name}] 수확 성공! 가방에 담았어요.`);
+    systems.grantLucaEnergy(12, `🌾 ${cfg.name} 수확! (${bonusTags.join(' ')})`);
   }
 }
 
+function scheduleNodeRespawn(savedNode) {
+  setTimeout(() => {
+    if (state.currentZone !== 'planet' || !worldGroup) return;
+    if (resourceNodes.some((r) => r.id === savedNode.id)) return;
+    let m;
+    if (savedNode.kind === 'forage_spot' || savedNode.kind === 'mineral_spot') {
+      m = buildForageNodeMesh(savedNode.id, savedNode.variant || (savedNode.kind === 'mineral_spot' ? 'mineral' : 'herb'));
+    } else {
+      m = buildStarOreMesh(savedNode.id, savedNode.kind === 'drift_star');
+    }
+    m.position.set(savedNode.x, getTerrainHeightWorld(savedNode.x, savedNode.z), savedNode.z);
+    worldGroup.add(m);
+    resourceNodes.push({ ...savedNode, mesh: m });
+  }, 16000);
+}
+
 function collectResourceNode(node, idx, silent = false) {
-  systems.addInv(node.kind, 1);
-  systems.addInv('wood', 1);
-  if (node.kind === 'drift_star') systems.unlockInspo('card_star_fountain');
-  else systems.unlockInspo('card_meteor_lamp');
-  spawnBurst(node.mesh.position, '#D8B4FF');
+  const dropBadges = [];
+  const grant = (id, qty, icon) => {
+    systems.addInv(id, qty);
+    dropBadges.push(`${icon}+${qty}`);
+  };
+
+  if (node.kind === 'forage_spot') {
+    grant('clover', 2, '🍀');
+    grant('wood', 1, '🪵');
+    const floraPick = Math.random();
+    if (floraPick < 0.36) grant('lavender', 1, '🪻');
+    else if (floraPick < 0.72) grant('pink_rose', 1, '🌹');
+    else grant('herb_berry', 2, '🍒');
+    if (state.weather === 'rain') grant('dew_drop', 1, '💧');
+  } else if (node.kind === 'mineral_spot') {
+    grant('cream_sand', 2, '🏜️');
+    grant('terracotta', 1, '🧱');
+    grant('mint_quartz', 1, '🧪');
+    if (Math.random() < 0.45) grant('gold_flake', 1, '✨');
+  } else if (node.kind === 'drift_star') {
+    grant('drift_star', 1, '🍾');
+    grant('star_shell', 2, '🐚');
+    grant('silk_ribbon', 1, '🎀');
+    systems.unlockInspo('card_star_fountain');
+  } else {
+    grant('star_ore', 1, '💎');
+    grant('mint_quartz', 1, '🧪');
+    grant('wood', 1, '🪵');
+    grant('gold_flake', 1, '✨');
+    systems.unlockInspo('card_meteor_lamp');
+  }
+
+  spawnBurst(node.mesh.position, node.kind === 'forage_spot' ? '#95E27A' : '#D8B4FF');
   worldGroup.remove(node.mesh);
+  const snapshot = { id: node.id, kind: node.kind, variant: node.variant, x: node.x, z: node.z };
   resourceNodes.splice(idx, 1);
+  scheduleNodeRespawn(snapshot);
+  renderCatalogCards();
+
   if (!silent) {
-    systems.grantLucaEnergy(18, node.kind === 'drift_star' ? '🍾 해변에서 신비한 표류별 유리병을 주웠어요!' : '💎 반짝이는 별똥별 광석을 채광했어요!');
+    systems.grantLucaEnergy(14, `${dropBadges.join(' · ')} 획득!`);
   }
 }
 
@@ -1273,11 +1368,18 @@ function placeCurrentGhost() {
     showToast('⚠️ 이 구역의 Area Load 한도가 가득 찼어요! 루카 나무를 성장시키면 한도가 늘어나요.');
     return;
   }
-  if (!movingOriginBackup && state.coins < cat.price) {
-    showToast(`🌰 코인이 부족해요! (${cat.price} 필요)`);
-    return;
+  if (!movingOriginBackup) {
+    if (state.coins < cat.price) {
+      showToast(`🌰 코인 부족 (${cat.price})`);
+      return;
+    }
+    if (cat.materials && !systems.hasMaterials(cat.materials)) {
+      showToast(systems.formatMissingToast(cat.materials));
+      return;
+    }
+    state.coins -= cat.price;
+    if (cat.materials) systems.consumeMaterials(cat.materials);
   }
-  if (!movingOriginBackup) state.coins -= cat.price;
 
   const entry = {
     uid: `item_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
@@ -1297,6 +1399,7 @@ function placeCurrentGhost() {
     showToast(`✨ '${cat.name}' 자리 이동 완료!`);
   } else {
     systems.grantLucaEnergy(6, `'${cat.name}' 배치 완료! (인기 +${cat.popularityPct}%)`);
+    renderCatalogCards();
   }
   updateHUD();
   saveState();
@@ -1395,48 +1498,57 @@ function handleContextInteraction() {
       plot.cropId = seedCfg.id;
       plot.stage = 0;
       plot.watered = true;
+      systems.addInv('dew_drop', 1);
       if ((state.inventory.fertilizer || 0) > 0) {
         state.inventory.fertilizer--;
         plot.fertilized = true;
         plot.quality = 3;
       }
       mountCropPlot(plot);
-      showToast(`🌱 [${seedCfg.name}] 씨앗을 심고 물을 주었어요!`);
+      showToast(`🌱 ${seedCfg.name} 파종 · 💧+1`);
     } else if (plot.stage >= 2) {
       harvestSinglePlot(plot, false);
     } else {
       plot.watered = true;
+      systems.addInv('dew_drop', 2);
+      if (Math.random() < 0.55) systems.addInv('terracotta', 1);
       if ((state.inventory.fertilizer || 0) > 0 && !plot.fertilized) {
         state.inventory.fertilizer--;
         plot.fertilized = true;
         plot.quality = 3;
-        showToast('🌟 반짝 영양 비료와 물을 듬뿍 주었어요!');
-      } else {
-        showToast('🚿 작물에 시원한 물을 주었어요!');
       }
+      showToast('🚿 물주기 완료 · 💧+2');
       mountCropPlot(plot);
     }
+    renderCatalogCards();
     updateHUD();
     saveState();
-  } else if (kind === 'star_ore' || kind === 'drift_star') {
+  } else if (kind === 'star_ore' || kind === 'drift_star' || kind === 'forage_spot' || kind === 'mineral_spot') {
     const idx = resourceNodes.findIndex((n) => n.id === target.userData.nodeId);
     if (idx !== -1) collectResourceNode(resourceNodes[idx], idx, false);
   } else if (kind === 'fish_spot') {
     const pool = ['fish_cloud_carp', 'fish_star_koi', 'fish_udon_puffer'];
     const pick = pool[Math.floor(Math.random() * pool.length)];
-    const names = { fish_cloud_carp: '구름붕어', fish_star_koi: '별빛비단잉어', fish_udon_puffer: '통통 우동복어' };
     systems.addInv(pick, 1);
+    systems.addInv('star_shell', 2);
+    systems.addInv('dew_drop', 1);
+    const extra = Math.random() < 0.35 ? ' · 🍾+1' : '';
+    if (extra) systems.addInv('drift_star', 1);
     spawnBurst(target.position, '#8CE2FF');
-    systems.grantLucaEnergy(16, `🎣 월척이에요! [${names[pick]}]를 낚았어요!`);
+    renderCatalogCards();
+    systems.grantLucaEnergy(16, `🎣 낚시 성공 · 🐚+2 · 💧+1${extra}`);
   } else if (kind === 'bug_spot') {
     const idx = bugEntities.findIndex((b) => b.id === target.userData.bugId);
     if (idx !== -1) {
       const b = bugEntities[idx];
       systems.addInv(b.speciesId, 1);
+      systems.addInv('silk_ribbon', 1);
+      systems.addInv('lavender', 1);
       spawnBurst(b.mesh.position, '#E5FF8A');
       worldGroup.remove(b.mesh);
       bugEntities.splice(idx, 1);
-      systems.grantLucaEnergy(15, '🦋 살금살금 포충망으로 곤충 채집 성공!');
+      renderCatalogCards();
+      systems.grantLucaEnergy(15, '🦋 포충망 채집 · 🎀+1 · 🪻+1');
     }
   } else if (kind === 'neighbor') {
     systems.openSubAppModal('neighbors');
@@ -1490,6 +1602,7 @@ function updateHUD() {
   setTxt('pp-luca-lv', state.lucaLevel);
   setTxt('pp-luca-val', state.lucaEnergy);
   setTxt('pp-gem-val', (state.inventory.star_ore || 0) + (state.inventory.drift_star || 0));
+  setTxt('pp-mat-val', systems ? systems.getTotalMaterialCount() : 0);
   setTxt('pp-pop-val', `+${pop}%`);
   setTxt('pp-inc-val', `+${inc}%`);
 
@@ -1544,9 +1657,10 @@ function renderCatalogCards() {
         <div class="pp-card-info">
           <div class="pp-udon-item-title">${it.name}</div>
           <div class="pp-udon-stat-line pop">♥ <strong>+${it.popularityPct}%</strong> · 💰 <strong>+${it.incomePct}%</strong></div>
+          ${!locked && systems ? systems.renderMatChipsHtml(it.materials) : ''}
           <div class="pp-card-price-row">
             <span class="pp-price-pill">${locked ? '💡 제작 필요' : `<img src="./assets/ui/cut_coin_badge.png" alt="" style="width:14px;height:14px;vertical-align:-2px;" /> ${it.price}`}</span>
-            <span style="font-size:10.5px; color:#8A6B4F;">${selected ? '배치 중 ✨' : locked ? '잠김' : '선택'}</span>
+            <span style="font-size:10.5px; color:#8A6B4F;">${selected ? '배치 중 ✨' : locked ? '잠김' : (systems && !systems.hasMaterials(it.materials || {}) ? '재료부족' : '선택')}</span>
           </div>
         </div>
       </div>
@@ -1741,7 +1855,8 @@ function bindEvents() {
   });
 
   document.getElementById('pp-btn-phone')?.addEventListener('click', () => openModal('pp-modal-phone'));
-  document.getElementById('pp-btn-bldg-shop')?.addEventListener('click', () => systems.openSubAppModal('bldg_shop'));
+  document.getElementById('pp-btn-bldg-shop')?.addEventListener('click', () => systems.openSubAppModal('p2p_market'));
+  document.getElementById('pp-btn-mat-pill')?.addEventListener('click', () => systems.openSubAppModal('mat_bag'));
   document.getElementById('pp-btn-bldg-stamp')?.addEventListener('click', () => systems.openSubAppModal('bldg_shop'));
   document.getElementById('pp-btn-back-phone')?.addEventListener('click', () => {
     closeModal('pp-modal-universal');
@@ -1805,6 +1920,62 @@ function selectQuickTool(toolId) {
   state.activeTool = toolId;
   document.querySelectorAll('[data-qtool]').forEach((b) => b.classList.toggle('active', b.dataset.qtool === toolId));
   refreshAvatarVisuals();
+
+  // 도구 버튼(1~5) 선택 시 캐릭터와 가장 가까운 주변 대상 즉시 행동 연계
+  if (state.currentZone !== 'planet' || state.decorateMode || state.planetMakerMode) return;
+  const nearDist = 5.4;
+  const findNearestNodeIdx = (pred) => {
+    let bestIdx = -1;
+    let bestD = nearDist;
+    resourceNodes.forEach((n, idx) => {
+      if (!pred(n)) return;
+      const d = Math.hypot(n.x - player.pos.x, n.z - player.pos.z);
+      if (d <= bestD) { bestD = d; bestIdx = idx; }
+    });
+    return bestIdx;
+  };
+  if (toolId === 'hand') {
+    const idx = findNearestNodeIdx((n) => n.kind === 'forage_spot' || n.kind === 'drift_star');
+    if (idx !== -1) collectResourceNode(resourceNodes[idx], idx, false);
+  } else if (toolId === 'watering') {
+    const plot = state.cropPlots.find((p) => Math.hypot(p.x - player.pos.x, p.z - player.pos.z) <= nearDist);
+    if (plot) {
+      plot.watered = true;
+      systems.addInv('dew_drop', 2);
+      if (Math.random() < 0.5) systems.addInv('terracotta', 1);
+      mountCropPlot(plot);
+      renderCatalogCards();
+      updateHUD();
+      saveState();
+      showToast('🚿 물주기 · 💧+2');
+    }
+  } else if (toolId === 'rod') {
+    const fish = fishEntities.find((f) => Math.hypot(f.baseX - player.pos.x, f.baseZ - player.pos.z) <= nearDist + 1.2);
+    if (fish) {
+      systems.addInv('fish_cloud_carp', 1);
+      systems.addInv('star_shell', 2);
+      systems.addInv('dew_drop', 1);
+      spawnBurst(fish.mesh.position, '#8CE2FF');
+      renderCatalogCards();
+      systems.grantLucaEnergy(16, '🎣 낚시 성공 · 🐚+2 · 💧+1');
+    }
+  } else if (toolId === 'net') {
+    const bIdx = bugEntities.findIndex((b) => b.mesh.position.distanceTo(player.pos) <= nearDist);
+    if (bIdx !== -1) {
+      const b = bugEntities[bIdx];
+      systems.addInv(b.speciesId, 1);
+      systems.addInv('silk_ribbon', 1);
+      systems.addInv('lavender', 1);
+      spawnBurst(b.mesh.position, '#E5FF8A');
+      worldGroup.remove(b.mesh);
+      bugEntities.splice(bIdx, 1);
+      renderCatalogCards();
+      systems.grantLucaEnergy(15, '🦋 포충망 · 🎀+1 · 🪻+1');
+    }
+  } else if (toolId === 'hammer') {
+    const idx = findNearestNodeIdx((n) => n.kind === 'mineral_spot' || n.kind === 'star_ore');
+    if (idx !== -1) collectResourceNode(resourceNodes[idx], idx, false);
+  }
 }
 
 function pickUpPlacedForMove(uid) {
@@ -1883,9 +2054,9 @@ function getWorldObstacleColliders(ignorePlacedUid = null, includeFarmPlots = tr
     return obs;
   }
 
-  // 1) 루카 나무 언덕 기단 (대형 구조물)
+  // 1) 루카 나무 언덕 기단 (미니어처 비율 적용)
   const arborPos = gridToWorld(6.5, 2.2);
-  obs.push({ x: arborPos.x, z: arborPos.z, r: forPlacement ? 1.75 : 1.55, kind: 'luca' });
+  obs.push({ x: arborPos.x, z: arborPos.z, r: forPlacement ? 1.42 : 1.18, kind: 'luca' });
 
   // 2) 행성 주요 건물 풋프린트 (대형 구조물)
   for (const b of state.buildings) {
@@ -1926,20 +2097,21 @@ function getWorldObstacleColliders(ignorePlacedUid = null, includeFarmPlots = tr
     if (!cat || cat.mountType === 'rug' || cat.mountType === 'clutter') continue;
     if (cat.id === 'pastel_rose_arch') {
       const cy = Math.cos(it.rotY || 0), sy = Math.sin(it.rotY || 0);
-      const pr = forPlacement ? 0.28 : 0.13;
+      const postOff = 0.82 * 0.72;
+      const pr = forPlacement ? 0.22 : 0.09;
       obs.push(
-        { x: it.pos[0] - cy * 0.82, z: it.pos[2] + sy * 0.82, r: pr, kind: 'arch_post' },
-        { x: it.pos[0] + cy * 0.82, z: it.pos[2] - sy * 0.82, r: pr, kind: 'arch_post' }
+        { x: it.pos[0] - cy * postOff, z: it.pos[2] + sy * postOff, r: pr, kind: 'arch_post' },
+        { x: it.pos[0] + cy * postOff, z: it.pos[2] - sy * postOff, r: pr, kind: 'arch_post' }
       );
     } else {
       const sx = cat.size?.[0] || 1.2;
       const sz = cat.size?.[2] || 1.2;
       if (forPlacement) {
         obs.push({ x: it.pos[0], z: it.pos[2], rx: sx * 0.44, rz: sz * 0.44, kind: 'furn' });
-      } else if (Math.max(sx, sz) >= 2.1) {
+      } else if (cat.isHouseScale) {
         obs.push({ x: it.pos[0], z: it.pos[2], rx: sx * 0.38, rz: sz * 0.38, kind: 'building_decor' });
       } else {
-        obs.push({ x: it.pos[0], z: it.pos[2], r: Math.max(0.14, Math.min(sx, sz) * 0.2), kind: 'furn_small' });
+        obs.push({ x: it.pos[0], z: it.pos[2], r: Math.max(0.10, Math.min(sx, sz) * 0.18), kind: 'furn_small' });
       }
     }
   }
@@ -2114,15 +2286,17 @@ function tickCropsAndCrossbreeding(dt) {
 }
 
 const PROMPT_LABELS = {
-  exit_house: '별바다 행성 필드로 나가기',
-  luca_arbor: '루카 나무(Luca Arbor) 에너지 & 환경 열매 열기',
-  starsea_voyage: '구름 항해선 타고 별바다 아일랜드 출항하기',
-  star_ore: '별똥별 크리스탈 광석 채광하기',
-  drift_star: '해변 표류별 유리병 줍기',
-  fish_spot: '물고기 그림자에 낚싯대 드리우기',
-  bug_spot: '포충망으로 곤충 채집하기',
-  neighbor: '이웃 프렌즈와 대화 · 선물하기',
-  crop_plot: '텃밭 파종 · 물주기 · 수확하기'
+  exit_house: '외출하기',
+  luca_arbor: '루카 나무',
+  starsea_voyage: '별바다 출항',
+  star_ore: '⛏️ 별광석 채광',
+  mineral_spot: '⛏️ 사암·쿼츠 채광',
+  forage_spot: '✋ 허브·장미 채집',
+  drift_star: '✋ 표류별병 줍기',
+  fish_spot: '🎣 낚시하기',
+  bug_spot: '🦋 포충망 채집',
+  neighbor: '이웃 대화',
+  crop_plot: '🌱 텃밭 돌보기'
 };
 
 function syncViewToggleBtn() {
@@ -2204,7 +2378,7 @@ function animate(now) {
 
   let moving = false;
   const obsList = getWorldObstacleColliders(null, false, false);
-  const charRadius = 0.32;
+  const charRadius = 0.24;
   const safeX = player.pos.x;
   const safeZ = player.pos.z;
   const mvDir = new THREE.Vector3();
@@ -2522,7 +2696,8 @@ function bootstrap() {
   initThree();
   bindEvents();
   updateHUD();
-  window.__ppDebug = { player, state, getWorldObstacleColliders, isPlacementBlocked };
+  renderCatalogCards();
+  window.__ppDebug = { player, state, systems, CRAFT_MATERIALS, getWorldObstacleColliders, isPlacementBlocked, placeCurrentGhost, setGhostCatalogItem, selectQuickTool };
 
   requestAnimationFrame(animate);
 }

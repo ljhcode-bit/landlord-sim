@@ -806,3 +806,143 @@ body.pp-decorate-open #pp-udon-drawer { transform: translateX(0); }
   body.pp-decorate-open .pp-top-bar,
   body.pp-decorate-open .pp-bottom-stack { padding-right: 0; }
 }
+
+/* ==================== 6. 부자재 배지 & 유저 간 거래 상점 ==================== */
+.pp-mat-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  margin-top: 3px;
+}
+.pp-mat-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 10.5px;
+  font-weight: 900;
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1.5px solid #D7E8C6;
+  background: #F4FCEB;
+  color: #3E6B24;
+  white-space: nowrap;
+}
+.pp-mat-chip.short {
+  background: #FFF0F2;
+  border-color: #F4A9B8;
+  color: #C43C58;
+}
+
+.pp-shop-tabbar {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+.pp-shop-tab {
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 2px solid #E5CCA8;
+  background: #FFFDF8;
+  color: #7A5233;
+  font-size: 12.5px;
+  font-weight: 900;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.pp-shop-tab.active {
+  background: linear-gradient(135deg, #A9DF82, #7EC458);
+  border-color: #62A33E;
+  color: #FFFFFF;
+}
+
+.pp-mat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(154px, 1fr));
+  gap: 8px;
+}
+.pp-mat-tile {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 9px;
+  border-radius: 16px;
+  border: 2px solid #EAD7BA;
+  background: #FFFFFF;
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.12s ease;
+}
+.pp-mat-tile:hover { transform: translateY(-1px); border-color: #9ED370; }
+.pp-mat-tile.selected { border-color: #6BB344; box-shadow: 0 0 0 2.5px rgba(126, 196, 88, 0.3); }
+.pp-mat-icon-orb {
+  width: 34px;
+  height: 34px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+.pp-rarity-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+.pp-rarity-common { background: #7BC95B; }
+.pp-rarity-uncommon { background: #6DA8F8; }
+.pp-rarity-rare { background: #F5A623; }
+
+.pp-peer-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(225px, 1fr));
+  gap: 8px;
+}
+.pp-peer-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: #FFFFFF;
+  border: 2px solid #EAD8BD;
+  border-radius: 18px;
+  padding: 8px 10px;
+}
+.pp-peer-card.sold {
+  opacity: 0.55;
+  background: #F8F3EA;
+}
+.pp-sell-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  background: linear-gradient(135deg, #FFF9EC 0%, #FFF2FA 100%);
+  border: 2px solid #E7C9A9;
+  border-radius: 18px;
+  padding: 9px 12px;
+  margin-bottom: 10px;
+}
+.pp-step-ctrl {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #FFFFFF;
+  border: 1.5px solid #E2C8A4;
+  border-radius: 999px;
+  padding: 2px 6px;
+  font-size: 12px;
+  font-weight: 900;
+}
+.pp-step-btn {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: none;
+  background: #F4E6CE;
+  color: #6B4426;
+  font-weight: 900;
+  cursor: pointer;
+}

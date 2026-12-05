@@ -1,5 +1,33 @@
 // 쁘띠 플래닛(Petit Planet): 별바다 & 우동 포레스트 통합 데이터 모듈
 
+export const CRAFT_MATERIALS = [
+  // 식물 · 채집류
+  { id: 'clover', name: '네잎클로버', icon: '🍀', group: '식물', rarity: 'common', hex: '#57B847', bgHex: '#ECFBE6', basePrice: 18, source: '채집·수확' },
+  { id: 'wood', name: '원목가지', icon: '🪵', group: '식물', rarity: 'common', hex: '#A86E3B', bgHex: '#FBF0E4', basePrice: 22, source: '채집·채광' },
+  { id: 'herb_berry', name: '허브열매', icon: '🍒', group: '식물', rarity: 'common', hex: '#E85B6B', bgHex: '#FFF0F2', basePrice: 24, source: '채집·수확' },
+  { id: 'lavender', name: '별라벤더', icon: '🪻', group: '식물', rarity: 'uncommon', hex: '#8E6CE8', bgHex: '#F3EEFF', basePrice: 36, source: '채집·포충망' },
+  { id: 'pink_rose', name: '핑크장미', icon: '🌹', group: '식물', rarity: 'uncommon', hex: '#EB6B92', bgHex: '#FFEFF5', basePrice: 40, source: '채집·밭교배' },
+  // 광석 · 흙류
+  { id: 'cream_sand', name: '크림사암', icon: '🏜️', group: '광물', rarity: 'common', hex: '#C9A26B', bgHex: '#FDF5E6', basePrice: 25, source: '채광' },
+  { id: 'terracotta', name: '테라코타점토', icon: '🧱', group: '광물', rarity: 'common', hex: '#D46E46', bgHex: '#FDEEE7', basePrice: 28, source: '채광·물주기' },
+  { id: 'mint_quartz', name: '민트쿼츠', icon: '🧪', group: '광물', rarity: 'uncommon', hex: '#38B89A', bgHex: '#E6FBF5', basePrice: 48, source: '채광' },
+  { id: 'star_ore', name: '별광석', icon: '💎', group: '광물', rarity: 'rare', hex: '#8E63EB', bgHex: '#F2ECFF', basePrice: 76, source: '채광·항해' },
+  { id: 'gold_flake', name: '골드조각', icon: '✨', group: '광물', rarity: 'rare', hex: '#D99B1E', bgHex: '#FFF8DF', basePrice: 88, source: '채광·희귀수확' },
+  // 수변 · 특수류
+  { id: 'dew_drop', name: '이슬방울', icon: '💧', group: '수변', rarity: 'common', hex: '#4AA8E8', bgHex: '#EAF6FF', basePrice: 20, source: '물주기·비' },
+  { id: 'star_shell', name: '별빛조개', icon: '🐚', group: '수변', rarity: 'uncommon', hex: '#E078A8', bgHex: '#FFF0F7', basePrice: 44, source: '낚시·해변' },
+  { id: 'silk_ribbon', name: '패브릭리본', icon: '🎀', group: '특수', rarity: 'uncommon', hex: '#E86FA0', bgHex: '#FFEFF6', basePrice: 46, source: '포충망·해변' },
+  { id: 'drift_star', name: '표류별병', icon: '🍾', group: '특수', rarity: 'rare', hex: '#49A6D8', bgHex: '#E8F8FF', basePrice: 95, source: '해변·낚시' }
+];
+
+export const PEER_TRADERS = [
+  { id: 'peer_bunny', name: '루루 부티크', img: './assets/ui/cut_char_bunny_rival.png', badge: '부티크' },
+  { id: 'peer_poodle', name: '코코 공방', img: './assets/ui/cut_char_poodle_guide.png', badge: '플라워' },
+  { id: 'peer_otter', name: '보바 수달상회', img: './assets/ui/cut_char_otter.png', badge: '수변채집' },
+  { id: 'peer_alpaca', name: '알파카 목장', img: './assets/ui/cut_char_alpaca.png', badge: '패브릭' },
+  { id: 'peer_turtle', name: '분재 석조원', img: './assets/ui/cut_char_turtle_tycoon.png', badge: '광석명가' }
+];
+
 export const PLANET_ORIGINS = [
   {
     id: 'meadow',
@@ -94,18 +122,18 @@ export const WEATHERS = [
 ];
 
 export const PLANET_BUILDINGS = [
-  { id: 'player_house', name: '프로방스 파스텔 빌라', fixed: false, size: [2, 2], load: 90, basePop: 135, baseInc: 120, upgradeCost: 420, icon: './assets/ui/cut_bldg_provence_villa.png', desc: '내 집 · 실내 꾸미기' },
-  { id: 'general_shop', name: '커트어웨이 베이커리 카페', fixed: false, size: [2, 2], load: 85, basePop: 128, baseInc: 132, upgradeCost: 390, icon: './assets/ui/cut_bldg_cutaway_cafe.png', desc: '카페 · 배달 · 상점' },
-  { id: 'omni_gallery', name: '어린왕자 별빛 박물관 홀', fixed: false, size: [2, 2], load: 110, basePop: 142, baseInc: 118, upgradeCost: 450, icon: './assets/ui/cut_bldg_little_prince_hall.png', desc: '만물 전시 · 도감' },
-  { id: 'neighbor_house_1', name: '지중해 테라스 비스트로', fixed: false, size: [2, 2], load: 85, basePop: 125, baseInc: 125, upgradeCost: 360, unlockedByNeighbor: 'turtle_npc', icon: './assets/ui/cut_bldg_terrace_bistro.png', desc: '테라스 레스토랑' },
-  { id: 'plaza_hq', name: '로얄 크라운 플라자 본관', fixed: true, size: [2, 2], load: 80, basePop: 150, baseInc: 140, upgradeCost: 480, icon: './assets/ui/cut_royal_hotel.png', desc: '중앙 광장 랜드마크' },
-  { id: 'neighbor_house_2', name: '푸들 장미 정원 하우스', fixed: false, size: [2, 2], load: 85, basePop: 118, baseInc: 112, upgradeCost: 350, unlockedByNeighbor: 'bunny_npc', icon: './assets/ui/cut_item_rose_arch.png', desc: '이웃 플라워 하우스' }
+  { id: 'player_house', name: '프로방스 파스텔 빌라', fixed: false, size: [2, 2], load: 90, basePop: 135, baseInc: 120, upgradeCost: 420, upgradeMats: { wood: 4, cream_sand: 3, terracotta: 2 }, icon: './assets/ui/cut_bldg_provence_villa.png', desc: '내 집 · 실내 꾸미기' },
+  { id: 'general_shop', name: '커트어웨이 베이커리 카페', fixed: false, size: [2, 2], load: 85, basePop: 128, baseInc: 132, upgradeCost: 390, upgradeMats: { wood: 3, terracotta: 3, herb_berry: 2 }, icon: './assets/ui/cut_bldg_cutaway_cafe.png', desc: '카페 · 배달 · 상점' },
+  { id: 'omni_gallery', name: '어린왕자 별빛 박물관 홀', fixed: false, size: [2, 2], load: 110, basePop: 142, baseInc: 118, upgradeCost: 450, upgradeMats: { cream_sand: 4, mint_quartz: 2, gold_flake: 1 }, icon: './assets/ui/cut_bldg_little_prince_hall.png', desc: '만물 전시 · 도감' },
+  { id: 'neighbor_house_1', name: '지중해 테라스 비스트로', fixed: false, size: [2, 2], load: 85, basePop: 125, baseInc: 125, upgradeCost: 360, upgradeMats: { wood: 3, cream_sand: 2, lavender: 2 }, unlockedByNeighbor: 'turtle_npc', icon: './assets/ui/cut_bldg_terrace_bistro.png', desc: '테라스 레스토랑' },
+  { id: 'plaza_hq', name: '로얄 크라운 플라자 본관', fixed: true, size: [2, 2], load: 80, basePop: 150, baseInc: 140, upgradeCost: 480, upgradeMats: { cream_sand: 4, pink_rose: 2, gold_flake: 2 }, icon: './assets/ui/cut_royal_hotel.png', desc: '중앙 광장 랜드마크' },
+  { id: 'neighbor_house_2', name: '푸들 장미 정원 하우스', fixed: false, size: [2, 2], load: 85, basePop: 118, baseInc: 112, upgradeCost: 350, upgradeMats: { wood: 3, pink_rose: 3, silk_ribbon: 1 }, unlockedByNeighbor: 'bunny_npc', icon: './assets/ui/cut_item_rose_arch.png', desc: '이웃 플라워 하우스' }
 ];
 
 export const SPACE_STAGES = [
-  { id: 1, code: 'small', name: '소형 · 베이커리 스튜디오', subtitle: '1층 원룸', cost: 0, width: 9, depth: 8, wallH: 3.6, hasLoft: false, popularityCapBonus: 15, previewImg: './assets/ui/cut_bldg_cutaway_cafe.png', desc: '9×8m 아늑한 스튜디오' },
-  { id: 2, code: 'medium', name: '중형 · 테라스 다이닝 홀', subtitle: '확장형 거실', cost: 900, width: 12.5, depth: 9.5, wallH: 3.8, hasLoft: false, popularityCapBonus: 35, previewImg: './assets/ui/cut_bldg_terrace_bistro.png', desc: '12.5×9.5m 중형 하우스' },
-  { id: 3, code: 'large_loft', name: '대형 · 프로방스 복층 빌라', subtitle: '2층 다락 로프트', cost: 2100, width: 14.5, depth: 11, wallH: 6.9, hasLoft: true, loftY: 3.45, popularityCapBonus: 70, previewImg: './assets/ui/cut_bldg_provence_villa.png', desc: '14.5×11m 복층 빌라' }
+  { id: 1, code: 'small', name: '소형 · 베이커리 스튜디오', subtitle: '1층 원룸', cost: 0, reqMats: {}, width: 9, depth: 8, wallH: 3.6, hasLoft: false, popularityCapBonus: 15, previewImg: './assets/ui/cut_bldg_cutaway_cafe.png', desc: '9×8m 아늑한 스튜디오' },
+  { id: 2, code: 'medium', name: '중형 · 테라스 다이닝 홀', subtitle: '확장형 거실', cost: 900, reqMats: { wood: 5, cream_sand: 4, terracotta: 3 }, width: 12.5, depth: 9.5, wallH: 3.8, hasLoft: false, popularityCapBonus: 35, previewImg: './assets/ui/cut_bldg_terrace_bistro.png', desc: '12.5×9.5m 중형 하우스' },
+  { id: 3, code: 'large_loft', name: '대형 · 프로방스 복층 빌라', subtitle: '2층 다락 로프트', cost: 2100, reqMats: { wood: 8, cream_sand: 6, mint_quartz: 3, gold_flake: 2 }, width: 14.5, depth: 11, wallH: 6.9, hasLoft: true, loftY: 3.45, popularityCapBonus: 70, previewImg: './assets/ui/cut_bldg_provence_villa.png', desc: '14.5×11m 복층 빌라' }
 ];
 
 export const ITEM_CATEGORIES = [
@@ -119,224 +147,224 @@ export const ITEM_CATEGORIES = [
 
 export const FURNITURE_CATALOG = [
   {
-    id: 'provence_villa_mini', name: '프로방스 파스텔 빌라', category: 'outdoor', mountType: 'outdoor', theme: 'forest',
-    popularityPct: 155, incomePct: 142, price: 560, load: 52, size: [2.5, 3.0, 2.2],
+    id: 'provence_villa_mini', name: '프로방스 파스텔 빌라', category: 'outdoor', mountType: 'outdoor', theme: 'forest', isHouseScale: true,
+    popularityPct: 155, incomePct: 142, price: 560, materials: { wood: 5, cream_sand: 4, terracotta: 3, gold_flake: 1 }, load: 52, size: [2.5, 3.0, 2.2],
     icon: './assets/ui/cut_bldg_provence_villa.png',
     interactLabel: '프로방스 빌라 발코니 감상하기', interactType: 'sparkle'
   },
   {
-    id: 'cutaway_cafe_mini', name: '커트어웨이 베이커리 카페', category: 'outdoor', mountType: 'outdoor', theme: 'tea',
-    popularityPct: 148, incomePct: 146, price: 540, load: 48, size: [2.6, 2.5, 2.4], topSurfaceY: 0.85, hasLight: true,
+    id: 'cutaway_cafe_mini', name: '커트어웨이 베이커리 카페', category: 'outdoor', mountType: 'outdoor', theme: 'tea', isHouseScale: true,
+    popularityPct: 148, incomePct: 146, price: 540, materials: { wood: 4, terracotta: 3, mint_quartz: 2, herb_berry: 2 }, load: 48, size: [2.6, 2.5, 2.4], topSurfaceY: 0.85, hasLight: true,
     icon: './assets/ui/cut_bldg_cutaway_cafe.png',
     interactLabel: '갓 구운 크루아상 & 에스프레소 내리기', interactType: 'cook'
   },
   {
-    id: 'little_prince_hall_mini', name: '어린왕자 별빛 홀', category: 'outdoor', mountType: 'outdoor', theme: 'cloud',
-    popularityPct: 152, incomePct: 136, price: 550, load: 50, size: [2.6, 3.1, 2.4], hasLight: true,
+    id: 'little_prince_hall_mini', name: '어린왕자 별빛 홀', category: 'outdoor', mountType: 'outdoor', theme: 'cloud', isHouseScale: true,
+    popularityPct: 152, incomePct: 136, price: 550, materials: { cream_sand: 4, mint_quartz: 3, star_ore: 2, gold_flake: 1 }, load: 50, size: [2.6, 3.1, 2.4], hasLight: true,
     icon: './assets/ui/cut_bldg_little_prince_hall.png',
     interactLabel: '별빛 황금 돔 홀에서 소원 빌기', interactType: 'sparkle'
   },
   {
-    id: 'terrace_bistro_mini', name: '지중해 테라스 비스트로', category: 'outdoor', mountType: 'outdoor', theme: 'tea',
-    popularityPct: 140, incomePct: 138, price: 510, load: 46, size: [2.5, 2.8, 2.5], hasLight: true,
+    id: 'terrace_bistro_mini', name: '지중해 테라스 비스트로', category: 'outdoor', mountType: 'outdoor', theme: 'tea', isHouseScale: true,
+    popularityPct: 140, incomePct: 138, price: 510, materials: { wood: 4, cream_sand: 3, silk_ribbon: 2, lavender: 2 }, load: 46, size: [2.5, 2.8, 2.5], hasLight: true,
     icon: './assets/ui/cut_bldg_terrace_bistro.png',
     interactLabel: '파라솔 야외 테라스석에 앉아 쉬기', interactType: 'sit'
   },
   {
     id: 'pastel_rose_arch', name: '파스텔 장미 덩굴 아치', category: 'outdoor', mountType: 'outdoor', theme: 'forest',
-    popularityPct: 96, incomePct: 84, price: 290, load: 22, size: [1.9, 2.3, 1.2],
+    popularityPct: 96, incomePct: 84, price: 290, materials: { wood: 2, pink_rose: 3, clover: 2 }, load: 22, size: [1.35, 1.65, 0.86],
     icon: './assets/ui/cut_item_rose_arch.png',
     interactLabel: '장미 아치 꽃길 통과하기', interactType: 'sakura'
   },
   {
-    id: 'royal_hotel_mini', name: '로얄 크라운 부티크', category: 'outdoor', mountType: 'outdoor', theme: 'cloud',
-    popularityPct: 145, incomePct: 135, price: 520, load: 50, size: [2.4, 3.2, 2.0],
+    id: 'royal_hotel_mini', name: '로얄 크라운 부티크', category: 'outdoor', mountType: 'outdoor', theme: 'cloud', isHouseScale: true,
+    popularityPct: 145, incomePct: 135, price: 520, materials: { cream_sand: 4, pink_rose: 3, silk_ribbon: 2, gold_flake: 2 }, load: 50, size: [2.4, 3.2, 2.0],
     icon: './assets/ui/cut_royal_hotel.png',
     interactLabel: '로얄 크라운 부티크 감상하기', interactType: 'sparkle'
   },
   {
     id: 'floral_plaza_fountain', name: '플로럴 3단 광장 분수', category: 'outdoor', mountType: 'outdoor', theme: 'forest',
-    popularityPct: 118, incomePct: 96, price: 430, load: 40, size: [2.3, 2.2, 2.3],
+    popularityPct: 118, incomePct: 96, price: 430, materials: { cream_sand: 3, dew_drop: 3, star_shell: 2 }, load: 40, size: [1.6, 1.5, 1.6],
     icon: './assets/ui/cut_fountain_plaza.png',
     interactLabel: '꽃분수 물방울에 소원 빌기', interactType: 'bath'
   },
   {
     id: 'pink_cafe_awning', name: '핑크 어닝 플라워 부스', category: 'outdoor', mountType: 'outdoor', theme: 'tea',
-    popularityPct: 92, incomePct: 88, price: 340, load: 32, size: [2.0, 2.1, 1.4], topSurfaceY: 0.9,
+    popularityPct: 92, incomePct: 88, price: 340, materials: { wood: 2, silk_ribbon: 2, pink_rose: 2 }, load: 32, size: [1.4, 1.5, 1.0], topSurfaceY: 0.62,
     icon: './assets/ui/cut_cafe_awning.png',
     interactLabel: '플라워 부스 향기로운 차 내리기', interactType: 'cook'
   },
   {
     id: 'bonsai_turtle_friend', name: '분재 신사 거북이', category: 'outdoor', mountType: 'outdoor', theme: 'forest',
-    popularityPct: 110, incomePct: 95, price: 380, load: 26, size: [1.5, 1.6, 1.5],
+    popularityPct: 110, incomePct: 95, price: 380, materials: { cream_sand: 2, clover: 3, dew_drop: 2 }, load: 26, size: [1.05, 1.15, 1.05],
     icon: './assets/ui/cut_bonsai_turtle.png',
     interactLabel: '분재 거북이 신사에게 인사하기', interactType: 'pet'
   },
   {
     id: 'red_roadster_car', name: '클래식 레드 로드스터', category: 'outdoor', mountType: 'outdoor', theme: 'tea',
-    popularityPct: 125, incomePct: 110, price: 460, load: 36, size: [2.2, 1.4, 1.6],
+    popularityPct: 125, incomePct: 110, price: 460, materials: { mint_quartz: 2, gold_flake: 2, silk_ribbon: 1 }, load: 36, size: [1.5, 0.98, 1.1],
     icon: './assets/ui/cut_sports_car.png',
     interactLabel: '클래식 오픈카 시트 앉아보기', interactType: 'sit'
   },
   {
     id: 'pastel_flower_planter', name: '파스텔 돌담 꽃화단', category: 'outdoor', mountType: 'outdoor', theme: 'forest',
-    popularityPct: 64, incomePct: 54, price: 180, load: 16, size: [1.3, 1.2, 1.1],
+    popularityPct: 64, incomePct: 54, price: 180, materials: { terracotta: 2, clover: 2, pink_rose: 1 }, load: 16, size: [0.9, 0.82, 0.76],
     icon: './assets/ui/cut_flower_planter.png',
     interactLabel: '파스텔 꽃화단 향기 맡기', interactType: 'sakura'
   },
   {
     id: 'lavender_gold_lamp', name: '라벤더 골드 가로등', category: 'outdoor', mountType: 'outdoor', theme: 'cloud',
-    popularityPct: 58, incomePct: 49, price: 195, load: 16, size: [0.9, 2.3, 0.9], hasLight: true,
+    popularityPct: 58, incomePct: 49, price: 195, materials: { lavender: 2, mint_quartz: 1, gold_flake: 1 }, load: 16, size: [0.64, 1.6, 0.64], hasLight: true,
     icon: './assets/ui/cut_street_lamp.png',
     interactLabel: '라벤더 가로등 불빛 켜기/끄기', interactType: 'toggle_light'
   },
   {
     id: 'boba_milk_tea_cup', name: '흑당 버블 밀크티', category: 'clutter', mountType: 'clutter', theme: 'tea',
-    popularityPct: 48, incomePct: 52, price: 95, load: 8, size: [0.5, 0.65, 0.5],
+    popularityPct: 48, incomePct: 52, price: 95, materials: { herb_berry: 2, dew_drop: 1 }, load: 8, size: [0.36, 0.46, 0.36],
     icon: './assets/ui/cut_boba_drink.png',
     interactLabel: '달콤쫀득 흑당 버블티 마시기', interactType: 'tea'
   },
   {
     id: 'star_money_cannon', name: '별머니 캐논 파티건', category: 'clutter', mountType: 'clutter', theme: 'cloud',
-    popularityPct: 98, incomePct: 128, price: 290, load: 14, size: [0.7, 0.8, 0.7],
+    popularityPct: 98, incomePct: 128, price: 290, materials: { star_ore: 1, gold_flake: 1, silk_ribbon: 1 }, load: 14, size: [0.5, 0.56, 0.5],
     icon: './assets/ui/cut_money_cannon.png',
     interactLabel: '별머니 파티 축포 터뜨리기!', interactType: 'sparkle'
   },
   {
     id: 'pastel_cobble_tile', name: '파스텔 모자이크 돌길', category: 'outdoor', mountType: 'rug', theme: 'forest',
-    popularityPct: 45, incomePct: 40, price: 120, load: 10, size: [2.2, 0.05, 2.2],
+    popularityPct: 45, incomePct: 40, price: 120, materials: { cream_sand: 2, terracotta: 1 }, load: 10, size: [2.0, 0.05, 2.0],
     icon: './assets/ui/cut_terr_cobble_path.png', interactLabel: '산책하기', interactType: 'sparkle'
   },
   {
-    id: 'garden_farm_bed', name: '원목 울타리 텃밭 화단', category: 'outdoor', mountType: 'outdoor', theme: 'forest',
-    popularityPct: 72, incomePct: 68, price: 210, load: 18, size: [1.6, 0.85, 1.5],
+    id: 'garden_farm_bed', name: '원목 울타리 텃밭 화단', category: 'outdoor', mountType: 'outdoor', theme: 'forest', isFarmScale: true,
+    popularityPct: 72, incomePct: 68, price: 210, materials: { wood: 3, terracotta: 2, dew_drop: 2, clover: 2 }, load: 18, size: [1.6, 0.85, 1.5],
     icon: './assets/ui/cut_terr_farm_plot.png', interactLabel: '작물 돌보기', interactType: 'sakura'
   },
   {
     id: 'forest_sofa', name: '파스텔 핑크 와플 소파', category: 'signature', mountType: 'floor', theme: 'forest',
-    popularityPct: 104, incomePct: 86, price: 360, load: 36, size: [1.9, 1.2, 1.1], topSurfaceY: 0.52,
+    popularityPct: 104, incomePct: 86, price: 360, materials: { wood: 2, silk_ribbon: 3, pink_rose: 1 }, load: 36, size: [1.52, 0.96, 0.88], topSurfaceY: 0.42,
     icon: './assets/ui/cut_furn_pastel_sofa.png', interactLabel: '앉아 쉬기', interactType: 'sit'
   },
   {
     id: 'cloud_bed', name: '별빛 민트 캐노피 침대', category: 'signature', mountType: 'floor', theme: 'cloud',
-    popularityPct: 112, incomePct: 94, price: 410, load: 42, size: [2.2, 2.1, 2.3], topSurfaceY: 0.58,
+    popularityPct: 112, incomePct: 94, price: 410, materials: { wood: 3, silk_ribbon: 3, mint_quartz: 1, lavender: 2 }, load: 42, size: [1.76, 1.68, 1.84], topSurfaceY: 0.46,
     icon: './assets/ui/cut_furn_canopy_bed.png', interactLabel: '침대 휴식', interactType: 'sit'
   },
   {
     id: 'forest_table', name: '골드 티타임 테이블 세트', category: 'signature', mountType: 'floor', theme: 'tea',
-    popularityPct: 94, incomePct: 82, price: 320, load: 32, size: [1.9, 0.85, 1.2], topSurfaceY: 0.82,
+    popularityPct: 94, incomePct: 82, price: 320, materials: { wood: 3, cream_sand: 1, gold_flake: 1 }, load: 32, size: [1.52, 0.68, 0.96], topSurfaceY: 0.66,
     icon: './assets/ui/cut_furn_cafe_table_set.png', interactLabel: '티타임 앉기', interactType: 'sit'
   },
   {
     id: 'forest_rack', name: '원목 스터디 데스크 세트', category: 'signature', mountType: 'floor', theme: 'tea',
-    popularityPct: 88, incomePct: 78, price: 290, load: 28, size: [1.65, 1.15, 1.15], topSurfaceY: 0.78, hasLight: true,
+    popularityPct: 88, incomePct: 78, price: 290, materials: { wood: 3, mint_quartz: 1, clover: 2 }, load: 28, size: [1.32, 0.92, 0.92], topSurfaceY: 0.62, hasLight: true,
     icon: './assets/ui/cut_furn_wood_desk.png', interactLabel: '책상 조명 토글', interactType: 'toggle_light'
   },
   {
     id: 'wood_bookshelf', name: '아치 원목 테디 진열장', category: 'signature', mountType: 'floor', theme: 'tea',
-    popularityPct: 84, incomePct: 72, price: 260, load: 28, size: [1.5, 1.95, 0.58], topSurfaceY: 1.95,
+    popularityPct: 84, incomePct: 72, price: 260, materials: { wood: 3, silk_ribbon: 1, herb_berry: 2 }, load: 28, size: [1.2, 1.56, 0.48], topSurfaceY: 1.56,
     icon: './assets/ui/cut_furn_bookshelf_display.png', interactLabel: '진열장 보기', interactType: 'sparkle'
   },
   {
     id: 'moss_rug', name: '핑크 브레이드 러그 & 램프', category: 'signature', mountType: 'rug', theme: 'cloud',
-    popularityPct: 68, incomePct: 58, price: 190, load: 16, size: [2.4, 1.35, 2.2], hasLight: true,
+    popularityPct: 68, incomePct: 58, price: 190, materials: { silk_ribbon: 2, lavender: 2 }, load: 16, size: [1.92, 1.08, 1.76], hasLight: true,
     icon: './assets/ui/cut_furn_rug_floor_lamp.png', interactLabel: '플로어 램프 토글', interactType: 'toggle_light'
   },
   {
     id: 'fantasy_bath', name: '숲속 판타지 욕조', category: 'signature', mountType: 'floor', theme: 'forest',
-    popularityPct: 102, incomePct: 98, price: 420, load: 45, size: [2.2, 1.85, 1.65],
+    popularityPct: 102, incomePct: 98, price: 420, materials: { cream_sand: 3, dew_drop: 3, star_shell: 2, gold_flake: 1 }, load: 45, size: [1.76, 1.48, 1.32],
     icon: './assets/ui/cut_item_bath.png', interactLabel: '거품목욕', interactType: 'bath'
   },
   {
     id: 'espresso_counter', name: '우드 베이커리 키친바', category: 'signature', mountType: 'floor', theme: 'tea',
-    popularityPct: 78, incomePct: 74, price: 310, load: 34, size: [1.9, 1.02, 0.85], topSurfaceY: 1.02,
+    popularityPct: 78, incomePct: 74, price: 310, materials: { wood: 3, terracotta: 2, herb_berry: 2 }, load: 34, size: [1.52, 0.82, 0.68], topSurfaceY: 0.82,
     icon: './assets/furniture/furn_lp_espresso_bar.png', interactLabel: '요리 조리', interactType: 'cook'
   },
   // 요리·소품 클러터
   {
     id: 'clutter_latte_tray', name: '햇살 라떼 & 다육 트레이', category: 'clutter', mountType: 'clutter', theme: 'tea',
-    popularityPct: 38, incomePct: 34, price: 90, load: 10, size: [0.56, 0.34, 0.46],
+    popularityPct: 38, incomePct: 34, price: 90, materials: { clover: 1, dew_drop: 1, terracotta: 1 }, load: 10, size: [0.42, 0.26, 0.36],
     icon: './assets/ui/cut_item_latte.png', interactLabel: '따뜻한 라떼 마시기', interactType: 'tea'
   },
   {
     id: 'clutter_bread_basket', name: '교배 과일·크루아상 바구니', category: 'clutter', mountType: 'clutter', theme: 'tea',
-    popularityPct: 44, incomePct: 42, price: 105, load: 10, size: [0.52, 0.36, 0.44],
+    popularityPct: 44, incomePct: 42, price: 105, materials: { herb_berry: 2, wood: 1 }, load: 10, size: [0.4, 0.28, 0.34],
     icon: './assets/ui/cut_item_basket.png', fallbackIcon: './assets/ui/cut_item_table.png', interactLabel: '달콤한 과일 향기 맡기', interactType: 'tea'
   },
   {
     id: 'clutter_cloud_lamp', name: '구름 별빛 무드등', category: 'clutter', mountType: 'clutter', theme: 'cloud',
-    popularityPct: 44, incomePct: 31, price: 105, load: 12, size: [0.42, 0.48, 0.38], hasLight: true,
+    popularityPct: 44, incomePct: 31, price: 105, materials: { mint_quartz: 1, dew_drop: 2 }, load: 12, size: [0.34, 0.38, 0.3], hasLight: true,
     icon: './assets/furniture/furn_lamp_stool.png', interactLabel: '구름 무드등 조명 켜기/끄기', interactType: 'toggle_light'
   },
   {
     id: 'clutter_herb_pot', name: '테라코타 몬스테라 화분', category: 'clutter', mountType: 'clutter', theme: 'forest',
-    popularityPct: 32, incomePct: 28, price: 75, load: 8, size: [0.48, 0.65, 0.48],
+    popularityPct: 32, incomePct: 28, price: 75, materials: { terracotta: 1, clover: 2 }, load: 8, size: [0.36, 0.5, 0.36],
     icon: './assets/ui/cut_item_latte.png', interactLabel: '반려식물 잎사귀 돌보기', interactType: 'sparkle'
   },
   {
     id: 'clutter_kitty_cushion', name: '낮잠 아기고양이 바구니', category: 'clutter', mountType: 'clutter', theme: 'forest',
-    popularityPct: 49, incomePct: 41, price: 125, load: 12, size: [0.58, 0.35, 0.52],
+    popularityPct: 49, incomePct: 41, price: 125, materials: { silk_ribbon: 2, lavender: 1 }, load: 12, size: [0.44, 0.28, 0.4],
     icon: './assets/ui/cut_item_kitty.png', interactLabel: '아기고양이 쓰다듬기', interactType: 'pet'
   },
   // 벽 · 블라인드 · 천장 조명
   {
     id: 'wall_wood_blind', name: '햇살 원목 블라인드 창문', category: 'wall_ceiling', mountType: 'wall', theme: 'tea',
-    popularityPct: 60, incomePct: 48, price: 165, load: 16, size: [1.45, 1.25, 0.16],
+    popularityPct: 60, incomePct: 48, price: 165, materials: { wood: 2, silk_ribbon: 1 }, load: 16, size: [1.18, 1.02, 0.14],
     icon: './assets/ui/cut_inspo_card.png', fallbackIcon: './assets/ui/cut_item_frame.png',
     interactLabel: '원목 블라인드 열기/닫기 토글', interactType: 'toggle_blind'
   },
   {
     id: 'wall_forest_frame', name: '숲속 수채화 원목 액자', category: 'wall_ceiling', mountType: 'wall', theme: 'forest',
-    popularityPct: 46, incomePct: 38, price: 145, load: 12, size: [1.25, 0.92, 0.12],
+    popularityPct: 46, incomePct: 38, price: 145, materials: { wood: 1, clover: 2, lavender: 1 }, load: 12, size: [1.02, 0.76, 0.1],
     icon: './assets/ui/cut_item_frame.png', interactLabel: '풍경화 감상하기', interactType: 'sparkle'
   },
   {
     id: 'wall_vine_mirror', name: '덩굴 아치 황금 거울', category: 'wall_ceiling', mountType: 'wall', theme: 'cloud',
-    popularityPct: 54, incomePct: 45, price: 175, load: 14, size: [0.95, 1.32, 0.14],
+    popularityPct: 54, incomePct: 45, price: 175, materials: { mint_quartz: 1, gold_flake: 1, clover: 1 }, load: 14, size: [0.78, 1.08, 0.12],
     icon: './assets/ui/cut_item_mirror.png', interactLabel: '거울 보며 외형 스타일링 바꾸기', interactType: 'wardrobe'
   },
   {
     id: 'ceiling_cloud_chandelier', name: '반딧불 구름 샹들리에', category: 'wall_ceiling', mountType: 'ceiling', theme: 'cloud',
-    popularityPct: 82, incomePct: 71, price: 295, load: 24, size: [1.3, 0.95, 1.3], hasLight: true,
+    popularityPct: 82, incomePct: 71, price: 295, materials: { star_ore: 1, gold_flake: 1, dew_drop: 2 }, load: 24, size: [1.05, 0.78, 1.05], hasLight: true,
     icon: './assets/ui/cut_item_cloudlamp.png', interactLabel: '구름 샹들리에 불빛 켜기/끄기', interactType: 'toggle_light'
   },
   // 야외 · 행성 정원
   {
     id: 'outdoor_sakura_tree', name: '만개한 봄날 벚꽃나무', category: 'outdoor', mountType: 'outdoor', theme: 'forest',
-    popularityPct: 112, incomePct: 92, price: 450, load: 40, size: [2.4, 3.1, 2.4],
+    popularityPct: 112, incomePct: 92, price: 450, materials: { wood: 3, pink_rose: 3, dew_drop: 2 }, load: 40, size: [1.75, 2.25, 1.75],
     icon: './assets/ui/cut_item_sakura.png', interactLabel: '벚꽃 꽃비 맞으며 소원 빌기', interactType: 'sakura'
   },
   {
     id: 'outdoor_duck_pond', name: '동동 오리 연못 데크', category: 'outdoor', mountType: 'outdoor', theme: 'forest',
-    popularityPct: 88, incomePct: 81, price: 340, load: 36, size: [2.35, 0.45, 1.9],
+    popularityPct: 88, incomePct: 81, price: 340, materials: { wood: 2, dew_drop: 3, star_shell: 2 }, load: 36, size: [1.68, 0.34, 1.38],
     icon: './assets/ui/cut_item_sakura.png', interactLabel: '오리 연못가에서 물장구치기', interactType: 'bath'
   },
   {
     id: 'outdoor_picnic_set', name: '체크 피크닉 매트 세트', category: 'outdoor', mountType: 'outdoor', theme: 'tea',
-    popularityPct: 68, incomePct: 64, price: 220, load: 26, size: [2.1, 0.42, 1.75], topSurfaceY: 0.12,
+    popularityPct: 68, incomePct: 64, price: 220, materials: { silk_ribbon: 2, herb_berry: 2, clover: 1 }, load: 26, size: [1.5, 0.32, 1.26], topSurfaceY: 0.09,
     icon: './assets/ui/cut_item_picnic.png', interactLabel: '피크닉 매트에 앉아 쉬기', interactType: 'sit'
   },
   {
     id: 'outdoor_cloud_lantern', name: '구름나무 정원 가로등', category: 'outdoor', mountType: 'outdoor', theme: 'cloud',
-    popularityPct: 64, incomePct: 59, price: 210, load: 20, size: [1.05, 2.15, 1.05], hasLight: true,
+    popularityPct: 64, incomePct: 59, price: 210, materials: { wood: 2, mint_quartz: 1, dew_drop: 2 }, load: 20, size: [0.76, 1.55, 0.76], hasLight: true,
     icon: './assets/ui/cut_item_cloudlamp.png', interactLabel: '정원 가로등 켜기/끄기', interactType: 'toggle_light'
   },
   // Inspo Card 제작 해금 특별 가구
   {
     id: 'inspo_star_fountain', name: '루카 별빛 분수대', category: 'inspo', mountType: 'outdoor', theme: 'cloud',
-    requiresInspo: 'card_star_fountain', popularityPct: 138, incomePct: 120, price: 280, load: 48, size: [2.4, 2.1, 2.4], hasLight: true,
+    requiresInspo: 'card_star_fountain', popularityPct: 138, incomePct: 120, price: 280, materials: { star_ore: 2, star_shell: 2, dew_drop: 3 }, load: 48, size: [1.72, 1.52, 1.72], hasLight: true,
     icon: './assets/ui/cut_item_meteor.png', fallbackIcon: './assets/ui/cut_item_bath.png',
     interactLabel: '루카 별빛 분수에 소원 동전 던지기', interactType: 'bath'
   },
   {
     id: 'inspo_meteor_lamp', name: '별똥별 크리스탈 스탠드', category: 'inspo', mountType: 'clutter', theme: 'cloud',
-    requiresInspo: 'card_meteor_lamp', popularityPct: 76, incomePct: 69, price: 150, load: 14, size: [0.55, 0.72, 0.55], hasLight: true,
+    requiresInspo: 'card_meteor_lamp', popularityPct: 76, incomePct: 69, price: 150, materials: { star_ore: 1, mint_quartz: 1, gold_flake: 1 }, load: 14, size: [0.42, 0.54, 0.42], hasLight: true,
     icon: './assets/ui/cut_item_meteor.png', fallbackIcon: './assets/furniture/furn_lamp_stool.png',
     interactLabel: '별똥별 크리스탈 조명 토글', interactType: 'toggle_light'
   },
   {
     id: 'inspo_udon_feast', name: '우동호텔 특선 만찬상', category: 'inspo', mountType: 'clutter', theme: 'tea',
-    requiresInspo: 'card_udon_feast', popularityPct: 84, incomePct: 92, price: 160, load: 14, size: [0.68, 0.38, 0.56],
+    requiresInspo: 'card_udon_feast', popularityPct: 84, incomePct: 92, price: 160, materials: { terracotta: 2, herb_berry: 2, silk_ribbon: 1 }, load: 14, size: [0.52, 0.3, 0.44],
     icon: './assets/ui/cut_item_stardash.png', fallbackIcon: './assets/ui/cut_item_table.png',
     interactLabel: '특선 우동 만찬 시식하기', interactType: 'tea'
   }
@@ -346,27 +374,27 @@ export const INSPO_CARDS = [
   {
     id: 'card_meteor_lamp',
     name: '💡 Inspo: 별똥별 크리스탈 스탠드',
-    unlockHint: '별똥별 광석 채집 또는 표류별 수거 시 영감 획득',
+    unlockHint: '채광·표류별 수거',
     unlockedDefault: true,
-    materials: { star_ore: 2, wood: 2 },
+    materials: { star_ore: 2, mint_quartz: 1, wood: 2 },
     unlocksFurnitureId: 'inspo_meteor_lamp',
     lucaReward: 30
   },
   {
     id: 'card_star_fountain',
     name: '💡 Inspo: 루카 별빛 분수대',
-    unlockHint: '표류별 유리병 발견 또는 별바다 항해 시 해금',
+    unlockHint: '표류별·별바다 항해',
     unlockedDefault: false,
-    materials: { star_ore: 3, drift_star: 1, wood: 3 },
+    materials: { star_ore: 2, drift_star: 1, star_shell: 2, cream_sand: 3 },
     unlocksFurnitureId: 'inspo_star_fountain',
     lucaReward: 55
   },
   {
     id: 'card_udon_feast',
     name: '💡 Inspo: 우동호텔 특선 만찬 소품',
-    unlockHint: '요리 1회 이상 완성 시 영감 해금',
+    unlockHint: '요리 1회 완성',
     unlockedDefault: false,
-    materials: { cloud_wheat: 2, star_berry: 1 },
+    materials: { terracotta: 2, herb_berry: 2, silk_ribbon: 1 },
     unlocksFurnitureId: 'inspo_udon_feast',
     lucaReward: 40
   }
@@ -416,7 +444,7 @@ export const NEIGHBORS_DATA = [
   {
     id: 'turtle_npc', name: '분재 거북이 회장님', role: '거목 멘토', favItem: 'dish_cream_udon',
     img: './assets/ui/cut_char_turtle_tycoon.png', species: 'turtle', color: 'sage',
-    houseBuildingId: 'neighbor_house_1', greet: '빌라와 카페 배치가 아주 훌륭하구먼!'
+    houseBuildingId: 'neighbor_house_1', inviteCost: 240, inviteMats: { wood: 3, cream_sand: 2, clover: 2 }, greet: '빌라와 카페 배치가 아주 훌륭하구먼!'
   },
   {
     id: 'poodle_npc', name: '푸들 가이드 코코', role: '투어 매니저', favItem: 'star_berry',
@@ -426,25 +454,25 @@ export const NEIGHBORS_DATA = [
   {
     id: 'bunny_npc', name: '라이벌 토끼 루루', role: '부티크 라이벌', favItem: 'star_ore',
     img: './assets/ui/cut_char_bunny_rival.png', species: 'bunny', color: 'lavender',
-    houseBuildingId: 'neighbor_house_2', greet: '내 별빛 트로피보다 멋진 타운을 만들어 봐!'
+    houseBuildingId: 'neighbor_house_2', inviteCost: 260, inviteMats: { wood: 3, pink_rose: 2, silk_ribbon: 1 }, greet: '내 별빛 트로피보다 멋진 타운을 만들어 봐!'
   }
 ];
 
 export const STARSEA_ISLANDS = [
   {
     id: 'crystal_atoll', name: '🏝️ 수정 별모래 아일랜드', costFuel: 80,
-    desc: '반짝이는 별똥별 광석과 표류별 유리병이 해변 가득 밀려오는 신비의 섬',
-    rewards: { star_ore: 3, drift_star: 2, wood: 3 }, lucaGain: 45, unlockInspo: 'card_star_fountain'
+    desc: '별광석 · 민트쿼츠 · 별빛조개 · 표류별병',
+    rewards: { star_ore: 2, mint_quartz: 2, star_shell: 2, drift_star: 1 }, lucaGain: 45, unlockInspo: 'card_star_fountain'
   },
   {
     id: 'orchard_isle', name: '🍑 꿀구름 과수원 섬', costFuel: 110,
-    desc: '희귀 허니호박과 무지개 별딸기 씨앗, 비료를 한아름 채집할 수 있는 풍요의 섬',
-    rewards: { honey_pumpkin: 2, rainbow_berry: 1, fertilizer: 3 }, lucaGain: 55
+    desc: '핑크장미 · 별라벤더 · 허브열매 · 원목가지',
+    rewards: { pink_rose: 3, lavender: 3, herb_berry: 3, wood: 3 }, lucaGain: 55
   },
   {
     id: 'aurora_reef', name: '🌌 오로라 산호초 섬', costFuel: 150,
-    desc: '별빛비단잉어와 루카 반딧불이, 황금 루카 열매 에너지가 잠든 전설의 섬',
-    rewards: { fish_star_koi: 2, bug_luca_firefly: 2, star_ore: 3 }, lucaGain: 85
+    desc: '골드조각 · 패브릭리본 · 별광석 · 이슬방울',
+    rewards: { gold_flake: 2, silk_ribbon: 2, star_ore: 2, dew_drop: 3 }, lucaGain: 85
   }
 ];
 

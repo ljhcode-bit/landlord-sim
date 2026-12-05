@@ -1,5 +1,7 @@
 // 쁘띠 플래닛(Petit Planet) — StarPhone 앱 · 루카 나무 · 박물관 · 요리/StarDash · 이웃 · 항해 · 마켓 시스템 모듈
 import {
+  CRAFT_MATERIALS,
+  PEER_TRADERS,
   PLANET_ORIGINS,
   LUCA_FRUIT_PALETTES,
   LUCA_ARBOR_LEVELS,
@@ -26,19 +28,233 @@ import {
 export function createSystemsController(ctx) {
   const { state, showToast, saveState, rebuildWorld, refreshAvatarVisuals, updateHUD, openModal, closeModal } = ctx;
 
+  function getMatMeta(itemId) {
+    return CRAFT_MATERIALS.find((m) => m.id === itemId)
+      || CROPS_CATALOG.find((c) => c.id === itemId && { id: c.id, name: c.name, icon: '🌱', hex: c.color, bgHex: '#F4FCEB', rarity: 'common', basePrice: c.baseSell })
+      || { id: itemId, name: itemId, icon: '📦', hex: '#8A684C', bgHex: '#FAF0E1', rarity: 'common', basePrice: 25 };
+  }
+
   function addInv(itemId, count = 1) {
     state.inventory[itemId] = (state.inventory[itemId] || 0) + count;
   }
 
-  function hasMaterials(reqMap) {
+  function hasMaterials(reqMap = {}) {
     return Object.entries(reqMap).every(([k, v]) => (state.inventory[k] || 0) >= v);
   }
 
-  function consumeMaterials(reqMap) {
+  function getMissingMaterials(reqMap = {}) {
+    return Object.entries(reqMap)
+      .map(([k, need]) => {
+        const have = state.inventory[k] || 0;
+        const meta = getMatMeta(k);
+        return { id: k, icon: meta.icon, name: meta.name, have, need, lack: Math.max(0, need - have) };
+      })
+      .filter((x) => x.lack > 0);
+  }
+
+  function formatMissingToast(reqMap = {}) {
+    const miss = getMissingMaterials(reqMap);
+    if (!miss.length) return '';
+    return `🚫 재료 부족: ${miss.map((m) => `${m.icon}-${m.lack}`).join(' · ')}`;
+  }
+
+  function renderMatChipsHtml(reqMap = {}) {
+    const entries = Object.entries(reqMap || {});
+    if (!entries.length) return '';
+    return `<div class="pp-mat-row">${entries.map(([k, need]) => {
+      const have = state.inventory[k] || 0;
+      const meta = getMatMeta(k);
+      const ok = have >= need;
+      return `<span class="pp-mat-chip ${ok ? 'ok' : 'short'}" title="${meta.name} (${have}/${need})">${meta.icon}${have}/${need}</span>`;
+    }).join('')}</div>`;
+  }
+
+  function consumeMaterials(reqMap = {}) {
     for (const [k, v] of Object.entries(reqMap)) {
       state.inventory[k] = Math.max(0, (state.inventory[k] || 0) - v);
     }
   }
+
+  function getTotalMaterialCount() {
+    return CRAFT_MATERIALS.reduce((acc, m) => acc + (state.inventory[m.id] || 0), 0);
+  }
+
+  // ==================== P2P 유저 간 부자재 거래 서비스 (서버 연동 확장형 분리 구조) ====================
+  let activeShopTab = 'trade';
+  let sellForm = { matId: 'wood', qty: 2, unitPrice: 22 };
+
+  const marketService = {
+    ensureInit() {
+      if (!state.p2pMarket) {
+        state.p2pMarket = { myListings: [], peerListings: [], history: [] };
+      }
+      if (!Array.isArray(state.p2pMarket.myListings)) state.p2pMarket.myListings = [];
+      if (!Array.isArray(state.p2pMarket.peerListings) || state.p2pMarket.peerListings.length === 0) {
+        this.refreshPeerListings(true);
+      }
+      if (!Array.isArray(state.p2pMarket.history)) state.p2pMarket.history = [];
+    },
+    refreshPeerListings(silent = false) {
+      if (!state.p2pMarket) state.p2pMarket = { myListings: [], peerListings: [], history: [] };
+      const pool = [...CRAFT_MATERIALS];
+      const picks = [];
+      const guaranteed = ['wood', 'cream_sand', 'terracotta', 'clover', 'silk_ribbon', 'mint_quartz', 'pink_rose', 'gold_flake'];
+      guaranteed.forEach((matId, idx) => {
+        const mat = getMatMeta(matId) || pool[idx % pool.length];
+        const trader = PEER_TRADERS[idx % PEER_TRADERS.length];
+        const qty = mat.rarity === 'rare' ? (1 + (idx % 2)) : (2 + (idx % 3));
+        const mult = 0.9 + ((idx * 7) % 5) * 0.06;
+        const unitPrice = Math.max(10, Math.round(mat.basePrice * mult));
+        picks.push({
+          id: `peer_${Date.now()}_${idx}`,
+          sellerId: trader.id,
+          sellerName: trader.name,
+          sellerImg: trader.img,
+          sellerBadge: trader.badge,
+          matId: mat.id,
+          qty,
+          unitPrice,
+          totalPrice: unitPrice * qty,
+          soldOut: false
+        });
+      });
+      for (let r = 0; r < 2; r++) {
+        const mat = pool[Math.floor(Math.random() * pool.length)];
+        const trader = PEER_TRADERS[(r + 2) % PEER_TRADERS.length];
+        const qty = mat.rarity === 'rare' ? 1 : 3;
+        const unitPrice = Math.max(10, Math.round(mat.basePrice * (0.88 + Math.random() * 0.24)));
+        picks.push({
+          id: `peer_${Date.now()}_r${r}`,
+          sellerId: trader.id,
+          sellerName: trader.name,
+          sellerImg: trader.img,
+          sellerBadge: trader.badge,
+          matId: mat.id,
+          qty,
+          unitPrice,
+          totalPrice: unitPrice * qty,
+          soldOut: false
+        });
+      }
+      state.p2pMarket.peerListings = picks;
+      saveState();
+      if (!silent) showToast('🔄 유저 매물 목록 갱신!');
+    },
+    purchasePeerListing(listingId) {
+      this.ensureInit();
+      const offer = state.p2pMarket.peerListings.find((x) => x.id === listingId);
+      if (!offer || offer.soldOut) return false;
+      if (state.coins < offer.totalPrice) {
+        showToast(`🌰 코인 부족 (${offer.totalPrice})`);
+        return false;
+      }
+      state.coins -= offer.totalPrice;
+      addInv(offer.matId, offer.qty);
+      offer.soldOut = true;
+      const mat = getMatMeta(offer.matId);
+      state.p2pMarket.history.unshift({
+        id: `tx_${Date.now()}`,
+        kind: 'buy',
+        matId: offer.matId,
+        qty: offer.qty,
+        totalPrice: offer.totalPrice,
+        peerName: offer.sellerName
+      });
+      state.p2pMarket.history = state.p2pMarket.history.slice(0, 10);
+      updateHUD();
+      ctx.renderCatalogCards?.();
+      saveState();
+      showToast(`🤝 ${mat.icon} ${mat.name} +${offer.qty} 구매 완료!`);
+      return true;
+    },
+    postMyListing(matId, qty, unitPrice) {
+      this.ensureInit();
+      const have = state.inventory[matId] || 0;
+      if (qty < 1 || have < qty) {
+        const mat = getMatMeta(matId);
+        showToast(`🚫 보유 부족 (${mat.icon}${have}/${qty})`);
+        return null;
+      }
+      const activeCount = state.p2pMarket.myListings.filter((x) => x.status === 'listed').length;
+      if (activeCount >= 6) {
+        showToast('📦 가판대 슬롯 가득 참 (최대 6칸)');
+        return null;
+      }
+      const mat = getMatMeta(matId);
+      state.inventory[matId] = have - qty;
+      const fairRatio = unitPrice / Math.max(1, mat.basePrice);
+      const delayMs = fairRatio <= 1.2 ? 2600 : 4800;
+      const entry = {
+        id: `my_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+        sellerId: 'local_player',
+        matId,
+        qty,
+        unitPrice,
+        totalPrice: qty * unitPrice,
+        status: 'listed',
+        buyerName: null,
+        autoBuyAt: Date.now() + delayMs
+      };
+      state.p2pMarket.myListings.unshift(entry);
+      state.p2pMarket.myListings = state.p2pMarket.myListings.slice(0, 8);
+      updateHUD();
+      ctx.renderCatalogCards?.();
+      saveState();
+      showToast(`🏷️ ${mat.icon}×${qty} 판매 등록 (🌰${entry.totalPrice})`);
+      return entry;
+    },
+    cancelMyListing(listingId) {
+      this.ensureInit();
+      const idx = state.p2pMarket.myListings.findIndex((x) => x.id === listingId && x.status === 'listed');
+      if (idx === -1) return false;
+      const [removed] = state.p2pMarket.myListings.splice(idx, 1);
+      addInv(removed.matId, removed.qty);
+      updateHUD();
+      ctx.renderCatalogCards?.();
+      saveState();
+      const mat = getMatMeta(removed.matId);
+      showToast(`↩️ ${mat.icon}×${removed.qty} 회수 완료`);
+      return true;
+    },
+    tickMarket() {
+      if (!state.p2pMarket?.myListings?.length) return false;
+      const now = Date.now();
+      let changed = false;
+      for (const item of state.p2pMarket.myListings) {
+        if (item.status === 'listed' && now >= (item.autoBuyAt || 0)) {
+          const buyer = PEER_TRADERS[Math.floor(Math.random() * PEER_TRADERS.length)];
+          item.status = 'sold';
+          item.buyerName = buyer.name;
+          state.coins += item.totalPrice;
+          const mat = getMatMeta(item.matId);
+          state.p2pMarket.history.unshift({
+            id: `tx_${now}_${item.id}`,
+            kind: 'sell',
+            matId: item.matId,
+            qty: item.qty,
+            totalPrice: item.totalPrice,
+            peerName: buyer.name
+          });
+          state.p2pMarket.history = state.p2pMarket.history.slice(0, 10);
+          showToast(`💰 거래 성사! ${buyer.name} 구매 · ${mat.icon}×${item.qty} (+🌰${item.totalPrice})`);
+          changed = true;
+        }
+      }
+      if (changed) {
+        updateHUD();
+        saveState();
+        const modal = document.getElementById('pp-modal-universal');
+        const titleEl = document.getElementById('pp-univ-title');
+        const contentEl = document.getElementById('pp-univ-body');
+        if (modal && !modal.classList.contains('hidden') && contentEl?.dataset?.hub === 'shop') {
+          renderShopHub(titleEl, contentEl, activeShopTab);
+        }
+      }
+      return changed;
+    }
+  };
+
+  setInterval(() => marketService.tickMarket(), 900);
 
   function grantLucaEnergy(amount, reason = '') {
     state.lucaEnergy += amount;
@@ -110,16 +326,17 @@ export function createSystemsController(ctx) {
           <div class="pp-phone-app-icon"><img src="./assets/ui/cut_voyage_btn.png" alt="" /></div>
           <span>별바다항해</span>
         </button>
-        <button class="pp-phone-app-btn" data-app="market">
+        <button class="pp-phone-app-btn" data-app="p2p_market">
           <div class="pp-phone-app-icon"><img src="./assets/ui/cut_shop_btn.png" alt="" /></div>
-          <span>은하마켓</span>
+          <span>유저거래</span>
         </button>
       </div>
 
       <div style="margin-top:14px; padding-top:10px; border-top:2px dashed #E8D2B0; display:flex; gap:6px; flex-wrap:wrap;">
+        <button class="pp-btn" style="flex:1;" id="pp-phone-btn-matbag">🎒 부자재함</button>
         <button class="pp-btn" style="flex:1;" id="pp-phone-btn-inspo">💡 Inspo 제작</button>
         <button class="pp-btn" style="flex:1;" id="pp-phone-btn-origin">🪐 행성·날씨</button>
-        <button class="pp-btn" style="flex:1;" id="pp-phone-btn-bag">🎒 씨앗 상점</button>
+        <button class="pp-btn" style="flex:1;" id="pp-phone-btn-bag">🌱 씨앗</button>
       </div>
     `;
 
@@ -134,6 +351,7 @@ export function createSystemsController(ctx) {
         openSubAppModal(app);
       });
     });
+    body.querySelector('#pp-phone-btn-matbag')?.addEventListener('click', () => openSubAppModal('mat_bag'));
     body.querySelector('#pp-phone-btn-inspo')?.addEventListener('click', () => openSubAppModal('inspo'));
     body.querySelector('#pp-phone-btn-origin')?.addEventListener('click', () => openSubAppModal('origin'));
     body.querySelector('#pp-phone-btn-bag')?.addEventListener('click', () => openSubAppModal('bag'));
@@ -150,8 +368,11 @@ export function createSystemsController(ctx) {
     const contentEl = document.getElementById('pp-univ-body');
     if (!modal || !titleEl || !contentEl) return;
 
+    delete contentEl.dataset.hub;
     if (appName === 'luca') renderLucaApp(titleEl, contentEl);
-    else if (appName === 'bldg_shop') renderBuildingShopApp(titleEl, contentEl);
+    else if (appName === 'p2p_market') renderShopHub(titleEl, contentEl, 'trade');
+    else if (appName === 'mat_bag') renderShopHub(titleEl, contentEl, 'bag');
+    else if (appName === 'bldg_shop') renderShopHub(titleEl, contentEl, 'bldg');
     else if (appName === 'origin') renderOriginWeatherApp(titleEl, contentEl);
     else if (appName === 'inspo') renderInspoApp(titleEl, contentEl);
     else if (appName === 'gallery') renderGalleryApp(titleEl, contentEl);
@@ -164,67 +385,261 @@ export function createSystemsController(ctx) {
     modal.classList.remove('hidden');
   }
 
-  // ==================== 1-B. 건물 상점 · 업그레이드 & 인테리어 도감 ====================
-  function renderBuildingShopApp(titleEl, contentEl) {
-    titleEl.innerHTML = `<img src="./assets/ui/cut_hud_stamp_seal.png" style="width:26px;height:26px;object-fit:contain;" /> 🏛️ 건물 상점 · 업그레이드`;
-    if (!state.buildingLevels) state.buildingLevels = {};
-    contentEl.innerHTML = `
-      <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(305px, 1fr)); gap:10px;">
-        ${PLANET_BUILDINGS.map((b) => {
-          const lv = state.buildingLevels[b.id] || 1;
-          const isUnlocked = !b.unlockedByNeighbor || state.invitedNeighbors.includes(b.unlockedByNeighbor);
-          const popVal = Math.round((b.basePop || 120) * (1 + (lv - 1) * 0.35));
-          const incVal = Math.round((b.baseInc || 110) * (1 + (lv - 1) * 0.35));
-          const cost = Math.round((b.upgradeCost || 400) * lv);
-          return `
-            <div class="pp-udon-item-card" style="cursor:default; align-items:center;">
-              <div class="pp-card-thumb-box" style="width:88px;height:88px;padding:8px 10px 17px;">
-                <img src="${b.icon}" alt="${b.name}" />
-                <span class="pp-mount-tag">Lv.${lv}</span>
-              </div>
-              <div class="pp-card-info">
-                <div class="pp-udon-item-title">${b.name}</div>
-                <div class="pp-udon-stat-line pop">♥ <strong>+${popVal}%</strong> · 💰 <strong>+${incVal}%</strong></div>
-                <div style="display:flex; gap:5px; flex-wrap:wrap; margin-top:4px;">
-                  ${!isUnlocked
-                    ? `<button class="pp-btn pp-btn-peach" data-open-nb="1" style="font-size:11px;">🐾 초대</button>`
-                    : lv < 3
-                      ? `<button class="pp-btn pp-btn-sage" data-up-bldg="${b.id}" style="font-size:11.5px;"><img src="./assets/ui/cut_coin_badge.png" style="width:14px;height:14px;" /> ${cost} 강화</button>`
-                      : `<span class="pp-stat-chip pp-stat-inc">MAX</span>`
-                  }
-                  ${isUnlocked && !b.fixed ? `<button class="pp-btn" data-move-bldg="${b.id}" style="font-size:11px;padding:4px 9px;">📍 이동</button>` : ''}
-                  ${b.id === 'player_house' ? `<button class="pp-btn pp-btn-peach" data-enter-bldg="1" style="font-size:11px;">🚪 입장</button>` : ''}
-                </div>
-              </div>
-            </div>
-          `;
-        }).join('')}
+  // ==================== 1-B. 통합 상점 허브 (유저 간 부자재 거래 · 부자재함 14종 · 건물 강화) ====================
+  function renderShopHub(titleEl, contentEl, tab = 'trade') {
+    activeShopTab = tab;
+    contentEl.dataset.hub = 'shop';
+    marketService.ensureInit();
+
+    titleEl.innerHTML = `<img src="./assets/ui/cut_shop_btn.png" style="width:26px;height:26px;object-fit:contain;" /> 상점 · 유저 재료 거래`;
+
+    const tabBarHtml = `
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:10px;">
+        <div class="pp-shop-tabbar" style="margin:0;">
+          <button class="pp-shop-tab ${tab === 'trade' ? 'active' : ''}" data-stab="trade">🤝 유저 거래</button>
+          <button class="pp-shop-tab ${tab === 'bag' ? 'active' : ''}" data-stab="bag">🎒 부자재 (${CRAFT_MATERIALS.length}종)</button>
+          <button class="pp-shop-tab ${tab === 'bldg' ? 'active' : ''}" data-stab="bldg">🏛️ 건물 강화</button>
+        </div>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <span class="pp-stat-chip pp-stat-coin"><img src="./assets/ui/cut_coin_badge.png" alt="" /> ${Math.floor(state.coins).toLocaleString('ko-KR')}</span>
+          <span class="pp-stat-chip pp-stat-luca">🎒 ${getTotalMaterialCount()}</span>
+        </div>
       </div>
     `;
+
+    let bodyHtml = '';
+    if (tab === 'trade') {
+      const selMat = getMatMeta(sellForm.matId);
+      const ownedSel = state.inventory[selMat.id] || 0;
+      if (sellForm.qty > Math.max(1, ownedSel)) sellForm.qty = Math.max(1, ownedSel);
+
+      bodyHtml = `
+        <div class="pp-sell-bar">
+          <div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap;">
+            <span style="font-size:12px; font-weight:900; color:#7A4B2A;">내 판매대</span>
+            <select id="pp-sell-mat-select" style="border-radius:12px; border:2px solid #E2C6A0; padding:4px 8px; font-weight:800; font-size:12px; background:#FFF; color:#5A381E;">
+              ${CRAFT_MATERIALS.map((m) => `<option value="${m.id}" ${m.id === selMat.id ? 'selected' : ''}>${m.icon} ${m.name} (${state.inventory[m.id] || 0})</option>`).join('')}
+            </select>
+            <div class="pp-step-ctrl" title="판매 수량">
+              <button type="button" class="pp-step-btn" id="pp-qty-minus">－</button>
+              <span id="pp-sell-qty-val">×${sellForm.qty}</span>
+              <button type="button" class="pp-step-btn" id="pp-qty-plus">＋</button>
+            </div>
+            <div class="pp-step-ctrl" title="개당 코인 가격">
+              <button type="button" class="pp-step-btn" id="pp-price-minus">－</button>
+              <span>🌰<span id="pp-sell-price-val">${sellForm.unitPrice}</span>/개</span>
+              <button type="button" class="pp-step-btn" id="pp-price-plus">＋</button>
+            </div>
+          </div>
+          <button type="button" class="pp-btn pp-btn-peach" id="pp-btn-post-listing" style="font-size:12px;">
+            🏷️ 등록 (+🌰${sellForm.qty * sellForm.unitPrice})
+          </button>
+        </div>
+
+        ${state.p2pMarket.myListings.length > 0 ? `
+          <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;">
+            ${state.p2pMarket.myListings.slice(0, 6).map((ml) => {
+              const m = getMatMeta(ml.matId);
+              const sold = ml.status === 'sold';
+              return `
+                <div class="pp-mat-chip" style="padding:4px 9px; font-size:11.5px; background:${sold ? '#F4FCEB' : '#FFFDF7'}; border-color:${sold ? '#84C454' : '#E2C6A0'};">
+                  <span>${m.icon}×${ml.qty}</span>
+                  <b>🌰${ml.totalPrice}</b>
+                  ${sold
+                    ? `<span style="color:#458820;">✅ ${ml.buyerName} 정산됨</span>`
+                    : `<span style="color:#A66E38;">⏳ 판매중</span><button type="button" data-cancel-my="${ml.id}" style="border:none;background:none;cursor:pointer;font-size:11px;color:#C43C58;font-weight:900;">✕</button>`
+                  }
+                </div>
+              `;
+            }).join('')}
+          </div>
+        ` : ''}
+
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:7px;">
+          <span style="font-size:13px; font-weight:900; color:#6D4527;">🌐 유저 마켓 매물</span>
+          <button type="button" class="pp-btn" id="pp-btn-refresh-peers" style="padding:3px 10px; font-size:11.5px;">🔄 새 매물</button>
+        </div>
+        <div class="pp-peer-grid">
+          ${state.p2pMarket.peerListings.map((pl) => {
+            const mat = getMatMeta(pl.matId);
+            return `
+              <div class="pp-peer-card ${pl.soldOut ? 'sold' : ''}" data-peer-card="${pl.id}">
+                <div style="display:flex; align-items:center; gap:8px; min-width:0;">
+                  <div class="pp-mat-icon-orb" style="background:${mat.bgHex}; position:relative;">
+                    <span>${mat.icon}</span>
+                    <img src="${pl.sellerImg}" alt="" style="position:absolute; right:-4px; bottom:-4px; width:17px; height:17px; border-radius:50%; background:#FFF; border:1.5px solid #E5C69F; object-fit:contain;" />
+                  </div>
+                  <div style="min-width:0;">
+                    <div style="font-size:12.5px; font-weight:900; color:#54351E; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                      ${mat.name} <span style="color:#4F8E2F;">×${pl.qty}</span>
+                    </div>
+                    <div style="font-size:10.5px; color:#8D6B4F; font-weight:800;">
+                      <span class="pp-rarity-dot pp-rarity-${mat.rarity}"></span> ${pl.sellerName} · 보유 ${state.inventory[pl.matId] || 0}
+                    </div>
+                  </div>
+                </div>
+                ${pl.soldOut
+                  ? `<span class="pp-stat-chip" style="font-size:10.5px;">품절</span>`
+                  : `<button type="button" class="pp-btn pp-btn-butter" data-buy-peer="${pl.id}" style="padding:4px 10px; font-size:11.5px;">🌰 ${pl.totalPrice}</button>`
+                }
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    } else if (tab === 'bag') {
+      const rarityLabel = { common: '일반', uncommon: '고급', rare: '희귀' };
+      bodyHtml = `
+        <div class="pp-mat-grid">
+          ${CRAFT_MATERIALS.map((m) => {
+            const qty = state.inventory[m.id] || 0;
+            return `
+              <div class="pp-mat-tile ${sellForm.matId === m.id ? 'selected' : ''}" data-pick-sell-mat="${m.id}">
+                <div class="pp-mat-icon-orb" style="background:${m.bgHex};">${m.icon}</div>
+                <div style="min-width:0; flex:1;">
+                  <div style="display:flex; align-items:center; gap:4px; font-size:12px; font-weight:900; color:#54351E;">
+                    <span class="pp-rarity-dot pp-rarity-${m.rarity}" title="${rarityLabel[m.rarity]}"></span>
+                    <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${m.name}</span>
+                  </div>
+                  <div style="display:flex; justify-content:space-between; align-items:center; gap:4px; margin-top:2px; font-size:10.5px; font-weight:800; color:#7E5C40; white-space:nowrap;">
+                    <span>${m.source}</span>
+                    <b style="color:${qty > 0 ? '#3E7B22' : '#B58E71'}; font-size:12.5px;">×${qty}</b>
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    } else {
+      if (!state.buildingLevels) state.buildingLevels = {};
+      bodyHtml = `
+        <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(305px, 1fr)); gap:10px;">
+          ${PLANET_BUILDINGS.map((b) => {
+            const lv = state.buildingLevels[b.id] || 1;
+            const isUnlocked = !b.unlockedByNeighbor || state.invitedNeighbors.includes(b.unlockedByNeighbor);
+            const popVal = Math.round((b.basePop || 120) * (1 + (lv - 1) * 0.35));
+            const incVal = Math.round((b.baseInc || 110) * (1 + (lv - 1) * 0.35));
+            const cost = Math.round((b.upgradeCost || 400) * lv);
+            const reqMats = Object.fromEntries(Object.entries(b.upgradeMats || {}).map(([k, v]) => [k, v * lv]));
+            return `
+              <div class="pp-udon-item-card" style="cursor:default; align-items:center;">
+                <div class="pp-card-thumb-box" style="width:86px;height:86px;padding:8px 10px 17px;">
+                  <img src="${b.icon}" alt="${b.name}" />
+                  <span class="pp-mount-tag">Lv.${lv}</span>
+                </div>
+                <div class="pp-card-info">
+                  <div class="pp-udon-item-title">${b.name}</div>
+                  <div class="pp-udon-stat-line pop">♥ <strong>+${popVal}%</strong> · 💰 <strong>+${incVal}%</strong></div>
+                  ${isUnlocked && lv < 3 ? renderMatChipsHtml(reqMats) : ''}
+                  <div style="display:flex; gap:5px; flex-wrap:wrap; margin-top:4px;">
+                    ${!isUnlocked
+                      ? `<button class="pp-btn pp-btn-peach" data-open-nb="1" style="font-size:11px;">🐾 초대</button>`
+                      : lv < 3
+                        ? `<button class="pp-btn pp-btn-sage" data-up-bldg="${b.id}" style="font-size:11.5px;"><img src="./assets/ui/cut_coin_badge.png" style="width:14px;height:14px;" /> ${cost} 강화</button>`
+                        : `<span class="pp-stat-chip pp-stat-inc">MAX</span>`
+                    }
+                    ${isUnlocked && !b.fixed ? `<button class="pp-btn" data-move-bldg="${b.id}" style="font-size:11px;padding:4px 9px;">📍 이동</button>` : ''}
+                    ${b.id === 'player_house' ? `<button class="pp-btn pp-btn-peach" data-enter-bldg="1" style="font-size:11px;">🚪 입장</button>` : ''}
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    contentEl.innerHTML = tabBarHtml + bodyHtml;
+
+    contentEl.querySelectorAll('[data-stab]').forEach((b) => b.addEventListener('click', () => {
+      renderShopHub(titleEl, contentEl, b.dataset.stab);
+    }));
+
+    contentEl.querySelector('#pp-sell-mat-select')?.addEventListener('change', (e) => {
+      sellForm.matId = e.target.value;
+      const m = getMatMeta(sellForm.matId);
+      sellForm.unitPrice = m.basePrice;
+      sellForm.qty = Math.max(1, Math.min(2, state.inventory[m.id] || 1));
+      renderShopHub(titleEl, contentEl, 'trade');
+    });
+    contentEl.querySelector('#pp-qty-minus')?.addEventListener('click', () => {
+      sellForm.qty = Math.max(1, sellForm.qty - 1);
+      renderShopHub(titleEl, contentEl, 'trade');
+    });
+    contentEl.querySelector('#pp-qty-plus')?.addEventListener('click', () => {
+      const maxOwned = Math.max(1, state.inventory[sellForm.matId] || 1);
+      sellForm.qty = Math.min(maxOwned, sellForm.qty + 1);
+      renderShopHub(titleEl, contentEl, 'trade');
+    });
+    contentEl.querySelector('#pp-price-minus')?.addEventListener('click', () => {
+      const base = getMatMeta(sellForm.matId).basePrice;
+      sellForm.unitPrice = Math.max(Math.round(base * 0.5), sellForm.unitPrice - 4);
+      renderShopHub(titleEl, contentEl, 'trade');
+    });
+    contentEl.querySelector('#pp-price-plus')?.addEventListener('click', () => {
+      const base = getMatMeta(sellForm.matId).basePrice;
+      sellForm.unitPrice = Math.min(Math.round(base * 1.8), sellForm.unitPrice + 4);
+      renderShopHub(titleEl, contentEl, 'trade');
+    });
+    contentEl.querySelector('#pp-btn-post-listing')?.addEventListener('click', () => {
+      if (marketService.postMyListing(sellForm.matId, sellForm.qty, sellForm.unitPrice)) {
+        renderShopHub(titleEl, contentEl, 'trade');
+      }
+    });
+    contentEl.querySelectorAll('[data-cancel-my]').forEach((b) => b.addEventListener('click', () => {
+      if (marketService.cancelMyListing(b.dataset.cancelMy)) {
+        renderShopHub(titleEl, contentEl, 'trade');
+      }
+    }));
+    contentEl.querySelector('#pp-btn-refresh-peers')?.addEventListener('click', () => {
+      marketService.refreshPeerListings(false);
+      renderShopHub(titleEl, contentEl, 'trade');
+    });
+    contentEl.querySelectorAll('[data-buy-peer]').forEach((b) => b.addEventListener('click', () => {
+      if (marketService.purchasePeerListing(b.dataset.buyPeer)) {
+        renderShopHub(titleEl, contentEl, 'trade');
+      }
+    }));
+
+    contentEl.querySelectorAll('[data-pick-sell-mat]').forEach((tile) => tile.addEventListener('click', () => {
+      sellForm.matId = tile.dataset.pickSellMat;
+      sellForm.unitPrice = getMatMeta(sellForm.matId).basePrice;
+      sellForm.qty = Math.max(1, Math.min(2, state.inventory[sellForm.matId] || 1));
+      renderShopHub(titleEl, contentEl, 'trade');
+    }));
 
     contentEl.querySelectorAll('[data-up-bldg]').forEach((btn) => btn.addEventListener('click', () => {
       const b = PLANET_BUILDINGS.find((x) => x.id === btn.dataset.upBldg);
       if (!b) return;
       const lv = state.buildingLevels[b.id] || 1;
       const cost = Math.round((b.upgradeCost || 400) * lv);
+      const reqMats = Object.fromEntries(Object.entries(b.upgradeMats || {}).map(([k, v]) => [k, v * lv]));
       if (state.coins < cost) { showToast(`🌰 코인 부족 (${cost})`); return; }
+      if (!hasMaterials(reqMats)) {
+        showToast(formatMissingToast(reqMats));
+        return;
+      }
       state.coins -= cost;
+      consumeMaterials(reqMats);
       state.buildingLevels[b.id] = lv + 1;
-      grantLucaEnergy(35, `🏛️ ${b.name} Lv.${lv + 1} 강화 완료!`);
-      renderBuildingShopApp(titleEl, contentEl);
+      ctx.renderCatalogCards?.();
+      grantLucaEnergy(35, `🏛️ ${b.name} Lv.${lv + 1} 강화!`);
+      renderShopHub(titleEl, contentEl, 'bldg');
     }));
     contentEl.querySelectorAll('[data-move-bldg]').forEach((btn) => btn.addEventListener('click', () => {
       closeModal('pp-modal-universal');
       state.makerTool = 'move_building';
       state.movingBuildingId = btn.dataset.moveBldg;
       ctx.togglePlanetMaker(true);
-      showToast('📍 원하는 지형 타일을 클릭하면 해당 건물이 즉시 이동해요!');
+      showToast('📍 지형 타일을 클릭해 건물을 이동하세요');
     }));
     contentEl.querySelectorAll('[data-enter-bldg]').forEach((btn) => btn.addEventListener('click', () => {
       closeModal('pp-modal-universal');
       ctx.enterOrExitHouse('indoor');
     }));
     contentEl.querySelectorAll('[data-open-nb]').forEach((btn) => btn.addEventListener('click', () => {
+      delete contentEl.dataset.hub;
       renderNeighborsApp(titleEl, contentEl);
     }));
   }
@@ -387,30 +802,21 @@ export function createSystemsController(ctx) {
 
   // ==================== 4. Inspo Cards (레시피/아이디어 카드 제작) ====================
   function renderInspoApp(titleEl, contentEl) {
-    titleEl.innerHTML = `<img src="./assets/petit_planet/sys_inspo_blind.jpg" style="width:28px;height:28px;border-radius:8px;" /> 💡 Inspo 아이디어 카드 & 가구 제작`;
-    const matNames = { star_ore: '💎별광석', drift_star: '🍾표류별', wood: '🪵통나무', cloud_wheat: '🌾구름밀', star_berry: '🍓별빛딸기' };
+    titleEl.innerHTML = `<img src="./assets/ui/cut_inspo_card.png" style="width:26px;height:26px;object-fit:contain;" /> 💡 Inspo 레시피 제작`;
 
     contentEl.innerHTML = `
-      <p style="font-size:12.5px; color:#7D5A3E; margin:0 0 10px;">
-        채집·요리·표류별 수거·항해로 해금한 Inspo 카드로 특별 가구를 제작하면 꾸미기 카탈로그에 즉시 해금되고 무료 가구 1개가 배치용으로 지급됩니다!
-      </p>
-      <div style="margin-bottom:10px; font-size:12px; background:#FFF6E3; padding:8px 12px; border-radius:14px;">
-        보유 재료: 🪵통나무 <b>${state.inventory.wood || 0}</b> · 💎별광석 <b>${state.inventory.star_ore || 0}</b> · 🍾표류별 <b>${state.inventory.drift_star || 0}</b> · 🌾구름밀 <b>${state.inventory.cloud_wheat || 0}</b> · 🍓별빛딸기 <b>${state.inventory.star_berry || 0}</b>
-      </div>
       ${INSPO_CARDS.map((card) => {
         const unlocked = card.unlockedDefault || state.unlockedInspoIds.includes(card.id);
         const crafted = state.craftedFurnitureIds.includes(card.unlocksFurnitureId);
-        const reqStr = Object.entries(card.materials).map(([k, v]) => `${matNames[k] || k} ×${v}`).join(' · ');
         return `
           <div class="pp-preset-card" style="${crafted ? 'background:#F4FCEB;border-color:#8AC25A;' : ''}">
             <div>
-              <div style="font-weight:900; font-size:15px;">${card.name} ${crafted ? '✅ 제작 해금됨' : ''}</div>
-              <div style="font-size:12px; color:#7E583A;">필요 재료: ${reqStr}</div>
-              <div style="font-size:11.5px; color:#9A7658;">획득 힌트: ${card.unlockHint}</div>
+              <div style="font-weight:900; font-size:14.5px;">${card.name} ${crafted ? '✅ 해금됨' : ''}</div>
+              ${renderMatChipsHtml(card.materials)}
             </div>
             ${!unlocked
-              ? `<button class="pp-btn" data-discover-inspo="${card.id}">🔍 영감 연구 (🌰100)</button>`
-              : `<button class="pp-btn pp-btn-sage" data-craft-inspo="${card.id}">${crafted ? '추가 제작 (+루카E)' : '🔨 제작하기'}</button>`
+              ? `<button class="pp-btn" data-discover-inspo="${card.id}">🔍 연구 (🌰100)</button>`
+              : `<button class="pp-btn pp-btn-sage" data-craft-inspo="${card.id}">${crafted ? '재제작 (+루카E)' : '🔨 제작'}</button>`
             }
           </div>
         `;
@@ -418,7 +824,7 @@ export function createSystemsController(ctx) {
     `;
 
     contentEl.querySelectorAll('[data-discover-inspo]').forEach((b) => b.addEventListener('click', () => {
-      if (state.coins < 100) { showToast('🌰 코인이 부족해요!'); return; }
+      if (state.coins < 100) { showToast('🌰 코인 부족 (100)'); return; }
       state.coins -= 100;
       unlockInspo(b.dataset.discoverInspo);
       updateHUD();
@@ -429,14 +835,14 @@ export function createSystemsController(ctx) {
       const card = INSPO_CARDS.find((c) => c.id === b.dataset.craftInspo);
       if (!card) return;
       if (!hasMaterials(card.materials)) {
-        showToast('재료가 조금 부족해요! 행성 채집이나 별바다 항해로 모아보세요.');
+        showToast(formatMissingToast(card.materials));
         return;
       }
       consumeMaterials(card.materials);
       if (!state.craftedFurnitureIds.includes(card.unlocksFurnitureId)) {
         state.craftedFurnitureIds.push(card.unlocksFurnitureId);
       }
-      grantLucaEnergy(card.lucaReward, `'${card.name}' 제작 성공! 꾸미기 탭에서 바로 배치해 보세요`);
+      grantLucaEnergy(card.lucaReward, `🔨 '${card.name}' 제작 완료!`);
       ctx.renderCatalogCards();
       renderInspoApp(titleEl, contentEl);
     }));
@@ -582,12 +988,13 @@ export function createSystemsController(ctx) {
                 <span class="pp-stat-chip pp-stat-luca">❤️ Lv.${aff}</span>
               </div>
               <div style="font-size:12px; color:#6E4B30; margin-top:2px;">"${nb.greet}"</div>
+              ${nb.houseBuildingId && !invited && nb.inviteMats ? renderMatChipsHtml(nb.inviteMats) : ''}
             </div>
           </div>
           <div style="display:flex; gap:6px; align-items:center;">
             <button class="pp-btn pp-btn-butter" data-gift-nb="${nb.id}"><img src="./assets/ui/cut_coin_badge.png" style="width:14px;height:14px;" /> 60 선물</button>
             ${nb.houseBuildingId && !invited
-              ? `<button class="pp-btn pp-btn-sage" data-invite-nb="${nb.id}">🏠 초대</button>`
+              ? `<button class="pp-btn pp-btn-sage" data-invite-nb="${nb.id}">🏠 신축 (🌰${nb.inviteCost || 240})</button>`
               : nb.houseBuildingId ? `<span class="pp-stat-chip pp-stat-inc">거주 중</span>` : ''
             }
           </div>
@@ -607,9 +1014,17 @@ export function createSystemsController(ctx) {
     contentEl.querySelectorAll('[data-invite-nb]').forEach((b) => b.addEventListener('click', () => {
       const nb = NEIGHBORS_DATA.find((x) => x.id === b.dataset.inviteNb);
       if (!nb) return;
+      const cost = nb.inviteCost || 240;
+      if (state.coins < cost) { showToast(`🌰 코인 부족 (${cost})`); return; }
+      if (nb.inviteMats && !hasMaterials(nb.inviteMats)) {
+        showToast(formatMissingToast(nb.inviteMats));
+        return;
+      }
+      state.coins -= cost;
+      if (nb.inviteMats) consumeMaterials(nb.inviteMats);
       if (!state.invitedNeighbors.includes(nb.id)) state.invitedNeighbors.push(nb.id);
       rebuildWorld();
-      grantLucaEnergy(45, `🎉 ${nb.name}의 집이 우리 행성에 지어졌어요! Planet Maker로 위치도 옮길 수 있어요.`);
+      grantLucaEnergy(45, `🎉 ${nb.name}의 집 건축 완료!`);
       renderNeighborsApp(titleEl, contentEl);
     }));
   }
@@ -852,6 +1267,7 @@ export function createSystemsController(ctx) {
             <div>
               <div style="font-size:15.5px; font-weight:900;">${st.name} <span class="pp-stat-chip pp-stat-pop">인기 +${st.popularityCapBonus}%</span></div>
               <div style="font-size:12px; color:#6E4D32;">${st.subtitle} — ${st.desc}</div>
+              ${!unlocked && st.reqMats ? renderMatChipsHtml(st.reqMats) : ''}
             </div>
           </div>
           <div>
@@ -877,13 +1293,18 @@ export function createSystemsController(ctx) {
     listEl.querySelectorAll('[data-un-stage]').forEach((b) => b.addEventListener('click', () => {
       const st = SPACE_STAGES.find((s) => s.id === Number(b.dataset.unStage));
       if (!st) return;
-      if (state.coins < st.cost) { showToast(`🌰 코인이 부족해요! (${st.cost} 필요)`); return; }
+      if (state.coins < st.cost) { showToast(`🌰 코인 부족 (${st.cost})`); return; }
+      if (st.reqMats && !hasMaterials(st.reqMats)) {
+        showToast(formatMissingToast(st.reqMats));
+        return;
+      }
       state.coins -= st.cost;
+      if (st.reqMats) consumeMaterials(st.reqMats);
       state.unlockedStages.push(st.id);
       state.stageId = st.id;
       if (state.currentZone !== 'indoor') ctx.enterOrExitHouse('indoor');
       else rebuildWorld();
-      grantLucaEnergy(40, `'${st.name}' 하우징 확장 완료!`);
+      grantLucaEnergy(40, `🏡 '${st.name}' 확장 완료!`);
       renderExpandModal();
     }));
   }
@@ -929,7 +1350,15 @@ export function createSystemsController(ctx) {
   }
 
   return {
+    getMatMeta,
     addInv,
+    hasMaterials,
+    getMissingMaterials,
+    formatMissingToast,
+    renderMatChipsHtml,
+    consumeMaterials,
+    getTotalMaterialCount,
+    marketService,
     grantLucaEnergy,
     unlockInspo,
     renderPhoneHome,
