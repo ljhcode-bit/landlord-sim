@@ -22,7 +22,8 @@ import {
   AVATAR_EYES,
   AVATAR_OUTFITS,
   AVATAR_HATS,
-  AVATAR_COLORS
+  AVATAR_COLORS,
+  PLANET_MISSIONS
 } from './petit-catalog.js';
 
 export function createSystemsController(ctx) {
@@ -381,8 +382,93 @@ export function createSystemsController(ctx) {
     else if (appName === 'voyage') renderVoyageApp(titleEl, contentEl);
     else if (appName === 'market') renderGalaxyMarketApp(titleEl, contentEl);
     else if (appName === 'bag') renderBagShopApp(titleEl, contentEl);
+    else if (appName === 'missions') renderMissionsApp(titleEl, contentEl);
+    else if (appName === 'events') renderEventsApp(titleEl, contentEl);
 
     modal.classList.remove('hidden');
+  }
+
+  function renderMissionsApp(titleEl, contentEl) {
+    titleEl.innerHTML = `📋 행성 임무 & 추적 가이드`;
+    state.claimedMissionIds = state.claimedMissionIds || [];
+    contentEl.innerHTML = `
+      <div style="font-size:12.5px; color:#7A5334; margin-bottom:10px;">원하는 임무의 📌 압정 버튼을 눌러 화면 좌측 상단에 고정 추적할 수 있어요!</div>
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        ${PLANET_MISSIONS.map((m) => {
+          const done = m.check(state);
+          const claimed = state.claimedMissionIds.includes(m.id);
+          const pinned = state.pinnedMissionId === m.id;
+          return `
+            <div style="background:${pinned ? '#FFF8DF' : '#FFFDF8'}; border:2px solid ${pinned ? '#F3B43F' : '#E5CCA8'}; border-radius:16px; padding:10px 13px; display:flex; align-items:center; justify-content:space-between; gap:10px;">
+              <div>
+                <div style="font-weight:900; font-size:13.5px; color:#5A3820;">${done ? '✅' : '⦿'} ${m.title}</div>
+                <div style="font-size:11.5px; color:#8A6444; margin-top:2px;">${m.desc} · <b>${m.progressText(state)}</b></div>
+              </div>
+              <div style="display:flex; gap:6px; shrink:0;">
+                <button class="pp-btn ${pinned ? 'pp-btn-butter' : ''}" data-pin-mission="${m.id}" style="padding:5px 9px; font-size:11.5px;">📌 ${pinned ? '추적중' : '고정'}</button>
+                ${done && !claimed ? `<button class="pp-btn pp-btn-sage" data-claim-mission="${m.id}" style="padding:5px 10px; font-size:11.5px;">+${m.rewardCoins} 수령</button>` : `<span style="font-size:11px; color:#8A6B4F; align-self:center;">${claimed ? '완료됨' : `🌰${m.rewardCoins}`}</span>`}
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    `;
+    contentEl.querySelectorAll('[data-pin-mission]').forEach((b) => {
+      b.addEventListener('click', () => {
+        state.pinnedMissionId = b.dataset.pinMission;
+        updateHUD();
+        saveState();
+        renderMissionsApp(titleEl, contentEl);
+        showToast('📌 추적 임무를 고정했어요!');
+      });
+    });
+    contentEl.querySelectorAll('[data-claim-mission]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const m = PLANET_MISSIONS.find((x) => x.id === b.dataset.claimMission);
+        if (!m || state.claimedMissionIds.includes(m.id)) return;
+        state.claimedMissionIds.push(m.id);
+        state.coins += m.rewardCoins;
+        grantLucaEnergy(20, `🎉 '${m.title}' 임무 보상 +🌰${m.rewardCoins}!`);
+        renderMissionsApp(titleEl, contentEl);
+      });
+    });
+  }
+
+  function renderEventsApp(titleEl, contentEl) {
+    titleEl.innerHTML = `🎪 쁘띠 플래닛 이벤트 센터`;
+    contentEl.innerHTML = `
+      <div style="background:linear-gradient(135deg,#FFF8E1,#FFE8D6); border:2px solid #F2C06B; border-radius:18px; padding:14px; margin-bottom:10px;">
+        <div style="font-weight:900; font-size:15px; color:#6E3E1E;">✨ 별숲 개척 & 채집 페스티벌</div>
+        <div style="font-size:12px; color:#825738; margin:5px 0 10px;">나무 채집·밭 수확·해변 어류 수집을 즐기고 매일 행성 인기 보너스를 받아가세요!</div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="pp-btn pp-btn-butter" id="pp-ev-daily-gift">🎁 일일 정착 선물 (+🌰350 · 🪵+2)</button>
+          <button class="pp-btn pp-btn-sage" id="pp-ev-open-origin">🌤️ 계절·날씨 변경</button>
+          <button class="pp-btn pp-btn-peach" id="pp-ev-open-luca">🌳 루카 나무 축복</button>
+        </div>
+      </div>
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:8px;">
+        <div style="background:#FFFDF8; border:2px solid #E5CCA8; border-radius:14px; padding:10px;">
+          <div style="font-weight:900; font-size:13px;">🌲 나무 채집</div>
+          <div style="font-size:12px; color:#7E583A; margin-top:3px;">누적 ${state.gatherStats?.trees || 0}회</div>
+        </div>
+        <div style="background:#FFFDF8; border:2px solid #E5CCA8; border-radius:14px; padding:10px;">
+          <div style="font-weight:900; font-size:13px;">🥕 밭 작물 수확</div>
+          <div style="font-size:12px; color:#7E583A; margin-top:3px;">누적 ${state.gatherStats?.crops || 0}회</div>
+        </div>
+        <div style="background:#FFFDF8; border:2px solid #E5CCA8; border-radius:14px; padding:10px;">
+          <div style="font-weight:900; font-size:13px;">🐟 해변 어류 수집</div>
+          <div style="font-size:12px; color:#7E583A; margin-top:3px;">누적 ${state.gatherStats?.fish || 0}회</div>
+        </div>
+      </div>
+    `;
+    contentEl.querySelector('#pp-ev-daily-gift')?.addEventListener('click', () => {
+      state.coins += 350;
+      addInv('wood', 2);
+      grantLucaEnergy(15, '🎁 정착 응원 선물 (+🌰350 · 🪵+2) 수령 완료!');
+      renderEventsApp(titleEl, contentEl);
+    });
+    contentEl.querySelector('#pp-ev-open-origin')?.addEventListener('click', () => openSubAppModal('origin'));
+    contentEl.querySelector('#pp-ev-open-luca')?.addEventListener('click', () => openSubAppModal('luca'));
   }
 
   // ==================== 1-B. 통합 상점 허브 (유저 간 부자재 거래 · 부자재함 14종 · 건물 강화) ====================
@@ -1333,20 +1419,25 @@ export function createSystemsController(ctx) {
     bindChoices('pp-avatar-outfit-grid', AVATAR_OUTFITS, state.avatar.outfit, (v) => { state.avatar.outfit = v; });
     bindChoices('pp-avatar-hat-grid', AVATAR_HATS, state.avatar.hat, (v) => { state.avatar.hat = v; });
 
-    const colRow = document.getElementById('pp-avatar-color-row');
-    if (colRow) {
-      colRow.innerHTML = AVATAR_COLORS.map((c) => `
-        <button class="pp-color-swatch ${state.avatar.color === c.id ? 'active' : ''}"
+    const bindSwatches = (containerId, curVal, onPick) => {
+      const row = document.getElementById(containerId);
+      if (!row) return;
+      row.innerHTML = AVATAR_COLORS.map((c) => `
+        <button class="pp-color-swatch ${curVal === c.id ? 'active' : ''}"
           style="background:${c.hex};" title="${c.name}" data-col="${c.id}"></button>
       `).join('');
-      colRow.querySelectorAll('[data-col]').forEach((b) => b.addEventListener('click', () => {
-        state.avatar.color = b.dataset.col;
-        state.avatar.hairColor = b.dataset.col;
+      row.querySelectorAll('[data-col]').forEach((b) => b.addEventListener('click', () => {
+        onPick(b.dataset.col);
         refreshAvatarVisuals();
         renderAvatarModal();
         saveState();
       }));
-    }
+    };
+
+    bindSwatches('pp-avatar-color-row', state.avatar.color, (v) => { state.avatar.color = v; });
+    bindSwatches('pp-avatar-outfit-accent-row', state.avatar.outfitAccentColor || state.avatar.color, (v) => { state.avatar.outfitAccentColor = v; });
+    bindSwatches('pp-avatar-hair-main-row', state.avatar.hairColor || 'cocoa', (v) => { state.avatar.hairColor = v; });
+    bindSwatches('pp-avatar-hair-tip-row', state.avatar.hairTipColor || 'butter', (v) => { state.avatar.hairTipColor = v; });
   }
 
   return {

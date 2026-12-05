@@ -401,6 +401,7 @@ export const INSPO_CARDS = [
 ];
 
 export const CROPS_CATALOG = [
+  { id: 'honey_carrot', name: '꿀당근', seedCost: 22, baseSell: 85, color: '#FF8C42', growSec: 12, hybridWith: 'star_berry', hybridResult: 'rainbow_berry' },
   { id: 'star_berry', name: '별빛딸기', seedCost: 30, baseSell: 95, color: '#FF6F91', growSec: 16, hybridWith: 'cloud_wheat', hybridResult: 'rainbow_berry' },
   { id: 'cloud_wheat', name: '구름밀', seedCost: 25, baseSell: 80, color: '#F7E396', growSec: 14, hybridWith: 'star_berry', hybridResult: 'rainbow_berry' },
   { id: 'honey_pumpkin', name: '허니호박', seedCost: 40, baseSell: 125, color: '#FFA94D', growSec: 20, hybridWith: 'star_berry', hybridResult: 'golden_luca_pumpkin' },
@@ -411,6 +412,7 @@ export const CROPS_CATALOG = [
 
 export const DISH_RECIPES = [
   { id: 'dish_cream_udon', name: '🍲 구름 크림 우동', ingredients: { cloud_wheat: 1 }, sellCoins: 190, lucaGain: 25, popBonus: 8 },
+  { id: 'dish_carrot_stew', name: '🥕 허니 당근 포타주', ingredients: { honey_carrot: 1 }, sellCoins: 210, lucaGain: 28, popBonus: 10 },
   { id: 'dish_berry_tart', name: '🥧 별딸기 포레스트 타르트', ingredients: { star_berry: 1, cloud_wheat: 1 }, sellCoins: 310, lucaGain: 40, popBonus: 14 },
   { id: 'dish_golden_soup', name: '🎃 허니 호박 스튜', ingredients: { honey_pumpkin: 1 }, sellCoins: 240, lucaGain: 30, popBonus: 10 },
   { id: 'dish_starsea_parfait', name: '🍧 무지개 은하 파르페', ingredients: { rainbow_berry: 1 }, sellCoins: 520, lucaGain: 65, popBonus: 24 }
@@ -418,15 +420,18 @@ export const DISH_RECIPES = [
 
 export const OMNI_GALLERY_CATALOG = [
   // 농작물
+  { id: 'honey_carrot', group: '농작물', name: '꿀당근', emoji: '🥕' },
   { id: 'star_berry', group: '농작물', name: '별빛딸기', emoji: '🍓' },
   { id: 'cloud_wheat', group: '농작물', name: '구름밀', emoji: '🌾' },
   { id: 'honey_pumpkin', group: '농작물', name: '허니호박', emoji: '🎃' },
   { id: 'rainbow_berry', group: '농작물', name: '무지개 별딸기', emoji: '🌈' },
   { id: 'golden_luca_pumpkin', group: '농작물', name: '황금 루카호박', emoji: '✨' },
-  // 물고기
+  // 물고기 · 해변 어류
   { id: 'fish_cloud_carp', group: '물고기', name: '구름붕어', emoji: '🐟' },
   { id: 'fish_star_koi', group: '물고기', name: '별빛비단잉어', emoji: '🐠' },
   { id: 'fish_udon_puffer', group: '물고기', name: '통통 우동복어', emoji: '🐡' },
+  { id: 'fish_coral_clown', group: '물고기', name: '산호 흰동가리', emoji: '🐠' },
+  { id: 'shell_pearl_clam', group: '물고기', name: '진주 별빛조개', emoji: '🐚' },
   // 곤충
   { id: 'bug_sakura_moth', group: '곤충', name: '사쿠라 나비', emoji: '🦋' },
   { id: 'bug_luca_firefly', group: '곤충', name: '루카 반딧불이', emoji: '✨' },
@@ -436,6 +441,7 @@ export const OMNI_GALLERY_CATALOG = [
   { id: 'drift_star', group: '별바다 광물', name: '표류별 유리병', emoji: '🍾' },
   // 요리
   { id: 'dish_cream_udon', group: '요리', name: '구름 크림 우동', emoji: '🍲' },
+  { id: 'dish_carrot_stew', group: '요리', name: '허니 당근 포타주', emoji: '🥕' },
   { id: 'dish_berry_tart', group: '요리', name: '별딸기 포레스트 타르트', emoji: '🥧' },
   { id: 'dish_golden_soup', group: '요리', name: '허니 호박 스튜', emoji: '🎃' }
 ];
@@ -562,5 +568,61 @@ export const AVATAR_COLORS = [
   { id: 'peach', name: '피치 코랄', hex: '#FF9E8A', accent: '#FFF5EE' },
   { id: 'lavender', name: '밀크 라벤더', hex: '#BFA8F9', accent: '#FFF9FE' },
   { id: 'sky', name: '소다 스카이', hex: '#8ED2F6', accent: '#F7FCFF' },
-  { id: 'cocoa', name: '시나몬 우드', hex: '#B9835A', accent: '#FFF4E4' }
+  { id: 'cocoa', name: '시나몬 우드', hex: '#B9835A', accent: '#FFF4E4' },
+  { id: 'strawberry', name: '딸기우유 핑크', hex: '#FF8FB8', accent: '#FFF0F5' },
+  { id: 'mint_cream', name: '민트 크림', hex: '#6FE0BE', accent: '#F0FFF9' },
+  { id: 'rose_gold', name: '로즈 골드', hex: '#F3B47C', accent: '#FFF6EC' },
+  { id: 'midnight_star', name: '별밤 네이비', hex: '#586BA4', accent: '#FFE680' }
+];
+
+// ==================== 8방향 원형 도구 링 (Radial Tool Wheel) ====================
+export const RADIAL_TOOLS = [
+  { id: 'hand', name: '맨손', sub: '채집·수확', icon: '✋', key: '1', accent: '#FFCE54' },
+  { id: 'axe', name: '도끼', sub: '나무 벌목', icon: '🪓', key: '2', accent: '#FF9F68' },
+  { id: 'shovel', name: '삽', sub: '밭 일구기', icon: '🪏', key: '3', accent: '#A8D870' },
+  { id: 'rod', name: '낚싯대', sub: '해변 어류', icon: '🎣', key: '4', accent: '#75CCF5' },
+  { id: 'net', name: '잠자리채', sub: '곤충 채집', icon: '🦋', key: '5', accent: '#B9A1FA' },
+  { id: 'pan', name: '요리 프라이팬', sub: '별빛 요리', icon: '🍳', key: '6', accent: '#FF8DA1' },
+  { id: 'slingshot', name: '새총', sub: '열매·풍선', icon: '🎯', key: '7', accent: '#F9C74F' },
+  { id: 'hammer', name: '건축 망치', sub: '건축·채광', icon: '🔨', key: '8', accent: '#F4A261' }
+];
+
+// ==================== 추적 임무 리스트 (Mission Tracker) ====================
+export const PLANET_MISSIONS = [
+  {
+    id: 'gather_wood_crops',
+    title: '숲과 밭에서 재료 모으기',
+    desc: '도끼로 나무 흔들기 또는 밭에서 작물 수확하기',
+    targetHint: 'tree',
+    check: (st) => ((st.gatherStats?.trees || 0) + (st.gatherStats?.crops || 0)) >= 2,
+    progressText: (st) => `채집 ${Math.min(2, (st.gatherStats?.trees || 0) + (st.gatherStats?.crops || 0))}/2`,
+    rewardCoins: 180
+  },
+  {
+    id: 'beach_fishing',
+    title: '해변 어류 수집하기',
+    desc: '해변가 물고기 그림자 또는 진주조개를 채집하기',
+    targetHint: 'fish',
+    check: (st) => (st.gatherStats?.fish || 0) >= 1,
+    progressText: (st) => `어류 ${Math.min(1, st.gatherStats?.fish || 0)}/1`,
+    rewardCoins: 200
+  },
+  {
+    id: 'build_new_home',
+    title: '새 집 마련하기',
+    desc: '마을 빈 부지(또는 스타 코브)에서 아늑한 코티지 짓기',
+    targetHint: 'build_plot',
+    check: (st) => !!st.builtNewCottage,
+    progressText: (st) => (st.builtNewCottage ? '건축 완료!' : `목재 ${st.inventory?.wood || 0}/3 필요`),
+    rewardCoins: 350
+  },
+  {
+    id: 'return_home_decor',
+    title: '집으로 돌아가기',
+    desc: '내 집 안으로 들어가 인테리어 가구를 배치해 보기',
+    targetHint: 'house',
+    check: (st) => st.currentZone === 'indoor' || (st.indoorPlaced?.length || 0) >= 10,
+    progressText: (st) => (st.currentZone === 'indoor' ? '실내 도착!' : '내 집 입구로 이동'),
+    rewardCoins: 250
+  }
 ];

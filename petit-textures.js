@@ -56,6 +56,56 @@ export function getGrassTexture(baseHex = '#68C442', rep = 1) {
   }, rep, rep);
 }
 
+export function getCloverGrassTexture(baseHex = '#8FD16A', rep = 1) {
+  return makeCanvasTex(`clover_grass_${baseHex}`, 256, 256, (ctx, w, h) => {
+    ctx.fillStyle = baseHex;
+    ctx.fillRect(0, 0, w, h);
+
+    // 부드러운 파스텔 잔디 붓터치
+    for (let i = 0; i < 200; i++) {
+      const x = (i * 71 + 19) % w;
+      const y = (i * 131 + 13) % h;
+      ctx.fillStyle = i % 3 === 0 ? 'rgba(182, 238, 128, 0.36)' : i % 3 === 1 ? 'rgba(98, 178, 72, 0.22)' : 'rgba(225, 252, 168, 0.25)';
+      ctx.beginPath();
+      ctx.ellipse(x, y, 10, 5, (i % 6) * 0.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 네잎클로버 & 꽃잎 모양 따뜻한 크림 흙길 패치 패턴
+    const drawCloverPatch = (cx, cy, r, fill) => {
+      ctx.fillStyle = fill;
+      for (let k = 0; k < 4; k++) {
+        const a = (k / 4) * Math.PI * 2 + 0.35;
+        ctx.beginPath();
+        ctx.arc(cx + Math.cos(a) * r * 0.52, cy + Math.sin(a) * r * 0.52, r * 0.52, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.beginPath();
+      ctx.arc(cx, cy, r * 0.36, 0, Math.PI * 2);
+      ctx.fill();
+    };
+
+    const patches = [
+      [54, 62, 19, 'rgba(228, 198, 152, 0.42)'],
+      [182, 74, 15, 'rgba(218, 188, 140, 0.34)'],
+      [118, 168, 22, 'rgba(232, 204, 158, 0.42)'],
+      [212, 206, 16, 'rgba(224, 196, 150, 0.35)'],
+      [42, 212, 14, 'rgba(122, 198, 92, 0.45)']
+    ];
+    for (const [cx, cy, r, col] of patches) {
+      drawCloverPatch(cx, cy, r, col);
+      drawCloverPatch(cx, cy, r * 0.62, 'rgba(246, 226, 186, 0.32)');
+    }
+
+    // 작은 민트/연두 네잎클로버 잎 & 파스텔 꽃잎 점
+    for (let i = 0; i < 18; i++) {
+      const fx = (i * 59 + 22) % (w - 16) + 8;
+      const fy = (i * 101 + 17) % (h - 16) + 8;
+      drawCloverPatch(fx, fy, 4.8, i % 3 === 0 ? 'rgba(255, 248, 210, 0.72)' : 'rgba(92, 178, 70, 0.42)');
+    }
+  }, rep, rep);
+}
+
 export function getFoliageTexture(baseHex = '#56BF42', hiHex = '#A8F070', shadowHex = '#328528') {
   return makeCanvasTex(`foliage_${baseHex}`, 256, 256, (ctx, w, h) => {
     ctx.fillStyle = baseHex;

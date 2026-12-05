@@ -1,4 +1,4 @@
-// 쁘띠 플래닛(Petit Planet): 별바다 행성 필드 & 1인칭 자유 꾸미기 메인 엔진
+// 쁘띠 플래닛(Petit Planet): 3인칭 곡면 행성 · 원형 도구 링 · 채집·건축·인테리어 메인 엔진
 import * as THREE from 'three';
 import {
   CRAFT_MATERIALS,
@@ -20,7 +20,9 @@ import {
   AVATAR_EYES,
   AVATAR_OUTFITS,
   AVATAR_HATS,
-  AVATAR_COLORS
+  AVATAR_COLORS,
+  RADIAL_TOOLS,
+  PLANET_MISSIONS
 } from './petit-catalog.js';
 import {
   GRID_N,
@@ -28,7 +30,11 @@ import {
   ELEV_STEP,
   gridToWorld,
   worldToGrid,
+  getCurvedDomeOffset,
   buildPlanetTerrainMesh,
+  buildHarvestTreeMesh,
+  buildEmptyHousePlotMesh,
+  buildBeachShellMesh,
   buildLucaArborMesh,
   buildPlanetBuildingMesh,
   buildCropPlotMesh,
@@ -44,7 +50,38 @@ import {
 import { createSystemsController } from './petit-systems.js';
 import { getSkyGradientTexture, getImageTexture } from './petit-textures.js';
 
-const SAVE_KEY = 'petit_planet_diorama_v7';
+const SAVE_KEY = 'petit_planet_diorama_v8';
+
+// ==================== 모바일 가로(Landscape) 전용 뷰포트 & 회전 좌표 변환 ====================
+function getLogicalViewport() {
+  const rawW = Math.max(1, window.innerWidth || 800);
+  const rawH = Math.max(1, window.innerHeight || 360);
+  const isPortrait = rawW < rawH;
+  return {
+    width: isPortrait ? rawH : rawW,
+    height: isPortrait ? rawW : rawH,
+    rawW,
+    rawH,
+    isPortrait
+  };
+}
+
+function mapClientToLogical(clientX, clientY) {
+  const vp = getLogicalViewport();
+  if (!vp.isPortrait) return { x: clientX, y: clientY, width: vp.width, height: vp.height };
+  return {
+    x: clientY,
+    y: vp.rawW - clientX,
+    width: vp.width,
+    height: vp.height
+  };
+}
+
+function syncLandscapeLock() {
+  const vp = getLogicalViewport();
+  document.body.classList.toggle('pp-force-landscape', vp.isPortrait);
+  return vp;
+}
 
 function createDefaultTerrain() {
   const grid = [];
@@ -120,15 +157,23 @@ const state = {
   neighborAffinity: { turtle_npc: 3, poodle_npc: 2, bunny_npc: 2 },
   buildingLevels: { player_house: 1, general_shop: 1, omni_gallery: 1, neighbor_house_1: 1, plaza_hq: 1, neighbor_house_2: 1 },
 
-  // 남서쪽 피켓 울타리 전용 정원·텃밭 구역 (건물·길·광장과 겹치지 않도록 2×3 정렬 배치)
+  // 남서쪽 피켓 울타리 전용 정원·텃밭 구역 (3×3 탐스러운 당근·별딸기·호박 밭고랑!)
   cropPlots: [
-    { id: 'p0', x: -7.9, z: 7.0, cropId: 'star_berry', stage: 2, growTimer: 0, watered: true, fertilized: true, quality: 3 },
-    { id: 'p1', x: -6.5, z: 7.0, cropId: 'cloud_wheat', stage: 2, growTimer: 0, watered: true, fertilized: false, quality: 2 },
-    { id: 'p2', x: -5.1, z: 7.0, cropId: 'honey_pumpkin', stage: 1, growTimer: 4, watered: true, fertilized: false, quality: 2 },
-    { id: 'p3', x: -7.9, z: 8.5, cropId: 'star_berry', stage: 2, growTimer: 0, watered: true, fertilized: true, quality: 2 },
-    { id: 'p4', x: -6.5, z: 8.5, cropId: 'cloud_wheat', stage: 1, growTimer: 3, watered: false, fertilized: false, quality: 1 },
-    { id: 'p5', x: -5.1, z: 8.5, cropId: 'star_berry', stage: 0, growTimer: 1, watered: false, fertilized: false, quality: 1 }
+    { id: 'p0', x: -8.0, z: 6.45, cropId: 'honey_carrot', stage: 2, growTimer: 0, watered: true, fertilized: true, quality: 3 },
+    { id: 'p1', x: -6.5, z: 6.45, cropId: 'honey_carrot', stage: 2, growTimer: 0, watered: true, fertilized: false, quality: 2 },
+    { id: 'p2', x: -5.0, z: 6.45, cropId: 'star_berry', stage: 2, growTimer: 0, watered: true, fertilized: true, quality: 3 },
+    { id: 'p3', x: -8.0, z: 7.85, cropId: 'cloud_wheat', stage: 2, growTimer: 0, watered: true, fertilized: false, quality: 2 },
+    { id: 'p4', x: -6.5, z: 7.85, cropId: 'honey_carrot', stage: 2, growTimer: 0, watered: true, fertilized: true, quality: 2 },
+    { id: 'p5', x: -5.0, z: 7.85, cropId: 'honey_pumpkin', stage: 2, growTimer: 0, watered: true, fertilized: false, quality: 2 },
+    { id: 'p6', x: -8.0, z: 9.15, cropId: 'star_berry', stage: 1, growTimer: 5, watered: true, fertilized: false, quality: 1 },
+    { id: 'p7', x: -6.5, z: 9.15, cropId: 'honey_carrot', stage: 1, growTimer: 4, watered: false, fertilized: false, quality: 1 },
+    { id: 'p8', x: -5.0, z: 9.15, cropId: null, stage: 0, growTimer: 0, watered: false, fertilized: false, quality: 1 }
   ],
+
+  gatherStats: { trees: 0, crops: 0, fish: 0, stack: 0 },
+  pinnedMissionId: 'gather_wood_crops',
+  claimedMissionIds: [],
+  builtNewCottage: false,
 
   inventory: {
     clover: 2,
@@ -146,6 +191,7 @@ const state = {
     silk_ribbon: 1,
     drift_star: 1,
     fertilizer: 3,
+    honey_carrot: 2,
     star_berry: 2,
     cloud_wheat: 2,
     honey_pumpkin: 1
@@ -166,11 +212,13 @@ const state = {
   avatar: {
     species: 'landlord',
     hair: 'fluffy_wave',
-    hairColor: 'sage',
+    hairColor: 'cocoa',
+    hairTipColor: 'butter',
     eye: 'starry',
     outfit: 'cardigan',
     hat: 'sprout',
-    color: 'sage'
+    color: 'sage',
+    outfitAccentColor: 'butter'
   }
 };
 
@@ -181,6 +229,8 @@ function loadState() {
     const p = JSON.parse(raw);
     Object.assign(state, p);
     if (!Array.isArray(state.terrain) || state.terrain.length !== GRID_N) state.terrain = createDefaultTerrain();
+    if (!state.gatherStats) state.gatherStats = { trees: 0, crops: 0, fish: 0, stack: 0 };
+    if (!state.claimedMissionIds) state.claimedMissionIds = [];
   } catch (_) {}
 }
 
@@ -203,13 +253,16 @@ let fpHandsGroup = null;
 let worldAvatarMesh = null;
 let weatherParticles = null;
 let fxParticles = [];
+let poppingDrops = []; // 나무 흔들기/수확 시 포물선으로 톡톡 튀어나오는 목재/열매
 
 const placedMeshes = new Map();
 const cropMeshes = new Map();
 const resourceNodes = []; // { id, kind, mesh, x, z }
+const treeEntities = [];  // { id, mesh, x, z, shakeTimer, shakeDir, fruitCount, respawnTimer }
 const fishEntities = [];
 const bugEntities = [];
 const neighborEntities = [];
+let buildPlotMesh = null;
 
 let ghostGroup = null;
 let ghostRing = null;
@@ -217,35 +270,54 @@ let currentSnapPose = null;
 let movingOriginBackup = null;
 let avatarPreview = null;
 let systems = null;
+let radialWheelOpen = false;
+let currentTargetInfo = null; // 노란색 타겟 마커(⦿)가 가리키는 현재 상호작용 대상
 
 const player = {
-  pos: new THREE.Vector3(-0.4, 0.2, 2.2),
-  savedPlanetPos: new THREE.Vector3(-0.4, 0.2, 2.2),
+  pos: new THREE.Vector3(-0.2, 0.2, 3.2),
+  savedPlanetPos: new THREE.Vector3(-0.2, 0.2, 3.2),
   walkTarget: null,
   velY: 0,
   knockX: 0,
   knockZ: 0,
-  facingYaw: 0,
+  facingYaw: Math.PI,
   bobPhase: 0,
+  swingTimer: 0,
+  emoteTimer: 0,
+  emoteType: null,
   onGround: true,
   keys: { w: false, a: false, s: false, d: false },
   draggingLook: false,
+  dragPointerId: null,
   dragMovedPx: 0,
   lastPointerX: 0,
   lastPointerY: 0
 };
 
-// 쁘띠 플래닛 캐릭터 추종 카메라 & 자연스러운 줌 배속 리그 (자유 360도 회전 잠금!)
+// 모바일 좌측 하단 플로팅 조이스틱 런타임
+const joystick = {
+  active: false,
+  pointerId: null,
+  originX: 0,
+  originY: 0,
+  vecX: 0,
+  vecY: 0,
+  maxRadius: 42
+};
+
+// 쁘띠 플래닛 3인칭 로우 백뷰 카메라 (FOV 47, 거리 7~9m, 22°~28°, 클로즈업 12°, 우측 드래그 회전!)
 const camRig = {
-  baseYaw: 0.32,
-  yaw: 0.32,
-  targetYaw: 0.32,
-  userPolar: 0.98,
-  curPolar: 0.98,
-  zoom: 0.98,
-  targetZoom: 0.98,
-  curDist: 26.5,
-  focus: new THREE.Vector3(-0.2, 0.9, 1.5)
+  mode: 'follow', // 'follow' | 'closeup' | 'bird'
+  closeupTarget: null,
+  yaw: 0.08,
+  targetYaw: 0.08,
+  pitchDeg: 24.5,
+  targetPitchDeg: 24.5,
+  dist: 8.1,
+  targetDist: 8.1,
+  zoom: 1.0,
+  targetZoom: 1.0,
+  focus: new THREE.Vector3(-0.2, 1.25, 3.2)
 };
 
 let toastTimer = null;
@@ -283,104 +355,166 @@ function getLucaCapCfg() {
   return LUCA_ARBOR_LEVELS.find((l) => l.level === state.lucaLevel) || LUCA_ARBOR_LEVELS[0];
 }
 
-// ==================== UI 마운트 ====================
+// ==================== UI 마운트 (쁘띠 플래닛 미니멀 모바일 가로 HUD & 원형 도구 링) ====================
 function mountUI() {
   document.body.classList.add('petit-planet-mode');
   document.title = '쁘띠 플래닛(Petit Planet): 별바다 & 우동 포레스트';
+  syncLandscapeLock();
 
   const root = document.createElement('div');
   root.id = 'petit-planet-app';
   root.innerHTML = `
     <div id="petit-planet-canvas-wrap"></div>
     <div id="pp-crosshair"></div>
+
+    <!-- 노란색 동심원 타겟 마커 (⦿) -->
+    <div id="pp-target-marker" class="hidden" role="button" aria-label="대상 상호작용">
+      <div class="pp-target-ring-outer"><div class="pp-target-ring-inner"></div></div>
+      <span id="pp-target-tag" class="pp-target-tag">채집하기</span>
+    </div>
+
     <div id="pp-interact-prompt" class="hidden">
       <span class="pp-key-cap">E</span>
       <span id="pp-interact-text">상호작용</span>
     </div>
     <div id="pp-toast-wrap"></div>
 
+    <!-- 8방향 원형 도구 링 (Radial Tool Wheel) -->
+    <div id="pp-radial-wheel-overlay" aria-label="8방향 원형 도구 선택기">
+      <div class="pp-radial-ring" id="pp-radial-ring">
+        ${RADIAL_TOOLS.map((t, idx) => {
+          const angle = (idx / RADIAL_TOOLS.length) * Math.PI * 2 - Math.PI / 2;
+          const r = 104;
+          const tx = Math.cos(angle) * r;
+          const ty = Math.sin(angle) * r;
+          return `
+            <button type="button" class="pp-radial-slot ${idx === 0 ? 'active' : ''}" data-rtool="${t.id}"
+              style="transform: translate(${tx.toFixed(1)}px, ${ty.toFixed(1)}px);" title="${t.name} (${t.sub})">
+              <span class="pp-rs-key">${t.key}</span>
+              <span class="pp-rs-ico">${t.icon}</span>
+            </button>
+          `;
+        }).join('')}
+        <div id="pp-radial-center-pill" class="pp-radial-center-pill">✋ 맨손 · 채집·수확</div>
+      </div>
+    </div>
+
+    <!-- 클로즈업 대화 / 감정표현 포즈 바 -->
+    <div id="pp-closeup-bar" class="hidden">
+      <div id="pp-closeup-text" style="font-size:13px; font-weight:800; color:#5A3820;">안녕하세요! 오늘도 상쾌한 별숲이네요 ✨</div>
+      <button id="pp-btn-closeup-gift" type="button" class="pp-btn pp-btn-butter" style="padding:5px 10px; font-size:11.5px;">🎁 선물</button>
+      <button id="pp-btn-closeup-exit" type="button" class="pp-btn pp-btn-peach" style="padding:5px 10px; font-size:11.5px;">돌아가기</button>
+    </div>
+
     <div id="pp-hud-root">
-      <div>
-        <div class="pp-top-bar">
-          <div class="pp-pill-group">
-            <div class="pp-wood-capsule">
-              <button id="pp-btn-open-avatar-chip" class="pp-avatar-chip" title="아바타 커스터마이징">
-                <img id="pp-hud-avatar-img" src="./assets/ui/cut_char_landlord.png" alt="아바타" />
-              </button>
-              <div>
-                <div style="display:flex; align-items:center; gap:6px; font-size:11px; color:#8F6039;">
-                  <span id="pp-zone-label">🪐 에메랄드 우동 숲 행성</span>
-                  <span>·</span>
-                  <span id="pp-season-weather-label">🌱 봄 · 🌤️ 맑음</span>
-                </div>
-                <div style="display:flex; gap:5px; align-items:center; flex-wrap:wrap; margin-top:2px;">
-                  <span class="pp-stat-chip pp-stat-coin"><img src="./assets/ui/cut_coin_badge.png" alt="" /> <span id="pp-coin-val">4,800</span></span>
-                  <span class="pp-stat-chip pp-stat-luca"><img src="./assets/ui/cut_luca_badge.png" alt="" /> Lv.<span id="pp-luca-lv">1</span></span>
-                  <span class="pp-stat-chip pp-stat-luca"><img src="./assets/ui/cut_gem_badge.png" alt="" /> <span id="pp-gem-val">4</span></span>
-                  <button id="pp-btn-mat-pill" type="button" class="pp-stat-chip pp-stat-luca" style="cursor:pointer;" title="부자재함 & 유저 거래 상점">🎒 <span id="pp-mat-val">18</span></button>
-                  <span class="pp-stat-chip pp-stat-pop">♥ <span id="pp-pop-val">+0%</span></span>
-                  <span class="pp-stat-chip pp-stat-inc">💰 <span id="pp-inc-val">+0%</span></span>
-                </div>
-              </div>
-            </div>
-
-            <div class="pp-load-pill" title="구역 배치 한도">
-              <div class="pp-load-bar"><div id="pp-load-fill" class="pp-load-fill" style="width:22%;"></div></div>
-              <span id="pp-load-text">180/600</span>
+      <!-- 상단 미니멀 HUD -->
+      <div class="pp-minimal-top">
+        <!-- 좌측 상단: 작은 상태 배지 2개 + 알약 임무 탭 + 반투명 추적 임무 텍스트 -->
+        <div class="pp-tl-cluster">
+          <div class="pp-tl-badges-row">
+            <button id="pp-btn-open-avatar-chip" type="button" class="pp-mini-stat-badge" title="아바타 코디 & 보유 코인">
+              <img id="pp-hud-avatar-img" src="./assets/ui/cut_char_landlord.png" alt="" style="border-radius:50%;" />
+              <img src="./assets/ui/cut_coin_badge.png" alt="" />
+              <span id="pp-coin-val">4,800</span>
+            </button>
+            <button id="pp-btn-mat-pill" type="button" class="pp-mini-stat-badge" title="루카 나무 & 보유 재료">
+              <img src="./assets/ui/cut_luca_badge.png" alt="" />
+              <span>Lv.<span id="pp-luca-lv">1</span></span>
+              <span style="opacity:0.4;">|</span>
+              <span>🎒 <span id="pp-mat-val">18</span></span>
+            </button>
+            <div class="pp-mission-pill-tabs">
+              <button id="pp-btn-mission-list" type="button" class="pp-mission-tab-btn active" title="임무 목록">📋</button>
+              <button id="pp-btn-mission-pin" type="button" class="pp-mission-tab-btn" title="다음 추적 임무 전환">📌</button>
             </div>
           </div>
-
-          <div class="pp-pill-group">
-            <button id="pp-btn-bldg-stamp" class="pp-btn pp-btn-peach" title="건물 도감">
-              <img src="./assets/ui/cut_hud_stamp_seal.png" alt="" style="width:18px;height:18px;object-fit:contain;" />
-              <span>도감</span>
-            </button>
-            <button id="pp-btn-cash-bonus" class="pp-btn pp-btn-butter" title="보너스 수령">
-              <img src="./assets/ui/cut_cash_burst.png" alt="" style="width:18px;height:18px;object-fit:contain;" />
-              <span>보너스</span>
-            </button>
-            <button id="pp-btn-lighting" class="pp-btn">☀️ 낮</button>
-            <button id="pp-btn-zoom-in" class="pp-btn" title="줌 인" style="padding:5px 9px;">＋</button>
-            <button id="pp-btn-zoom-out" class="pp-btn" title="줌 아웃" style="padding:5px 9px;">－</button>
-            <button id="pp-btn-view-toggle" class="pp-btn">
-              <img src="./assets/ui/cut_camera_btn.png" alt="" style="width:18px;height:18px;object-fit:contain;" />
-              <span id="pp-view-btn-txt">뷰 (V)</span>
-            </button>
-          </div>
+          <button id="pp-mission-tracker" type="button" class="pp-mission-tracker-line" title="클릭하여 임무 안내 보기">
+            <span class="pp-mission-dot">⦿</span>
+            <span id="pp-mission-tracker-txt">새 집 마련하기 · 숲과 밭에서 재료 모으기</span>
+          </button>
+          <div id="pp-synergy-strip" class="pp-synergy-row" style="margin-top:0;"></div>
         </div>
-        <div id="pp-synergy-strip" class="pp-synergy-row"></div>
+
+        <!-- 우측 상단: 따뜻한 골드/오렌지 톤 원형 아이콘 5개 가로 배열 -->
+        <div class="pp-tr-icons-row">
+          <button id="pp-top-event" type="button" class="pp-gold-orb-btn" title="이벤트 센터">
+            <span class="pp-gold-orb-face"><img src="./assets/ui_icons_3d/icon_3d_star_sparkle.png" alt="" /></span>
+            <span class="pp-gold-orb-lbl">이벤트</span>
+          </button>
+          <button id="pp-top-voyage" type="button" class="pp-gold-orb-btn" title="별바다 배 · 섬 이동">
+            <span class="pp-gold-orb-face"><img src="./assets/ui/cut_voyage_btn.png" alt="" /></span>
+            <span class="pp-gold-orb-lbl">별바다 배</span>
+          </button>
+          <button id="pp-top-starcove" type="button" class="pp-gold-orb-btn" title="스타 코브 (건설 · 상점 · 거래)">
+            <span class="pp-gold-orb-face"><img src="./assets/ui/cut_shop_btn.png" alt="" /></span>
+            <span class="pp-gold-orb-lbl">스타 코브</span>
+          </button>
+          <button id="pp-top-gallery" type="button" class="pp-gold-orb-btn" title="도감 · 발자취">
+            <span class="pp-gold-orb-face"><img src="./assets/ui/cut_hud_stamp_seal.png" alt="" /></span>
+            <span class="pp-gold-orb-lbl">도감</span>
+          </button>
+          <button id="pp-top-bag" type="button" class="pp-gold-orb-btn" title="가방 · 부자재함">
+            <span class="pp-gold-orb-face"><img src="./assets/ui_icons_3d/icon_3d_coin_bag.png" alt="" /></span>
+            <span class="pp-gold-orb-lbl">가방</span>
+          </button>
+        </div>
       </div>
 
-      <!-- 우측 쁘띠 플래닛 플로팅 허브 독 -->
-      <nav id="pp-right-dock" aria-label="빠른 메뉴 독">
-        <button id="pp-btn-phone" class="pp-dock-badge">
-          <div class="pp-dock-slot"><img src="./assets/ui/cut_phone_icon.png" alt="" /></div>
-          <span>폰</span>
-        </button>
-        <button id="pp-btn-bldg-shop" class="pp-dock-badge">
-          <div class="pp-dock-slot"><img src="./assets/ui/cut_bldg_cutaway_cafe.png" alt="" /></div>
-          <span>상점</span>
-        </button>
-        <button id="pp-btn-decorate" class="pp-dock-badge">
-          <div class="pp-dock-slot"><img src="./assets/ui/cut_decor_btn.png" alt="" /></div>
-          <span>꾸미기</span>
-        </button>
-        <button id="pp-btn-maker" class="pp-dock-badge">
-          <div class="pp-dock-slot"><img src="./assets/ui/cut_terr_cliff.png" alt="" /></div>
-          <span>지형</span>
-        </button>
-        <button id="pp-btn-zone-switch" class="pp-dock-badge">
-          <div class="pp-dock-slot"><img src="./assets/ui/cut_bldg_provence_villa.png" alt="" /></div>
-          <span id="pp-zone-btn-txt">실내</span>
-        </button>
-        <button id="pp-btn-avatar" class="pp-dock-badge">
-          <div class="pp-dock-slot"><img src="./assets/ui/cut_char_poodle_guide.png" alt="" /></div>
-          <span>의상</span>
-        </button>
-      </nav>
+      <!-- 숨김 호환 스탯 노드 -->
+      <div class="hidden" aria-hidden="true">
+        <span id="pp-zone-label"></span>
+        <span id="pp-season-weather-label"></span>
+        <span id="pp-gem-val"></span>
+        <span id="pp-pop-val"></span>
+        <span id="pp-inc-val"></span>
+        <span id="pp-load-text"></span>
+        <div id="pp-load-fill"></div>
+        <button id="pp-btn-lighting"></button>
+        <button id="pp-btn-view-toggle"><span id="pp-view-btn-txt"></span></button>
+      </div>
 
+      <!-- 우측 중단: 초록 나뭇가지 채집 스택 배지 -->
+      <button id="pp-gather-stack-badge" type="button" title="오늘 모은 채집 재료">
+        <span class="pp-branch-ico">🌿</span>
+        <span id="pp-gather-stack-num" class="pp-gather-stack-num">0</span>
+      </button>
+
+      <!-- 좌측 하단: 플로팅 이동 조이스틱 -->
+      <div id="pp-joystick-zone" aria-label="이동 조이스틱">
+        <div id="pp-joy-base" class="pp-joy-base">
+          <div id="pp-joy-knob" class="pp-joy-knob"></div>
+        </div>
+      </div>
+
+      <!-- 좌측 하단 미니 아이콘 3종 (감정표현 / 카메라 스냅 / 채팅) -->
+      <div class="pp-bl-mini-bar">
+        <button id="pp-btn-emote" type="button" class="pp-mini-circle-btn" title="감정표현 & 클로즈업 포즈">😊</button>
+        <button id="pp-btn-snap" type="button" class="pp-mini-circle-btn" title="카메라 스냅 / 탑뷰 전환">📷</button>
+        <button id="pp-btn-chat" type="button" class="pp-mini-circle-btn" title="이웃 인사 / 스타폰">💬</button>
+        <button id="pp-btn-zone-switch" type="button" class="pp-mini-circle-btn" title="내 집 들어가기 / 외출" style="width:auto; padding:0 11px; border-radius:999px; font-size:11.5px; font-weight:900; gap:4px;">
+          <span>🏡</span><span id="pp-zone-btn-txt">실내</span>
+        </button>
+      </div>
+
+      <!-- 우측 하단: 크림색 원형 메인 채집/도구 버튼 + 점프/도구/꾸미기/코디 보조 버튼 -->
+      <div class="pp-br-action-cluster" id="pp-play-bottom-bar">
+        <div class="pp-br-aux-col">
+          <button id="pp-btn-avatar" type="button" class="pp-aux-round-btn" title="자유 코디 & 투톤 염색">🎀<span>코디</span></button>
+          <button id="pp-btn-decorate" type="button" class="pp-aux-round-btn" title="인테리어 & 야외 꾸미기">🪑<span>꾸미기</span></button>
+        </div>
+        <div class="pp-br-aux-col">
+          <button id="pp-btn-radial-toggle" type="button" class="pp-aux-round-btn" title="8방향 원형 도구 링 열기 (Tab)">🧰<span>도구</span></button>
+          <button id="pp-btn-jump-pose" type="button" class="pp-aux-round-btn" title="점프 / 포즈 (Space)">⬆️<span>점프</span></button>
+        </div>
+        <button id="pp-main-action-btn" type="button" title="짧게 탭: 채집·수확 / 길게 누르기: 8방향 원형 도구 링">
+          <span class="pp-tab-key-badge">Tab</span>
+          <span id="pp-main-action-icon">✋</span>
+          <span id="pp-main-action-label">맨손</span>
+        </button>
+      </div>
+
+      <!-- 통합 꾸미기 & Planet Maker 하단 스튜디오 툴바 (꾸미기/지형 편집 모드 시 표시) -->
       <div class="pp-bottom-stack">
-        <!-- 통합 꾸미기 & Planet Maker 하단 스튜디오 툴바 (간결한 행동 중심 라벨 + 클레이 아이콘) -->
         <div id="pp-maker-toolbar" class="pp-maker-bar hidden" style="flex-direction:column;">
           <div class="pp-studio-tabs">
             <button class="pp-studio-tab" id="pp-stab-furn">🪑 가구</button>
@@ -397,28 +531,10 @@ function mountUI() {
             <button class="pp-tool-chip" data-mtool="waterfall">🌊 폭포</button>
             <button class="pp-tool-chip" data-mtool="wood_path"><img src="./assets/ui/cut_terr_farm_plot.png" alt="" /> 나무길</button>
             <button class="pp-tool-chip" data-mtool="stone_path"><img src="./assets/ui/cut_terr_cobble_path.png" alt="" /> 돌길</button>
+            <button class="pp-tool-chip" data-mtool="clover_decal">🍀 클로버</button>
             <button class="pp-tool-chip" data-mtool="sakura_decal">🌸 꽃길</button>
             <button class="pp-tool-chip" data-mtool="erase_decal">🧹 지움</button>
             <button class="pp-tool-chip" data-mtool="move_building"><img src="./assets/ui/cut_bldg_provence_villa.png" alt="" /> 건물이동</button>
-          </div>
-        </div>
-
-        <!-- 하단 생활 도구 바 (짧은 행동 라벨) -->
-        <div class="pp-bottom-bar" id="pp-play-bottom-bar">
-          <div class="pp-quick-tools">
-            <button class="pp-tool-chip active" data-qtool="hand">1 ✋ 채집</button>
-            <button class="pp-tool-chip" data-qtool="watering">2 🚿 물주기</button>
-            <button class="pp-tool-chip" data-qtool="rod">3 🎣 낚시</button>
-            <button class="pp-tool-chip" data-qtool="net">4 🦋 포충망</button>
-            <button class="pp-tool-chip" data-qtool="hammer">5 ⛏️ 채광</button>
-            <button id="pp-btn-batch-action" class="pp-btn pp-btn-sage">✨ 일괄 (F)</button>
-          </div>
-
-          <div class="pp-touch-dpad" aria-label="이동 보조 패드">
-            <span></span><button class="pp-dpad-btn" data-move="w">▲</button><span></span>
-            <button class="pp-dpad-btn" data-move="a">◀</button>
-            <button class="pp-dpad-btn" data-move="s">▼</button>
-            <button class="pp-dpad-btn" data-move="d">▶</button>
           </div>
         </div>
       </div>
@@ -473,7 +589,7 @@ function mountUI() {
         <div class="pp-modal-head">
           <div id="pp-univ-title" class="pp-modal-title">앱</div>
           <div style="display:flex; gap:6px;">
-            <button class="pp-btn pp-btn-butter" id="pp-btn-back-phone">📱 폰 홈으로</button>
+            <button class="pp-btn pp-btn-butter" id="pp-btn-back-phone">📱 폰 홈</button>
             <button class="pp-btn" data-close-modal="pp-modal-universal">닫기</button>
           </div>
         </div>
@@ -506,25 +622,28 @@ function mountUI() {
       </div>
     </div>
 
-      <!-- 아바타 외형 커스터마이징 모달 -->
+    <!-- 자유 코디 & 투톤 염색 아바타 스타일링 모달 -->
     <div id="pp-modal-avatar" class="pp-modal-backdrop hidden">
-      <div class="pp-modal-card">
+      <div class="pp-modal-card" style="max-width:680px;">
         <div class="pp-modal-head" style="margin-bottom:8px;">
-          <div class="pp-modal-title">🎀 캐릭터 외형 스타일링</div>
-          <button class="pp-btn pp-btn-sage" data-close-modal="pp-modal-avatar">완료 ✨</button>
+          <div class="pp-modal-title">🎀 자유 코디 & 투톤 염색 스튜디오</div>
+          <button class="pp-btn pp-btn-sage" data-close-modal="pp-modal-avatar">코디 완료 ✨</button>
         </div>
-        <div style="display:grid; grid-template-columns: 190px 1fr; gap:12px; align-items:start;">
-          <div style="background:radial-gradient(circle,#FFFDF8 35%,#F2E4C8 100%); border:2.5px solid #DFC29B; border-radius:22px; padding:8px; text-align:center;">
-            <canvas id="pp-avatar-preview-canvas" width="174" height="206" style="width:174px;height:206px;display:block;margin:0 auto;"></canvas>
-            <div style="font-size:11px; color:#7E583A;">3D 프리뷰</div>
+        <div style="display:grid; grid-template-columns: 185px 1fr; gap:12px; align-items:start;">
+          <div style="background:radial-gradient(circle,#FFFDF8 35%,#E8F4FF 100%); border:2.5px solid #DFC29B; border-radius:22px; padding:8px; text-align:center;">
+            <canvas id="pp-avatar-preview-canvas" width="168" height="206" style="width:168px;height:206px;display:block;margin:0 auto;"></canvas>
+            <div style="font-size:11px; color:#7E583A; font-weight:800;">실시간 3D 투톤 프리뷰</div>
           </div>
-          <div style="display:flex; flex-direction:column; gap:7px;">
+          <div style="display:flex; flex-direction:column; gap:7px; max-height:66vh; overflow-y:auto; padding-right:4px;">
             <div><b style="font-size:12px;">🐾 캐릭터</b><div id="pp-avatar-species-grid" class="pp-choice-grid" style="margin-top:3px;"></div></div>
-            <div><b style="font-size:12px;">💇 헤어</b><div id="pp-avatar-hair-grid" class="pp-choice-grid" style="margin-top:3px;"></div></div>
+            <div><b style="font-size:12px;">💇 헤어 스타일</b><div id="pp-avatar-hair-grid" class="pp-choice-grid" style="margin-top:3px;"></div></div>
+            <div><b style="font-size:12px;">🎨 헤어 메인 컬러</b><div id="pp-avatar-hair-main-row" class="pp-swatch-row" style="margin-top:3px;"></div></div>
+            <div><b style="font-size:12px;">✨ 헤어 투톤 끝단 염색</b><div id="pp-avatar-hair-tip-row" class="pp-swatch-row" style="margin-top:3px;"></div></div>
             <div><b style="font-size:12px;">👁️ 눈동자</b><div id="pp-avatar-eye-grid" class="pp-choice-grid" style="margin-top:3px;"></div></div>
             <div><b style="font-size:12px;">👗 의상</b><div id="pp-avatar-outfit-grid" class="pp-choice-grid" style="margin-top:3px;"></div></div>
+            <div><b style="font-size:12px;">🧥 의상 메인 컬러</b><div id="pp-avatar-color-row" class="pp-swatch-row" style="margin-top:3px;"></div></div>
+            <div><b style="font-size:12px;">🎀 의상 투톤 포인트</b><div id="pp-avatar-outfit-accent-row" class="pp-swatch-row" style="margin-top:3px;"></div></div>
             <div><b style="font-size:12px;">👒 모자</b><div id="pp-avatar-hat-grid" class="pp-choice-grid" style="margin-top:3px;"></div></div>
-            <div><b style="font-size:12px;">🎨 컬러</b><div id="pp-avatar-color-row" class="pp-swatch-row" style="margin-top:3px;"></div></div>
           </div>
         </div>
       </div>
@@ -533,20 +652,21 @@ function mountUI() {
   document.body.appendChild(root);
 }
 
-// ==================== 3D 월드 초기화 & 행성/실내 리빌드 ====================
+// ==================== 3D 월드 초기화 (3인칭 백뷰 FOV 47 & 파스텔 민트/스카이 지평선 안개) ====================
 function initThree() {
   const wrap = document.getElementById('petit-planet-canvas-wrap');
+  const vp = syncLandscapeLock();
   scene = new THREE.Scene();
-  scene.background = getImageTexture('./assets/ui/bg_starsea_pastel.png.png');
-  scene.fog = new THREE.FogExp2('#FFF4E4', 0.0018);
+  scene.background = getImageTexture('./assets/ui/sky_pastel_day.png');
+  scene.fog = new THREE.FogExp2('#CFEFFF', 0.0112);
 
-  // 31도 망원 렌즈로 과장된 3D 원근 왜곡을 없애고 따뜻한 2.5D 미니어처 디오라마 감성 연출
-  camera = new THREE.PerspectiveCamera(31, window.innerWidth / window.innerHeight, 0.5, 240);
+  // 쁘띠 플래닛 3인칭 로우 백뷰 카메라 (FOV 47° — 캐릭터는 크고 귀엽게, 하늘과 바다 수평선은 시원하게!)
+  camera = new THREE.PerspectiveCamera(47, vp.width / vp.height, 0.25, 280);
   scene.add(camera);
 
   renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setSize(vp.width, vp.height);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.18;
@@ -554,10 +674,10 @@ function initThree() {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   wrap.appendChild(renderer.domElement);
 
-  hemiLight = new THREE.HemisphereLight(0xE8F6FF, 0xF0B27A, 1.05);
+  hemiLight = new THREE.HemisphereLight(0xE8F8FF, 0xF0B882, 1.12);
   scene.add(hemiLight);
 
-  sunLight = new THREE.DirectionalLight(0xFFF0CC, 1.85);
+  sunLight = new THREE.DirectionalLight(0xFFF3D4, 1.88);
   sunLight.position.set(18, 28, 22);
   sunLight.castShadow = true;
   sunLight.shadow.mapSize.set(2048, 2048);
@@ -570,7 +690,7 @@ function initThree() {
   sunLight.shadow.bias = -0.0005;
   scene.add(sunLight);
 
-  fillLight = new THREE.DirectionalLight(0xFFDCE5, 0.35);
+  fillLight = new THREE.DirectionalLight(0xFFDCE5, 0.38);
   fillLight.position.set(-18, 15, -14);
   scene.add(fillLight);
 
@@ -596,9 +716,10 @@ function initThree() {
   applyAtmosphere();
 
   window.addEventListener('resize', () => {
-    camera.aspect = window.innerWidth / window.innerHeight;
+    const nextVp = syncLandscapeLock();
+    camera.aspect = nextVp.width / nextVp.height;
     camera.updateProjectionMatrix();
-    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setSize(nextVp.width, nextVp.height);
   });
 }
 
@@ -623,17 +744,20 @@ function clearDynamicEntities() {
   placedMeshes.clear();
   cropMeshes.clear();
   resourceNodes.length = 0;
+  treeEntities.length = 0;
   fishEntities.length = 0;
   bugEntities.length = 0;
   neighborEntities.length = 0;
+  buildPlotMesh = null;
 }
 
 function getTerrainHeightWorld(wx, wz) {
+  const domeY = getCurvedDomeOffset(wx, wz);
   const g = worldToGrid(wx, wz);
-  if (!g) return -0.35;
+  if (!g) return -0.35 + domeY;
   const cell = state.terrain[g.gz][g.gx];
-  if (cell.water) return Math.max(-0.1, cell.h * ELEV_STEP - 0.12);
-  return cell.h * ELEV_STEP + 0.13;
+  if (cell.water) return Math.max(-0.1, cell.h * ELEV_STEP - 0.12) + domeY;
+  return cell.h * ELEV_STEP + 0.13 + domeY;
 }
 
 function rebuildWorld() {
@@ -666,7 +790,7 @@ function rebuildWorld() {
     worldGroup.add(arborMesh);
     planetRefs.lucaArbor = arborMesh;
 
-    // 2) 주요 행성 건물 배치 (초대된 이웃 집만 노출)
+    // 2) 주요 행성 건물 배치 (초대된 이웃 집 + 신규 완공 코티지)
     planetRefs.buildingMeshes = [];
     for (const bState of state.buildings) {
       const bMeta = PLANET_BUILDINGS.find((x) => x.id === bState.id);
@@ -681,12 +805,58 @@ function rebuildWorld() {
       planetRefs.buildingMeshes.push(bm);
     }
 
+    // 2-B) '새 집 마련하기' 건축 가능 빈 부지 또는 완공된 신규 코티지 (동남쪽 전망 부지)
+    const cottageSpot = { x: 5.2, z: 7.4 };
+    const cottageY = getTerrainHeightWorld(cottageSpot.x, cottageSpot.z);
+    if (state.builtNewCottage) {
+      const cm = buildPlanetBuildingMesh('new_cottage_home');
+      cm.position.set(cottageSpot.x, cottageY, cottageSpot.z);
+      cm.rotation.y = -0.35;
+      worldGroup.add(cm);
+      planetRefs.buildingMeshes.push(cm);
+    } else {
+      buildPlotMesh = buildEmptyHousePlotMesh('new_cottage_plot');
+      buildPlotMesh.position.set(cottageSpot.x, cottageY, cottageSpot.z);
+      buildPlotMesh.rotation.y = -0.22;
+      worldGroup.add(buildPlotMesh);
+    }
+
+    // 2-C) 채집 가능한 활엽수·과일나무 9그루 (캐릭터 키의 2.8~3.5배, 3.5~4.1m, 밝은 민트 하이라이트 수관!)
+    const harvestTreeSpots = [
+      { id: 'tree_0', x: -5.4, z: -2.2, scale: 1.05, cMain: '#52BE4C', cHi: '#A8F5A4', cShadow: '#338A3C', fruitHex: '#FF6358' },
+      { id: 'tree_1', x: 5.6, z: -2.0, scale: 1.02, cMain: '#58C456', cHi: '#B2F6AE', cShadow: '#368E3E', fruitHex: '#FFA73B' },
+      { id: 'tree_2', x: -10.8, z: -6.8, scale: 1.08, cMain: '#FF90B2', cHi: '#FFD4E2', cShadow: '#D46288', fruitHex: '#FF4E70' },
+      { id: 'tree_3', x: 10.6, z: -6.4, scale: 1.04, cMain: '#4EBC48', cHi: '#A4F2A2', cShadow: '#2F8238', fruitHex: '#FF5644' },
+      { id: 'tree_4', x: -11.0, z: 1.4, scale: 0.98, cMain: '#5CC758', cHi: '#B8F6B2', cShadow: '#3A9040', fruitHex: '#FFD448' },
+      { id: 'tree_5', x: 10.8, z: 1.8, scale: 1.06, cMain: '#52BE54', cHi: '#A4F4B4', cShadow: '#348842', fruitHex: '#FF7D54' },
+      { id: 'tree_6', x: -4.2, z: 4.4, scale: 1.0, cMain: '#54C250', cHi: '#AEF6AA', cShadow: '#348A3C', fruitHex: '#FF625A' },
+      { id: 'tree_7', x: -8.6, z: -9.8, scale: 0.96, cMain: '#4AB878', cHi: '#A4F0C8', cShadow: '#2E7E52', fruitHex: '#FFE254' },
+      { id: 'tree_8', x: 8.6, z: -9.6, scale: 1.0, cMain: '#FF94B4', cHi: '#FFD6E6', cShadow: '#D46488', fruitHex: '#FF5A78' }
+    ];
+    for (const tc of harvestTreeSpots) {
+      const tm = buildHarvestTreeMesh(tc.id, tc);
+      const ty = getTerrainHeightWorld(tc.x, tc.z);
+      tm.position.set(tc.x, ty, tc.z);
+      worldGroup.add(tm);
+      treeEntities.push({
+        id: tc.id,
+        mesh: tm,
+        x: tc.x,
+        z: tc.z,
+        baseY: ty,
+        shakeTimer: 0,
+        shakeDir: 1,
+        fruitCount: 3,
+        respawnTimer: 0
+      });
+    }
+
     // 3) 텃밭 작물 타일 마운트
     for (const plot of state.cropPlots) {
       mountCropPlot(plot);
     }
 
-    // 4) 유성 별광석 · 해변 표류별 · 야생 허브 수풀 · 광맥 바위 스폰 (미니어처 비율)
+    // 4) 채집 바위/광석 · 풀덤불 · 해변 진주조개 스폰 (무릎~허리 황금 비율)
     const oreCoords = [[-8.2, -7.8, false], [9.4, -6.8, false], [-9.2, 10.2, true], [7.8, 11.4, true]];
     if (state.weather === 'meteor' || state.planetOrigin === 'starsea') {
       oreCoords.push([2.8, -8.8, false], [-2.2, 11.2, true]);
@@ -700,12 +870,12 @@ function rebuildWorld() {
     });
 
     const forageCoords = [
-      [-5.1, -0.6, 'herb'],
-      [4.7, 1.3, 'herb'],
-      [-3.5, 8.2, 'herb'],
+      [-4.6, -0.4, 'herb'],
+      [4.5, 1.4, 'herb'],
+      [-3.1, 7.6, 'herb'],
       [-6.6, -5.6, 'mineral'],
       [5.3, -4.9, 'mineral'],
-      [4.1, 8.5, 'mineral']
+      [3.6, 8.8, 'mineral']
     ];
     forageCoords.forEach(([fx, fz, variant], idx) => {
       const id = `forage_${idx}`;
@@ -715,19 +885,40 @@ function rebuildWorld() {
       resourceNodes.push({ id, kind: variant === 'mineral' ? 'mineral_spot' : 'forage_spot', variant, mesh: m, x: fx, z: fz });
     });
 
-    // 5) 물가 물고기 그림자 & 꽃밭 곤충 스폰
+    // 해변가 진주 별빛조개 (해변 어류·해산물 채집)
+    const shellCoords = [[-4.8, 12.6], [2.4, 12.8], [9.8, 10.4], [-11.8, 7.4]];
+    shellCoords.forEach(([sx, sz], idx) => {
+      const id = `shell_${idx}`;
+      const sm = buildBeachShellMesh(id);
+      sm.position.set(sx, getTerrainHeightWorld(sx, sz), sz);
+      worldGroup.add(sm);
+      resourceNodes.push({ id, kind: 'beach_shell', mesh: sm, x: sx, z: sz });
+    });
+
+    // 5) 시냇물 + 남쪽 해변 얕은 물가 물고기 그림자 & 곤충 스폰
     for (let gz = 0; gz < GRID_N; gz++) {
       for (let gx = 0; gx < GRID_N; gx++) {
-        if (state.terrain[gz][gx].water && fishEntities.length < 5) {
+        if (state.terrain[gz][gx].water && fishEntities.length < 4) {
           const wp = gridToWorld(gx, gz);
           const fid = `fish_${gx}_${gz}`;
           const fm = buildFishShadowMesh(fid);
-          fm.position.set(wp.x, 0.02, wp.z);
+          const fy = getTerrainHeightWorld(wp.x, wp.z) - 0.04;
+          fm.position.set(wp.x, fy, wp.z);
           worldGroup.add(fm);
-          fishEntities.push({ id: fid, mesh: fm, baseX: wp.x, baseZ: wp.z, phase: Math.random() * 6 });
+          fishEntities.push({ id: fid, mesh: fm, baseX: wp.x, baseY: fy, baseZ: wp.z, phase: Math.random() * 6 });
         }
       }
     }
+    // 남쪽·동서 해변 얕은 물가 어류 스폰 (해변에서 바로 낚시/수집 가능!)
+    const coastalFishCoords = [[-2.6, 13.8], [3.6, 13.6], [11.8, 9.8], [-11.6, 8.8]];
+    coastalFishCoords.forEach(([fx, fz], idx) => {
+      const fid = `beach_fish_${idx}`;
+      const fm = buildFishShadowMesh(fid);
+      const fy = getCurvedDomeOffset(fx, fz) - 0.14;
+      fm.position.set(fx, fy, fz);
+      worldGroup.add(fm);
+      fishEntities.push({ id: fid, mesh: fm, baseX: fx, baseY: fy, baseZ: fz, phase: idx * 1.6 });
+    });
 
     const bugTypes = ['bug_sakura_moth', 'bug_luca_firefly', 'bug_honey_beetle'];
     [[-4, -2], [6, 3], [-9, 2], [9, -2]].forEach(([bx, bz], idx) => {
@@ -738,8 +929,8 @@ function rebuildWorld() {
       bugEntities.push({ id: `bug_${idx}`, speciesId: spId, mesh: bm, baseX: bx, baseZ: bz, phase: idx * 1.7 });
     });
 
-    // 6) 산책하는 동물 이웃·라이벌 NPC 스폰 (광장 산책로 주변 안전 지점)
-    const npcSpawns = [[-1.6, 1.8], [1.6, 2.8], [-2.2, 4.4]];
+    // 6) 산책하는 동물 이웃·라이벌 NPC 스폰
+    const npcSpawns = [[-1.6, 1.8], [1.8, 2.4], [-2.2, 4.4]];
     NEIGHBORS_DATA.forEach((nb, idx) => {
       if (idx > 0 && !state.invitedNeighbors.includes(nb.id) && idx < 2) return;
       const nm = buildAvatarMesh(
@@ -762,7 +953,7 @@ function rebuildWorld() {
       });
     });
 
-    // 7) 야외 배치된 가구 마운트
+    // 7) 야외 배치된 가구 마운트 (곡면 높이 자동 보정)
     for (const entry of state.planetPlaced) mountPlacedEntry(entry);
 
     if (zoneBtnTxt) zoneBtnTxt.textContent = '실내';
@@ -786,7 +977,10 @@ function mountPlacedEntry(entry) {
   const cat = getCatalogItem(entry.catalogId);
   if (!cat || !worldGroup) return null;
   const mesh = buildFurnitureMesh(cat);
-  mesh.position.set(entry.pos[0], entry.pos[1], entry.pos[2]);
+  const py = state.currentZone === 'planet' && cat.mountType !== 'clutter' && cat.mountType !== 'wall' && cat.mountType !== 'ceiling'
+    ? getTerrainHeightWorld(entry.pos[0], entry.pos[2]) + (cat.mountType === 'rug' ? 0.01 : 0)
+    : entry.pos[1];
+  mesh.position.set(entry.pos[0], py, entry.pos[2]);
   mesh.rotation.y = entry.rotY || 0;
   mesh.userData.placedUid = entry.uid;
   mesh.userData.catalogId = entry.catalogId;
@@ -813,12 +1007,12 @@ function applyAtmosphere() {
 
   if (state.lightingMode === 'day') {
     scene.background = getImageTexture('./assets/ui/sky_pastel_day.png');
-    scene.fog.color.set('#EBF6FF');
-    hemiLight.color.set('#E8F6FF');
+    scene.fog.color.set('#CFEFFF');
+    hemiLight.color.set('#E8F8FF');
     hemiLight.groundColor.set('#F5BA86');
-    hemiLight.intensity = state.weather === 'rain' ? 0.9 : 1.12;
+    hemiLight.intensity = state.weather === 'rain' ? 0.92 : 1.15;
     sunLight.color.set('#FFF2CE');
-    sunLight.intensity = state.weather === 'rain' ? 1.0 : 2.02;
+    sunLight.intensity = state.weather === 'rain' ? 1.05 : 2.02;
     sunLight.position.set(19, 29, 21);
     fillLight.color.set('#FFD8E6');
     fillLight.intensity = 0.42;
@@ -867,13 +1061,18 @@ function refreshAvatarVisuals() {
     fpHandsGroup = null;
   }
   if (worldAvatarMesh) scene.remove(worldAvatarMesh);
-  worldAvatarMesh = buildAvatarMesh(state.avatar, catalogs);
-  const handTool = state.decorateMode || state.planetMakerMode ? 'wand' : state.activeTool;
+  worldAvatarMesh = buildAvatarMesh(state.avatar, catalogs, 0.78);
+  const handTool = state.decorateMode || state.planetMakerMode ? 'hammer' : state.activeTool;
   if (handTool !== 'hand') {
     const toolProp = buildFirstPersonHands(state.avatar, catalogs, handTool);
-    toolProp.scale.setScalar(0.65);
-    toolProp.position.set(0.18, 0.68, 0.42);
-    worldAvatarMesh.add(toolProp);
+    toolProp.scale.setScalar(0.88);
+    if (worldAvatarMesh.userData?.rig?.armR) {
+      toolProp.position.set(0.05, -0.28, 0.08);
+      worldAvatarMesh.userData.rig.armR.add(toolProp);
+    } else {
+      toolProp.position.set(0.32, 0.54, 0.24);
+      worldAvatarMesh.add(toolProp);
+    }
   }
   worldAvatarMesh.visible = true;
   scene.add(worldAvatarMesh);
@@ -993,13 +1192,100 @@ function performMultiTileBatchAction() {
   }
 }
 
+function bumpGatherStack(delta = 1) {
+  state.gatherStats = state.gatherStats || { trees: 0, crops: 0, fish: 0, stack: 0 };
+  state.gatherStats.stack = (state.gatherStats.stack || 0) + delta;
+  const numEl = document.getElementById('pp-gather-stack-num');
+  const badge = document.getElementById('pp-gather-stack-badge');
+  if (numEl) numEl.textContent = String(state.gatherStats.stack);
+  if (badge) {
+    badge.classList.remove('pop');
+    void badge.offsetWidth;
+    badge.classList.add('pop');
+    setTimeout(() => badge.classList.remove('pop'), 220);
+  }
+}
+
+function spawnPoppingDrop(originPos, colorHex = '#B87B48', isLog = true) {
+  const geo = isLog ? new THREE.CylinderGeometry(0.11, 0.11, 0.42, 10) : new THREE.SphereGeometry(0.17, 10, 10);
+  const mat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.55 });
+  const m = new THREE.Mesh(geo, mat);
+  m.castShadow = true;
+  m.position.set(originPos.x, originPos.y + 1.4, originPos.z);
+  scene.add(m);
+  const ang = Math.random() * Math.PI * 2;
+  const spd = 1.6 + Math.random() * 1.4;
+  poppingDrops.push({
+    mesh: m,
+    vx: Math.cos(ang) * spd,
+    vy: 3.4 + Math.random() * 1.3,
+    vz: Math.sin(ang) * spd,
+    age: 0,
+    maxAge: 1.15
+  });
+}
+
+function harvestTreeEntity(tree) {
+  if (!tree) return;
+  player.swingTimer = 0.36;
+  tree.shakeTimer = 0.65;
+  tree.shakeDir = (Math.random() < 0.5 ? 1 : -1);
+
+  const origin = new THREE.Vector3(tree.x, tree.baseY, tree.z);
+  spawnBurst(new THREE.Vector3(tree.x, tree.baseY + 2.2, tree.z), '#9BF08E');
+  spawnPoppingDrop(origin, '#A66A3C', true);
+  spawnPoppingDrop(origin, '#B87A46', true);
+  if (tree.fruitCount > 0) {
+    tree.fruitCount--;
+    spawnPoppingDrop(origin, '#FF685C', false);
+    const fmList = tree.mesh?.userData?.fruitMeshes || [];
+    const visFruit = fmList.find((f) => f.visible);
+    if (visFruit) visFruit.visible = false;
+    systems.addInv('herb_berry', 1);
+  }
+
+  systems.addInv('wood', 2);
+  systems.addInv('clover', 1);
+  state.gatherStats = state.gatherStats || { trees: 0, crops: 0, fish: 0, stack: 0 };
+  state.gatherStats.trees = (state.gatherStats.trees || 0) + 1;
+  bumpGatherStack(3);
+  renderCatalogCards();
+  updateHUD();
+  saveState();
+  systems.grantLucaEnergy(14, '🌲 나무 채집! 🪵 원목+2 · 🍒 열매+1');
+}
+
+function constructNewCottageOnPlot() {
+  if (state.builtNewCottage) {
+    enterOrExitHouse('indoor');
+    return;
+  }
+  const hasWood = (state.inventory.wood || 0) >= 3;
+  if (!hasWood && state.coins < 250) {
+    showToast('🏡 새 집을 짓기 위해 🪵 원목 3개(또는 🌰 250)를 모아 주세요! 주변 나무를 흔들어 보세요.');
+    return;
+  }
+  if (hasWood) {
+    state.inventory.wood -= 3;
+  } else {
+    state.coins -= 250;
+  }
+  state.builtNewCottage = true;
+  if (buildPlotMesh) {
+    spawnBurst(buildPlotMesh.position, '#FFE466');
+    spawnBurst(buildPlotMesh.position, '#FF9EBB');
+  }
+  rebuildWorld();
+  saveState();
+  systems.grantLucaEnergy(45, '🏡 새 집 마련 완료! 집 안으로 들어가 인테리어를 꾸며보세요 ✨');
+}
+
 function harvestSinglePlot(plot, silent = false) {
   const cfg = CROPS_CATALOG.find((c) => c.id === plot.cropId);
   if (!cfg) return;
   const starMult = plot.quality >= 3 ? 1.6 : plot.quality === 2 ? 1.25 : 1.0;
   const sellVal = Math.round(cfg.baseSell * starMult);
   systems.addInv(cfg.id, 1);
-  // 밭 수확 연동 부자재 드롭
   systems.addInv('clover', 1);
   systems.addInv('herb_berry', 1);
   const bonusTags = ['🍀+1', '🍒+1'];
@@ -1007,7 +1293,12 @@ function harvestSinglePlot(plot, silent = false) {
   if ((plot.quality || 1) >= 3 || cfg.isHybrid) { systems.addInv('gold_flake', 1); bonusTags.push('✨+1'); }
 
   state.coins += Math.round(sellVal * 0.45);
-  spawnBurst(new THREE.Vector3(plot.x, 0.4, plot.z), cfg.color);
+  state.gatherStats = state.gatherStats || { trees: 0, crops: 0, fish: 0, stack: 0 };
+  state.gatherStats.crops = (state.gatherStats.crops || 0) + 1;
+  bumpGatherStack(2);
+  const plotPos = new THREE.Vector3(plot.x, getTerrainHeightWorld(plot.x, plot.z), plot.z);
+  spawnBurst(plotPos, cfg.color);
+  spawnPoppingDrop(plotPos, cfg.color, false);
 
   plot.cropId = null;
   plot.stage = 0;
@@ -1018,7 +1309,7 @@ function harvestSinglePlot(plot, silent = false) {
   renderCatalogCards();
 
   if (!silent) {
-    systems.grantLucaEnergy(12, `🌾 ${cfg.name} 수확! (${bonusTags.join(' ')})`);
+    systems.grantLucaEnergy(12, `🥕 ${cfg.name} 수확! (${bonusTags.join(' ')})`);
   }
 }
 
@@ -1027,7 +1318,9 @@ function scheduleNodeRespawn(savedNode) {
     if (state.currentZone !== 'planet' || !worldGroup) return;
     if (resourceNodes.some((r) => r.id === savedNode.id)) return;
     let m;
-    if (savedNode.kind === 'forage_spot' || savedNode.kind === 'mineral_spot') {
+    if (savedNode.kind === 'beach_shell') {
+      m = buildBeachShellMesh(savedNode.id);
+    } else if (savedNode.kind === 'forage_spot' || savedNode.kind === 'mineral_spot') {
       m = buildForageNodeMesh(savedNode.id, savedNode.variant || (savedNode.kind === 'mineral_spot' ? 'mineral' : 'herb'));
     } else {
       m = buildStarOreMesh(savedNode.id, savedNode.kind === 'drift_star');
@@ -1039,13 +1332,20 @@ function scheduleNodeRespawn(savedNode) {
 }
 
 function collectResourceNode(node, idx, silent = false) {
+  player.swingTimer = 0.3;
   const dropBadges = [];
   const grant = (id, qty, icon) => {
     systems.addInv(id, qty);
     dropBadges.push(`${icon}+${qty}`);
   };
 
-  if (node.kind === 'forage_spot') {
+  if (node.kind === 'beach_shell') {
+    grant('shell_pearl_clam', 1, '🐚');
+    grant('star_shell', 2, '✨');
+    state.gatherStats = state.gatherStats || { trees: 0, crops: 0, fish: 0, stack: 0 };
+    state.gatherStats.fish = (state.gatherStats.fish || 0) + 1;
+    bumpGatherStack(2);
+  } else if (node.kind === 'forage_spot') {
     grant('clover', 2, '🍀');
     grant('wood', 1, '🪵');
     const floraPick = Math.random();
@@ -1053,25 +1353,29 @@ function collectResourceNode(node, idx, silent = false) {
     else if (floraPick < 0.72) grant('pink_rose', 1, '🌹');
     else grant('herb_berry', 2, '🍒');
     if (state.weather === 'rain') grant('dew_drop', 1, '💧');
+    bumpGatherStack(2);
   } else if (node.kind === 'mineral_spot') {
     grant('cream_sand', 2, '🏜️');
     grant('terracotta', 1, '🧱');
     grant('mint_quartz', 1, '🧪');
     if (Math.random() < 0.45) grant('gold_flake', 1, '✨');
+    bumpGatherStack(2);
   } else if (node.kind === 'drift_star') {
     grant('drift_star', 1, '🍾');
     grant('star_shell', 2, '🐚');
     grant('silk_ribbon', 1, '🎀');
     systems.unlockInspo('card_star_fountain');
+    bumpGatherStack(2);
   } else {
     grant('star_ore', 1, '💎');
     grant('mint_quartz', 1, '🧪');
     grant('wood', 1, '🪵');
     grant('gold_flake', 1, '✨');
     systems.unlockInspo('card_meteor_lamp');
+    bumpGatherStack(2);
   }
 
-  spawnBurst(node.mesh.position, node.kind === 'forage_spot' ? '#95E27A' : '#D8B4FF');
+  spawnBurst(node.mesh.position, node.kind === 'beach_shell' ? '#FFB8D6' : node.kind === 'forage_spot' ? '#95E27A' : '#D8B4FF');
   worldGroup.remove(node.mesh);
   const snapshot = { id: node.id, kind: node.kind, variant: node.variant, x: node.x, z: node.z };
   resourceNodes.splice(idx, 1);
@@ -1420,10 +1724,102 @@ function getAimedObject(maxDist = 90) {
   return null;
 }
 
-// ==================== 눈앞 단일 상호작용 (E키 / 클릭) ====================
-function handleContextInteraction() {
-  const target = getAimedObject(6.5);
-  if (!target) return;
+// ==================== 근접 대화/포즈 12° 클로즈업 카메라 & 8방향 원형 도구 링 ====================
+function enterCloseupCamera(npcEntity, message) {
+  camRig.mode = 'closeup';
+  camRig.closeupTarget = npcEntity || null;
+  let desiredYaw = player.facingYaw + 0.28;
+  if (npcEntity) {
+    const dx = npcEntity.pos.x - player.pos.x;
+    const dz = npcEntity.pos.z - player.pos.z;
+    player.facingYaw = Math.atan2(dx, dz);
+    npcEntity.dirYaw = Math.atan2(-dx, -dz);
+    desiredYaw = player.facingYaw + 0.55;
+  } else {
+    player.emoteTimer = 2.8;
+    player.emoteType = 'cheer';
+  }
+  // 건물 벽에 가려지지 않는 개방된 하늘 시야각 자동 선택
+  const bObs = getWorldObstacleColliders(null, false, false).filter((o) => o.kind === 'building');
+  for (const offset of [0, 0.7, -0.7, 1.5, -1.5, Math.PI]) {
+    const testYaw = desiredYaw + offset;
+    const cx = player.pos.x + Math.sin(testYaw) * 3.8;
+    const cz = player.pos.z + Math.cos(testYaw) * 3.8;
+    const blocked = bObs.some((o) => Math.abs(cx - o.x) < (o.rx || 1.9) + 0.6 && Math.abs(cz - o.z) < (o.rz || 1.6) + 0.6);
+    if (!blocked) {
+      desiredYaw = testYaw;
+      break;
+    }
+  }
+  camRig.targetYaw = desiredYaw;
+  camRig.targetPitchDeg = 12.5;
+  camRig.targetDist = 4.2;
+
+  const bar = document.getElementById('pp-closeup-bar');
+  const txt = document.getElementById('pp-closeup-text');
+  const giftBtn = document.getElementById('pp-btn-closeup-gift');
+  if (txt) txt.textContent = message || '오늘도 햇살 가득한 쁘띠 플래닛이에요! ✨';
+  if (giftBtn) giftBtn.style.display = npcEntity ? 'inline-flex' : 'none';
+  bar?.classList.remove('hidden');
+}
+
+function exitCloseupCamera() {
+  if (camRig.mode !== 'closeup') return;
+  camRig.mode = 'follow';
+  camRig.closeupTarget = null;
+  camRig.targetPitchDeg = 24.5;
+  camRig.targetDist = 8.1;
+  document.getElementById('pp-closeup-bar')?.classList.add('hidden');
+}
+
+function openRadialWheel() {
+  if (state.decorateMode || state.planetMakerMode) return;
+  radialWheelOpen = true;
+  document.getElementById('pp-radial-wheel-overlay')?.classList.add('open');
+  syncRadialWheelUI(state.activeTool);
+}
+
+function closeRadialWheel() {
+  radialWheelOpen = false;
+  document.getElementById('pp-radial-wheel-overlay')?.classList.remove('open');
+}
+
+function syncRadialWheelUI(toolId) {
+  const tool = RADIAL_TOOLS.find((t) => t.id === toolId) || RADIAL_TOOLS[0];
+  document.querySelectorAll('.pp-radial-slot').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.rtool === tool.id);
+  });
+  const pill = document.getElementById('pp-radial-center-pill');
+  if (pill) pill.textContent = `${tool.icon} ${tool.name} · ${tool.sub}`;
+  const mainIco = document.getElementById('pp-main-action-icon');
+  const mainLbl = document.getElementById('pp-main-action-label');
+  if (mainIco) mainIco.textContent = tool.icon;
+  if (mainLbl) mainLbl.textContent = tool.name;
+}
+
+// ==================== 눈앞 / 타겟 마커(⦿) 단일 상호작용 (메인 버튼 / E키 / 클릭) ====================
+function handleContextInteraction(explicitTarget = null) {
+  const target = explicitTarget || currentTargetInfo?.mesh || getAimedObject(7.2);
+  if (!target) {
+    // 주변에 대상이 없을 때 도구별 특수 액션 (요리 프라이팬 -> 요리창 / 새총 -> 가장 가까운 나무 열매 / 망치 -> 꾸미기)
+    if (state.activeTool === 'pan') {
+      systems.openSubAppModal('stardash');
+    } else if (state.activeTool === 'slingshot') {
+      const nearTree = treeEntities.find((t) => Math.hypot(t.x - player.pos.x, t.z - player.pos.z) <= 10.5);
+      if (nearTree) {
+        harvestTreeEntity(nearTree);
+      } else {
+        spawnBurst(player.pos, '#FFE466');
+        showToast('🎯 새총 발사! 나무 근처에서 쏘면 열매와 목재가 떨어져요!');
+      }
+    } else if (state.activeTool === 'hammer') {
+      toggleDecorateMode(true);
+    } else {
+      player.swingTimer = 0.25;
+      showToast('근처 나무·밭·해변 물고기 가까이 다가가면 ⦿ 타겟이 떠요!');
+    }
+    return;
+  }
 
   // 1) 배치된 가구 상호작용 (앉기 / 조명 토글 / 원목 블라인드 토글 / 요리 / 옷장)
   if (target.userData.placedUid) {
@@ -1459,7 +1855,7 @@ function handleContextInteraction() {
     if (cat.interactType === 'sit') {
       const dir = new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), entry.rotY || 0);
       player.pos.set(target.position.x + dir.x * 0.4, target.position.y, target.position.z + dir.z * 0.4);
-      player.yaw = entry.rotY || 0;
+      player.facingYaw = entry.rotY || 0;
       spawnBurst(target.position, '#FFB6C8');
       state.coins += 20;
       updateHUD();
@@ -1473,9 +1869,14 @@ function handleContextInteraction() {
     return;
   }
 
-  // 2) 행성 건물 / 루카 나무 / 작물 / 물고기 / 곤충 / 광석 / 이웃 상호작용
+  // 2) 나무 채집 / 새 집 짓기 / 건물 / 루카 나무 / 작물 / 해변 어류·조개 / 곤충 / 광석 / 이웃 클로즈업 대화
   const kind = target.userData.interactKind;
-  if (kind === 'exit_house') {
+  if (kind === 'tree_spot') {
+    const tr = treeEntities.find((t) => t.id === target.userData.treeId);
+    if (tr) harvestTreeEntity(tr);
+  } else if (kind === 'build_plot') {
+    constructNewCottageOnPlot();
+  } else if (kind === 'exit_house') {
     enterOrExitHouse('planet');
   } else if (kind === 'luca_arbor') {
     systems.openSubAppModal('luca');
@@ -1483,12 +1884,13 @@ function handleContextInteraction() {
     systems.openSubAppModal('voyage');
   } else if (kind === 'building') {
     const bId = target.userData.buildingId;
-    if (bId === 'player_house') enterOrExitHouse('indoor');
+    if (bId === 'player_house' || bId === 'new_cottage_home') enterOrExitHouse('indoor');
     else if (bId === 'omni_gallery') systems.openSubAppModal('gallery');
     else if (bId === 'general_shop') systems.openSubAppModal('stardash');
     else if (bId === 'plaza_hq') systems.openSubAppModal('origin');
     else systems.openSubAppModal('neighbors');
   } else if (kind === 'crop_plot') {
+    player.swingTimer = 0.32;
     const plot = state.cropPlots.find((p) => p.id === target.userData.plotId);
     if (!plot) return;
     if (!plot.cropId) {
@@ -1505,11 +1907,12 @@ function handleContextInteraction() {
         plot.quality = 3;
       }
       mountCropPlot(plot);
-      showToast(`🌱 ${seedCfg.name} 파종 · 💧+1`);
+      showToast(`🌱 ${seedCfg.name} 파종 완료 · 💧+1`);
     } else if (plot.stage >= 2) {
       harvestSinglePlot(plot, false);
     } else {
       plot.watered = true;
+      plot.stage = Math.min(2, plot.stage + 1);
       systems.addInv('dew_drop', 2);
       if (Math.random() < 0.55) systems.addInv('terracotta', 1);
       if ((state.inventory.fertilizer || 0) > 0 && !plot.fertilized) {
@@ -1517,41 +1920,54 @@ function handleContextInteraction() {
         plot.fertilized = true;
         plot.quality = 3;
       }
-      showToast('🚿 물주기 완료 · 💧+2');
+      showToast('🚿 밭 가꾸기 & 물주기 완료! 쑥쑥 자랐어요 ✨');
       mountCropPlot(plot);
     }
     renderCatalogCards();
     updateHUD();
     saveState();
-  } else if (kind === 'star_ore' || kind === 'drift_star' || kind === 'forage_spot' || kind === 'mineral_spot') {
+  } else if (kind === 'star_ore' || kind === 'drift_star' || kind === 'forage_spot' || kind === 'mineral_spot' || kind === 'beach_shell') {
     const idx = resourceNodes.findIndex((n) => n.id === target.userData.nodeId);
     if (idx !== -1) collectResourceNode(resourceNodes[idx], idx, false);
   } else if (kind === 'fish_spot') {
-    const pool = ['fish_cloud_carp', 'fish_star_koi', 'fish_udon_puffer'];
+    player.swingTimer = 0.38;
+    const pool = ['fish_cloud_carp', 'fish_star_koi', 'fish_udon_puffer', 'fish_coral_clown'];
     const pick = pool[Math.floor(Math.random() * pool.length)];
+    const fishNames = { fish_cloud_carp: '구름붕어', fish_star_koi: '별빛비단잉어', fish_udon_puffer: '우동복어', fish_coral_clown: '산호 흰동가리' };
     systems.addInv(pick, 1);
     systems.addInv('star_shell', 2);
     systems.addInv('dew_drop', 1);
+    state.gatherStats = state.gatherStats || { trees: 0, crops: 0, fish: 0, stack: 0 };
+    state.gatherStats.fish = (state.gatherStats.fish || 0) + 1;
+    bumpGatherStack(2);
     const extra = Math.random() < 0.35 ? ' · 🍾+1' : '';
     if (extra) systems.addInv('drift_star', 1);
     spawnBurst(target.position, '#8CE2FF');
+    spawnPoppingDrop(target.position, '#56C8F2', false);
     renderCatalogCards();
-    systems.grantLucaEnergy(16, `🎣 낚시 성공 · 🐚+2 · 💧+1${extra}`);
+    systems.grantLucaEnergy(16, `🐟 [${fishNames[pick]}] 수집! 🐚+2 · 💧+1${extra}`);
   } else if (kind === 'bug_spot') {
+    player.swingTimer = 0.32;
     const idx = bugEntities.findIndex((b) => b.id === target.userData.bugId);
     if (idx !== -1) {
       const b = bugEntities[idx];
       systems.addInv(b.speciesId, 1);
       systems.addInv('silk_ribbon', 1);
       systems.addInv('lavender', 1);
+      bumpGatherStack(2);
       spawnBurst(b.mesh.position, '#E5FF8A');
       worldGroup.remove(b.mesh);
       bugEntities.splice(idx, 1);
       renderCatalogCards();
-      systems.grantLucaEnergy(15, '🦋 포충망 채집 · 🎀+1 · 🪻+1');
+      systems.grantLucaEnergy(15, '🦋 잠자리채 채집 · 🎀+1 · 🪻+1');
     }
   } else if (kind === 'neighbor') {
-    systems.openSubAppModal('neighbors');
+    const nb = neighborEntities.find((n) => n.id === target.userData.neighborId);
+    if (nb) {
+      enterCloseupCamera(nb, `${nb.data.name}: "${nb.data.greet}"`);
+    } else {
+      systems.openSubAppModal('neighbors');
+    }
   }
 }
 
@@ -1592,6 +2008,13 @@ function computeDecorStats() {
   return { pop, inc, activeSynergies };
 }
 
+function getActiveTrackedMission() {
+  const pinned = PLANET_MISSIONS.find((m) => m.id === state.pinnedMissionId);
+  if (pinned && !pinned.check(state)) return pinned;
+  const firstOpen = PLANET_MISSIONS.find((m) => !m.check(state));
+  return firstOpen || PLANET_MISSIONS[PLANET_MISSIONS.length - 1];
+}
+
 function updateHUD() {
   const { pop, inc, activeSynergies } = computeDecorStats();
   const originCfg = PLANET_ORIGINS.find((o) => o.id === state.planetOrigin) || PLANET_ORIGINS[0];
@@ -1603,8 +2026,15 @@ function updateHUD() {
   setTxt('pp-luca-val', state.lucaEnergy);
   setTxt('pp-gem-val', (state.inventory.star_ore || 0) + (state.inventory.drift_star || 0));
   setTxt('pp-mat-val', systems ? systems.getTotalMaterialCount() : 0);
+  setTxt('pp-gather-stack-num', String(state.gatherStats?.stack || 0));
   setTxt('pp-pop-val', `+${pop}%`);
   setTxt('pp-inc-val', `+${inc}%`);
+
+  const mission = getActiveTrackedMission();
+  if (mission) {
+    const status = mission.check(state) ? '완료! (클릭해 수령)' : mission.progressText(state);
+    setTxt('pp-mission-tracker-txt', `${mission.title} · ${status}`);
+  }
 
   const loadInfo = computeCurrentSectorLoad();
   setTxt('pp-sector-name', loadInfo.name);
@@ -1727,31 +2157,39 @@ function initAvatarPreviewStage() {
   avatarPreview = { scene: sc, camera: cam, renderer: ren, mesh };
 }
 
-// ==================== 이벤트 바인딩 ====================
+// ==================== 이벤트 바인딩 (플로팅 조이스틱 · 우측 드래그 카메라 · 원형 도구 링) ====================
 function bindEvents() {
   const wrap = document.getElementById('petit-planet-canvas-wrap');
 
   window.addEventListener('keydown', (e) => {
     const k = e.key.toLowerCase();
-    if (k === 'w' || e.key === 'ArrowUp') player.keys.w = true;
-    if (k === 's' || e.key === 'ArrowDown') player.keys.s = true;
-    if (k === 'a' || e.key === 'ArrowLeft') player.keys.a = true;
-    if (k === 'd' || e.key === 'ArrowRight') player.keys.d = true;
+    if (k === 'w' || e.key === 'ArrowUp') { player.keys.w = true; exitCloseupCamera(); }
+    if (k === 's' || e.key === 'ArrowDown') { player.keys.s = true; exitCloseupCamera(); }
+    if (k === 'a' || e.key === 'ArrowLeft') { player.keys.a = true; exitCloseupCamera(); }
+    if (k === 'd' || e.key === 'ArrowRight') { player.keys.d = true; exitCloseupCamera(); }
     if (e.code === 'Space' && player.onGround) { player.velY = 5.6; player.onGround = false; }
-    if (e.code === 'Tab') { e.preventDefault(); toggleDecorateMode(); }
+    if (e.code === 'Tab') {
+      e.preventDefault();
+      if (radialWheelOpen) closeRadialWheel();
+      else openRadialWheel();
+    }
+    if (k === 'escape') {
+      closeRadialWheel();
+      exitCloseupCamera();
+    }
     if (k === 'm') togglePlanetMaker();
     if (k === 'p') openModal('pp-modal-phone');
     if (k === 'f') performMultiTileBatchAction();
     if (k === 'e' && !state.decorateMode && !state.planetMakerMode) handleContextInteraction();
     if (k === 'r' && state.decorateMode) state.previewRotY += Math.PI / 6;
     if (k === 'x' && state.decorateMode) removeAimedPlacedItem();
-    if (k === 'q') camRig.targetYaw -= 0.32;
+    if (k === 'q') camRig.targetYaw -= 0.35;
     if (k === 'v') {
       state.birdEyeOverride = !state.birdEyeOverride;
       syncViewToggleBtn();
     }
-    const toolMap = { '1': 'hand', '2': 'watering', '3': 'rod', '4': 'net', '5': 'hammer' };
-    if (toolMap[k]) selectQuickTool(toolMap[k]);
+    const toolMap = { '1': 'hand', '2': 'axe', '3': 'shovel', '4': 'rod', '5': 'net', '6': 'pan', '7': 'slingshot', '8': 'hammer' };
+    if (toolMap[k]) selectQuickTool(toolMap[k], false);
   });
 
   window.addEventListener('keyup', (e) => {
@@ -1762,33 +2200,103 @@ function bindEvents() {
     if (k === 'd' || e.key === 'ArrowRight') player.keys.d = false;
   });
 
+  // 1) 좌측 하단 플로팅 이동 조이스틱 (360° 부드러운 주행 + 세로 강제 회전 좌표 100% 보정!)
+  const joyZone = document.getElementById('pp-joystick-zone');
+  const joyBase = document.getElementById('pp-joy-base');
+  const joyKnob = document.getElementById('pp-joy-knob');
+  const resetJoystick = () => {
+    joystick.active = false;
+    joystick.pointerId = null;
+    joystick.vecX = 0;
+    joystick.vecY = 0;
+    if (joyBase) {
+      joyBase.classList.remove('active');
+      joyBase.style.left = '22px';
+      joyBase.style.top = '';
+      joyBase.style.bottom = '14px';
+    }
+    if (joyKnob) joyKnob.style.transform = 'translate(0px, 0px)';
+  };
+  if (joyZone && joyBase && joyKnob) {
+    joyZone.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      exitCloseupCamera();
+      const lp = mapClientToLogical(e.clientX, e.clientY);
+      const rect = joyZone.getBoundingClientRect();
+      const zOrigin = mapClientToLogical(rect.left, rect.top);
+      const localX = THREE.MathUtils.clamp(lp.x - zOrigin.x, 54, Math.max(108, joyZone.offsetWidth) - 54);
+      const localY = THREE.MathUtils.clamp(lp.y - zOrigin.y, 54, Math.max(108, joyZone.offsetHeight) - 54);
+      joystick.active = true;
+      joystick.pointerId = e.pointerId;
+      joystick.originX = localX;
+      joystick.originY = localY;
+      joystick.vecX = 0;
+      joystick.vecY = 0;
+      joyZone.setPointerCapture?.(e.pointerId);
+      joyBase.style.left = `${localX - 54}px`;
+      joyBase.style.top = `${localY - 54}px`;
+      joyBase.style.bottom = '';
+      joyBase.classList.add('active');
+      joyKnob.style.transform = 'translate(0px, 0px)';
+    });
+    joyZone.addEventListener('pointermove', (e) => {
+      if (!joystick.active || e.pointerId !== joystick.pointerId) return;
+      e.stopPropagation();
+      const lp = mapClientToLogical(e.clientX, e.clientY);
+      const rect = joyZone.getBoundingClientRect();
+      const zOrigin = mapClientToLogical(rect.left, rect.top);
+      let dx = (lp.x - zOrigin.x) - joystick.originX;
+      let dy = (lp.y - zOrigin.y) - joystick.originY;
+      const dist = Math.hypot(dx, dy);
+      if (dist > joystick.maxRadius && dist > 0) {
+        dx = (dx / dist) * joystick.maxRadius;
+        dy = (dy / dist) * joystick.maxRadius;
+      }
+      joyKnob.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`;
+      joystick.vecX = dx / joystick.maxRadius;
+      joystick.vecY = dy / joystick.maxRadius;
+    });
+    joyZone.addEventListener('pointerup', (e) => { if (e.pointerId === joystick.pointerId) resetJoystick(); });
+    joyZone.addEventListener('pointercancel', (e) => { if (e.pointerId === joystick.pointerId) resetJoystick(); });
+  }
+
+  // 2) 화면 우측/빈 공간 드래그로 캐릭터 중심 부드러운 3인칭 시점 회전 + 짧은 탭 상호작용/이동!
   wrap.addEventListener('pointerdown', (e) => {
     if (e.button === 2 && state.decorateMode) { removeAimedPlacedItem(); return; }
+    const lp = mapClientToLogical(e.clientX, e.clientY);
     player.draggingLook = true;
+    player.dragPointerId = e.pointerId;
     player.dragMovedPx = 0;
-    player.lastPointerX = e.clientX;
-    player.lastPointerY = e.clientY;
+    player.lastPointerX = lp.x;
+    player.lastPointerY = lp.y;
   });
 
   window.addEventListener('pointermove', (e) => {
-    pointerNdc.x = (e.clientX / window.innerWidth) * 2 - 1;
-    pointerNdc.y = -(e.clientY / window.innerHeight) * 2 + 1;
+    const lp = mapClientToLogical(e.clientX, e.clientY);
+    pointerNdc.x = (lp.x / Math.max(1, lp.width)) * 2 - 1;
+    pointerNdc.y = -(lp.y / Math.max(1, lp.height)) * 2 + 1;
     usePointerRay = true;
 
-    if (player.draggingLook) {
-      const dx = e.clientX - player.lastPointerX;
-      const dy = e.clientY - player.lastPointerY;
+    if (player.draggingLook && e.pointerId === player.dragPointerId) {
+      const dx = lp.x - player.lastPointerX;
+      const dy = lp.y - player.lastPointerY;
       player.dragMovedPx += Math.hypot(dx, dy);
-      player.lastPointerX = e.clientX;
-      player.lastPointerY = e.clientY;
-      // 자유 360도 카메라 회전 잠금: 캐릭터 추종 카메라 시점 유지
+      player.lastPointerX = lp.x;
+      player.lastPointerY = lp.y;
+      if (player.dragMovedPx > 4) {
+        camRig.targetYaw -= dx * 0.0062;
+        if (camRig.mode !== 'closeup') {
+          camRig.targetPitchDeg = THREE.MathUtils.clamp(camRig.targetPitchDeg + dy * 0.14, 15, 42);
+        }
+      }
     }
   });
 
   window.addEventListener('pointerup', (e) => {
-    if (!player.draggingLook) return;
+    if (!player.draggingLook || e.pointerId !== player.dragPointerId) return;
     player.draggingLook = false;
-    if (e.target !== renderer.domElement || player.dragMovedPx >= 6 || e.button !== 0) return;
+    player.dragPointerId = null;
+    if (e.target !== renderer.domElement || player.dragMovedPx >= 7 || e.button !== 0) return;
 
     if (state.planetMakerMode) {
       applyMakerClick();
@@ -1801,9 +2309,9 @@ function bindEvents() {
     } else {
       const aimed = getAimedObject(90);
       if (aimed) {
-        handleContextInteraction();
+        handleContextInteraction(aimed);
       } else {
-        // 바닥 타일 클릭 시 캐릭터가 총총 걸어가는 2.5D 탭 이동!
+        exitCloseupCamera();
         const floors = state.currentZone === 'indoor' ? (indoorRefs?.placementTargets.floors || []) : (planetRefs?.floorMeshes || []);
         raycaster.setFromCamera(pointerNdc, camera);
         const fHits = raycaster.intersectObjects(floors, false);
@@ -1811,7 +2319,7 @@ function bindEvents() {
           player.walkTarget = fHits[0].point.clone();
           if (walkTargetRing) {
             walkTargetRing.visible = true;
-            walkTargetRing.position.set(player.walkTarget.x, player.walkTarget.y + 0.05, player.walkTarget.z);
+            walkTargetRing.position.set(player.walkTarget.x, player.walkTarget.y + 0.06, player.walkTarget.z);
           }
         }
       }
@@ -1823,27 +2331,125 @@ function bindEvents() {
     if (state.decorateMode && state.selectedCatalogId && e.shiftKey) {
       state.previewRotY += (e.deltaY > 0 ? 1 : -1) * (Math.PI / 12);
     } else {
-      const delta = THREE.MathUtils.clamp(e.deltaY * 0.00085, -0.14, 0.14);
-      camRig.targetZoom = THREE.MathUtils.clamp(camRig.targetZoom + delta, 0.60, 1.28);
+      const delta = THREE.MathUtils.clamp(e.deltaY * 0.0035, -0.75, 0.75);
+      camRig.targetDist = THREE.MathUtils.clamp(camRig.targetDist + delta, 5.6, 12.2);
     }
   }, { passive: true });
 
-  document.getElementById('pp-btn-zoom-in')?.addEventListener('click', () => {
-    camRig.targetZoom = THREE.MathUtils.clamp(camRig.targetZoom - 0.12, 0.60, 1.28);
+  // 3) 우측 하단 크림색 원형 메인 액션 버튼 (짧게 탭: 채집/수확 · 길게 누르기: 8방향 원형 도구 링!)
+  const mainBtn = document.getElementById('pp-main-action-btn');
+  let mainHoldTimer = null;
+  let mainHeldOpened = false;
+  if (mainBtn) {
+    mainBtn.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      mainHeldOpened = false;
+      mainHoldTimer = setTimeout(() => {
+        mainHeldOpened = true;
+        openRadialWheel();
+      }, 260);
+    });
+    const finishMainBtn = (e, runAction) => {
+      e.stopPropagation();
+      if (mainHoldTimer) { clearTimeout(mainHoldTimer); mainHoldTimer = null; }
+      if (runAction && !mainHeldOpened) {
+        handleContextInteraction();
+      }
+    };
+    mainBtn.addEventListener('pointerup', (e) => finishMainBtn(e, true));
+    mainBtn.addEventListener('pointercancel', (e) => finishMainBtn(e, false));
+  }
+
+  // 4) 8방향 원형 도구 링 슬롯 & 배경 닫기 바인딩
+  document.getElementById('pp-btn-radial-toggle')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (radialWheelOpen) closeRadialWheel();
+    else openRadialWheel();
   });
-  document.getElementById('pp-btn-zoom-out')?.addEventListener('click', () => {
-    camRig.targetZoom = THREE.MathUtils.clamp(camRig.targetZoom + 0.12, 0.60, 1.28);
+  document.getElementById('pp-radial-wheel-overlay')?.addEventListener('click', (e) => {
+    if (e.target.id === 'pp-radial-wheel-overlay') closeRadialWheel();
+  });
+  document.querySelectorAll('.pp-radial-slot').forEach((slot) => {
+    slot.addEventListener('pointerenter', () => {
+      const t = RADIAL_TOOLS.find((x) => x.id === slot.dataset.rtool);
+      const pill = document.getElementById('pp-radial-center-pill');
+      if (t && pill) pill.textContent = `${t.icon} ${t.name} · ${t.sub}`;
+    });
+    slot.addEventListener('click', (e) => {
+      e.stopPropagation();
+      selectQuickTool(slot.dataset.rtool, false);
+      closeRadialWheel();
+    });
   });
 
-  document.querySelectorAll('.pp-dpad-btn').forEach((btn) => {
-    const dir = btn.dataset.move;
-    btn.addEventListener('pointerdown', () => { player.keys[dir] = true; });
-    btn.addEventListener('pointerup', () => { player.keys[dir] = false; });
-    btn.addEventListener('pointerleave', () => { player.keys[dir] = false; });
+  // 5) 노란색 동심원 타겟 마커(⦿) 직접 탭 상호작용
+  document.getElementById('pp-target-marker')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    handleContextInteraction();
   });
 
-  document.querySelectorAll('[data-qtool]').forEach((btn) => {
-    btn.addEventListener('click', () => selectQuickTool(btn.dataset.qtool));
+  // 6) 상단 좌측 임무 탭 · 압정 핀 · 추적 라인
+  document.getElementById('pp-btn-mission-list')?.addEventListener('click', () => systems.openSubAppModal('missions'));
+  document.getElementById('pp-btn-mission-pin')?.addEventListener('click', () => {
+    const idx = PLANET_MISSIONS.findIndex((m) => m.id === state.pinnedMissionId);
+    const next = PLANET_MISSIONS[(idx + 1) % PLANET_MISSIONS.length];
+    state.pinnedMissionId = next.id;
+    updateHUD();
+    saveState();
+    showToast(`📌 추적 임무 변경: ${next.title}`);
+  });
+  document.getElementById('pp-mission-tracker')?.addEventListener('click', () => {
+    const m = getActiveTrackedMission();
+    if (m?.check(state)) {
+      systems.openSubAppModal('missions');
+    } else if (m?.targetHint === 'build_plot' && !state.builtNewCottage) {
+      player.walkTarget = new THREE.Vector3(4.2, getTerrainHeightWorld(4.2, 7.4), 7.4);
+      showToast('🏡 동남쪽 새 집 부지로 안내해 드릴게요!');
+    } else if (m?.targetHint === 'house') {
+      enterOrExitHouse('indoor');
+    } else if (m?.targetHint === 'fish') {
+      player.walkTarget = new THREE.Vector3(-2.0, getTerrainHeightWorld(-2.0, 12.2), 12.2);
+      showToast('🐟 남쪽 해변 물고기 스팟으로 안내해 드릴게요!');
+    } else {
+      systems.openSubAppModal('missions');
+    }
+  });
+
+  // 7) 상단 우측 골드/오렌지 원형 아이콘 5종 (이벤트 / 별바다 배 / 스타 코브 / 도감 / 가방)
+  document.getElementById('pp-top-event')?.addEventListener('click', () => systems.openSubAppModal('events'));
+  document.getElementById('pp-top-voyage')?.addEventListener('click', () => systems.openSubAppModal('voyage'));
+  document.getElementById('pp-top-starcove')?.addEventListener('click', () => systems.openSubAppModal('bldg_shop'));
+  document.getElementById('pp-top-gallery')?.addEventListener('click', () => systems.openSubAppModal('gallery'));
+  document.getElementById('pp-top-bag')?.addEventListener('click', () => systems.openSubAppModal('mat_bag'));
+  document.getElementById('pp-gather-stack-badge')?.addEventListener('click', () => systems.openSubAppModal('mat_bag'));
+
+  // 8) 하단 좌측 미니 아이콘 3종 (감정표현 클로즈업 / 카메라 스냅 / 채팅) & 점프/포즈
+  document.getElementById('pp-btn-emote')?.addEventListener('click', () => {
+    if (camRig.mode === 'closeup') {
+      exitCloseupCamera();
+    } else {
+      enterCloseupCamera(null, '✨ 찰칵! 푸른 하늘과 나무 아래에서 포즈를 취했어요!');
+      spawnBurst(player.pos, '#FFE466');
+    }
+  });
+  document.getElementById('pp-btn-snap')?.addEventListener('click', () => {
+    state.birdEyeOverride = !state.birdEyeOverride;
+    syncViewToggleBtn();
+    showToast(state.birdEyeOverride ? '📷 행성 전체 조망 뷰로 전환했어요!' : '📷 3인칭 로우 카메라로 돌아왔어요!');
+  });
+  document.getElementById('pp-btn-chat')?.addEventListener('click', () => openModal('pp-modal-phone'));
+  document.getElementById('pp-btn-jump-pose')?.addEventListener('click', () => {
+    if (player.onGround) {
+      player.velY = 5.6;
+      player.onGround = false;
+      player.emoteTimer = 0.7;
+      player.emoteType = 'cheer';
+    }
+  });
+  document.getElementById('pp-btn-closeup-exit')?.addEventListener('click', () => exitCloseupCamera());
+  document.getElementById('pp-btn-closeup-gift')?.addEventListener('click', () => {
+    exitCloseupCamera();
+    systems.openSubAppModal('neighbors');
   });
 
   document.querySelectorAll('[data-mtool]').forEach((btn) => {
@@ -1854,16 +2460,12 @@ function bindEvents() {
     });
   });
 
-  document.getElementById('pp-btn-phone')?.addEventListener('click', () => openModal('pp-modal-phone'));
-  document.getElementById('pp-btn-bldg-shop')?.addEventListener('click', () => systems.openSubAppModal('p2p_market'));
   document.getElementById('pp-btn-mat-pill')?.addEventListener('click', () => systems.openSubAppModal('mat_bag'));
-  document.getElementById('pp-btn-bldg-stamp')?.addEventListener('click', () => systems.openSubAppModal('bldg_shop'));
   document.getElementById('pp-btn-back-phone')?.addEventListener('click', () => {
     closeModal('pp-modal-universal');
     openModal('pp-modal-phone');
   });
   document.getElementById('pp-btn-zone-switch')?.addEventListener('click', () => enterOrExitHouse());
-  document.getElementById('pp-btn-maker')?.addEventListener('click', () => togglePlanetMaker());
   document.getElementById('pp-btn-close-maker')?.addEventListener('click', () => {
     togglePlanetMaker(false);
     toggleDecorateMode(false);
@@ -1883,29 +2485,7 @@ function bindEvents() {
   document.getElementById('pp-btn-open-avatar-chip')?.addEventListener('click', () => openModal('pp-modal-avatar'));
   document.getElementById('pp-btn-presets')?.addEventListener('click', () => openModal('pp-modal-presets'));
   document.getElementById('pp-btn-expand')?.addEventListener('click', () => openModal('pp-modal-expand'));
-  document.getElementById('pp-btn-batch-action')?.addEventListener('click', () => performMultiTileBatchAction());
-  document.getElementById('pp-btn-cash-bonus')?.addEventListener('click', () => {
-    const { pop, inc } = computeDecorStats();
-    const bonus = Math.max(100, Math.round((pop + inc) * 0.25));
-    state.coins += bonus;
-    spawnBurst(player.pos, '#FFE066');
-    updateHUD();
-    saveState();
-    showToast(`💸 행성 인기 수익 보너스 +${bonus.toLocaleString()} 코인 수령!`);
-  });
   document.getElementById('pp-interact-prompt')?.addEventListener('click', () => handleContextInteraction());
-
-  document.getElementById('pp-btn-lighting')?.addEventListener('click', () => {
-    const order = ['day', 'sunset', 'night'];
-    state.lightingMode = order[(order.indexOf(state.lightingMode) + 1) % order.length];
-    applyAtmosphere();
-    saveState();
-  });
-
-  document.getElementById('pp-btn-view-toggle')?.addEventListener('click', () => {
-    state.birdEyeOverride = !state.birdEyeOverride;
-    syncViewToggleBtn();
-  });
 
   document.getElementById('pp-btn-rotate-left')?.addEventListener('click', () => { state.previewRotY += Math.PI / 4; });
   document.getElementById('pp-btn-clear-hand')?.addEventListener('click', () => setGhostCatalogItem(null));
@@ -1916,65 +2496,15 @@ function bindEvents() {
   });
 }
 
-function selectQuickTool(toolId) {
-  state.activeTool = toolId;
-  document.querySelectorAll('[data-qtool]').forEach((b) => b.classList.toggle('active', b.dataset.qtool === toolId));
+function selectQuickTool(toolId, autoAct = false) {
+  const valid = RADIAL_TOOLS.find((t) => t.id === toolId) || RADIAL_TOOLS[0];
+  state.activeTool = valid.id;
+  syncRadialWheelUI(valid.id);
   refreshAvatarVisuals();
+  showToast(`${valid.icon} [${valid.name}] 장착 (${valid.sub})`);
 
-  // 도구 버튼(1~5) 선택 시 캐릭터와 가장 가까운 주변 대상 즉시 행동 연계
-  if (state.currentZone !== 'planet' || state.decorateMode || state.planetMakerMode) return;
-  const nearDist = 5.4;
-  const findNearestNodeIdx = (pred) => {
-    let bestIdx = -1;
-    let bestD = nearDist;
-    resourceNodes.forEach((n, idx) => {
-      if (!pred(n)) return;
-      const d = Math.hypot(n.x - player.pos.x, n.z - player.pos.z);
-      if (d <= bestD) { bestD = d; bestIdx = idx; }
-    });
-    return bestIdx;
-  };
-  if (toolId === 'hand') {
-    const idx = findNearestNodeIdx((n) => n.kind === 'forage_spot' || n.kind === 'drift_star');
-    if (idx !== -1) collectResourceNode(resourceNodes[idx], idx, false);
-  } else if (toolId === 'watering') {
-    const plot = state.cropPlots.find((p) => Math.hypot(p.x - player.pos.x, p.z - player.pos.z) <= nearDist);
-    if (plot) {
-      plot.watered = true;
-      systems.addInv('dew_drop', 2);
-      if (Math.random() < 0.5) systems.addInv('terracotta', 1);
-      mountCropPlot(plot);
-      renderCatalogCards();
-      updateHUD();
-      saveState();
-      showToast('🚿 물주기 · 💧+2');
-    }
-  } else if (toolId === 'rod') {
-    const fish = fishEntities.find((f) => Math.hypot(f.baseX - player.pos.x, f.baseZ - player.pos.z) <= nearDist + 1.2);
-    if (fish) {
-      systems.addInv('fish_cloud_carp', 1);
-      systems.addInv('star_shell', 2);
-      systems.addInv('dew_drop', 1);
-      spawnBurst(fish.mesh.position, '#8CE2FF');
-      renderCatalogCards();
-      systems.grantLucaEnergy(16, '🎣 낚시 성공 · 🐚+2 · 💧+1');
-    }
-  } else if (toolId === 'net') {
-    const bIdx = bugEntities.findIndex((b) => b.mesh.position.distanceTo(player.pos) <= nearDist);
-    if (bIdx !== -1) {
-      const b = bugEntities[bIdx];
-      systems.addInv(b.speciesId, 1);
-      systems.addInv('silk_ribbon', 1);
-      systems.addInv('lavender', 1);
-      spawnBurst(b.mesh.position, '#E5FF8A');
-      worldGroup.remove(b.mesh);
-      bugEntities.splice(bIdx, 1);
-      renderCatalogCards();
-      systems.grantLucaEnergy(15, '🦋 포충망 · 🎀+1 · 🪻+1');
-    }
-  } else if (toolId === 'hammer') {
-    const idx = findNearestNodeIdx((n) => n.kind === 'mineral_spot' || n.kind === 'star_ore');
-    if (idx !== -1) collectResourceNode(resourceNodes[idx], idx, false);
+  if (autoAct && state.currentZone === 'planet' && !state.decorateMode && !state.planetMakerMode) {
+    handleContextInteraction();
   }
 }
 
@@ -2058,13 +2588,21 @@ function getWorldObstacleColliders(ignorePlacedUid = null, includeFarmPlots = tr
   const arborPos = gridToWorld(6.5, 2.2);
   obs.push({ x: arborPos.x, z: arborPos.z, r: forPlacement ? 1.42 : 1.18, kind: 'luca' });
 
-  // 2) 행성 주요 건물 풋프린트 (대형 구조물)
+  // 2) 행성 주요 건물 풋프린트 (황금비율 3.5~4.5배 하우스)
   for (const b of state.buildings) {
     const bm = PLANET_BUILDINGS.find((x) => x.id === b.id);
     if (!bm) continue;
     if (bm.unlockedByNeighbor && !state.invitedNeighbors.includes(bm.unlockedByNeighbor)) continue;
     const wp = gridToWorld(b.gx, b.gz);
-    obs.push({ x: wp.x, z: wp.z, rx: forPlacement ? 1.88 : 1.66, rz: forPlacement ? 1.56 : 1.38, kind: 'building', buildingId: b.id });
+    obs.push({ x: wp.x, z: wp.z, rx: forPlacement ? 2.15 : 1.9, rz: forPlacement ? 1.8 : 1.58, kind: 'building', buildingId: b.id });
+  }
+  if (state.builtNewCottage) {
+    obs.push({ x: 5.2, z: 7.4, rx: forPlacement ? 2.05 : 1.8, rz: forPlacement ? 1.75 : 1.5, kind: 'building', buildingId: 'new_cottage_home' });
+  }
+
+  // 2-B) 채집 가능 활엽수·과일나무 줄기 콜라이더
+  for (const tr of treeEntities) {
+    obs.push({ x: tr.x, z: tr.z, r: forPlacement ? 1.15 : 0.44, kind: 'tree' });
   }
 
   // 3) 정적 마을 조형물(분수·가로등·꽃화단·로드스터·텃밭 울타리)
@@ -2243,13 +2781,14 @@ function canMoveTo(nx, nz, curY) {
     }
     return true;
   }
-  if (Math.hypot(nx, nz) > 14.8) return false;
+  if (Math.hypot(nx, nz) > 14.9) return false;
   if (!isOnWoodenBridge(nx, nz)) {
     const g = worldToGrid(nx, nz);
     if (!g || state.terrain[g.gz][g.gx].water) return false;
   }
-  const targetY = isOnWoodenBridge(nx, nz) ? 0.28 : getTerrainHeightWorld(nx, nz);
-  return (targetY - curY) <= 0.85 && (curY - targetY) <= 1.25;
+  const bridgeY = planetRefs?.bridgeBox?.y ?? 0.28;
+  const targetY = isOnWoodenBridge(nx, nz) ? bridgeY : getTerrainHeightWorld(nx, nz);
+  return (targetY - curY) <= 0.95 && (curY - targetY) <= 1.35;
 }
 
 function tickCropsAndCrossbreeding(dt) {
@@ -2267,7 +2806,6 @@ function tickCropsAndCrossbreeding(dt) {
     if (nextStage !== plot.stage) {
       plot.stage = nextStage;
       if (nextStage === 2) {
-        // 인접 작물 교배 변이 체크!
         if (cfg.hybridWith && cfg.hybridResult) {
           const neighborMatch = state.cropPlots.some(
             (other) => other.id !== plot.id && other.cropId === cfg.hybridWith && Math.hypot(other.x - plot.x, other.z - plot.z) < 2.2
@@ -2286,17 +2824,20 @@ function tickCropsAndCrossbreeding(dt) {
 }
 
 const PROMPT_LABELS = {
+  tree_spot: '🌲 나무 흔들기·벌목',
+  build_plot: '🏡 새 집 짓기',
+  beach_shell: '🐚 해변 조개 수집',
   exit_house: '외출하기',
   luca_arbor: '루카 나무',
   starsea_voyage: '별바다 출항',
   star_ore: '⛏️ 별광석 채광',
-  mineral_spot: '⛏️ 사암·쿼츠 채광',
-  forage_spot: '✋ 허브·장미 채집',
+  mineral_spot: '⛏️ 바위 채광',
+  forage_spot: '✋ 꽃·허브 채집',
   drift_star: '✋ 표류별병 줍기',
-  fish_spot: '🎣 낚시하기',
-  bug_spot: '🦋 포충망 채집',
-  neighbor: '이웃 대화',
-  crop_plot: '🌱 텃밭 돌보기'
+  fish_spot: '🐟 해변 어류 수집',
+  bug_spot: '🦋 곤충 채집',
+  neighbor: '💬 이웃 대화',
+  crop_plot: '🥕 밭 수확·가꾸기'
 };
 
 function syncViewToggleBtn() {
@@ -2305,44 +2846,109 @@ function syncViewToggleBtn() {
   if (txt) txt.textContent = isBird ? '쿼터 (V)' : '뷰 (V)';
 }
 
+function findNearestInteractTarget() {
+  if (state.decorateMode || state.planetMakerMode || radialWheelOpen || camRig.mode === 'closeup') return null;
+
+  const candidates = [];
+  const pushCand = (mesh, x, y, z, label, maxRange = 4.2, yOffset = 1.1) => {
+    if (!mesh) return;
+    const d = Math.hypot(x - player.pos.x, z - player.pos.z);
+    if (d <= maxRange) {
+      candidates.push({ mesh, x, y: y + yOffset, z, label, dist: d });
+    }
+  };
+
+  if (state.currentZone === 'indoor') {
+    if (indoorRefs?.exitDoor) {
+      const p = indoorRefs.exitDoor.position;
+      pushCand(indoorRefs.exitDoor, p.x, p.y, p.z, '🚪 밖으로 나가기', 3.4, 1.1);
+    }
+    for (const [uid, mesh] of placedMeshes.entries()) {
+      const cat = getCatalogItem(mesh.userData.catalogId);
+      pushCand(mesh, mesh.position.x, mesh.position.y, mesh.position.z, cat?.interactLabel || '가구 상호작용', 2.8, 0.9);
+    }
+  } else {
+    // 1) 채집 나무 (근거리 4.2m, 새총 장착 시 9.5m!)
+    const treeRange = state.activeTool === 'slingshot' ? 9.5 : 4.2;
+    for (const tr of treeEntities) {
+      pushCand(tr.mesh, tr.x, tr.baseY, tr.z, '🌲 나무 채집', treeRange, 1.85);
+    }
+    // 2) 밭고랑 작물
+    for (const plot of state.cropPlots) {
+      const cm = cropMeshes.get(plot.id);
+      const lbl = !plot.cropId ? '🪏 씨앗 심기' : plot.stage >= 2 ? '🥕 작물 수확 ✨' : '🚿 밭 물주기';
+      pushCand(cm, plot.x, getTerrainHeightWorld(plot.x, plot.z), plot.z, lbl, 3.0, 0.72);
+    }
+    // 3) 해변 물고기
+    for (const f of fishEntities) {
+      pushCand(f.mesh, f.mesh.position.x, f.mesh.position.y, f.mesh.position.z, '🐟 해변 어류 수집', 4.6, 0.55);
+    }
+    // 4) 채집 바위 · 풀덤불 · 해변 진주조개
+    for (const n of resourceNodes) {
+      pushCand(n.mesh, n.x, n.mesh.position.y, n.z, PROMPT_LABELS[n.kind] || '채집하기', 3.4, 0.65);
+    }
+    // 5) 곤충
+    for (const b of bugEntities) {
+      pushCand(b.mesh, b.mesh.position.x, b.mesh.position.y, b.mesh.position.z, '🦋 곤충 채집', 3.8, 0.35);
+    }
+    // 6) 새 집 건축 부지
+    if (buildPlotMesh && !state.builtNewCottage) {
+      pushCand(buildPlotMesh, buildPlotMesh.position.x, buildPlotMesh.position.y, buildPlotMesh.position.z, '🏡 새 집 짓기 (🪵3)', 4.5, 1.45);
+    }
+    // 7) NPC 이웃
+    for (const nb of neighborEntities) {
+      pushCand(nb.mesh, nb.pos.x, nb.pos.y, nb.pos.z, `💬 ${nb.data.name}`, 3.4, 1.35);
+    }
+    // 8) 주요 건물 입구
+    for (const bm of (planetRefs?.buildingMeshes || [])) {
+      const bId = bm.userData.buildingId;
+      const lbl = (bId === 'player_house' || bId === 'new_cottage_home') ? '🏡 집 안으로 들어가기' : `${PLANET_BUILDINGS.find((x) => x.id === bId)?.name || '건물'} 열기`;
+      pushCand(bm, bm.position.x, bm.position.y, bm.position.z, lbl, 4.4, 1.8);
+    }
+  }
+
+  if (candidates.length === 0) return null;
+  candidates.sort((a, b) => a.dist - b.dist);
+  return candidates[0];
+}
+
 function tickPrompt() {
+  const markerEl = document.getElementById('pp-target-marker');
+  const tagEl = document.getElementById('pp-target-tag');
+  const mainBtn = document.getElementById('pp-main-action-btn');
   const promptEl = document.getElementById('pp-interact-prompt');
-  const promptTxt = document.getElementById('pp-interact-text');
+  promptEl?.classList.add('hidden');
 
   if (state.decorateMode) {
     computePlacementSnap();
-    promptEl?.classList.add('hidden');
+    currentTargetInfo = null;
+    markerEl?.classList.add('hidden');
+    mainBtn?.classList.remove('has-target');
     return;
   }
   if (ghostGroup) ghostGroup.visible = false;
   if (ghostRing) ghostRing.visible = false;
 
-  const aimed = getAimedObject(90);
-  if (aimed && promptEl && promptTxt) {
-    let label = '상호작용';
-    if (aimed.userData.placedUid) {
-      label = getCatalogItem(aimed.userData.catalogId)?.interactLabel || '가구 상호작용';
-    } else if (aimed.userData.interactKind === 'building') {
-      const bm = PLANET_BUILDINGS.find((b) => b.id === aimed.userData.buildingId);
-      label = aimed.userData.buildingId === 'player_house' ? '내 우동 코티지 실내 들어가기' : `${bm?.name || '건물'} 열기`;
-    } else {
-      label = PROMPT_LABELS[aimed.userData.interactKind] || '살펴보기';
-    }
-    promptTxt.textContent = label;
-    const wp = new THREE.Vector3();
-    aimed.getWorldPosition(wp);
-    wp.y += 1.35;
+  const nearest = findNearestInteractTarget();
+  currentTargetInfo = nearest;
+
+  if (nearest && markerEl && tagEl) {
+    const wp = new THREE.Vector3(nearest.x, nearest.y, nearest.z);
     wp.project(camera);
-    if (wp.z < 1) {
-      const sx = THREE.MathUtils.clamp((wp.x * 0.5 + 0.5) * window.innerWidth, 120, window.innerWidth - 120);
-      const sy = THREE.MathUtils.clamp((-wp.y * 0.5 + 0.5) * window.innerHeight - 16, 70, window.innerHeight - 90);
-      promptEl.style.left = `${sx}px`;
-      promptEl.style.top = `${sy}px`;
-      promptEl.classList.remove('hidden');
+    const vp = getLogicalViewport();
+    if (wp.z >= -1 && wp.z <= 1) {
+      const sx = THREE.MathUtils.clamp((wp.x * 0.5 + 0.5) * vp.width, 64, vp.width - 64);
+      const sy = THREE.MathUtils.clamp((-wp.y * 0.5 + 0.5) * vp.height, 64, vp.height - 64);
+      markerEl.style.left = `${sx}px`;
+      markerEl.style.top = `${sy}px`;
+      tagEl.textContent = nearest.label;
+      markerEl.classList.remove('hidden');
+      mainBtn?.classList.add('has-target');
       return;
     }
   }
-  promptEl?.classList.add('hidden');
+  markerEl?.classList.add('hidden');
+  mainBtn?.classList.remove('has-target');
 }
 
 let lastTime = performance.now();
@@ -2353,14 +2959,19 @@ function animate(now) {
   const dt = Math.min(0.05, (now - lastTime) / 1000);
   lastTime = now;
 
-  // 카메라 기준 방향 2.5D 이동 + 바닥 탭 이동 지원
+  // 카메라 기준 360도 부드러운 이동 (플로팅 조이스틱 + WASD + 바닥 탭 이동 동시 지원!)
   const fwd = new THREE.Vector3(-Math.sin(camRig.yaw), 0, -Math.cos(camRig.yaw));
   const rgt = new THREE.Vector3(Math.cos(camRig.yaw), 0, -Math.sin(camRig.yaw));
   const mv = new THREE.Vector3();
-  if (player.keys.w) mv.add(fwd);
-  if (player.keys.s) mv.sub(fwd);
-  if (player.keys.d) mv.add(rgt);
-  if (player.keys.a) mv.sub(rgt);
+  if (joystick.active && Math.hypot(joystick.vecX, joystick.vecY) > 0.08) {
+    mv.addScaledVector(rgt, joystick.vecX);
+    mv.addScaledVector(fwd, -joystick.vecY);
+  } else {
+    if (player.keys.w) mv.add(fwd);
+    if (player.keys.s) mv.sub(fwd);
+    if (player.keys.d) mv.add(rgt);
+    if (player.keys.a) mv.sub(rgt);
+  }
 
   if (mv.lengthSq() > 0.001) {
     player.walkTarget = null;
@@ -2378,12 +2989,11 @@ function animate(now) {
 
   let moving = false;
   const obsList = getWorldObstacleColliders(null, false, false);
-  const charRadius = 0.24;
+  const charRadius = 0.26;
   const safeX = player.pos.x;
   const safeZ = player.pos.z;
   const mvDir = new THREE.Vector3();
 
-  // 캐릭터 간 소프트 반발 속도 감쇠 적용
   if (Math.hypot(player.knockX, player.knockZ) > 0.02) {
     const kx = player.pos.x + player.knockX * dt;
     const kz = player.pos.z + player.knockZ * dt;
@@ -2399,17 +3009,18 @@ function animate(now) {
   }
 
   if (mv.lengthSq() > 0.001) {
+    const joySpeedMult = joystick.active ? Math.min(1, Math.hypot(joystick.vecX, joystick.vecY)) : 1.0;
     mv.normalize();
     mvDir.copy(mv);
     player.facingYaw = Math.atan2(mv.x, mv.z);
-    mv.multiplyScalar(4.6 * dt);
+    mv.multiplyScalar(5.0 * joySpeedMult * dt);
     moving = true;
     if (canMoveTo(player.pos.x + mv.x, player.pos.z, player.pos.y)) player.pos.x += mv.x;
     if (canMoveTo(player.pos.x, player.pos.z + mv.z, player.pos.y)) player.pos.z += mv.z;
   }
 
-  // 다중 패스 부드러운 밀어내기(Depenetration) + 접선 방향 슬라이딩 유지 (역방향 튕김 없음)
-  const smallKinds = new Set(['lamp', 'planter', 'arch_post', 'statue', 'furn_small']);
+  // 다중 패스 부드러운 밀어내기(Depenetration) + 슬라이딩 우회
+  const smallKinds = new Set(['lamp', 'planter', 'arch_post', 'statue', 'furn_small', 'tree', 'palm']);
   for (let pass = 0; pass < 3; pass++) {
     for (const o of obsList) {
       const hit = pushOutCircleFromObstacle(player.pos, charRadius, o);
@@ -2431,7 +3042,6 @@ function animate(now) {
     }
   }
 
-  // 장애물 밀어내기로 인해 물·절벽 경계로 밀렸을 경우 안전한 지면으로 복원
   if (!canMoveTo(player.pos.x, player.pos.z, player.pos.y)) {
     if (canMoveTo(player.pos.x, safeZ, player.pos.y)) {
       player.pos.z = safeZ;
@@ -2447,7 +3057,6 @@ function animate(now) {
     }
   }
 
-  // 탭 이동 중 대형 벽에 완전히 막혔을 때만 목표 해제 (소형 소품은 슬라이딩 우회 유지)
   if (player.walkTarget) {
     if (Math.hypot(player.pos.x - safeX, player.pos.z - safeZ) < 0.35 * dt) {
       player.stuckTimer = (player.stuckTimer || 0) + dt;
@@ -2461,9 +3070,16 @@ function animate(now) {
     }
   }
 
-  // 이웃·라이벌 캐릭터 자율 산책 + 장애물 충돌 + 캐릭터 간 부드러운 분리 물리
+  const bridgeY = planetRefs?.bridgeBox?.y ?? 0.28;
+
+  // 이웃 NPC 자율 산책 + 충돌 분리
   for (let i = 0; i < neighborEntities.length; i++) {
     const nb = neighborEntities[i];
+    if (camRig.mode === 'closeup' && camRig.closeupTarget === nb) {
+      const yawDiff = Math.atan2(Math.sin(nb.dirYaw - nb.mesh.rotation.y), Math.cos(nb.dirYaw - nb.mesh.rotation.y));
+      nb.mesh.rotation.y += yawDiff * Math.min(1, dt * 10);
+      continue;
+    }
     nb.wanderTimer -= dt;
     if (nb.wanderTimer <= 0) {
       nb.wanderTimer = 2.0 + Math.random() * 2.5;
@@ -2487,7 +3103,6 @@ function animate(now) {
       if (hit) nb.dirYaw = Math.atan2(hit.nx, hit.nz);
     }
 
-    // 플레이어 ↔ 이웃 캐릭터 충돌 분리 (끼임 없이 부드럽게 비켜감)
     if (state.currentZone === 'planet') {
       const pdx = player.pos.x - nb.pos.x;
       const pdz = player.pos.z - nb.pos.z;
@@ -2513,7 +3128,6 @@ function animate(now) {
       }
     }
 
-    // NPC ↔ NPC 간 관통 방지
     for (let j = i + 1; j < neighborEntities.length; j++) {
       const nb2 = neighborEntities[j];
       const ddx = nb.pos.x - nb2.pos.x;
@@ -2530,13 +3144,13 @@ function animate(now) {
       }
     }
 
-    nb.pos.y = isOnWoodenBridge(nb.pos.x, nb.pos.z) ? 0.28 : getTerrainHeightWorld(nb.pos.x, nb.pos.z);
+    nb.pos.y = isOnWoodenBridge(nb.pos.x, nb.pos.z) ? bridgeY : getTerrainHeightWorld(nb.pos.x, nb.pos.z);
     nb.mesh.position.copy(nb.pos);
     const yawDiff = Math.atan2(Math.sin(nb.dirYaw - nb.mesh.rotation.y), Math.cos(nb.dirYaw - nb.mesh.rotation.y));
     nb.mesh.rotation.y += yawDiff * Math.min(1, dt * 8);
   }
 
-  const floorY = isOnWoodenBridge(player.pos.x, player.pos.z) ? 0.28 : resolveGroundY(player.pos.x, player.pos.z, player.pos.y);
+  const floorY = isOnWoodenBridge(player.pos.x, player.pos.z) ? bridgeY : resolveGroundY(player.pos.x, player.pos.z, player.pos.y);
   player.velY -= 15 * dt;
   player.pos.y += player.velY * dt;
   if (player.pos.y <= floorY) {
@@ -2545,58 +3159,144 @@ function animate(now) {
     player.onGround = true;
   }
 
-  player.bobPhase = moving && player.onGround ? player.bobPhase + dt * 13 : THREE.MathUtils.lerp(player.bobPhase, 0, dt * 8);
-  const hopY = moving ? Math.abs(Math.sin(player.bobPhase)) * 0.14 : 0;
+  player.bobPhase = moving && player.onGround ? player.bobPhase + dt * 13.5 : THREE.MathUtils.lerp(player.bobPhase, 0, dt * 9);
+  if (player.swingTimer > 0) player.swingTimer = Math.max(0, player.swingTimer - dt);
+  if (player.emoteTimer > 0) player.emoteTimer = Math.max(0, player.emoteTimer - dt);
+
+  const hopY = moving ? Math.abs(Math.sin(player.bobPhase)) * 0.14 : (player.emoteTimer > 0 ? Math.abs(Math.sin(now * 0.012)) * 0.18 : 0);
 
   if (worldAvatarMesh) {
     worldAvatarMesh.position.set(player.pos.x, player.pos.y + hopY, player.pos.z);
     const diff = Math.atan2(Math.sin(player.facingYaw - worldAvatarMesh.rotation.y), Math.cos(player.facingYaw - worldAvatarMesh.rotation.y));
     worldAvatarMesh.rotation.y += diff * Math.min(1, dt * 12);
+
+    // 팔·다리 달리기 모션 & 도구 휘두르기 & 감정표현 포즈 애니메이션
+    const rig = worldAvatarMesh.userData?.rig;
+    if (rig) {
+      const runSwing = moving ? Math.sin(player.bobPhase) * 0.62 : 0;
+      rig.legL.rotation.x = runSwing;
+      rig.legR.rotation.x = -runSwing;
+      if (player.swingTimer > 0) {
+        const sProg = Math.sin((player.swingTimer / 0.36) * Math.PI);
+        rig.armR.rotation.x = -1.35 * sProg;
+        rig.armL.rotation.x = 0.25 * sProg;
+      } else if (player.emoteTimer > 0) {
+        rig.armL.rotation.z = 1.9 + Math.sin(now * 0.015) * 0.35;
+        rig.armR.rotation.z = -1.9 - Math.sin(now * 0.015) * 0.35;
+        rig.armL.rotation.x = 0;
+        rig.armR.rotation.x = 0;
+      } else {
+        rig.armL.rotation.z = 0;
+        rig.armR.rotation.z = 0;
+        rig.armL.rotation.x = -runSwing * 0.78;
+        rig.armR.rotation.x = state.activeTool !== 'hand' ? -0.45 + runSwing * 0.3 : runSwing * 0.78;
+      }
+    }
   }
 
-  // 쁘띠 플래닛 캐릭터 추종 카메라 + 부드러운 시선 리드 + 쾌적한 줌 배속
+  // ==================== 쁘띠 플래닛 3인칭 로우 백뷰(22°~28°, 거리 7~9m) & 클로즈업(12°) 카메라 ====================
   const isBirdView = state.decorateMode || state.planetMakerMode || state.birdEyeOverride;
-  const zoomPolar = THREE.MathUtils.lerp(1.06, 0.88, THREE.MathUtils.clamp((camRig.zoom - 0.6) / 0.68, 0, 1));
-  const desiredPolar = isBirdView ? 0.46 : zoomPolar;
-  const baseDist = state.currentZone === 'indoor' ? (isBirdView ? 21.0 : 16.5) : (isBirdView ? 36.5 : 26.8);
+  const isCloseup = camRig.mode === 'closeup' && !isBirdView;
 
-  // 캐릭터 위치·이동 방향에 맞춰 아주 부드럽게 따라가는 시야각 (360도 자유 회전 잠금)
-  camRig.targetYaw = isBirdView
-    ? camRig.baseYaw
-    : camRig.baseYaw + THREE.MathUtils.clamp(-player.pos.x * 0.012 + (moving ? Math.sin(player.facingYaw) * 0.06 : 0), -0.14, 0.14);
+  const desiredPitchDeg = isBirdView ? 52 : (isCloseup ? 12.5 : camRig.targetPitchDeg);
+  const desiredDist = isBirdView
+    ? (state.currentZone === 'indoor' ? 14.5 : 22.0)
+    : (isCloseup ? 4.2 : (state.currentZone === 'indoor' ? Math.min(6.4, camRig.targetDist) : camRig.targetDist));
 
-  const smoothCam = 1 - Math.exp(-9.5 * dt);
+  const smoothCam = 1 - Math.exp(-8.5 * dt);
   camRig.yaw = THREE.MathUtils.lerp(camRig.yaw, camRig.targetYaw, smoothCam);
-  camRig.curPolar = THREE.MathUtils.lerp(camRig.curPolar, desiredPolar, 1 - Math.exp(-6.5 * dt));
-  camRig.zoom = THREE.MathUtils.lerp(camRig.zoom, camRig.targetZoom, smoothCam);
-  camRig.curDist = THREE.MathUtils.lerp(camRig.curDist, baseDist * camRig.zoom, smoothCam);
+  camRig.pitchDeg = THREE.MathUtils.lerp(camRig.pitchDeg, desiredPitchDeg, 1 - Math.exp(-6.5 * dt));
+  camRig.dist = THREE.MathUtils.lerp(camRig.dist, desiredDist, smoothCam);
 
-  const leadScale = !isBirdView && moving ? 0.85 : 0;
-  const desiredFocusX = isBirdView ? player.pos.x * 0.35 : player.pos.x * 0.82 + Math.sin(player.facingYaw) * leadScale;
-  const desiredFocusZ = isBirdView ? player.pos.z * 0.35 + 0.4 : player.pos.z * 0.82 + Math.cos(player.facingYaw) * leadScale - 0.35;
-  const desiredFocusY = isBirdView ? 0.55 : player.pos.y + 0.95;
-  camRig.focus.lerp(new THREE.Vector3(desiredFocusX, desiredFocusY, desiredFocusZ), 1 - Math.exp(-7.5 * dt));
+  let desiredFocusX = player.pos.x;
+  let desiredFocusZ = player.pos.z;
+  let desiredFocusY = player.pos.y + (isCloseup ? 0.92 : isBirdView ? 0.6 : 1.15);
+  if (isCloseup && camRig.closeupTarget) {
+    desiredFocusX = (player.pos.x + camRig.closeupTarget.pos.x) * 0.5;
+    desiredFocusZ = (player.pos.z + camRig.closeupTarget.pos.z) * 0.5;
+  } else if (isBirdView) {
+    desiredFocusX = player.pos.x * 0.45;
+    desiredFocusZ = player.pos.z * 0.45;
+  }
+  camRig.focus.lerp(new THREE.Vector3(desiredFocusX, desiredFocusY, desiredFocusZ), 1 - Math.exp(-8.5 * dt));
 
-  // 우측 꾸미기 드로어가 열려 있을 때 미니어처 디오라마가 좌측 가시 영역 중앙에 예쁘게 놓이도록 시선 보정
-  const sideOffset = state.decorateMode ? 2.4 : 0;
+  const sideOffset = state.decorateMode ? 2.1 : 0;
   const rightVec = new THREE.Vector3(Math.cos(camRig.yaw), 0, -Math.sin(camRig.yaw)).multiplyScalar(sideOffset);
   const lookPoint = camRig.focus.clone().add(rightVec);
 
-  const horizDist = Math.sin(camRig.curPolar) * camRig.curDist;
-  const vertDist = Math.cos(camRig.curPolar) * camRig.curDist;
+  const pitchRad = THREE.MathUtils.degToRad(camRig.pitchDeg);
+  const horizDist = Math.cos(pitchRad) * camRig.dist;
+  const vertDist = Math.sin(pitchRad) * camRig.dist;
   camera.position.set(
     lookPoint.x + Math.sin(camRig.yaw) * horizDist,
     lookPoint.y + vertDist,
     lookPoint.z + Math.cos(camRig.yaw) * horizDist
   );
-  camera.lookAt(lookPoint);
+  // 3인칭 로우 카메라에서는 캐릭터가 화면 하단 중앙에 오고 하늘/수평선이 넓게 열리도록 시선을 살짝 위로!
+  const aimPoint = lookPoint.clone();
+  if (!isBirdView && !isCloseup) aimPoint.y += 0.42;
+  camera.lookAt(aimPoint);
+
+  // 나무 채집 흔들림 반동(Spring Recoil) & 열매 재생성
+  for (const tr of treeEntities) {
+    if (tr.shakeTimer > 0) {
+      tr.shakeTimer = Math.max(0, tr.shakeTimer - dt);
+      const decay = tr.shakeTimer / 0.65;
+      const sway = Math.sin(tr.shakeTimer * 36) * 0.14 * decay * tr.shakeDir;
+      tr.mesh.rotation.z = sway;
+      tr.mesh.rotation.x = sway * 0.5;
+    } else {
+      tr.mesh.rotation.z = THREE.MathUtils.lerp(tr.mesh.rotation.z, 0, dt * 8);
+      tr.mesh.rotation.x = THREE.MathUtils.lerp(tr.mesh.rotation.x, 0, dt * 8);
+    }
+    if (tr.fruitCount < 3) {
+      tr.respawnTimer += dt;
+      if (tr.respawnTimer >= 18) {
+        tr.respawnTimer = 0;
+        tr.fruitCount = 3;
+        (tr.mesh?.userData?.fruitMeshes || []).forEach((f) => { f.visible = true; });
+      }
+    }
+  }
+
+  // 나무·밭에서 포물선으로 통통 튀어나오는 목재/열매 드롭 물리
+  for (let i = poppingDrops.length - 1; i >= 0; i--) {
+    const d = poppingDrops[i];
+    d.age += dt;
+    d.vy -= 12.5 * dt;
+    d.mesh.position.x += d.vx * dt;
+    d.mesh.position.y += d.vy * dt;
+    d.mesh.position.z += d.vz * dt;
+    d.mesh.rotation.x += dt * 5;
+    d.mesh.rotation.z += dt * 4;
+    const gy = getTerrainHeightWorld(d.mesh.position.x, d.mesh.position.z) + 0.14;
+    if (d.mesh.position.y < gy) {
+      d.mesh.position.y = gy;
+      d.vy = Math.abs(d.vy) * 0.42;
+      d.vx *= 0.72;
+      d.vz *= 0.72;
+    }
+    if (d.age > 0.55) {
+      // 캐릭터 쪽으로 쏙 빨려 들어오는 획득 연출
+      d.mesh.position.lerp(new THREE.Vector3(player.pos.x, player.pos.y + 0.7, player.pos.z), Math.min(1, dt * 9));
+    }
+    if (d.age >= d.maxAge) {
+      scene.remove(d.mesh);
+      poppingDrops.splice(i, 1);
+    }
+  }
 
   // 생물 & 폭포 & 파티클 생동감 업데이트
   const tSec = now * 0.001;
   for (const f of fishEntities) {
     f.mesh.position.x = f.baseX + Math.sin(tSec * 1.3 + f.phase) * 0.65;
     f.mesh.position.z = f.baseZ + Math.cos(tSec * 1.1 + f.phase) * 0.65;
+    f.mesh.position.y = (f.baseY ?? 0.02);
     f.mesh.rotation.y = Math.atan2(Math.cos(tSec * 1.3 + f.phase), -Math.sin(tSec * 1.1 + f.phase));
+    if (f.mesh.userData?.ripple) {
+      const rs = 0.85 + Math.sin(tSec * 3.5 + f.phase) * 0.25;
+      f.mesh.userData.ripple.scale.set(rs, rs, 1);
+    }
   }
   for (const b of bugEntities) {
     b.mesh.position.x = b.baseX + Math.cos(tSec * 1.8 + b.phase) * 1.1;
@@ -2695,9 +3395,29 @@ function bootstrap() {
   renderCatalogCards();
   initThree();
   bindEvents();
+  syncRadialWheelUI(state.activeTool || 'hand');
   updateHUD();
   renderCatalogCards();
-  window.__ppDebug = { player, state, systems, CRAFT_MATERIALS, getWorldObstacleColliders, isPlacementBlocked, placeCurrentGhost, setGhostCatalogItem, selectQuickTool };
+  window.__ppDebug = {
+    player,
+    state,
+    camRig,
+    treeEntities,
+    systems,
+    CRAFT_MATERIALS,
+    RADIAL_TOOLS,
+    openRadialWheel,
+    closeRadialWheel,
+    enterCloseupCamera,
+    exitCloseupCamera,
+    handleContextInteraction,
+    constructNewCottageOnPlot,
+    getWorldObstacleColliders,
+    isPlacementBlocked,
+    placeCurrentGhost,
+    setGhostCatalogItem,
+    selectQuickTool
+  };
 
   requestAnimationFrame(animate);
 }
