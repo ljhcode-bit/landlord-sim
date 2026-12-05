@@ -202,25 +202,9 @@ body.pp-decorate-open .pp-synergy-row {
   transition: width 0.2s ease;
 }
 
-/* ==================== 2. 조준점 & 근접 상호작용 ==================== */
+/* ==================== 2. 2.5D 오브젝트 말풍선 프롬프트 ==================== */
 #pp-crosshair {
-  position: fixed;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  z-index: 16;
-  pointer-events: none;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  border: 2.5px solid rgba(255, 253, 246, 0.92);
-  background: rgba(147, 197, 103, 0.45);
-  box-shadow: 0 0 0 2px rgba(110, 71, 43, 0.3);
-  transition: transform 0.14s ease, background 0.14s ease;
-}
-#pp-crosshair.has-target {
-  transform: translate(-50%, -50%) scale(1.4);
-  background: rgba(255, 224, 112, 0.9);
+  display: none !important;
 }
 
 #pp-interact-prompt {
@@ -656,7 +640,7 @@ body.pp-decorate-open #pp-udon-drawer { transform: translateX(0); }
 
 #pp-toast-wrap {
   position: fixed;
-  top: 72px;
+  top: 106px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 65;

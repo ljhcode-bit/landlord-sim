@@ -2,8 +2,8 @@
 import * as THREE from 'three';
 
 export const GRID_N = 14;
-export const TILE_SIZE = 3.0;
-export const ELEV_STEP = 0.85;
+export const TILE_SIZE = 2.08;
+export const ELEV_STEP = 0.72;
 
 const matCache = new Map();
 export function toonMat(hex, rough = 0.72, metal = 0.04, emissive = 0x000000, emissiveIntensity = 0, opacity = 1) {
@@ -90,25 +90,26 @@ export function buildPlanetTerrainMesh(terrainGrid, envColors, seasonCfg) {
   const foamMat = toonMat('#EEFCFF', 0.3, 0, 0xBCEFFF, 0.45, 0.9);
   const starSeaMat = toonMat(envColors.waterHex, 0.28, 0.18, 0x2B689C, 0.22, 0.88);
 
-  // 외곽 드넓은 별바다(Starsea) 수면 & 반짝이는 행성 고리
-  const sea = addPart(root, cylGeo, starSeaMat, 0, -0.45, 0, 0, 0, 0, 125, 0.3, 125);
+  // 미니어처 디오라마 원목 받침대(Plinth) + 아담한 파스텔 별바다 수면 & 별 궤도 링
+  const sea = addPart(root, cylGeo, starSeaMat, 0, -0.36, 0, 0, 0, 0, 42, 0.36, 42);
   sea.castShadow = false;
-  const planetCore = addPart(root, sphereGeo, cliffMat, 0, -24, 0, 0, 0, 0, 56, 46, 56);
-  planetCore.castShadow = false;
+  const woodPlinth = addPart(root, cylGeo, toonMat('#9E6B40', 0.72), 0, -0.78, 0, 0, 0, 0, 44.2, 0.56, 44.2);
+  woodPlinth.castShadow = false;
+  const goldRim = addPart(root, cylGeo, toonMat('#E8C067', 0.45, 0.2), 0, -0.52, 0, 0, 0, 0, 43.2, 0.14, 43.2);
+  goldRim.castShadow = false;
 
-  // 하늘에 떠 있는 파스텔 행성 궤도 링 & 구름들
   const ring = new THREE.Mesh(
-    new THREE.TorusGeometry(42, 0.35, 10, 64),
-    toonMat('#FFF3B8', 0.4, 0.1, 0xFFE27A, 0.65, 0.65)
+    new THREE.TorusGeometry(24.5, 0.24, 10, 64),
+    toonMat('#FFF3B8', 0.4, 0.1, 0xFFE27A, 0.65, 0.72)
   );
-  ring.rotation.set(Math.PI * 0.42, 0.25, 0.15);
-  ring.position.y = 6;
+  ring.rotation.set(Math.PI * 0.44, 0.22, 0.12);
+  ring.position.y = 3.2;
   root.add(ring);
 
-  buildFluffyCloud(root, -22, 14, -18, 3.6);
-  buildFluffyCloud(root, 24, 15.5, -14, 3.2);
-  buildFluffyCloud(root, -18, 13.5, 22, 3.0);
-  buildFluffyCloud(root, 20, 16, 20, 3.5);
+  buildFluffyCloud(root, -15, 7.5, -12, 2.2);
+  buildFluffyCloud(root, 16, 8.2, -10, 2.0);
+  buildFluffyCloud(root, -14, 7.0, 14, 1.9);
+  buildFluffyCloud(root, 14.5, 8.0, 13.5, 2.1);
 
   // 14x14 격자 지형 생성
   for (let gz = 0; gz < GRID_N; gz++) {
@@ -148,26 +149,37 @@ export function buildPlanetTerrainMesh(terrainGrid, envColors, seasonCfg) {
         const dy = cell.h * ELEV_STEP + 0.135;
         if (cell.decal === 'wood_path') {
           for (let p = -1; p <= 1; p++) {
-            addPart(root, boxGeo, toonMat('#C78F5B', 0.72), x, dy, z + p * 0.85, 0, 0, 0, 2.35, 0.04, 0.62);
+            addPart(root, boxGeo, toonMat('#C78F5B', 0.72), x, dy, z + p * 0.56, 0, 0, 0, 1.62, 0.04, 0.42);
           }
         } else if (cell.decal === 'stone_path') {
-          for (const [ox, oz, r] of [[-0.6, -0.5, 0.65], [0.55, -0.45, 0.58], [-0.4, 0.55, 0.6], [0.6, 0.55, 0.68], [0, 0, 0.72]]) {
+          for (const [ox, oz, r] of [[-0.4, -0.35, 0.46], [0.38, -0.32, 0.42], [-0.3, 0.38, 0.44], [0.42, 0.38, 0.48], [0, 0, 0.52]]) {
             addPart(root, cylGeo, toonMat('#EFE6D5', 0.78), x + ox, dy, z + oz, 0, 0, 0, r, 0.04, r);
           }
         } else if (cell.decal === 'sakura_decal') {
           for (let i = 0; i < 6; i++) {
             const a = (i / 6) * Math.PI * 2;
-            addPart(root, sphereGeo, toonMat(seasonCfg.sakuraHex, 0.75), x + Math.cos(a) * 0.75, dy + 0.01, z + Math.sin(a) * 0.75, 0, 0, 0, 0.34, 0.04, 0.24);
+            addPart(root, sphereGeo, toonMat(seasonCfg.sakuraHex, 0.75), x + Math.cos(a) * 0.52, dy + 0.01, z + Math.sin(a) * 0.52, 0, 0, 0, 0.26, 0.04, 0.2);
           }
         } else if (cell.decal === 'star_decal') {
-          addPart(root, cylGeo, toonMat('#FFE57F', 0.5, 0, 0xFFCC4D, 0.45), x, dy + 0.01, z, 0, 0.4, 0, 1.2, 0.04, 1.2);
+          addPart(root, cylGeo, toonMat('#FFE57F', 0.5, 0, 0xFFCC4D, 0.45), x, dy + 0.01, z, 0, 0.4, 0, 0.88, 0.04, 0.88);
         } else if (cell.decal === 'clover_decal') {
-          for (const [ox, oz] of [[-0.25, -0.25], [0.25, -0.25], [-0.25, 0.25], [0.25, 0.25]]) {
-            addPart(root, sphereGeo, toonMat('#5CB85C', 0.75), x + ox, dy + 0.01, z + oz, 0, 0, 0, 0.48, 0.05, 0.48);
+          for (const [ox, oz] of [[-0.2, -0.2], [0.2, -0.2], [-0.2, 0.2], [0.2, 0.2]]) {
+            addPart(root, sphereGeo, toonMat('#5CB85C', 0.75), x + ox, dy + 0.01, z + oz, 0, 0, 0, 0.36, 0.05, 0.36);
           }
         }
+      } else if (!cell.water && !isEdgeBeach && ((gx * 7 + gz * 13) % 5 === 0)) {
+        const dy = cell.h * ELEV_STEP + 0.14;
+        addPart(root, sphereGeo, toonMat(seasonCfg.sakuraHex, 0.76), x + 0.52, dy + 0.05, z - 0.44, 0, 0, 0, 0.22, 0.14, 0.22);
+        addPart(root, sphereGeo, toonMat('#FFF39E', 0.76), x + 0.66, dy + 0.04, z - 0.32, 0, 0, 0, 0.16, 0.12, 0.16);
       }
     }
+  }
+
+  // 행성 테두리 포근한 둥근 미니어처 나무 장식
+  for (const [tx, tz, sc] of [[-11.8, -8.5, 0.92], [11.8, -8.2, 0.88], [-12.2, 2.2, 0.85], [12.0, 2.5, 0.9], [-9.6, -11.5, 0.82], [9.6, -11.2, 0.86]]) {
+    addPart(root, cylGeo, toonMat('#8C5A35', 0.74), tx, 0.85 * sc, tz, 0, 0, 0, 0.42 * sc, 1.5 * sc, 0.42 * sc);
+    addPart(root, sphereGeo, toonMat(seasonCfg.foliageHex, 0.78), tx, 1.95 * sc, tz, 0, 0, 0, 1.85 * sc, 1.55 * sc, 1.85 * sc);
+    addPart(root, sphereGeo, toonMat(seasonCfg.sakuraHex, 0.78), tx + 0.35, 2.45 * sc, tz - 0.2, 0, 0, 0, 1.2 * sc, 1.05 * sc, 1.2 * sc);
   }
 
   // 남쪽 해변 선착장 & 구름 별바다 항해선
@@ -579,27 +591,40 @@ export function buildIndoorRoomEnvironment(stageCfg) {
   const logDarkMat = toonMat('#8E5B34', 0.76);
   const creamWallMat = toonMat('#FFF6E3', 0.82);
 
+  // 우동호텔 스타일 2.5D 컷어웨이 돌하우스(뒷벽 -z + 좌벽 -x 만 세우고 앞·우측은 단면 개방!)
+  addPart(envGroup, boxGeo, logDarkMat, 0, -0.22, 0, 0, 0, 0, W + 0.9, 0.42, D + 0.9);
   const floor = addPart(envGroup, boxGeo, woodFloorMat, 0, 0.02, 0, 0, 0, 0, W, 0.08, D);
   floor.userData.surfaceZone = 'floor';
   placementTargets.floors.push(floor);
 
-  const backWall = addPart(envGroup, boxGeo, creamWallMat, 0, H / 2, -halfD, 0, 0, 0, W, H, 0.26);
-  const leftWall = addPart(envGroup, boxGeo, creamWallMat, -halfW, H / 2, 0, 0, 0, 0, 0.26, H, D);
-  const rightWall = addPart(envGroup, boxGeo, creamWallMat, halfW, H / 2, 0, 0, 0, 0, 0.26, H, D);
-  const frontWall = addPart(envGroup, boxGeo, creamWallMat, 0, H / 2, halfD, 0, 0, 0, W, H, 0.26);
-  placementTargets.walls.push(backWall, leftWall, rightWall, frontWall);
+  const backWall = addPart(envGroup, boxGeo, creamWallMat, 0, H / 2, -halfD, 0, 0, 0, W, H, 0.28);
+  const leftWall = addPart(envGroup, boxGeo, creamWallMat, -halfW, H / 2, 0, 0, 0, 0, 0.28, H, D);
+  placementTargets.walls.push(backWall, leftWall);
+
+  // 통나무 단면 상단 캡 & 앞·우측 낮은 컷어웨이 몰딩
+  addPart(envGroup, boxGeo, logMat, 0, H + 0.06, -halfD, 0, 0, 0, W + 0.28, 0.16, 0.34);
+  addPart(envGroup, boxGeo, logMat, -halfW, H + 0.06, 0, 0, 0, 0, 0.34, 0.16, D + 0.28);
+  addPart(envGroup, boxGeo, toonMat('#93C567', 0.78), 0, 0.12, halfD + 0.08, 0, 0, 0, W + 0.3, 0.2, 0.18);
+  addPart(envGroup, boxGeo, toonMat('#93C567', 0.78), halfW + 0.08, 0.12, 0, 0, 0, 0, 0.18, 0.2, D + 0.3);
 
   // 따뜻한 원목 웨인스코팅 몰딩
-  addPart(envGroup, boxGeo, woodFloorMat, 0, 0.52, -halfD + 0.14, 0, 0, 0, W - 0.2, 1.04, 0.04);
-  addPart(envGroup, boxGeo, woodFloorMat, -halfW + 0.14, 0.52, 0, 0, 0, 0, 0.04, 1.04, D - 0.2);
-  addPart(envGroup, boxGeo, woodFloorMat, halfW - 0.14, 0.52, 0, 0, 0, 0, 0.04, 1.04, D - 0.2);
+  addPart(envGroup, boxGeo, woodFloorMat, 0, 0.52, -halfD + 0.15, 0, 0, 0, W - 0.2, 1.04, 0.04);
+  addPart(envGroup, boxGeo, woodFloorMat, -halfW + 0.15, 0.52, 0, 0, 0, 0, 0.04, 1.04, D - 0.2);
 
-  // 출구 핑크 아치 도어 (+z 벽 중앙 — 상호작용 시 행성 필드로 퇴장!)
-  const exitDoor = addPart(envGroup, boxGeo, toonMat('#F59EB3', 0.65), 0, 1.15, halfD - 0.16, 0, 0, 0, 1.45, 2.25, 0.12);
+  // 전면 현관 도어 매트 & 출구 표지 (+z 앞쪽 클릭 시 행성 필드로 퇴장)
+  const exitDoor = addPart(envGroup, boxGeo, toonMat('#F59EB3', 0.65), 0, 0.18, halfD - 0.35, 0, 0, 0, 1.65, 0.26, 0.85);
   exitDoor.userData = { interactKind: 'exit_house' };
 
-  const ceiling = addPart(envGroup, boxGeo, woodFloorMat, 0, H + 0.08, 0, 0, 0, 0, W + 0.4, 0.18, D + 0.4);
+  // 천장 조명 스냅용 투명 픽 플레인 + 장식 서까래 들보 (2.5D 시야를 가리지 않음!)
+  const ceiling = new THREE.Mesh(
+    new THREE.PlaneGeometry(W, D),
+    new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide })
+  );
+  ceiling.rotation.x = Math.PI / 2;
+  ceiling.position.set(0, H - 0.05, 0);
+  envGroup.add(ceiling);
   placementTargets.ceilings.push(ceiling);
+  addPart(envGroup, boxGeo, logMat, 0, H - 0.08, -0.4, 0, 0, 0, W, 0.14, 0.2);
 
   walkColliders.push(
     { minX: -halfW - 0.4, maxX: halfW + 0.4, minZ: -halfD - 0.4, maxZ: -halfD + 0.22 },
@@ -647,6 +672,14 @@ export function buildAvatarMesh(avatarCfg, catalogs) {
   const hairMat = toonMat(hairCol.hex, 0.7);
   const eyeMat = toonMat(eyeCfg.pupilHex, 0.3);
   const whiteMat = toonMat('#FFFFFF', 0.2);
+
+  const shadowDisc = new THREE.Mesh(
+    new THREE.CircleGeometry(0.42, 20),
+    new THREE.MeshBasicMaterial({ color: 0x4A331E, transparent: true, opacity: 0.25 })
+  );
+  shadowDisc.rotation.x = -Math.PI / 2;
+  shadowDisc.position.y = 0.02;
+  g.add(shadowDisc);
 
   addPart(g, cylGeo, furMat, -0.14, 0.18, 0, 0, 0, 0, 0.16, 0.36, 0.16);
   addPart(g, cylGeo, furMat, 0.14, 0.18, 0, 0, 0, 0, 0.16, 0.36, 0.16);

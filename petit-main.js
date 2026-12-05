@@ -41,7 +41,7 @@ import {
 } from './petit-mesh-factory.js';
 import { createSystemsController } from './petit-systems.js';
 
-const SAVE_KEY = 'petit_planet_starsea_v2';
+const SAVE_KEY = 'petit_planet_diorama_v3';
 
 function createDefaultTerrain() {
   const grid = [];
@@ -100,27 +100,27 @@ const state = {
   selectedCategory: 'all',
   selectedCatalogId: null,
   previewRotY: 0,
-  thirdPersonPeek: false,
+  birdEyeOverride: false,
 
   terrain: createDefaultTerrain(),
   buildings: [
     { id: 'plaza_hq', gx: 6, gz: 5, rotY: 0 },
-    { id: 'player_house', gx: 3, gz: 6, rotY: 0.15 },
-    { id: 'omni_gallery', gx: 11, gz: 5, rotY: -0.2 },
+    { id: 'player_house', gx: 3, gz: 6, rotY: 0.18 },
+    { id: 'omni_gallery', gx: 10, gz: 5, rotY: -0.22 },
     { id: 'general_shop', gx: 4, gz: 9, rotY: 0 },
-    { id: 'neighbor_house_1', gx: 2, gz: 3, rotY: 0.3 },
-    { id: 'neighbor_house_2', gx: 11, gz: 9, rotY: -0.3 }
+    { id: 'neighbor_house_1', gx: 2, gz: 3, rotY: 0.32 },
+    { id: 'neighbor_house_2', gx: 10, gz: 9, rotY: -0.3 }
   ],
   invitedNeighbors: ['otter_npc'],
   neighborAffinity: { otter_npc: 2, bunny_npc: 1, alpaca_npc: 1 },
 
   cropPlots: [
-    { id: 'p0', x: -8.2, z: 6.2, cropId: 'star_berry', stage: 2, growTimer: 0, watered: true, fertilized: true, quality: 3 },
-    { id: 'p1', x: -6.7, z: 6.2, cropId: 'cloud_wheat', stage: 2, growTimer: 0, watered: true, fertilized: false, quality: 2 },
-    { id: 'p2', x: -5.2, z: 6.2, cropId: 'honey_pumpkin', stage: 1, growTimer: 4, watered: false, fertilized: false, quality: 1 },
-    { id: 'p3', x: -8.2, z: 7.7, cropId: 'star_berry', stage: 1, growTimer: 5, watered: false, fertilized: true, quality: 2 },
-    { id: 'p4', x: -6.7, z: 7.7, cropId: 'cloud_wheat', stage: 0, growTimer: 2, watered: false, fertilized: false, quality: 1 },
-    { id: 'p5', x: -5.2, z: 7.7, cropId: null, stage: 0, growTimer: 0, watered: false, fertilized: false, quality: 1 }
+    { id: 'p0', x: -3.8, z: 4.4, cropId: 'star_berry', stage: 2, growTimer: 0, watered: true, fertilized: true, quality: 3 },
+    { id: 'p1', x: -2.4, z: 4.4, cropId: 'cloud_wheat', stage: 2, growTimer: 0, watered: true, fertilized: false, quality: 2 },
+    { id: 'p2', x: -1.0, z: 4.4, cropId: 'honey_pumpkin', stage: 1, growTimer: 4, watered: false, fertilized: false, quality: 1 },
+    { id: 'p3', x: -3.8, z: 5.7, cropId: 'star_berry', stage: 1, growTimer: 5, watered: false, fertilized: true, quality: 2 },
+    { id: 'p4', x: -2.4, z: 5.7, cropId: 'cloud_wheat', stage: 0, growTimer: 2, watered: false, fertilized: false, quality: 1 },
+    { id: 'p5', x: -1.0, z: 5.7, cropId: null, stage: 0, growTimer: 0, watered: false, fertilized: false, quality: 1 }
   ],
 
   inventory: {
@@ -196,12 +196,11 @@ let avatarPreview = null;
 let systems = null;
 
 const player = {
-  pos: new THREE.Vector3(0, 0.2, 8.5),
-  savedPlanetPos: new THREE.Vector3(0, 0.2, 8.5),
+  pos: new THREE.Vector3(-0.6, 0.2, 3.2),
+  savedPlanetPos: new THREE.Vector3(-0.6, 0.2, 3.2),
+  walkTarget: null,
   velY: 0,
-  eyeHeight: 1.58,
-  yaw: 0,
-  pitch: -0.06,
+  facingYaw: 0,
   bobPhase: 0,
   onGround: true,
   keys: { w: false, a: false, s: false, d: false },
@@ -211,10 +210,23 @@ const player = {
   lastPointerY: 0
 };
 
+// 쁘띠 플래닛 2.5D 미니어처 디오라마 & 조감도(버드뷰) 카메라 리그
+const camRig = {
+  yaw: 0.52,
+  targetYaw: 0.52,
+  userPolar: 0.86, // 기본 2.5D 포근한 하이앵글/쿼터뷰
+  curPolar: 0.86,
+  zoom: 1.0,
+  targetZoom: 1.0,
+  curDist: 25.5,
+  focus: new THREE.Vector3(-0.6, 0.5, 2.2)
+};
+
+let walkTargetRing = null;
 const raycaster = new THREE.Raycaster();
 const centerNdc = new THREE.Vector2(0, 0);
 const pointerNdc = new THREE.Vector2(0, 0);
-let usePointerRay = false;
+let usePointerRay = true;
 
 function showToast(msg) {
   const wrap = document.getElementById('pp-toast-wrap');
@@ -328,7 +340,7 @@ function mountUI() {
             <button class="pp-tool-chip" data-qtool="net">4 🦋 포충망</button>
             <button class="pp-tool-chip" data-qtool="hammer">5 ⛏️ 광석해머</button>
             <button id="pp-btn-batch-action" class="pp-btn pp-btn-sage" style="padding:5px 12px;">✨ 주변 다중 칸 채집·물주기 (F)</button>
-            <button id="pp-btn-view-toggle" class="pp-btn" style="padding:5px 10px;">👀 1인칭 (V)</button>
+            <button id="pp-btn-view-toggle" class="pp-btn" style="padding:5px 10px;">🦅 조감도 전환 (V)</button>
           </div>
 
           <div class="pp-touch-dpad" aria-label="이동 보조 패드">
@@ -455,8 +467,8 @@ function initThree() {
   scene.background = new THREE.Color('#D6F0FF');
   scene.fog = new THREE.FogExp2('#E6F6DF', 0.011);
 
-  camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.1, 180);
-  camera.rotation.order = 'YXZ';
+  // 31도 망원 렌즈로 과장된 3D 원근 왜곡을 없애고 따뜻한 2.5D 미니어처 디오라마 감성 연출
+  camera = new THREE.PerspectiveCamera(31, window.innerWidth / window.innerHeight, 0.5, 240);
   scene.add(camera);
 
   renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -496,6 +508,14 @@ function initThree() {
   ghostRing.rotation.x = -Math.PI / 2;
   ghostRing.visible = false;
   scene.add(ghostRing);
+
+  walkTargetRing = new THREE.Mesh(
+    new THREE.RingGeometry(0.26, 0.38, 24),
+    new THREE.MeshBasicMaterial({ color: 0xFFE066, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
+  );
+  walkTargetRing.rotation.x = -Math.PI / 2;
+  walkTargetRing.visible = false;
+  scene.add(walkTargetRing);
 
   initWeatherParticles();
   rebuildWorld();
@@ -591,10 +611,10 @@ function rebuildWorld() {
       mountCropPlot(plot);
     }
 
-    // 4) 유성 별광석 & 해변 표류별 유리병 스폰
-    const oreCoords = [[-12, -12, false], [14, -10, false], [-14, 15, true], [11, 17, true]];
+    // 4) 유성 별광석 & 해변 표류별 유리병 스폰 (컴팩트 디오라마 반경에 밀도 있게 배치)
+    const oreCoords = [[-8.2, -7.8, false], [9.4, -6.8, false], [-9.2, 10.2, true], [7.8, 11.4, true]];
     if (state.weather === 'meteor' || state.planetOrigin === 'starsea') {
-      oreCoords.push([4, -13, false], [-3, 17, true]);
+      oreCoords.push([2.8, -8.8, false], [-2.2, 11.2, true]);
     }
     oreCoords.forEach(([ox, oz, isDrift], idx) => {
       const id = `node_${idx}`;
@@ -733,15 +753,20 @@ function refreshAvatarVisuals() {
   const imgEl = document.getElementById('pp-hud-avatar-img');
   if (imgEl) imgEl.src = sp.img;
 
-  if (fpHandsGroup) camera.remove(fpHandsGroup);
-  const handTool = state.decorateMode || state.planetMakerMode ? 'wand' : state.activeTool;
-  fpHandsGroup = buildFirstPersonHands(state.avatar, catalogs, handTool);
-  fpHandsGroup.visible = !state.thirdPersonPeek;
-  camera.add(fpHandsGroup);
-
+  if (fpHandsGroup) {
+    camera.remove(fpHandsGroup);
+    fpHandsGroup = null;
+  }
   if (worldAvatarMesh) scene.remove(worldAvatarMesh);
   worldAvatarMesh = buildAvatarMesh(state.avatar, catalogs);
-  worldAvatarMesh.visible = state.thirdPersonPeek;
+  const handTool = state.decorateMode || state.planetMakerMode ? 'wand' : state.activeTool;
+  if (handTool !== 'hand') {
+    const toolProp = buildFirstPersonHands(state.avatar, catalogs, handTool);
+    toolProp.scale.setScalar(0.65);
+    toolProp.position.set(0.18, 0.68, 0.42);
+    worldAvatarMesh.add(toolProp);
+  }
+  worldAvatarMesh.visible = true;
   scene.add(worldAvatarMesh);
 
   if (avatarPreview?.scene) {
@@ -901,6 +926,7 @@ function togglePlanetMaker(force) {
   document.getElementById('pp-maker-toolbar')?.classList.toggle('hidden', !state.planetMakerMode);
   const btn = document.getElementById('pp-btn-maker');
   if (btn) btn.classList.toggle('pp-btn-peach', state.planetMakerMode);
+  syncViewToggleBtn();
   refreshAvatarVisuals();
 }
 
@@ -1072,7 +1098,7 @@ function computePlacementSnap() {
   if (cat.mountType === 'wall') {
     if (walls.length > 0) {
       const hits = raycaster.intersectObjects(walls, false);
-      if (hits.length > 0 && hits[0].distance < 18) {
+      if (hits.length > 0 && hits[0].distance < 120) {
         const hit = hits[0];
         const normal = hit.face.normal.clone().transformDirection(hit.object.matrixWorld).normalize();
         if (Math.abs(normal.y) < 0.4) {
@@ -1109,7 +1135,7 @@ function computePlacementSnap() {
     const surfParents = Array.from(placedMeshes.values()).filter((g) => g.userData.topSurfaceY);
     if (surfParents.length > 0) {
       const sHits = raycaster.intersectObjects(surfParents, true);
-      if (sHits.length > 0 && sHits[0].distance < 15) {
+      if (sHits.length > 0 && sHits[0].distance < 120) {
         let topGrp = sHits[0].object;
         while (topGrp.parent && !topGrp.userData.placedUid) topGrp = topGrp.parent;
         if (topGrp.userData.topSurfaceY) {
@@ -1128,7 +1154,7 @@ function computePlacementSnap() {
   }
 
   const fHits = raycaster.intersectObjects(floors, false);
-  if (fHits.length > 0 && fHits[0].distance < 26) {
+  if (fHits.length > 0 && fHits[0].distance < 120) {
     const p = fHits[0].point.clone();
     if (cat.mountType === 'rug') p.y += 0.01;
     ghostGroup.visible = true;
@@ -1183,9 +1209,8 @@ function placeCurrentGhost() {
   saveState();
 }
 
-function getAimedObject(maxDist = 7.5) {
-  const ndc = (state.decorateMode || state.planetMakerMode) && usePointerRay ? pointerNdc : centerNdc;
-  raycaster.setFromCamera(ndc, camera);
+function getAimedObject(maxDist = 90) {
+  raycaster.setFromCamera(pointerNdc, camera);
   if (!worldGroup) return null;
   const hits = raycaster.intersectObjects(worldGroup.children, true);
   for (const h of hits) {
@@ -1445,6 +1470,7 @@ function toggleDecorateMode(force) {
     btn.classList.toggle('pp-btn-peach', state.decorateMode);
     btn.classList.toggle('pp-btn-sage', !state.decorateMode);
   }
+  syncViewToggleBtn();
   refreshAvatarVisuals();
   if (!state.decorateMode) setGhostCatalogItem(null);
   else if (!state.selectedCatalogId) setGhostCatalogItem('fantasy_bath');
@@ -1505,9 +1531,10 @@ function bindEvents() {
     if (k === 'e' && !state.decorateMode && !state.planetMakerMode) handleContextInteraction();
     if (k === 'r' && state.decorateMode) state.previewRotY += Math.PI / 6;
     if (k === 'x' && state.decorateMode) removeAimedPlacedItem();
+    if (k === 'q') camRig.targetYaw -= 0.32;
     if (k === 'v') {
-      state.thirdPersonPeek = !state.thirdPersonPeek;
-      refreshAvatarVisuals();
+      state.birdEyeOverride = !state.birdEyeOverride;
+      syncViewToggleBtn();
     }
     const toolMap = { '1': 'hand', '2': 'watering', '3': 'rod', '4': 'net', '5': 'hammer' };
     if (toolMap[k]) selectQuickTool(toolMap[k]);
@@ -1532,7 +1559,7 @@ function bindEvents() {
   window.addEventListener('pointermove', (e) => {
     pointerNdc.x = (e.clientX / window.innerWidth) * 2 - 1;
     pointerNdc.y = -(e.clientY / window.innerHeight) * 2 + 1;
-    usePointerRay = !document.pointerLockElement;
+    usePointerRay = true;
 
     if (player.draggingLook) {
       const dx = e.clientX - player.lastPointerX;
@@ -1540,8 +1567,10 @@ function bindEvents() {
       player.dragMovedPx += Math.hypot(dx, dy);
       player.lastPointerX = e.clientX;
       player.lastPointerY = e.clientY;
-      player.yaw -= dx * 0.0042;
-      player.pitch = THREE.MathUtils.clamp(player.pitch - dy * 0.0038, -1.18, 1.15);
+      camRig.targetYaw -= dx * 0.0065;
+      if (!state.decorateMode && !state.planetMakerMode && !state.birdEyeOverride) {
+        camRig.userPolar = THREE.MathUtils.clamp(camRig.userPolar - dy * 0.0045, 0.44, 1.04);
+      }
     }
   });
 
@@ -1555,17 +1584,36 @@ function bindEvents() {
     } else if (state.decorateMode) {
       if (state.selectedCatalogId) placeCurrentGhost();
       else {
-        const aimed = getAimedObject(15);
+        const aimed = getAimedObject(90);
         if (aimed?.userData?.placedUid) pickUpPlacedForMove(aimed.userData.placedUid);
       }
     } else {
-      handleContextInteraction();
+      const aimed = getAimedObject(90);
+      if (aimed) {
+        handleContextInteraction();
+      } else {
+        // 바닥 타일 클릭 시 캐릭터가 총총 걸어가는 2.5D 탭 이동!
+        const floors = state.currentZone === 'indoor' ? (indoorRefs?.placementTargets.floors || []) : (planetRefs?.floorMeshes || []);
+        raycaster.setFromCamera(pointerNdc, camera);
+        const fHits = raycaster.intersectObjects(floors, false);
+        if (fHits.length > 0) {
+          player.walkTarget = fHits[0].point.clone();
+          if (walkTargetRing) {
+            walkTargetRing.visible = true;
+            walkTargetRing.position.set(player.walkTarget.x, player.walkTarget.y + 0.05, player.walkTarget.z);
+          }
+        }
+      }
     }
   });
 
   wrap.addEventListener('contextmenu', (e) => e.preventDefault());
   wrap.addEventListener('wheel', (e) => {
-    if (state.decorateMode && state.selectedCatalogId) state.previewRotY += (e.deltaY > 0 ? 1 : -1) * (Math.PI / 12);
+    if (state.decorateMode && state.selectedCatalogId && e.shiftKey) {
+      state.previewRotY += (e.deltaY > 0 ? 1 : -1) * (Math.PI / 12);
+    } else {
+      camRig.targetZoom = THREE.MathUtils.clamp(camRig.targetZoom + (e.deltaY > 0 ? 0.09 : -0.09), 0.56, 1.65);
+    }
   }, { passive: true });
 
   document.querySelectorAll('.pp-dpad-btn').forEach((btn) => {
@@ -1612,8 +1660,8 @@ function bindEvents() {
   });
 
   document.getElementById('pp-btn-view-toggle')?.addEventListener('click', () => {
-    state.thirdPersonPeek = !state.thirdPersonPeek;
-    refreshAvatarVisuals();
+    state.birdEyeOverride = !state.birdEyeOverride;
+    syncViewToggleBtn();
   });
 
   document.getElementById('pp-btn-rotate-left')?.addEventListener('click', () => { state.previewRotY += Math.PI / 4; });
@@ -1646,7 +1694,7 @@ function pickUpPlacedForMove(uid) {
 }
 
 function removeAimedPlacedItem() {
-  const aimed = getAimedObject(15);
+  const aimed = getAimedObject(120);
   if (!aimed?.userData?.placedUid) {
     showToast('회수할 가구를 가리켜 주세요!');
     return;
@@ -1744,21 +1792,25 @@ const PROMPT_LABELS = {
   crop_plot: '텃밭 파종 · 물주기 · 수확하기'
 };
 
+function syncViewToggleBtn() {
+  const isBird = state.decorateMode || state.planetMakerMode || state.birdEyeOverride;
+  const btn = document.getElementById('pp-btn-view-toggle');
+  if (btn) btn.textContent = isBird ? '🎥 쿼터뷰 복귀 (V)' : '🦅 조감도 전환 (V)';
+}
+
 function tickPrompt() {
   const promptEl = document.getElementById('pp-interact-prompt');
   const promptTxt = document.getElementById('pp-interact-text');
-  const crossEl = document.getElementById('pp-crosshair');
 
   if (state.decorateMode) {
     computePlacementSnap();
-    crossEl?.classList.toggle('has-target', !!currentSnapPose);
     promptEl?.classList.add('hidden');
     return;
   }
   if (ghostGroup) ghostGroup.visible = false;
   if (ghostRing) ghostRing.visible = false;
 
-  const aimed = getAimedObject(6.2);
+  const aimed = getAimedObject(90);
   if (aimed && promptEl && promptTxt) {
     let label = '상호작용';
     if (aimed.userData.placedUid) {
@@ -1770,12 +1822,20 @@ function tickPrompt() {
       label = PROMPT_LABELS[aimed.userData.interactKind] || '살펴보기';
     }
     promptTxt.textContent = label;
-    promptEl.classList.remove('hidden');
-    crossEl?.classList.add('has-target');
-  } else {
-    promptEl?.classList.add('hidden');
-    crossEl?.classList.remove('has-target');
+    const wp = new THREE.Vector3();
+    aimed.getWorldPosition(wp);
+    wp.y += 1.35;
+    wp.project(camera);
+    if (wp.z < 1) {
+      const sx = THREE.MathUtils.clamp((wp.x * 0.5 + 0.5) * window.innerWidth, 120, window.innerWidth - 120);
+      const sy = THREE.MathUtils.clamp((-wp.y * 0.5 + 0.5) * window.innerHeight - 16, 70, window.innerHeight - 90);
+      promptEl.style.left = `${sx}px`;
+      promptEl.style.top = `${sy}px`;
+      promptEl.classList.remove('hidden');
+      return;
+    }
   }
+  promptEl?.classList.add('hidden');
 }
 
 let lastTime = performance.now();
@@ -1786,18 +1846,34 @@ function animate(now) {
   const dt = Math.min(0.05, (now - lastTime) / 1000);
   lastTime = now;
 
-  // 플레이어 1인칭 이동
-  const fwd = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
-  const rgt = new THREE.Vector3(Math.cos(player.yaw), 0, -Math.sin(player.yaw));
+  // 카메라 기준 방향 2.5D 이동 + 바닥 탭 이동 지원
+  const fwd = new THREE.Vector3(-Math.sin(camRig.yaw), 0, -Math.cos(camRig.yaw));
+  const rgt = new THREE.Vector3(Math.cos(camRig.yaw), 0, -Math.sin(camRig.yaw));
   const mv = new THREE.Vector3();
   if (player.keys.w) mv.add(fwd);
   if (player.keys.s) mv.sub(fwd);
   if (player.keys.d) mv.add(rgt);
   if (player.keys.a) mv.sub(rgt);
 
+  if (mv.lengthSq() > 0.001) {
+    player.walkTarget = null;
+    if (walkTargetRing) walkTargetRing.visible = false;
+  } else if (player.walkTarget) {
+    const dx = player.walkTarget.x - player.pos.x;
+    const dz = player.walkTarget.z - player.pos.z;
+    if (Math.hypot(dx, dz) > 0.25) {
+      mv.set(dx, 0, dz);
+    } else {
+      player.walkTarget = null;
+      if (walkTargetRing) walkTargetRing.visible = false;
+    }
+  }
+
   let moving = false;
   if (mv.lengthSq() > 0.001) {
-    mv.normalize().multiplyScalar(5.4 * dt);
+    mv.normalize();
+    player.facingYaw = Math.atan2(mv.x, mv.z);
+    mv.multiplyScalar(4.8 * dt);
     moving = true;
     if (canMoveTo(player.pos.x + mv.x, player.pos.z, player.pos.y)) player.pos.x += mv.x;
     if (canMoveTo(player.pos.x, player.pos.z + mv.z, player.pos.y)) player.pos.z += mv.z;
@@ -1812,23 +1888,44 @@ function animate(now) {
     player.onGround = true;
   }
 
-  player.bobPhase = moving && player.onGround ? player.bobPhase + dt * 10.5 : THREE.MathUtils.lerp(player.bobPhase, 0, dt * 6);
-  const bobY = moving ? Math.sin(player.bobPhase) * 0.036 : 0;
+  player.bobPhase = moving && player.onGround ? player.bobPhase + dt * 13 : THREE.MathUtils.lerp(player.bobPhase, 0, dt * 8);
+  const hopY = moving ? Math.abs(Math.sin(player.bobPhase)) * 0.14 : 0;
 
   if (worldAvatarMesh) {
-    worldAvatarMesh.position.copy(player.pos);
-    worldAvatarMesh.rotation.y = player.yaw + Math.PI;
+    worldAvatarMesh.position.set(player.pos.x, player.pos.y + hopY, player.pos.z);
+    // 부드러운 회전 보간
+    const diff = Math.atan2(Math.sin(player.facingYaw - worldAvatarMesh.rotation.y), Math.cos(player.facingYaw - worldAvatarMesh.rotation.y));
+    worldAvatarMesh.rotation.y += diff * Math.min(1, dt * 12);
   }
 
-  if (state.thirdPersonPeek) {
-    const back = new THREE.Vector3(Math.sin(player.yaw), 0.55, Math.cos(player.yaw)).multiplyScalar(2.8);
-    camera.position.set(player.pos.x + back.x, player.pos.y + 1.5, player.pos.z + back.z);
-    camera.lookAt(player.pos.x, player.pos.y + 0.95, player.pos.z);
-  } else {
-    camera.position.set(player.pos.x, player.pos.y + player.eyeHeight + bobY, player.pos.z);
-    camera.rotation.y = player.yaw;
-    camera.rotation.x = player.pitch;
-  }
+  // 2.5D 하이앵글 쿼터뷰 ↔ 꾸미기/메이커 2.5D 조감도(버드뷰) 부드러운 전환
+  const isBirdView = state.decorateMode || state.planetMakerMode || state.birdEyeOverride;
+  const desiredPolar = isBirdView ? 0.42 : camRig.userPolar;
+  const baseDist = state.currentZone === 'indoor' ? (isBirdView ? 23.5 : 19.5) : (isBirdView ? 40.5 : 29.5);
+
+  camRig.yaw = THREE.MathUtils.lerp(camRig.yaw, camRig.targetYaw, Math.min(1, dt * 8.5));
+  camRig.curPolar = THREE.MathUtils.lerp(camRig.curPolar, desiredPolar, Math.min(1, dt * 5.5));
+  camRig.zoom = THREE.MathUtils.lerp(camRig.zoom, camRig.targetZoom, Math.min(1, dt * 8.0));
+  camRig.curDist = THREE.MathUtils.lerp(camRig.curDist, baseDist * camRig.zoom, Math.min(1, dt * 5.5));
+
+  const desiredFocusX = isBirdView ? player.pos.x * 0.35 : player.pos.x * 0.72;
+  const desiredFocusZ = isBirdView ? player.pos.z * 0.35 : player.pos.z * 0.72;
+  const desiredFocusY = (isBirdView ? 0.55 : player.pos.y + 0.65);
+  camRig.focus.lerp(new THREE.Vector3(desiredFocusX, desiredFocusY, desiredFocusZ), Math.min(1, dt * 6.5));
+
+  // 우측 꾸미기 드로어가 열려 있을 때 미니어처 디오라마가 좌측 가시 영역 중앙에 예쁘게 놓이도록 시선 보정
+  const sideOffset = state.decorateMode ? 2.4 : 0;
+  const rightVec = new THREE.Vector3(Math.cos(camRig.yaw), 0, -Math.sin(camRig.yaw)).multiplyScalar(sideOffset);
+  const lookPoint = camRig.focus.clone().add(rightVec);
+
+  const horizDist = Math.sin(camRig.curPolar) * camRig.curDist;
+  const vertDist = Math.cos(camRig.curPolar) * camRig.curDist;
+  camera.position.set(
+    lookPoint.x + Math.sin(camRig.yaw) * horizDist,
+    lookPoint.y + vertDist,
+    lookPoint.z + Math.cos(camRig.yaw) * horizDist
+  );
+  camera.lookAt(lookPoint);
 
   // 생물 & 폭포 & 파티클 생동감 업데이트
   const tSec = now * 0.001;
