@@ -277,7 +277,7 @@ function mountUI() {
           <div class="pp-pill-group">
             <div class="pp-wood-capsule">
               <button id="pp-btn-open-avatar-chip" class="pp-avatar-chip" title="아바타 커스터마이징">
-                <img id="pp-hud-avatar-img" src="./assets/characters/char_01_boba_otter.png" alt="아바타" />
+                <img id="pp-hud-avatar-img" src="./assets/ui/cut_char_otter.png" alt="아바타" />
               </button>
               <div>
                 <div style="display:flex; align-items:center; gap:6px; font-size:11px; color:#8F6039;">
@@ -287,7 +287,7 @@ function mountUI() {
                 </div>
                 <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-top:3px;">
                   <span class="pp-stat-chip pp-stat-coin"><img src="./assets/ui/cut_coin_badge.png" alt="" /> <span id="pp-coin-val">4,800</span></span>
-                  <span class="pp-stat-chip pp-stat-luca"><img src="./assets/ui/cut_luca_tree.png" alt="" /> Lv.<span id="pp-luca-lv">1</span> (<span id="pp-luca-val">95</span>)</span>
+                  <span class="pp-stat-chip pp-stat-luca"><img src="./assets/ui/cut_luca_badge.png" alt="" /> Lv.<span id="pp-luca-lv">1</span> (<span id="pp-luca-val">95</span>)</span>
                   <span class="pp-stat-chip pp-stat-luca"><img src="./assets/ui/cut_gem_badge.png" alt="" /> <span id="pp-gem-val">4</span></span>
                   <span class="pp-stat-chip pp-stat-pop">인기 <span id="pp-pop-val">+0%</span></span>
                   <span class="pp-stat-chip pp-stat-inc">수입 <span id="pp-inc-val">+0%</span></span>
@@ -332,11 +332,11 @@ function mountUI() {
           <span>지형·건물</span>
         </button>
         <button id="pp-btn-zone-switch" class="pp-dock-badge">
-          <div class="pp-dock-slot"><img src="./assets/ui/hud_tour_stamp_icon.png.png" alt="" style="mix-blend-mode:multiply;" /></div>
+          <div class="pp-dock-slot"><img src="./assets/ui/cut_tour_stamp.png" alt="" /></div>
           <span id="pp-zone-btn-txt">실내 입장</span>
         </button>
         <button id="pp-btn-avatar" class="pp-dock-badge">
-          <div class="pp-dock-slot"><img src="./assets/ui/hud_neighbor_btn.png.png" alt="" style="mix-blend-mode:multiply;" /></div>
+          <div class="pp-dock-slot"><img src="./assets/ui/cut_neighbor_btn.png" alt="" /></div>
           <span>스타일링</span>
         </button>
       </nav>
@@ -1995,18 +1995,6 @@ function animate(now) {
     lookPoint.z + Math.cos(camRig.yaw) * horizDist
   );
   camera.lookAt(lookPoint);
-
-  // 2.5D 클레이 스탠디 오브젝트들이 언제나 카메라 회전·앙각을 자연스럽게 바라보도록 정렬
-  if (worldGroup) {
-    const standeeTilt = -Math.max(0.22, Math.min(0.72, (Math.PI * 0.5 - camRig.curPolar) * 0.62));
-    worldGroup.traverse((obj) => {
-      if (obj.userData?.isStandeePlane) {
-        const parentRot = obj.parent?.parent?.rotation?.y || 0;
-        obj.rotation.y = camRig.yaw - parentRot;
-        obj.rotation.x = standeeTilt;
-      }
-    });
-  }
 
   // 생물 & 폭포 & 파티클 생동감 업데이트
   const tSec = now * 0.001;

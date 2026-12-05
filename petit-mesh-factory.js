@@ -9,37 +9,53 @@ import {
   getWoodPlankTexture,
   getCliffStrataTexture,
   getWaterCausticsTexture,
-  getImageTexture,
-  getPastelCobbleTexture
+  getPastelCobbleTexture,
+  getSoftShadowTexture
 } from './petit-textures.js';
 
-export function buildClayStandee(parent, cutoutUrl, w, h, yOffset = 0) {
-  const g = new THREE.Group();
-  g.position.y = yOffset;
-  const shadow = new THREE.Mesh(
-    new THREE.CircleGeometry(Math.max(0.36, w * 0.27), 22),
-    new THREE.MeshBasicMaterial({ color: 0x4A3121, transparent: true, opacity: 0.15, depthWrite: false })
-  );
-  shadow.rotation.x = -Math.PI / 2;
-  shadow.position.y = 0.025;
-  g.add(shadow);
+const shadowPlaneGeo = new THREE.PlaneGeometry(1, 1);
+let cachedShadowMat = null;
+function addContactShadow(parent, sx = 2.0, sz = 2.0, y = 0.016) {
+  if (!cachedShadowMat) {
+    cachedShadowMat = new THREE.MeshBasicMaterial({
+      map: getSoftShadowTexture(),
+      transparent: true,
+      depthWrite: false
+    });
+  }
+  const m = new THREE.Mesh(shadowPlaneGeo, cachedShadowMat);
+  m.rotation.x = -Math.PI / 2;
+  m.position.y = y;
+  m.scale.set(sx, sz, 1);
+  parent.add(m);
+  return m;
+}
 
-  const tex = getImageTexture(cutoutUrl);
-  const mat = new THREE.MeshBasicMaterial({
-    map: tex,
-    transparent: true,
-    alphaTest: 0.08,
-    side: THREE.DoubleSide
+let starGeoCache = null;
+function get3DStarGeo() {
+  if (starGeoCache) return starGeoCache;
+  const shape = new THREE.Shape();
+  const outer = 0.42;
+  const inner = 0.2;
+  for (let i = 0; i < 10; i++) {
+    const r = i % 2 === 0 ? outer : inner;
+    const a = (i / 10) * Math.PI * 2 - Math.PI / 2;
+    const x = Math.cos(a) * r;
+    const y = -Math.sin(a) * r;
+    if (i === 0) shape.moveTo(x, y);
+    else shape.lineTo(x, y);
+  }
+  shape.closePath();
+  starGeoCache = new THREE.ExtrudeGeometry(shape, {
+    depth: 0.14,
+    bevelEnabled: true,
+    bevelSegments: 3,
+    steps: 1,
+    bevelSize: 0.05,
+    bevelThickness: 0.05
   });
-  const plane = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
-  plane.position.y = h * 0.5 + 0.02;
-  plane.rotation.order = 'YXZ';
-  plane.rotation.y = 0.48;
-  plane.rotation.x = -0.18;
-  plane.userData.isStandeePlane = true;
-  g.add(plane);
-  parent.add(g);
-  return plane;
+  starGeoCache.center();
+  return starGeoCache;
 }
 
 export const GRID_N = 14;
@@ -275,37 +291,40 @@ export function buildPlanetTerrainMesh(terrainGrid, envColors, seasonCfg) {
   addPart(root, boxGeo, picMat, -6.8, 0.15, 7.6, 0, 0.28, 0, 2.35, 0.05, 1.85);
   addPart(root, boxGeo, toonMat('#C4824A', 0.7), -7.35, 0.32, 7.25, 0, 0.5, 0, 0.52, 0.32, 0.4);
 
-  // 중앙 광장 파스텔 핑크·민트·크림 조약돌 광장 & 클레이 꽃분수·가로등·꽃화단·분재거북이·로드스터 배치
+  // 중앙 광장 파스텔 핑크·민트·크림 조약돌 광장 & 입체 3D 꽃분수·가로등·꽃화단·분재거북이·로드스터 배치
   const plazaPos = gridToWorld(6.5, 7.2);
   const pastelCobbleMat = new THREE.MeshStandardMaterial({ map: getPastelCobbleTexture(3), roughness: 0.76 });
-  addPart(root, cylGeo, pastelCobbleMat, plazaPos.x, 0.09, plazaPos.z, 0, 0, 0, 6.8, 0.06, 6.8);
+  addPart(root, cylGeo, pastelCobbleMat, plazaPos.x, 0.085, plazaPos.z, 0, 0, 0, 6.8, 0.05, 6.8);
 
   const ftnHolder = new THREE.Group();
-  ftnHolder.position.set(plazaPos.x, 0.1, plazaPos.z);
-  buildClayStandee(ftnHolder, './assets/ui/cut_fountain_plaza.png', 2.65, 2.65, 0);
+  ftnHolder.position.set(plazaPos.x, 0.11, plazaPos.z);
+  build3DFloralFountain(ftnHolder, 1.05);
   root.add(ftnHolder);
 
-  // 광장 주변 라벤더 골드 가로등 & 돌담 꽃화단 & 분재 거북이 신사 & 레드 로드스터
-  for (const [lx, lz] of [[-2.7, 1.3], [2.5, 1.3], [-4.8, 6.2], [3.6, 5.8]]) {
+  // 광장 주변 3D 라벤더 골드 가로등 & 돌담 꽃화단 & 분재 거북이 신사 & 레드 로드스터
+  for (const [lx, lz] of [[-2.7, 1.3], [2.5, 1.3], [-4.5, 3.1], [2.6, 6.8]]) {
     const lg = new THREE.Group();
-    lg.position.set(lx, 0.1, lz);
-    buildClayStandee(lg, './assets/ui/cut_street_lamp.png', 1.25, 2.0, 0);
+    lg.position.set(lx, 0.08, lz);
+    build3DLavenderLamp(lg, 1.0);
     root.add(lg);
   }
-  for (const [px, pz] of [[-3.4, -0.4], [3.2, -0.4], [-7.4, 5.2], [1.8, 8.2]]) {
+  for (const [px, pz, ry] of [[-3.4, -0.4, 0.1], [3.2, -0.4, -0.1], [-7.5, 5.0, 0.3], [-1.2, 8.3, 0.12]]) {
     const pg = new THREE.Group();
-    pg.position.set(px, 0.1, pz);
-    buildClayStandee(pg, './assets/ui/cut_flower_planter.png', 1.4, 1.35, 0);
+    pg.position.set(px, 0.08, pz);
+    pg.rotation.y = ry;
+    build3DFlowerPlanter(pg, 1.0);
     root.add(pg);
   }
   const turtleGrp = new THREE.Group();
-  turtleGrp.position.set(plazaPos.x + 1.85, 0.1, plazaPos.z + 0.65);
-  buildClayStandee(turtleGrp, './assets/ui/cut_bonsai_turtle.png', 1.55, 1.55, 0);
+  turtleGrp.position.set(plazaPos.x + 1.85, 0.09, plazaPos.z + 0.65);
+  turtleGrp.rotation.y = -0.45;
+  build3DBonsaiTurtle(turtleGrp, 1.05);
   root.add(turtleGrp);
 
   const carGrp = new THREE.Group();
-  carGrp.position.set(-6.6, 0.1, 7.5);
-  buildClayStandee(carGrp, './assets/ui/cut_sports_car.png', 2.25, 1.95, 0);
+  carGrp.position.set(-6.65, 0.14, 7.55);
+  carGrp.rotation.y = 0.42;
+  build3DRedRoadster(carGrp, 1.0);
   root.add(carGrp);
 
   // 시냇물 위 아치형 원목 다리
@@ -324,33 +343,383 @@ export function buildPlanetTerrainMesh(terrainGrid, envColors, seasonCfg) {
   }
   addPart(root, boxGeo, toonMat('#E5B87E', 0.72), -2.35, 0.3, 3.55, 0, 0, 0, 4.1, 0.07, 0.04);
 
-  // 남쪽 해변 선착장 & 클레이 별바다 항해선
+  // 남쪽 해변 선착장 & 3D 입체 별바다 항해선
   const dockPos = gridToWorld(7, 13);
   const dockGrp = new THREE.Group();
   dockGrp.position.set(dockPos.x, 0.08, dockPos.z + 1.8);
   addPart(dockGrp, boxGeo, toonMat('#D9A574', 0.72), 0, 0.08, 0, 0, 0, 0, 2.8, 0.18, 3.6);
   const boat = new THREE.Group();
-  boat.position.set(0, 0.18, 2.2);
+  boat.position.set(0, -0.05, 2.35);
+  boat.rotation.y = 0.35;
   boat.userData = { interactKind: 'starsea_voyage' };
-  buildClayStandee(boat, './assets/ui/cut_voyage_btn.png', 2.8, 2.8, 0);
+  build3DStarseaBoat(boat, 1.0);
   dockGrp.add(boat);
   root.add(dockGrp);
 
   return { root, floorMeshes, waterfallMeshes, starSeaShip: boat };
 }
 
-// ==================== 2. 루카 나무(Luca Arbor) 클레이 디오라마 생성 ====================
+// ==================== 2. 루카 나무(Luca Arbor) 3D 입체 클레이 생성 ====================
 export function buildLucaArborMesh(level, seasonCfg) {
   const g = new THREE.Group();
-  const s = 0.94 + level * 0.1;
-  addPart(g, cylGeo, toonMat('#F7E8CE', 0.74), 0, 0.08, 0, 0, 0, 0, 3.5 * s, 0.18, 3.5 * s);
-  addPart(g, cylGeo, toonMat('#8AD872', 0.76), 0, 0.16, 0, 0, 0, 0, 3.05 * s, 0.12, 3.05 * s);
-  buildClayStandee(g, './assets/ui/cut_luca_tree.png', 4.1 * s, 4.25 * s, 0.12);
+  const s = 0.92 + level * 0.09;
+  addContactShadow(g, 4.4 * s, 4.4 * s, 0.02);
+
+  // 크림 석조 & 파스텔 민트 원형 화단 기단
+  addPart(g, cylGeo, toonMat('#F8EBD7', 0.74), 0, 0.11, 0, 0, 0, 0, 3.5 * s, 0.22, 3.5 * s);
+  addPart(g, cylGeo, toonMat('#A6DFC5', 0.72), 0, 0.22, 0, 0, 0, 0, 3.12 * s, 0.1, 3.12 * s);
+  addPart(g, cylGeo, toonMat('#8CCB7B', 0.78), 0, 0.26, 0, 0, 0, 0, 2.85 * s, 0.08, 2.85 * s);
+
+  // 입체 클레이 뿌리 & 유려한 줄기·가지
+  const barkMat = toonMat('#D49B6A', 0.72);
+  const barkDark = toonMat('#B87D4B', 0.76);
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * Math.PI * 2 + 0.25;
+    addPart(g, sphereGeo, barkDark, Math.cos(a) * 0.72 * s, 0.36 * s, Math.sin(a) * 0.72 * s, 0, -a, 0.3, 0.78 * s, 0.34 * s, 0.42 * s);
+  }
+  addPart(g, coneGeo, barkMat, 0, 0.85 * s, 0, 0, 0, 0.05, 1.25 * s, 1.25 * s, 1.15 * s);
+  addPart(g, cylGeo, barkMat, 0.06 * s, 1.55 * s, 0, 0, 0, -0.08, 0.72 * s, 1.35 * s, 0.68 * s);
+  addPart(g, cylGeo, barkDark, -0.52 * s, 1.92 * s, 0.15 * s, 0.15, 0, 0.52, 0.36 * s, 1.05 * s, 0.36 * s);
+  addPart(g, cylGeo, barkDark, 0.56 * s, 1.95 * s, -0.1 * s, -0.12, 0, -0.48, 0.36 * s, 1.05 * s, 0.36 * s);
+
+  // 파스텔 민트·세이지 & 피치핑크 몽글몽글 클레이 수관
+  const sageLight = toonMat('#A9DDA2', 0.72);
+  const sageMid = toonMat('#88C684', 0.75);
+  const peachPink = toonMat('#F9B8A2', 0.72);
+  const peachLight = toonMat('#FFD0BE', 0.7);
+  const canopyPuffs = [
+    [0, 2.85, 0, 2.25, 1.65, 2.1, sageLight],
+    [-0.95, 2.38, 0.38, 1.55, 1.25, 1.48, peachPink],
+    [0.98, 2.32, 0.32, 1.52, 1.22, 1.45, peachLight],
+    [-0.58, 2.48, -0.55, 1.55, 1.28, 1.5, sageMid],
+    [0.68, 2.58, -0.45, 1.58, 1.32, 1.5, sageMid],
+    [-0.25, 2.25, 0.68, 1.48, 1.2, 1.38, sageLight],
+    [0.35, 3.22, 0.15, 1.38, 1.12, 1.35, sageLight]
+  ];
+  for (const [cx, cy, cz, sx, sy, sz, mat] of canopyPuffs) {
+    addPart(g, sphereGeo, mat, cx * s, cy * s, cz * s, 0, 0, 0, sx * s, sy * s, sz * s);
+  }
+
+  // 빛나는 3D 입체 황금 별열매 5개 + 연두 새싹 잎사귀
+  const starGeo = get3DStarGeo();
+  const starMat = toonMat('#FFD54F', 0.28, 0.15, 0xFFB300, 0.75);
+  const leafMat = toonMat('#B6E378', 0.65);
+  const starSpots = [
+    [0, 3.12, 0.96, 0],
+    [-0.98, 2.42, 0.96, -0.35],
+    [0.96, 2.38, 0.92, 0.35],
+    [-0.22, 2.26, 1.28, -0.1],
+    [0.52, 2.88, -0.95, Math.PI]
+  ];
+  for (const [sx, sy, sz, ry] of starSpots) {
+    const st = addPart(g, starGeo, starMat, sx * s, sy * s, sz * s, 0, ry, 0, 0.82 * s, 0.82 * s, 0.82 * s);
+    st.castShadow = true;
+    addPart(g, sphereGeo, leafMat, (sx - 0.14) * s, (sy + 0.34) * s, sz * s, 0, 0, 0.45, 0.24 * s, 0.1 * s, 0.14 * s);
+    addPart(g, sphereGeo, leafMat, (sx + 0.14) * s, (sy + 0.34) * s, sz * s, 0, 0, -0.45, 0.24 * s, 0.1 * s, 0.14 * s);
+  }
+
   const auraLight = new THREE.PointLight(0xFFE382, 1.25 + level * 0.2, 14, 1.6);
-  auraLight.position.set(0, 2.8 * s, 0.4);
+  auraLight.position.set(0, 2.8 * s, 0.6);
   g.add(auraLight);
   g.userData = { interactKind: 'luca_arbor' };
   return g;
+}
+
+// ==================== 2-B. 커스텀 에셋 색감·조형 기반 3D 입체 건축물 & 정원 소품 빌더 ====================
+function build3DRoyalHotel(parent, s = 1) {
+  addContactShadow(parent, 4.6 * s, 4.0 * s, 0.018);
+  const blushWall = toonMat('#F9C6D1', 0.72);
+  const mintTrim = toonMat('#9EDAC6', 0.68);
+  const creamTrim = toonMat('#FFF8EC', 0.74);
+  const roseRoof = new THREE.MeshStandardMaterial({ map: getRoofShingleTexture('#EC8EA7', '#FFB8CB', '#C86B84'), roughness: 0.62 });
+  const goldMat = toonMat('#F0C35A', 0.3, 0.32, 0xD99B26, 0.35);
+  const warmGlass = toonMat('#FFF3BA', 0.22, 0.05, 0xFFD166, 0.85);
+
+  // 크림 석조 기단 & 정면 계단
+  addPart(parent, boxGeo, toonMat('#F6E9D7', 0.78), 0, 0.13 * s, 0, 0, 0, 0, 3.85 * s, 0.26 * s, 3.1 * s);
+  addPart(parent, boxGeo, creamTrim, 0, 0.08 * s, 1.66 * s, 0, 0, 0, 1.45 * s, 0.16 * s, 0.42 * s);
+
+  // 3층 본체(파스텔 핑크 벽체 + 민트 코너 기둥 + 층간 크림 몰딩)
+  const totalH = 2.95 * s;
+  addPart(parent, boxGeo, blushWall, 0, 0.26 * s + totalH * 0.5, 0, 0, 0, 0, 3.35 * s, totalH, 2.65 * s);
+  for (const cx of [-1.62, -0.62, 0.62, 1.62]) {
+    addPart(parent, boxGeo, mintTrim, cx * s, 0.26 * s + totalH * 0.5, 1.33 * s, 0, 0, 0, 0.16 * s, totalH, 0.08 * s);
+  }
+  for (const cx of [-1.62, 1.62]) {
+    addPart(parent, boxGeo, mintTrim, cx * s, 0.26 * s + totalH * 0.5, -1.33 * s, 0, 0, 0, 0.16 * s, totalH, 0.08 * s);
+  }
+  for (const cy of [1.22, 2.2, 3.18]) {
+    addPart(parent, boxGeo, creamTrim, 0, cy * s, 0, 0, 0, 0, 3.52 * s, 0.11 * s, 2.82 * s);
+  }
+
+  // 1층 아치형 민트 현관문 & 좌우 쇼윈도
+  addPart(parent, boxGeo, creamTrim, 0, 0.72 * s, 1.36 * s, 0, 0, 0, 0.92 * s, 0.88 * s, 0.1 * s);
+  addPart(parent, cylGeo, creamTrim, 0, 1.12 * s, 1.36 * s, Math.PI / 2, 0, 0, 0.92 * s, 0.1 * s, 0.92 * s);
+  addPart(parent, boxGeo, mintTrim, 0, 0.7 * s, 1.4 * s, 0, 0, 0, 0.74 * s, 0.82 * s, 0.08 * s);
+  addPart(parent, sphereGeo, goldMat, -0.08 * s, 0.68 * s, 1.46 * s, 0, 0, 0, 0.07 * s, 0.07 * s, 0.07 * s);
+  addPart(parent, sphereGeo, goldMat, 0.08 * s, 0.68 * s, 1.46 * s, 0, 0, 0, 0.07 * s, 0.07 * s, 0.07 * s);
+
+  for (const wx of [-1.12, 1.12]) {
+    addPart(parent, boxGeo, creamTrim, wx * s, 0.76 * s, 1.35 * s, 0, 0, 0, 0.62 * s, 0.68 * s, 0.08 * s);
+    addPart(parent, boxGeo, warmGlass, wx * s, 0.76 * s, 1.38 * s, 0, 0, 0, 0.48 * s, 0.54 * s, 0.06 * s);
+  }
+
+  // 2층 & 3층 아치 창문 + 크림 발코니 난간 + 파스텔 꽃화분
+  for (const fy of [1.7, 2.66]) {
+    for (const wx of [-1.12, 0, 1.12]) {
+      const isCenter = wx === 0;
+      const ww = (isCenter ? 0.78 : 0.6) * s;
+      addPart(parent, boxGeo, creamTrim, wx * s, fy * s, 1.35 * s, 0, 0, 0, ww, 0.68 * s, 0.08 * s);
+      addPart(parent, boxGeo, warmGlass, wx * s, fy * s, 1.38 * s, 0, 0, 0, ww * 0.78, 0.54 * s, 0.06 * s);
+      // 발코니 & 플라워박스
+      addPart(parent, boxGeo, creamTrim, wx * s, (fy - 0.34) * s, 1.46 * s, 0, 0, 0, ww + 0.12 * s, 0.12 * s, 0.24 * s);
+      for (const fx of [-0.18, 0, 0.18]) {
+        addPart(parent, sphereGeo, toonMat(fx === 0 ? '#FFE066' : '#FF85A6', 0.62), (wx + fx) * s, (fy - 0.23) * s, 1.5 * s, 0, 0, 0, 0.16 * s, 0.14 * s, 0.14 * s);
+      }
+    }
+  }
+
+  // 로즈핑크 입체 만사드 기와지붕(사면 경사 기와 + 크림 용마루) & 3D 골드 로얄 크라운 장식
+  const mansardGeo = new THREE.CylinderGeometry(1.75 * s, 2.52 * s, 0.78 * s, 4);
+  const mansard = addPart(parent, mansardGeo, roseRoof, 0, 3.62 * s, 0, 0, Math.PI / 4, 0, 1.08, 1, 0.86);
+  mansard.castShadow = true;
+  addPart(parent, boxGeo, creamTrim, 0, 4.03 * s, 0, 0, 0, 0, 2.18 * s, 0.09 * s, 1.68 * s);
+  addPart(parent, boxGeo, roseRoof, 0, 4.1 * s, 0, 0, 0, 0, 1.96 * s, 0.08 * s, 1.48 * s);
+
+  // 정면 아치형 페디먼트 & 중앙 황금 왕관(Crown)
+  addPart(parent, cylGeo, creamTrim, 0, 3.55 * s, 1.25 * s, Math.PI / 2, 0, 0, 1.25 * s, 0.16 * s, 0.72 * s);
+  addPart(parent, cylGeo, goldMat, 0, 4.16 * s, 0.72 * s, 0, 0, 0, 1.02 * s, 0.26 * s, 0.62 * s);
+  for (const [kx, ky, rotZ] of [[-0.38, 4.42, 0.22], [-0.19, 4.48, 0.1], [0, 4.55, 0], [0.19, 4.48, -0.1], [0.38, 4.42, -0.22]]) {
+    addPart(parent, coneGeo, goldMat, kx * s, ky * s, 0.74 * s, 0, 0, rotZ, 0.22 * s, 0.36 * s, 0.18 * s);
+    addPart(parent, sphereGeo, goldMat, kx * s, (ky + 0.19) * s, 0.74 * s, 0, 0, 0, 0.11 * s, 0.11 * s, 0.11 * s);
+  }
+  addPart(parent, sphereGeo, toonMat('#FF86A8', 0.5), 0, 4.18 * s, 1.04 * s, 0, 0, 0, 0.26 * s, 0.24 * s, 0.12 * s);
+}
+
+function build3DCafeBooth(parent, s = 1) {
+  addContactShadow(parent, 3.5 * s, 2.8 * s, 0.018);
+  const mintPanel = toonMat('#A8DFC9', 0.7);
+  const creamWall = toonMat('#FFF8EC', 0.74);
+  const woodOak = toonMat('#CE9762', 0.68);
+  const goldMat = toonMat('#ECC05B', 0.3, 0.3);
+  const awningTex = new THREE.MeshStandardMaterial({ map: getStripedAwningTexture('#F59EB3', '#FFFDF8'), roughness: 0.65 });
+
+  // 기단 & 파스텔 민트 웨인스코팅 카운터
+  addPart(parent, boxGeo, toonMat('#F5E7D3', 0.78), 0, 0.09 * s, 0, 0, 0, 0, 2.85 * s, 0.18 * s, 2.05 * s);
+  addPart(parent, boxGeo, mintPanel, 0, 0.52 * s, 0.12 * s, 0, 0, 0, 2.6 * s, 0.72 * s, 1.68 * s);
+  for (const px of [-0.78, 0, 0.78]) {
+    addPart(parent, boxGeo, creamWall, px * s, 0.52 * s, 0.97 * s, 0, 0, 0, 0.62 * s, 0.48 * s, 0.04 * s);
+    addPart(parent, sphereGeo, goldMat, px * s, 0.52 * s, 1.01 * s, 0, 0, 0, 0.08 * s, 0.08 * s, 0.08 * s);
+  }
+  addPart(parent, boxGeo, woodOak, 0, 0.92 * s, 0.18 * s, 0, 0, 0, 2.74 * s, 0.1 * s, 1.82 * s);
+
+  // 후면·측면 부스 벽체 & 원목 기둥
+  addPart(parent, boxGeo, creamWall, 0, 1.52 * s, -0.56 * s, 0, 0, 0, 2.52 * s, 1.25 * s, 0.22 * s);
+  for (const sx of [-1.18, 1.18]) {
+    addPart(parent, cylGeo, creamWall, sx * s, 1.52 * s, 0.78 * s, 0, 0, 0, 0.16 * s, 1.18 * s, 0.16 * s);
+  }
+
+  // 카운터 위 아기자기한 세라믹 화분 3종 & 따뜻한 황동 랜턴
+  for (const [bx, potCol, flCol] of [[-0.68, '#A9D6F5', '#FF8DA6'], [-0.08, '#FAD2DF', '#FFE066'], [0.55, '#CDEAC0', '#C9A8F5']]) {
+    addPart(parent, cylGeo, toonMat(potCol, 0.55), bx * s, 1.09 * s, 0.55 * s, 0, 0, 0, 0.34 * s, 0.26 * s, 0.34 * s);
+    addPart(parent, sphereGeo, toonMat('#7AC46A', 0.74), bx * s, 1.24 * s, 0.55 * s, 0, 0, 0, 0.36 * s, 0.18 * s, 0.36 * s);
+    addPart(parent, sphereGeo, toonMat(flCol, 0.58), (bx - 0.06) * s, 1.34 * s, 0.58 * s, 0, 0, 0, 0.16 * s, 0.15 * s, 0.16 * s);
+    addPart(parent, sphereGeo, toonMat('#FFF3B0', 0.58), (bx + 0.08) * s, 1.33 * s, 0.52 * s, 0, 0, 0, 0.14 * s, 0.14 * s, 0.14 * s);
+  }
+  addPart(parent, sphereGeo, toonMat('#FFF0A6', 0.22, 0.1, 0xFFCA4B, 1.2), 0.85 * s, 1.62 * s, 0.65 * s, 0, 0, 0, 0.24 * s, 0.28 * s, 0.24 * s);
+
+  // 핑크·크림 스트라이프 경사 어닝 + 물결 프릴 마감
+  addPart(parent, boxGeo, creamWall, 0, 2.15 * s, 0.05 * s, 0, 0, 0, 2.68 * s, 0.18 * s, 1.65 * s);
+  addPart(parent, boxGeo, awningTex, 0, 2.18 * s, 0.36 * s, 0.34, 0, 0, 2.86 * s, 0.14 * s, 1.75 * s);
+  for (let i = -4; i <= 4; i++) {
+    const isPink = Math.abs(i) % 2 === 0;
+    addPart(parent, cylGeo, toonMat(isPink ? '#F59EB3' : '#FFFDF8', 0.66), i * 0.3 * s, 1.88 * s, 1.12 * s, Math.PI / 2, 0, 0, 0.31 * s, 0.12 * s, 0.26 * s);
+  }
+}
+
+function build3DFloralFountain(parent, s = 1) {
+  addContactShadow(parent, 3.1 * s, 3.1 * s, 0.015);
+  const marble = toonMat('#F8F1E5', 0.64);
+  const goldRim = toonMat('#E8C067', 0.35, 0.25);
+  const aquaWater = toonMat('#7BE0F2', 0.18, 0.08, 0x3BC2DE, 0.32, 0.9);
+  const foam = toonMat('#E8FBFF', 0.25, 0, 0xBCEEFF, 0.45, 0.82);
+
+  // 1단 대리석 수반 + 외곽 파스텔 꽃화환 장식
+  addPart(parent, cylGeo, marble, 0, 0.16 * s, 0, 0, 0, 0, 2.48 * s, 0.32 * s, 2.48 * s);
+  addPart(parent, cylGeo, goldRim, 0, 0.33 * s, 0, 0, 0, 0, 2.54 * s, 0.06 * s, 2.54 * s);
+  addPart(parent, cylGeo, aquaWater, 0, 0.31 * s, 0, 0, 0, 0, 2.22 * s, 0.06 * s, 2.22 * s);
+  const flowerCols = ['#FF9BB3', '#CDB6F0', '#FFE47A', '#9EE0C4'];
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    const r = 1.28 * s;
+    addPart(parent, sphereGeo, toonMat('#80C876', 0.76), Math.cos(a) * r, 0.12 * s, Math.sin(a) * r, 0, 0, 0, 0.36 * s, 0.18 * s, 0.36 * s);
+    addPart(parent, sphereGeo, toonMat(flowerCols[i % 4], 0.58), Math.cos(a) * r, 0.22 * s, Math.sin(a) * r, 0, 0, 0, 0.22 * s, 0.18 * s, 0.22 * s);
+  }
+
+  // 2단 & 3단 조각 수반 + 떨어지는 물줄기
+  addPart(parent, cylGeo, marble, 0, 0.66 * s, 0, 0, 0, 0, 0.56 * s, 0.68 * s, 0.56 * s);
+  addPart(parent, cylGeo, marble, 0, 0.98 * s, 0, 0, 0, 0, 1.48 * s, 0.18 * s, 1.48 * s);
+  addPart(parent, cylGeo, aquaWater, 0, 1.08 * s, 0, 0, 0, 0, 1.28 * s, 0.05 * s, 1.28 * s);
+  addPart(parent, cylGeo, foam, 0, 0.65 * s, 0, 0, 0, 0, 1.36 * s, 0.64 * s, 1.36 * s);
+
+  addPart(parent, cylGeo, marble, 0, 1.38 * s, 0, 0, 0, 0, 0.36 * s, 0.58 * s, 0.36 * s);
+  addPart(parent, cylGeo, marble, 0, 1.64 * s, 0, 0, 0, 0, 0.86 * s, 0.14 * s, 0.86 * s);
+  addPart(parent, cylGeo, foam, 0, 1.36 * s, 0, 0, 0, 0, 0.78 * s, 0.52 * s, 0.78 * s);
+  addPart(parent, sphereGeo, foam, 0, 1.92 * s, 0, 0, 0, 0, 0.34 * s, 0.42 * s, 0.34 * s);
+}
+
+function build3DLavenderLamp(parent, s = 1, lights = null) {
+  addContactShadow(parent, 1.2 * s, 1.2 * s, 0.015);
+  const lav = toonMat('#CDB7EC', 0.66);
+  const lavDark = toonMat('#B196DC', 0.7);
+  const gold = toonMat('#EBC05E', 0.3, 0.32);
+  const warmBulb = toonMat('#FFF4BE', 0.18, 0, 0xFFD060, 1.35);
+
+  addPart(parent, cylGeo, lavDark, 0, 0.09 * s, 0, 0, 0, 0, 0.68 * s, 0.18 * s, 0.68 * s);
+  addPart(parent, cylGeo, gold, 0, 0.2 * s, 0, 0, 0, 0, 0.54 * s, 0.06 * s, 0.54 * s);
+  addPart(parent, coneGeo, lav, 0, 0.42 * s, 0, 0, 0, 0, 0.46 * s, 0.42 * s, 0.46 * s);
+  addPart(parent, cylGeo, lav, 0, 1.08 * s, 0, 0, 0, 0, 0.16 * s, 1.05 * s, 0.16 * s);
+  addPart(parent, cylGeo, gold, 0, 1.56 * s, 0, 0, 0, 0, 0.36 * s, 0.08 * s, 0.36 * s);
+
+  // 6각 황금 랜턴 글라스 & 파스텔 라벤더 지붕 캡
+  addPart(parent, cylGeo, warmBulb, 0, 1.82 * s, 0, 0, 0, 0, 0.46 * s, 0.44 * s, 0.46 * s);
+  addPart(parent, coneGeo, lav, 0, 2.14 * s, 0, 0, 0, 0, 0.64 * s, 0.26 * s, 0.64 * s);
+  addPart(parent, sphereGeo, gold, 0, 2.3 * s, 0, 0, 0, 0, 0.14 * s, 0.16 * s, 0.14 * s);
+  for (const [fx, fz, fc] of [[-0.26, 0.2, '#FF96B2'], [0.26, 0.18, '#FFE066'], [0, 0.3, '#A6E2C8']]) {
+    addPart(parent, sphereGeo, toonMat(fc, 0.6), fx * s, 0.18 * s, fz * s, 0, 0, 0, 0.16 * s, 0.14 * s, 0.16 * s);
+  }
+  const pl = new THREE.PointLight(0xFFD984, 1.15, 7.5, 1.7);
+  pl.position.set(0, 1.82 * s, 0);
+  parent.add(pl);
+  if (lights) lights.push(pl);
+}
+
+function build3DFlowerPlanter(parent, s = 1) {
+  addContactShadow(parent, 1.75 * s, 1.35 * s, 0.015);
+  const cobbleWall = new THREE.MeshStandardMaterial({ map: getPastelCobbleTexture(1), roughness: 0.76 });
+  const woodRim = toonMat('#CE945E', 0.68);
+  addPart(parent, boxGeo, cobbleWall, 0, 0.22 * s, 0, 0, 0, 0, 1.32 * s, 0.44 * s, 0.92 * s);
+  addPart(parent, boxGeo, woodRim, 0, 0.45 * s, 0, 0, 0, 0, 1.42 * s, 0.08 * s, 1.02 * s);
+  addPart(parent, boxGeo, toonMat('#6D472A', 0.88), 0, 0.46 * s, 0, 0, 0, 0, 1.22 * s, 0.06 * s, 0.82 * s);
+
+  for (const lx of [-0.36, 0, 0.36]) {
+    addPart(parent, sphereGeo, toonMat('#7AC66C', 0.74), lx * s, 0.56 * s, 0, 0, 0, 0, 0.56 * s, 0.28 * s, 0.58 * s);
+  }
+  const blooms = [
+    [-0.42, 0.7, 0.14, '#FF8FA8'], [-0.14, 0.74, -0.12, '#CDB4F0'], [0.16, 0.75, 0.14, '#FFE169'],
+    [0.42, 0.7, -0.1, '#FF9BB6'], [0, 0.78, 0.02, '#FFF6D6'], [-0.28, 0.68, -0.18, '#FFE169'], [0.28, 0.69, 0.2, '#CDB4F0']
+  ];
+  for (const [bx, by, bz, col] of blooms) {
+    addPart(parent, sphereGeo, toonMat(col, 0.55), bx * s, by * s, bz * s, 0, 0, 0, 0.23 * s, 0.2 * s, 0.23 * s);
+  }
+}
+
+function build3DBonsaiTurtle(parent, s = 1) {
+  addContactShadow(parent, 1.75 * s, 1.75 * s, 0.015);
+  const skin = toonMat('#95BE7A', 0.72);
+  const shell = toonMat('#6E6448', 0.74);
+  const shellRim = toonMat('#EDE0C8', 0.72);
+  const tux = toonMat('#3D3835', 0.76);
+  const gold = toonMat('#ECC05B', 0.3, 0.35);
+  const bark = toonMat('#9C683E', 0.76);
+
+  for (const [lx, lz] of [[-0.42, 0.36], [0.42, 0.36], [-0.42, -0.36], [0.42, -0.36]]) {
+    addPart(parent, sphereGeo, skin, lx * s, 0.16 * s, lz * s, 0, 0, 0, 0.32 * s, 0.26 * s, 0.36 * s);
+  }
+  // 턱시도 조끼 & 나비넥타이 & 등딱지
+  addPart(parent, sphereGeo, tux, 0, 0.34 * s, 0.42 * s, 0, 0, 0, 0.56 * s, 0.36 * s, 0.42 * s);
+  addPart(parent, sphereGeo, toonMat('#FFFFFF', 0.7), 0, 0.35 * s, 0.6 * s, 0, 0, 0, 0.26 * s, 0.24 * s, 0.12 * s);
+  addPart(parent, boxGeo, gold, 0, 0.42 * s, 0.66 * s, 0, 0, 0, 0.2 * s, 0.09 * s, 0.06 * s);
+
+  addPart(parent, cylGeo, shellRim, 0, 0.36 * s, -0.04 * s, 0, 0, 0, 1.24 * s, 0.12 * s, 1.34 * s);
+  addPart(parent, sphereGeo, shell, 0, 0.52 * s, -0.04 * s, 0, 0, 0, 1.16 * s, 0.66 * s, 1.26 * s);
+
+  // 귀여운 얼굴 & 황금 동글 안경
+  addPart(parent, sphereGeo, skin, 0, 0.56 * s, 0.68 * s, 0, 0, 0, 0.48 * s, 0.44 * s, 0.48 * s);
+  for (const ex of [-0.12, 0.12]) {
+    addPart(parent, sphereGeo, toonMat('#2B1E19', 0.3), ex * s, 0.6 * s, 0.9 * s, 0, 0, 0, 0.08 * s, 0.08 * s, 0.08 * s);
+    addPart(parent, cylGeo, gold, ex * s, 0.6 * s, 0.91 * s, Math.PI / 2, 0, 0, 0.16 * s, 0.03 * s, 0.16 * s);
+  }
+
+  // 등 위의 미니 분재 소나무
+  addPart(parent, cylGeo, bark, 0, 0.98 * s, -0.06 * s, 0.12, 0, 0.18, 0.18 * s, 0.52 * s, 0.18 * s);
+  addPart(parent, sphereGeo, toonMat('#5DA856', 0.74), 0.08 * s, 1.26 * s, -0.05 * s, 0, 0, 0, 0.72 * s, 0.3 * s, 0.62 * s);
+  addPart(parent, sphereGeo, toonMat('#74BE68', 0.72), -0.16 * s, 1.42 * s, 0.04 * s, 0, 0, 0, 0.56 * s, 0.26 * s, 0.5 * s);
+}
+
+function build3DRedRoadster(parent, s = 1) {
+  addContactShadow(parent, 2.2 * s, 2.5 * s, 0.015);
+  const redGloss = toonMat('#DF332E', 0.24, 0.18);
+  const chrome = toonMat('#EEF2F6', 0.18, 0.65);
+  const leather = toonMat('#F6E4C8', 0.68);
+  const tireMat = toonMat('#2C2B2E', 0.82);
+  const lampGlow = toonMat('#FFF8CC', 0.15, 0, 0xFFE27A, 1.1);
+
+  // 클래식 오픈카 차체 & 곡선 펜더
+  addPart(parent, boxGeo, redGloss, 0, 0.36 * s, 0, 0, 0, 0, 1.32 * s, 0.38 * s, 2.16 * s);
+  addPart(parent, sphereGeo, redGloss, 0, 0.48 * s, 0.62 * s, 0, 0, 0, 1.22 * s, 0.36 * s, 0.98 * s);
+  addPart(parent, sphereGeo, redGloss, 0, 0.46 * s, -0.72 * s, 0, 0, 0, 1.2 * s, 0.34 * s, 0.82 * s);
+  for (const [wx, wz] of [[-0.66, 0.66], [0.66, 0.66], [-0.66, -0.66], [0.66, -0.66]]) {
+    addPart(parent, cylGeo, tireMat, wx * s, 0.24 * s, wz * s, 0, 0, Math.PI / 2, 0.48 * s, 0.2 * s, 0.48 * s);
+    addPart(parent, cylGeo, chrome, (wx + Math.sign(wx) * 0.09) * s, 0.24 * s, wz * s, 0, 0, Math.PI / 2, 0.28 * s, 0.05 * s, 0.28 * s);
+  }
+
+  // 크롬 그릴·범퍼·동글 헤드라이트 & 크림 가죽 시트·윈드실드
+  addPart(parent, cylGeo, chrome, 0, 0.38 * s, 1.09 * s, Math.PI / 2, 0, 0, 0.52 * s, 0.08 * s, 0.34 * s);
+  addPart(parent, boxGeo, chrome, 0, 0.22 * s, 1.14 * s, 0, 0, 0, 1.28 * s, 0.08 * s, 0.1 * s);
+  for (const hx of [-0.42, 0.42]) {
+    addPart(parent, cylGeo, chrome, hx * s, 0.48 * s, 1.06 * s, Math.PI / 2, 0, 0, 0.24 * s, 0.12 * s, 0.24 * s);
+    addPart(parent, sphereGeo, lampGlow, hx * s, 0.48 * s, 1.12 * s, 0, 0, 0, 0.18 * s, 0.18 * s, 0.08 * s);
+  }
+  addPart(parent, boxGeo, chrome, 0, 0.72 * s, 0.22 * s, -0.32, 0, 0, 1.12 * s, 0.32 * s, 0.05 * s);
+  addPart(parent, boxGeo, toonMat('#BCE8FA', 0.16, 0.2, 0x000000, 0, 0.65), 0, 0.72 * s, 0.22 * s, -0.32, 0, 0, 1.02 * s, 0.26 * s, 0.03 * s);
+  for (const sx of [-0.28, 0.28]) {
+    addPart(parent, boxGeo, leather, sx * s, 0.52 * s, -0.18 * s, 0, 0, 0, 0.44 * s, 0.22 * s, 0.44 * s);
+    addPart(parent, boxGeo, leather, sx * s, 0.68 * s, -0.36 * s, -0.15, 0, 0, 0.42 * s, 0.32 * s, 0.14 * s);
+  }
+}
+
+function build3DBobaCup(parent, s = 1) {
+  addContactShadow(parent, 0.72 * s, 0.72 * s, 0.012);
+  addPart(parent, cylGeo, toonMat('#ECC89E', 0.48), 0, 0.26 * s, 0, 0, 0, 0, 0.42 * s, 0.5 * s, 0.42 * s);
+  addPart(parent, sphereGeo, toonMat('#FFF8EC', 0.35, 0.05, 0x000000, 0, 0.88), 0, 0.5 * s, 0, 0, 0, 0, 0.43 * s, 0.24 * s, 0.43 * s);
+  addPart(parent, cylGeo, toonMat('#FFFDF7', 0.5), 0, 0.51 * s, 0, 0, 0, 0, 0.46 * s, 0.04 * s, 0.46 * s);
+  addPart(parent, cylGeo, toonMat('#F596B0', 0.5), 0.05 * s, 0.64 * s, 0, 0, 0, -0.18, 0.08 * s, 0.36 * s, 0.08 * s);
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    addPart(parent, sphereGeo, toonMat('#3B2216', 0.4), Math.cos(a) * 0.14 * s, 0.09 * s, Math.sin(a) * 0.14 * s, 0, 0, 0, 0.09 * s, 0.09 * s, 0.09 * s);
+  }
+}
+
+function build3DMoneyCannon(parent, s = 1) {
+  addContactShadow(parent, 1.25 * s, 1.25 * s, 0.014);
+  const mint = toonMat('#92D8BE', 0.58);
+  const gold = toonMat('#F0C35A', 0.28, 0.35);
+  const wood = toonMat('#B87D4B', 0.72);
+  addPart(parent, boxGeo, wood, 0, 0.22 * s, 0, 0, 0, 0, 0.48 * s, 0.18 * s, 0.62 * s);
+  for (const wx of [-0.28, 0.28]) {
+    addPart(parent, cylGeo, wood, wx * s, 0.22 * s, 0, 0, 0, Math.PI / 2, 0.44 * s, 0.08 * s, 0.44 * s);
+    addPart(parent, cylGeo, gold, (wx + Math.sign(wx) * 0.04) * s, 0.22 * s, 0, 0, 0, Math.PI / 2, 0.2 * s, 0.04 * s, 0.2 * s);
+  }
+  addPart(parent, cylGeo, mint, 0, 0.46 * s, 0.06 * s, 1.05, 0, 0, 0.38 * s, 0.78 * s, 0.38 * s);
+  addPart(parent, cylGeo, gold, 0, 0.65 * s, 0.39 * s, 1.05, 0, 0, 0.44 * s, 0.1 * s, 0.44 * s);
+  addPart(parent, get3DStarGeo(), gold, 0, 0.56 * s, 0.12 * s, -0.5, 0, 0, 0.42 * s, 0.42 * s, 0.42 * s);
+}
+
+function build3DStarseaBoat(parent, s = 1) {
+  const hullCream = toonMat('#FFF6E6', 0.68);
+  const mintStripe = toonMat('#92D8BE', 0.66);
+  const wood = toonMat('#C28654', 0.7);
+  const gold = toonMat('#F0C35A', 0.3, 0.32, 0xDDA028, 0.3);
+  const sailPink = toonMat('#FAD0DC', 0.72);
+
+  addPart(parent, sphereGeo, hullCream, 0, 0.32 * s, 0, 0, 0, 0, 1.55 * s, 0.56 * s, 2.65 * s);
+  addPart(parent, sphereGeo, mintStripe, 0, 0.42 * s, 0, 0, 0, 0, 1.6 * s, 0.18 * s, 2.7 * s);
+  addPart(parent, cylGeo, wood, 0, 0.52 * s, 0, 0, 0, 0, 1.36 * s, 0.08 * s, 2.35 * s);
+  addPart(parent, cylGeo, wood, 0, 1.45 * s, 0.1 * s, 0, 0, 0, 0.12 * s, 1.85 * s, 0.12 * s);
+  addPart(parent, sphereGeo, sailPink, 0, 1.52 * s, 0.25 * s, 0, 0, 0, 1.35 * s, 1.25 * s, 0.28 * s);
+  addPart(parent, get3DStarGeo(), gold, 0, 1.52 * s, 0.4 * s, 0, 0, 0, 0.68 * s, 0.68 * s, 0.68 * s);
+  addPart(parent, get3DStarGeo(), gold, 0, 2.48 * s, 0.1 * s, 0, 0, 0, 0.42 * s, 0.42 * s, 0.42 * s);
 }
 
 // ==================== 3. 주요 행성 건물 메쉬 (광장 본관, 내 집, 박물관, 상점, 이웃집) ====================
@@ -409,12 +778,13 @@ export function buildPlanetBuildingMesh(bId) {
   const awningMint = new THREE.MeshStandardMaterial({ map: getStripedAwningTexture('#45BA95', '#FFF9EB'), roughness: 0.66 });
 
   if (bId === 'plaza_hq') {
-    // 광장 본관 → 커스텀 로얄 크라운 핑크·민트 3층 부티크 호텔 스탠디
-    buildClayStandee(g, './assets/ui/cut_royal_hotel.png', 4.15, 4.6, 0.06);
+    // 광장 본관 → 3D 입체 로얄 크라운 핑크·민트 3층 부티크 호텔
+    build3DRoyalHotel(g, 1.0);
   } else if (bId === 'general_shop') {
-    // 상점 → 커스텀 핑크·크림 스트라이프 어닝 플라워 부스 스탠디
-    buildClayStandee(g, './assets/ui/cut_cafe_awning.png', 3.25, 3.25, 0.06);
+    // 상점 → 3D 입체 핑크·크림 스트라이프 어닝 플라워 부스
+    build3DCafeBooth(g, 1.0);
   } else if (bId === 'player_house') {
+    addContactShadow(g, 4.5, 4.3, 0.018);
     addPart(g, boxGeo, woodPlank, 0, 0.14, 0.1, 0, 0, 0, 4.0, 0.28, 3.9);
     addPart(g, boxGeo, creamWall, 0, 1.38, -0.1, 0, 0, 0, 3.4, 2.25, 3.0);
     for (const cx of [-1.68, 1.68]) {
@@ -430,6 +800,7 @@ export function buildPlanetBuildingMesh(bId) {
     addStorybookWindow(g, -1.08, 1.42, 1.41, '#FF85A2');
     addStorybookWindow(g, 1.08, 1.42, 1.41, '#FFD166');
   } else if (bId === 'omni_gallery') {
+    addContactShadow(g, 4.7, 4.2, 0.018);
     addPart(g, boxGeo, toonMat('#F6E8D5', 0.78), 0, 0.16, 0, 0, 0, 0, 4.2, 0.32, 3.8);
     addPart(g, boxGeo, creamWall, 0, 1.45, -0.15, 0, 0, 0, 3.6, 2.35, 3.0);
     addGabledRoof(g, 3.8, 3.15, 2.55, 1.2, roofMint, toonMat('#D9A75C', 0.55));
@@ -550,26 +921,39 @@ export function buildFurnitureMesh(item) {
   const peach = toonMat('#FF9E84', 0.68);
   const bulbMat = toonMat('#FFF5C0', 0.3, 0, 0xFFCF6B, 1.35);
 
-  if (item.cutoutUrl) {
-    const [cw, ch] = item.cutoutSize || [1.8, 1.8];
-    buildClayStandee(root, item.cutoutUrl, cw, ch, 0);
-    if (item.hasLight) {
-      const pl = new THREE.PointLight(0xFFE09E, 1.25, 7, 1.7);
-      pl.position.set(0, ch * 0.82, 0.2);
-      root.add(pl);
-      lights.push(pl);
-    }
-    root.userData.lights = lights;
-    return root;
-  }
-  if (item.id === 'pastel_cobble_tile') {
-    const cobMat = new THREE.MeshStandardMaterial({ map: getPastelCobbleTexture(1), roughness: 0.75 });
-    addPart(root, boxGeo, cobMat, 0, 0.03, 0, 0, 0, 0, 2.15, 0.06, 2.15);
-    root.userData.lights = lights;
-    return root;
-  }
-
   switch (item.id) {
+    case 'royal_hotel_mini':
+      build3DRoyalHotel(root, 0.72);
+      break;
+    case 'floral_plaza_fountain':
+      build3DFloralFountain(root, 0.92);
+      break;
+    case 'pink_cafe_awning':
+      build3DCafeBooth(root, 0.82);
+      break;
+    case 'bonsai_turtle_friend':
+      build3DBonsaiTurtle(root, 1.0);
+      break;
+    case 'red_roadster_car':
+      build3DRedRoadster(root, 0.95);
+      break;
+    case 'pastel_flower_planter':
+      build3DFlowerPlanter(root, 1.0);
+      break;
+    case 'lavender_gold_lamp':
+      build3DLavenderLamp(root, 0.96, lights);
+      break;
+    case 'boba_milk_tea_cup':
+      build3DBobaCup(root, 1.0);
+      break;
+    case 'star_money_cannon':
+      build3DMoneyCannon(root, 1.0);
+      break;
+    case 'pastel_cobble_tile': {
+      const cobMat = new THREE.MeshStandardMaterial({ map: getPastelCobbleTexture(1), roughness: 0.75 });
+      addPart(root, boxGeo, cobMat, 0, 0.03, 0, 0, 0, 0, 2.15, 0.06, 2.15);
+      break;
+    }
     case 'fantasy_bath': {
       addPart(root, cylGeo, sage, 0, 0.05, 0, 0, 0, 0, 2.15, 0.1, 1.6);
       addPart(root, cylGeo, pink, 0.22, 0.42, 0.08, 0, 0, 0, 1.35, 0.68, 0.98);

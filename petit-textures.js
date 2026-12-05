@@ -237,6 +237,18 @@ export function getImageTexture(url) {
   return imgTexCache.get(url);
 }
 
+export function getSoftShadowTexture() {
+  return makeCanvasTex('soft_contact_shadow_v1', 128, 128, (ctx, w, h) => {
+    ctx.clearRect(0, 0, w, h);
+    const g = ctx.createRadialGradient(w / 2, h / 2, w * 0.08, w / 2, h / 2, w * 0.48);
+    g.addColorStop(0, 'rgba(58, 36, 18, 0.34)');
+    g.addColorStop(0.55, 'rgba(58, 36, 18, 0.16)');
+    g.addColorStop(1, 'rgba(58, 36, 18, 0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+  }, 1, 1);
+}
+
 export function getPastelCobbleTexture(rep = 2) {
   return makeCanvasTex('pastel_cobble_v1', 256, 256, (ctx, w, h) => {
     ctx.fillStyle = '#F6E8D5';

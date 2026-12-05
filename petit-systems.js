@@ -82,35 +82,35 @@ export function createSystemsController(ctx) {
 
       <div class="pp-phone-app-grid">
         <button class="pp-phone-app-btn" data-app="luca">
-          <div class="pp-phone-app-icon"><img src="./assets/ui/hud_luca_tree_icon.png.png" alt="" /></div>
+          <div class="pp-phone-app-icon"><img src="./assets/ui/cut_luca_badge.png" alt="" /></div>
           <span>루카 나무</span>
         </button>
         <button class="pp-phone-app-btn" data-app="maker_guide">
-          <div class="pp-phone-app-icon"><img src="./assets/ui/hud_decor_btn.png.png" alt="" /></div>
+          <div class="pp-phone-app-icon"><img src="./assets/ui/cut_decor_btn.png" alt="" /></div>
           <span>플래닛메이커</span>
         </button>
         <button class="pp-phone-app-btn" data-app="inspo">
-          <div class="pp-phone-app-icon"><img src="./assets/petit_planet/sys_inspo_blind.jpg" alt="" /></div>
+          <div class="pp-phone-app-icon"><img src="./assets/ui/cut_inspo_card.png" alt="" /></div>
           <span>Inspo 제작</span>
         </button>
         <button class="pp-phone-app-btn" data-app="gallery">
-          <div class="pp-phone-app-icon"><img src="./assets/ui/hud_tour_stamp_icon.png.png" alt="" /></div>
+          <div class="pp-phone-app-icon"><img src="./assets/ui/cut_tour_stamp.png" alt="" /></div>
           <span>만물박물관</span>
         </button>
         <button class="pp-phone-app-btn" data-app="stardash">
-          <div class="pp-phone-app-icon"><img src="./assets/ui/hud_car_btn.png.png" alt="" /></div>
+          <div class="pp-phone-app-icon"><img src="./assets/ui/cut_car_btn.png" alt="" /></div>
           <span>요리·배달</span>
         </button>
         <button class="pp-phone-app-btn" data-app="neighbors">
-          <div class="pp-phone-app-icon"><img src="./assets/ui/hud_neighbor_btn.png.png" alt="" /></div>
+          <div class="pp-phone-app-icon"><img src="./assets/ui/cut_neighbor_btn.png" alt="" /></div>
           <span>이웃 프렌즈</span>
         </button>
         <button class="pp-phone-app-btn" data-app="voyage">
-          <div class="pp-phone-app-icon"><img src="./assets/ui/hud_voyage_btn.png.png" alt="" /></div>
+          <div class="pp-phone-app-icon"><img src="./assets/ui/cut_voyage_btn.png" alt="" /></div>
           <span>별바다항해</span>
         </button>
         <button class="pp-phone-app-btn" data-app="market">
-          <div class="pp-phone-app-icon"><img src="./assets/ui/hud_shop_btn.png.png" alt="" /></div>
+          <div class="pp-phone-app-icon"><img src="./assets/ui/cut_shop_btn.png" alt="" /></div>
           <span>은하마켓</span>
         </button>
       </div>
