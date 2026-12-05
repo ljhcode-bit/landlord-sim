@@ -94,18 +94,18 @@ export const WEATHERS = [
 ];
 
 export const PLANET_BUILDINGS = [
-  { id: 'plaza_hq', name: '로얄 크라운 플라자 본관', fixed: true, size: [2, 2], load: 80, icon: './assets/ui/cut_royal_hotel.png', desc: '행성의 중심 랜드마크 로얄 본관 (위치 이동 불가 · 행성 설정)' },
-  { id: 'player_house', name: '내 파스텔 코티지', fixed: false, size: [2, 2], load: 90, icon: './assets/ui/cut_decor_btn.png', desc: '언제든 문을 열고 실내로 들어가 꾸밀 수 있는 내 집 (이동 가능)' },
-  { id: 'omni_gallery', name: '만물 투어 박물관', fixed: false, size: [2, 2], load: 110, icon: './assets/ui/cut_tour_stamp.png', desc: '작물·물고기·곤충·광석·요리를 기증하고 전시하는 박물관 (이동 가능)' },
-  { id: 'general_shop', name: '핑크 어닝 플라워 부티크', fixed: false, size: [2, 1], load: 75, icon: './assets/ui/cut_cafe_awning.png', desc: '씨앗·비료 구매와 StarDash 배달, 은하 교환이 열리는 상점 (이동 가능)' },
-  { id: 'neighbor_house_1', name: '보바 수달의 밀크티 하우스', fixed: false, size: [2, 2], load: 85, unlockedByNeighbor: 'otter_npc', icon: './assets/ui/cut_boba_drink.png', desc: '이웃 프렌즈의 달콤한 보바 티하우스 (이동 가능)' },
-  { id: 'neighbor_house_2', name: '푸들 프렌즈의 꽃집', fixed: false, size: [2, 2], load: 85, unlockedByNeighbor: 'bunny_npc', icon: './assets/ui/cut_neighbor_btn.png', desc: '이웃 프렌즈의 파스텔 플라워 하우스 (이동 가능)' }
+  { id: 'player_house', name: '프로방스 파스텔 빌라', fixed: false, size: [2, 2], load: 90, basePop: 135, baseInc: 120, upgradeCost: 420, icon: './assets/ui/cut_bldg_provence_villa.png', desc: '살구·크림 회반죽 외벽과 테라코타 기와, 철제 발코니·라벤더 화분이 어우러진 내 집 빌라 (실내 입장·이동·업그레이드 가능)' },
+  { id: 'general_shop', name: '커트어웨이 베이커리 카페', fixed: false, size: [2, 2], load: 85, basePop: 128, baseInc: 132, upgradeCost: 390, icon: './assets/ui/cut_bldg_cutaway_cafe.png', desc: '민트 외벽과 핑크 스트라이프 어닝, 갓 구운 크루아상 진열대와 원목 테이블이 들여다보이는 커트어웨이 카페 상가' },
+  { id: 'omni_gallery', name: '어린왕자 별빛 박물관 홀', fixed: false, size: [2, 2], load: 110, basePop: 142, baseInc: 118, upgradeCost: 450, icon: './assets/ui/cut_bldg_little_prince_hall.png', desc: '황금 별 돔과 파우더블루 아치 창문, 전구 가랜드가 빛나는 만물 투어 박물관 홀' },
+  { id: 'neighbor_house_1', name: '지중해 테라스 비스트로', fixed: false, size: [2, 2], load: 85, basePop: 125, baseInc: 125, upgradeCost: 360, unlockedByNeighbor: 'turtle_npc', icon: './assets/ui/cut_bldg_terrace_bistro.png', desc: '버터크림 외벽과 테라코타 지붕, 핑크 파라솔 야외 테라스석이 있는 이웃 비스트로' },
+  { id: 'plaza_hq', name: '로얄 크라운 플라자 본관', fixed: true, size: [2, 2], load: 80, basePop: 150, baseInc: 140, upgradeCost: 480, icon: './assets/ui/cut_royal_hotel.png', desc: '행성의 중심 랜드마크 3층 로얄 부티크 타워 (위치 고정 · 업그레이드 가능)' },
+  { id: 'neighbor_house_2', name: '푸들 가이드의 장미 빌라', fixed: false, size: [2, 2], load: 85, basePop: 118, baseInc: 112, upgradeCost: 350, unlockedByNeighbor: 'bunny_npc', icon: './assets/ui/cut_item_rose_arch.png', desc: '라이벌 토끼와 푸들 프렌즈가 머무는 파스텔 플라워 하우스' }
 ];
 
 export const SPACE_STAGES = [
-  { id: 1, code: 'small', name: '소형 · 아늑한 통나무 원룸', subtitle: '따뜻한 1층 원룸 스튜디오', cost: 0, width: 9, depth: 8, wallH: 3.6, hasLoft: false, popularityCapBonus: 10, desc: '포근한 통나무 벽과 햇살 창문이 있는 첫 실내 공간' },
-  { id: 2, code: 'medium', name: '중형 · 햇살 베이커리 하우스', subtitle: '넓어진 거실과 다이닝 홀 확장', cost: 900, width: 12.5, depth: 9.5, wallH: 3.8, hasLoft: false, popularityCapBonus: 30, desc: '주방·식탁·휴식존을 여유롭게 분리할 수 있는 중형 하우스' },
-  { id: 3, code: 'large_loft', name: '대형 · 우동 포레스트 복층 빌라', subtitle: '통나무 계단 & 2층 다락방 로프트 확장', cost: 2100, width: 14.5, depth: 11, wallH: 6.9, hasLoft: true, loftY: 3.45, popularityCapBonus: 65, desc: '계단으로 걸어 올라가 2층 다락방까지 꾸미는 복층 하우스' }
+  { id: 1, code: 'small', name: '소형 · 커트어웨이 베이커리 원룸', subtitle: '따뜻한 민트·원목 1층 카페형 스튜디오', cost: 0, width: 9, depth: 8, wallH: 3.6, hasLoft: false, popularityCapBonus: 15, previewImg: './assets/ui/cut_bldg_cutaway_cafe.png', desc: '아늑한 원목 대들보와 펜던트 조명, 햇살 창문이 있는 첫 실내 공간' },
+  { id: 2, code: 'medium', name: '중형 · 지중해 테라스 하우스', subtitle: '넓어진 거실과 다이닝 비스트로 홀 확장', cost: 900, width: 12.5, depth: 9.5, wallH: 3.8, hasLoft: false, popularityCapBonus: 35, previewImg: './assets/ui/cut_bldg_terrace_bistro.png', desc: '베이커리 키친·식탁·휴식존을 여유롭게 분리할 수 있는 중형 하우스' },
+  { id: 3, code: 'large_loft', name: '대형 · 프로방스 2층 복층 빌라', subtitle: '통나무 계단 & 2층 발코니 다락 로프트 확장', cost: 2100, width: 14.5, depth: 11, wallH: 6.9, hasLoft: true, loftY: 3.45, popularityCapBonus: 70, previewImg: './assets/ui/cut_bldg_provence_villa.png', desc: '계단으로 걸어 올라가 2층 다락방까지 자유롭게 꾸미는 프로방스 복층 빌라' }
 ];
 
 export const ITEM_CATEGORIES = [
@@ -118,6 +118,36 @@ export const ITEM_CATEGORIES = [
 ];
 
 export const FURNITURE_CATALOG = [
+  {
+    id: 'provence_villa_mini', name: '프로방스 파스텔 빌라', category: 'outdoor', mountType: 'outdoor', theme: 'forest',
+    popularityPct: 155, incomePct: 142, price: 560, load: 52, size: [2.5, 3.0, 2.2],
+    icon: './assets/ui/cut_bldg_provence_villa.png',
+    interactLabel: '프로방스 빌라 발코니 감상하기', interactType: 'sparkle'
+  },
+  {
+    id: 'cutaway_cafe_mini', name: '커트어웨이 베이커리 카페', category: 'outdoor', mountType: 'outdoor', theme: 'tea',
+    popularityPct: 148, incomePct: 146, price: 540, load: 48, size: [2.6, 2.5, 2.4], topSurfaceY: 0.85, hasLight: true,
+    icon: './assets/ui/cut_bldg_cutaway_cafe.png',
+    interactLabel: '갓 구운 크루아상 & 에스프레소 내리기', interactType: 'cook'
+  },
+  {
+    id: 'little_prince_hall_mini', name: '어린왕자 별빛 홀', category: 'outdoor', mountType: 'outdoor', theme: 'cloud',
+    popularityPct: 152, incomePct: 136, price: 550, load: 50, size: [2.6, 3.1, 2.4], hasLight: true,
+    icon: './assets/ui/cut_bldg_little_prince_hall.png',
+    interactLabel: '별빛 황금 돔 홀에서 소원 빌기', interactType: 'sparkle'
+  },
+  {
+    id: 'terrace_bistro_mini', name: '지중해 테라스 비스트로', category: 'outdoor', mountType: 'outdoor', theme: 'tea',
+    popularityPct: 140, incomePct: 138, price: 510, load: 46, size: [2.5, 2.8, 2.5], hasLight: true,
+    icon: './assets/ui/cut_bldg_terrace_bistro.png',
+    interactLabel: '파라솔 야외 테라스석에 앉아 쉬기', interactType: 'sit'
+  },
+  {
+    id: 'pastel_rose_arch', name: '파스텔 장미 덩굴 아치', category: 'outdoor', mountType: 'outdoor', theme: 'forest',
+    popularityPct: 96, incomePct: 84, price: 290, load: 22, size: [1.9, 2.3, 1.2],
+    icon: './assets/ui/cut_item_rose_arch.png',
+    interactLabel: '장미 아치 꽃길 통과하기', interactType: 'sakura'
+  },
   {
     id: 'royal_hotel_mini', name: '로얄 크라운 부티크', category: 'outdoor', mountType: 'outdoor', theme: 'cloud',
     popularityPct: 145, incomePct: 135, price: 520, load: 50, size: [2.4, 3.2, 2.0],
@@ -379,19 +409,19 @@ export const OMNI_GALLERY_CATALOG = [
 
 export const NEIGHBORS_DATA = [
   {
-    id: 'otter_npc', name: '보바 수달', role: '밀크티 바리스타', favItem: 'dish_cream_udon',
-    img: './assets/characters/char_01_boba_otter.png', species: 'otter', color: 'sage',
-    houseBuildingId: 'neighbor_house_1', greet: '오늘 별바람이 참 포근하죠? 따뜻한 우동 한 그릇 생각나요!'
+    id: 'turtle_npc', name: '분재 거북이 회장님', role: '부동산 거목 멘토', favItem: 'dish_cream_udon',
+    img: './assets/ui/cut_char_turtle_tycoon.png', species: 'turtle', color: 'sage',
+    houseBuildingId: 'neighbor_house_1', greet: '허허, 프로방스 빌라와 커트어웨이 카페 배치가 아주 훌륭하구먼!'
   },
   {
-    id: 'bunny_npc', name: '밀크 토끼', role: '꽃밭 가드너', favItem: 'star_berry',
-    img: './assets/characters/char_01_bunny.png', species: 'bunny', color: 'peach',
-    houseBuildingId: 'neighbor_house_2', greet: '밭에 비료를 뿌리고 다른 작물 옆에 심으면 신비한 교배 열매가 열린대요!'
+    id: 'poodle_npc', name: '푸들 가이드 코코', role: '거리 투어 매니저', favItem: 'star_berry',
+    img: './assets/ui/cut_char_poodle_guide.png', species: 'poodle', color: 'peach',
+    houseBuildingId: null, greet: '건물 상점에서 건물을 업그레이드하면 행성 인기와 임대 보너스가 쑥쑥 올라가요!'
   },
   {
-    id: 'alpaca_npc', name: '구름 알파카', role: '별바다 천문학자', favItem: 'star_ore',
-    img: './assets/characters/char_08_cloud_alpaca.png', species: 'alpaca', color: 'lavender',
-    houseBuildingId: null, greet: '유성우가 내리는 밤엔 언덕 위에서 별똥별 광석을 잔뜩 주울 수 있어요!'
+    id: 'bunny_npc', name: '라이벌 토끼 루루', role: '별빛 부티크 라이벌', favItem: 'star_ore',
+    img: './assets/ui/cut_char_bunny_rival.png', species: 'bunny', color: 'lavender',
+    houseBuildingId: 'neighbor_house_2', greet: '흥, 내 별빛 트로피보다 더 예쁜 타운을 꾸밀 수 있는지 지켜볼 거야!'
   }
 ];
 
@@ -422,10 +452,11 @@ export const SYNERGY_SETS = [
 export const CURATED_BLUEPRINTS = [
   {
     id: 'preset_udon_signature',
-    name: '🏡 우동호텔 숲속 풀세트 (실내)',
+    name: '🏡 커트어웨이 카페 & 숲속 풀세트 (실내)',
     badge: '시그니처',
     scope: 'indoor',
-    desc: '판타지 욕조·숲속 식탁·소파·블라인드 창문·구름 샹들리에가 조화로운 실내 정석 배치',
+    previewImg: './assets/ui/cut_bldg_cutaway_cafe.png',
+    desc: '판타지 욕조·숲속 식탁·소파·베이커리 키친바·블라인드 창문이 조화로운 실내 정석 배치',
     items: [
       { catalogId: 'moss_rug', pos: [-2.1, 0.01, -1.6], rotY: 0 },
       { catalogId: 'forest_sofa', pos: [-2.1, 0, -2.0], rotY: 0 },
@@ -440,11 +471,13 @@ export const CURATED_BLUEPRINTS = [
   },
   {
     id: 'preset_planet_plaza',
-    name: '🌸 별바다 정원 테라스 세트 (야외)',
+    name: '🌸 프로방스 장미 아치 & 테라스 세트 (야외)',
     badge: '행성 야외',
     scope: 'planet',
-    desc: '내 집 앞마당에 플라워 화단, 라벤더 골드 가로등, 보바 밀크티와 오리 연못을 한 번에 꾸미는 야외 프리셋',
+    previewImg: './assets/ui/cut_bldg_provence_villa.png',
+    desc: '장미 덩굴 아치, 플라워 화단, 보바 밀크티와 오리 연못을 한 번에 꾸미는 야외 프리셋',
     items: [
+      { catalogId: 'pastel_rose_arch', pos: [0.0, 0, 4.9], rotY: 0 },
       { catalogId: 'pastel_flower_planter', pos: [-5.4, 0, 1.8], rotY: 0.2 },
       { catalogId: 'outdoor_duck_pond', pos: [5.4, 0, 7.8], rotY: -0.25 },
       { catalogId: 'boba_milk_tea_cup', pos: [-5.8, 0.16, 7.6], rotY: 0.15 },
@@ -454,11 +487,11 @@ export const CURATED_BLUEPRINTS = [
 ];
 
 export const AVATAR_SPECIES = [
+  { id: 'landlord', name: '별숲 건물주', earStyle: 'human', bodyTint: '#FFE1C9', img: './assets/ui/cut_char_landlord.png' },
+  { id: 'poodle', name: '푸들 가이드', earStyle: 'fluffy', bodyTint: '#FFF9F2', img: './assets/ui/cut_char_poodle_guide.png' },
+  { id: 'turtle', name: '분재 거북이', earStyle: 'round', bodyTint: '#9EC476', img: './assets/ui/cut_char_turtle_tycoon.png' },
+  { id: 'bunny', name: '라이벌 토끼', earStyle: 'bunny', bodyTint: '#FCE9D8', img: './assets/ui/cut_char_bunny_rival.png' },
   { id: 'otter', name: '보바 수달', earStyle: 'round', bodyTint: '#D8A47F', img: './assets/ui/cut_char_otter.png' },
-  { id: 'bunny', name: '밀크 토끼', earStyle: 'bunny', bodyTint: '#FFF5EB', img: './assets/ui/cut_char_bunny.png' },
-  { id: 'sheep', name: '포근 양', earStyle: 'fluffy', bodyTint: '#FAF0E4', img: './assets/ui/cut_char_sheep.png' },
-  { id: 'shiba', name: '콩가루 시바', earStyle: 'pointed', bodyTint: '#F2B872', img: './assets/ui/cut_char_shiba.png' },
-  { id: 'duck', name: '유자 오리', earStyle: 'tuft', bodyTint: '#FFE26A', img: './assets/ui/cut_char_duck.png' },
   { id: 'alpaca', name: '구름 알파카', earStyle: 'alpaca', bodyTint: '#F7EEFF', img: './assets/ui/cut_char_alpaca.png' }
 ];
 

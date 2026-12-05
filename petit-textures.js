@@ -249,6 +249,44 @@ export function getSoftShadowTexture() {
   }, 1, 1);
 }
 
+export function getCheckerTileTexture(c1 = '#FBF2E3', c2 = '#BDD4E6', rep = 3) {
+  return makeCanvasTex(`checker_${c1}_${c2}`, 128, 128, (ctx, w, h) => {
+    const half = w / 2;
+    ctx.fillStyle = c1;
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = c2;
+    ctx.fillRect(0, 0, half, half);
+    ctx.fillRect(half, half, half, half);
+    ctx.strokeStyle = 'rgba(180, 155, 130, 0.25)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(0, 0, half, half);
+    ctx.strokeRect(half, half, half, half);
+  }, rep, rep);
+}
+
+export function getTerracottaTileTexture(rep = 2) {
+  return makeCanvasTex('terracotta_barrel_v1', 256, 256, (ctx, w, h) => {
+    ctx.fillStyle = '#DF7B52';
+    ctx.fillRect(0, 0, w, h);
+    const cols = ['#E88A62', '#D97248', '#F09A73', '#C9633B'];
+    const cw = w / 8;
+    const rh = h / 5;
+    for (let r = 0; r < 5; r++) {
+      for (let c = 0; c < 8; c++) {
+        ctx.fillStyle = cols[(r * 3 + c) % cols.length];
+        ctx.beginPath();
+        ctx.roundRect(c * cw + 1, r * rh + 2, cw - 2, rh - 3, 8);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(122, 50, 24, 0.32)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(255, 225, 198, 0.26)';
+        ctx.fillRect(c * cw + 4, r * rh + 4, (cw - 8) * 0.4, rh - 8);
+      }
+    }
+  }, rep, rep);
+}
+
 export function getPastelCobbleTexture(rep = 2) {
   return makeCanvasTex('pastel_cobble_v1', 256, 256, (ctx, w, h) => {
     ctx.fillStyle = '#F6E8D5';

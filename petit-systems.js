@@ -5,6 +5,7 @@ import {
   LUCA_ARBOR_LEVELS,
   SEASONS,
   WEATHERS,
+  PLANET_BUILDINGS,
   SPACE_STAGES,
   FURNITURE_CATALOG,
   INSPO_CARDS,
@@ -89,12 +90,12 @@ export function createSystemsController(ctx) {
           <div class="pp-phone-app-icon"><img src="./assets/ui/cut_decor_btn.png" alt="" /></div>
           <span>플래닛메이커</span>
         </button>
-        <button class="pp-phone-app-btn" data-app="inspo">
-          <div class="pp-phone-app-icon"><img src="./assets/ui/cut_inspo_card.png" alt="" /></div>
-          <span>Inspo 제작</span>
+        <button class="pp-phone-app-btn" data-app="bldg_shop">
+          <div class="pp-phone-app-icon"><img src="./assets/ui/cut_bldg_provence_villa.png" alt="" /></div>
+          <span>건물 상점</span>
         </button>
         <button class="pp-phone-app-btn" data-app="gallery">
-          <div class="pp-phone-app-icon"><img src="./assets/ui/cut_tour_stamp.png" alt="" /></div>
+          <div class="pp-phone-app-icon"><img src="./assets/ui/cut_hud_stamp_seal.png" alt="" /></div>
           <span>만물박물관</span>
         </button>
         <button class="pp-phone-app-btn" data-app="stardash">
@@ -116,8 +117,9 @@ export function createSystemsController(ctx) {
       </div>
 
       <div style="margin-top:14px; padding-top:10px; border-top:2px dashed #E8D2B0; display:flex; gap:6px; flex-wrap:wrap;">
-        <button class="pp-btn" style="flex:1;" id="pp-phone-btn-origin">🪐 행성 테마·날씨 설정</button>
-        <button class="pp-btn" style="flex:1;" id="pp-phone-btn-bag">🎒 내 가방·씨앗 상점</button>
+        <button class="pp-btn" style="flex:1;" id="pp-phone-btn-inspo">💡 Inspo 제작</button>
+        <button class="pp-btn" style="flex:1;" id="pp-phone-btn-origin">🪐 행성·날씨</button>
+        <button class="pp-btn" style="flex:1;" id="pp-phone-btn-bag">🎒 씨앗 상점</button>
       </div>
     `;
 
@@ -132,6 +134,7 @@ export function createSystemsController(ctx) {
         openSubAppModal(app);
       });
     });
+    body.querySelector('#pp-phone-btn-inspo')?.addEventListener('click', () => openSubAppModal('inspo'));
     body.querySelector('#pp-phone-btn-origin')?.addEventListener('click', () => openSubAppModal('origin'));
     body.querySelector('#pp-phone-btn-bag')?.addEventListener('click', () => openSubAppModal('bag'));
   }
@@ -148,6 +151,7 @@ export function createSystemsController(ctx) {
     if (!modal || !titleEl || !contentEl) return;
 
     if (appName === 'luca') renderLucaApp(titleEl, contentEl);
+    else if (appName === 'bldg_shop') renderBuildingShopApp(titleEl, contentEl);
     else if (appName === 'origin') renderOriginWeatherApp(titleEl, contentEl);
     else if (appName === 'inspo') renderInspoApp(titleEl, contentEl);
     else if (appName === 'gallery') renderGalleryApp(titleEl, contentEl);
@@ -160,9 +164,78 @@ export function createSystemsController(ctx) {
     modal.classList.remove('hidden');
   }
 
+  // ==================== 1-B. 건물 상점 · 업그레이드 & 인테리어 도감 ====================
+  function renderBuildingShopApp(titleEl, contentEl) {
+    titleEl.innerHTML = `<img src="./assets/ui/cut_hud_stamp_seal.png" style="width:28px;height:28px;object-fit:contain;" /> 🏛️ 건물 상점 · 업그레이드 & 커트어웨이 도감`;
+    if (!state.buildingLevels) state.buildingLevels = {};
+    contentEl.innerHTML = `
+      <p style="font-size:12.5px; color:#7A5538; margin:0 0 10px;">
+        행성의 핵심 랜드마크 건물들을 업그레이드해 인기와 임대 보너스를 높이고, 위치를 옮기거나 실내 인테리어를 둘러보세요!
+      </p>
+      <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap:10px;">
+        ${PLANET_BUILDINGS.map((b) => {
+          const lv = state.buildingLevels[b.id] || 1;
+          const isUnlocked = !b.unlockedByNeighbor || state.invitedNeighbors.includes(b.unlockedByNeighbor);
+          const popVal = Math.round((b.basePop || 120) * (1 + (lv - 1) * 0.35));
+          const incVal = Math.round((b.baseInc || 110) * (1 + (lv - 1) * 0.35));
+          const cost = Math.round((b.upgradeCost || 400) * lv);
+          return `
+            <div class="pp-udon-item-card" style="cursor:default; align-items:center;">
+              <div class="pp-card-thumb-box" style="width:94px;height:94px;padding:9px 10px 18px;">
+                <img src="${b.icon}" alt="${b.name}" />
+                <span class="pp-mount-tag">Lv.${lv} ${b.fixed ? '랜드마크' : '이동가능'}</span>
+              </div>
+              <div class="pp-card-info">
+                <div class="pp-udon-item-title">${b.name}</div>
+                <div class="pp-udon-stat-line pop">인기 <strong>+${popVal}%</strong> · 수입 <strong>+${incVal}%</strong></div>
+                <div style="font-size:11px; color:#7D5C43; line-height:1.32; margin:2px 0 4px;">${b.desc}</div>
+                <div style="display:flex; gap:5px; flex-wrap:wrap;">
+                  ${!isUnlocked
+                    ? `<button class="pp-btn pp-btn-peach" data-open-nb="1" style="font-size:11px;">🐾 이웃 초대 필요</button>`
+                    : lv < 3
+                      ? `<button class="pp-btn pp-btn-sage" data-up-bldg="${b.id}" style="font-size:11.5px;"><img src="./assets/ui/cut_coin_badge.png" style="width:14px;height:14px;" /> ${cost} 업그레이드</button>`
+                      : `<span class="pp-stat-chip pp-stat-inc">✨ 최고 등급</span>`
+                  }
+                  ${isUnlocked && !b.fixed ? `<button class="pp-btn" data-move-bldg="${b.id}" style="font-size:11px;padding:4px 9px;">📍 위치 이동</button>` : ''}
+                  ${b.id === 'player_house' ? `<button class="pp-btn pp-btn-peach" data-enter-bldg="1" style="font-size:11px;">🚪 실내 입장</button>` : ''}
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    `;
+
+    contentEl.querySelectorAll('[data-up-bldg]').forEach((btn) => btn.addEventListener('click', () => {
+      const b = PLANET_BUILDINGS.find((x) => x.id === btn.dataset.upBldg);
+      if (!b) return;
+      const lv = state.buildingLevels[b.id] || 1;
+      const cost = Math.round((b.upgradeCost || 400) * lv);
+      if (state.coins < cost) { showToast(`🌰 업그레이드 코인이 부족해요! (${cost} 필요)`); return; }
+      state.coins -= cost;
+      state.buildingLevels[b.id] = lv + 1;
+      grantLucaEnergy(35, `🏛️ [${b.name}] Lv.${lv + 1} 업그레이드 완료! 행성 인기와 수입이 크게 상승했어요!`);
+      renderBuildingShopApp(titleEl, contentEl);
+    }));
+    contentEl.querySelectorAll('[data-move-bldg]').forEach((btn) => btn.addEventListener('click', () => {
+      closeModal('pp-modal-universal');
+      state.makerTool = 'move_building';
+      state.movingBuildingId = btn.dataset.moveBldg;
+      ctx.togglePlanetMaker(true);
+      showToast('📍 원하는 지형 타일을 클릭하면 해당 건물이 즉시 이동해요!');
+    }));
+    contentEl.querySelectorAll('[data-enter-bldg]').forEach((btn) => btn.addEventListener('click', () => {
+      closeModal('pp-modal-universal');
+      ctx.enterOrExitHouse('indoor');
+    }));
+    contentEl.querySelectorAll('[data-open-nb]').forEach((btn) => btn.addEventListener('click', () => {
+      renderNeighborsApp(titleEl, contentEl);
+    }));
+  }
+
   // ==================== 2. 루카 나무(Luca Arbor) & 루카 열매 환경 커스텀 ====================
   function renderLucaApp(titleEl, contentEl) {
-    titleEl.innerHTML = `<img src="./assets/petit_planet/sys_luca_arbor.jpg" style="width:30px;height:30px;border-radius:8px;" /> 🌳 루카 나무(Luca Arbor) & 환경 열매`;
+    titleEl.innerHTML = `<img src="./assets/ui/cut_luca_badge.png" style="width:30px;height:30px;object-fit:contain;" /> 🌳 루카 나무(Luca Arbor) & 환경 열매`;
     const nextLv = LUCA_ARBOR_LEVELS.find((l) => l.level === state.lucaLevel + 1);
 
     contentEl.innerHTML = `
@@ -503,7 +576,9 @@ export function createSystemsController(ctx) {
       return `
         <div class="pp-preset-card">
           <div style="display:flex; align-items:center; gap:11px;">
-            <img src="${nb.img}" style="width:52px;height:52px;border-radius:50%;background:#FFF4DC;border:2px solid #C89F74;object-fit:contain;" />
+            <div class="pp-card-thumb-box" style="width:66px;height:66px;padding:7px;">
+              <img src="${nb.img}" alt="${nb.name}" />
+            </div>
             <div>
               <div style="font-weight:900; font-size:15px;">${nb.name} <span style="font-size:12px;color:#8D6545;">(${nb.role})</span> · ❤️ 친밀도 Lv.${aff}</div>
               <div style="font-size:12px; color:#6E4B30; margin-top:2px;">"${nb.greet}"</div>
@@ -541,7 +616,7 @@ export function createSystemsController(ctx) {
 
   // ==================== 8. 별바다 아일랜드 항해 ====================
   function renderVoyageApp(titleEl, contentEl) {
-    titleEl.innerHTML = `<img src="./assets/petit_planet/sys_starsea_ship.jpg" style="width:30px;height:30px;border-radius:8px;" /> ⛵ 별바다 미지 아일랜드 항해`;
+    titleEl.innerHTML = `<img src="./assets/ui/cut_voyage_btn.png" style="width:30px;height:30px;object-fit:contain;" /> ⛵ 별바다 미지 아일랜드 항해`;
     contentEl.innerHTML = `
       <p style="font-size:12.5px; color:#7E583A; margin:0 0 10px;">
         구름 범선 비행정을 타고 별바다 너머 아일랜드를 탐사해 별똥별 광석, 표류별 유리병, 교배 희귀 작물과 영감 카드를 획득하세요!
@@ -703,9 +778,12 @@ export function createSystemsController(ctx) {
     if (curatedEl) {
       curatedEl.innerHTML = CURATED_BLUEPRINTS.map((bp) => `
         <div class="pp-preset-card">
-          <div>
-            <div style="font-size:14.5px; font-weight:900;">${bp.name} <span class="pp-stat-chip pp-stat-inc">${bp.badge}</span></div>
-            <div style="font-size:12px; color:#7E583A;">${bp.desc}</div>
+          <div style="display:flex; align-items:center; gap:12px;">
+            ${bp.previewImg ? `<div class="pp-card-thumb-box" style="width:74px;height:74px;padding:8px;"><img src="${bp.previewImg}" alt="" /></div>` : ''}
+            <div>
+              <div style="font-size:14.5px; font-weight:900;">${bp.name} <span class="pp-stat-chip pp-stat-inc">${bp.badge}</span></div>
+              <div style="font-size:12px; color:#7E583A;">${bp.desc}</div>
+            </div>
           </div>
           <button class="pp-btn pp-btn-sage" data-apply-bp="${bp.id}">적용하기</button>
         </div>
@@ -769,9 +847,12 @@ export function createSystemsController(ctx) {
       const active = state.stageId === st.id;
       return `
         <div class="pp-preset-card" style="${active ? 'border-color:#7FB650;background:#F5FCEB;' : ''}">
-          <div>
-            <div style="font-size:15.5px; font-weight:900;">${st.name} <span class="pp-stat-chip pp-stat-pop">인기 +${st.popularityCapBonus}%</span></div>
-            <div style="font-size:12px; color:#6E4D32;">${st.subtitle} — ${st.desc}</div>
+          <div style="display:flex; align-items:center; gap:12px;">
+            ${st.previewImg ? `<div class="pp-card-thumb-box" style="width:78px;height:78px;padding:8px;"><img src="${st.previewImg}" alt="" /></div>` : ''}
+            <div>
+              <div style="font-size:15.5px; font-weight:900;">${st.name} <span class="pp-stat-chip pp-stat-pop">인기 +${st.popularityCapBonus}%</span></div>
+              <div style="font-size:12px; color:#6E4D32;">${st.subtitle} — ${st.desc}</div>
+            </div>
           </div>
           <div>
             ${active

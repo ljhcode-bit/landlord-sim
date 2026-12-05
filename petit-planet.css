@@ -69,15 +69,15 @@ body.pp-decorate-open .pp-top-bar { padding-right: 368px; }
 .pp-wood-capsule {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   background: none;
   border-style: solid;
-  border-width: 14px 22px;
-  border-image: url('./assets/ui/ui_panel_cream_wood.png.png') 160 210 160 210 fill / 14px 22px / 0 stretch;
-  padding: 1px 6px;
+  border-width: 12px 18px;
+  border-image: url('./assets/ui/ui_panel_cream_wood.png.png') 160 210 160 210 fill / 12px 18px / 0 stretch;
+  padding: 1px 4px;
   filter: drop-shadow(0 6px 14px rgba(96, 56, 26, 0.16));
   color: #5E3A24;
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 800;
 }
 
@@ -113,18 +113,18 @@ body.pp-decorate-open .pp-top-bar { padding-right: 368px; }
 .pp-stat-pop {
   background: none;
   border-style: solid;
-  border-width: 6px 20px;
-  border-image: url('./assets/ui/clean_stat_pill_pink.png') 58 190 64 190 fill / 6px 20px / 0 stretch;
+  border-width: 5px 15px;
+  border-image: url('./assets/ui/clean_stat_pill_pink.png') 58 190 64 190 fill / 5px 15px / 0 stretch;
   color: #7A293B;
-  padding: 0 3px;
+  padding: 0 2px;
 }
 .pp-stat-inc {
   background: none;
   border-style: solid;
-  border-width: 6px 20px;
-  border-image: url('./assets/ui/clean_stat_pill_mint.png') 56 190 62 190 fill / 6px 20px / 0 stretch;
+  border-width: 5px 15px;
+  border-image: url('./assets/ui/clean_stat_pill_mint.png') 56 190 62 190 fill / 5px 15px / 0 stretch;
   color: #215B40;
-  padding: 0 3px;
+  padding: 0 2px;
 }
 .pp-stat-coin { background: #FFF5D4; color: #7C4B18; border: 1.8px solid #ECC66C; }
 .pp-stat-luca { background: #FFF0F6; color: #7D3B68; border: 1.8px solid #F2B8D2; }
@@ -150,18 +150,26 @@ body.pp-decorate-open .pp-top-bar { padding-right: 368px; }
 .pp-btn:hover { transform: translateY(-1px); }
 .pp-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #B5885E; }
 .pp-btn-sage {
-  background: linear-gradient(180deg, #B7E289 0%, #8BC359 100%);
-  border-color: #5A8734;
-  color: #FFFFFF;
-  text-shadow: 0 1px 0 rgba(58, 92, 26, 0.55);
-  box-shadow: 0 3.5px 0 #5A8734;
+  background: none;
+  border-style: solid;
+  border-width: 9px 14px;
+  border-image: url('./assets/ui/clean_btn_mint_round.png') 112 112 132 112 fill / 9px 14px / 0 stretch;
+  color: #1E5438;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.72);
+  box-shadow: none;
+  padding: 1px 4px;
+  filter: drop-shadow(0 3px 6px rgba(46, 84, 56, 0.16));
 }
 .pp-btn-peach {
-  background: linear-gradient(180deg, #FFB39F 0%, #F5846B 100%);
-  border-color: #B4523D;
-  color: #FFFFFF;
-  text-shadow: 0 1px 0 rgba(128, 46, 30, 0.45);
-  box-shadow: 0 3.5px 0 #B4523D;
+  background: none;
+  border-style: solid;
+  border-width: 9px 14px;
+  border-image: url('./assets/ui/clean_btn_pink_round.png') 112 112 132 112 fill / 9px 14px / 0 stretch;
+  color: #6E2534;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.7);
+  box-shadow: none;
+  padding: 1px 4px;
+  filter: drop-shadow(0 3px 6px rgba(110, 37, 52, 0.16));
 }
 .pp-btn-butter {
   background: linear-gradient(180deg, #FFEB94 0%, #F7CC59 100%);
@@ -367,10 +375,13 @@ body.pp-decorate-open #pp-right-dock {
   cursor: pointer;
 }
 .pp-studio-tab.active {
-  background: linear-gradient(180deg, #FFB099, #F27D63);
-  border-color: #AD4B36;
-  color: #FFFFFF;
-  box-shadow: 0 2.5px 0 #AD4B36;
+  background: none;
+  border-style: solid;
+  border-width: 8px 14px;
+  border-image: url('./assets/ui/clean_btn_pink_round.png') 112 112 132 112 fill / 8px 14px / 0 stretch;
+  color: #6E2534;
+  padding: 0 4px;
+  box-shadow: none;
 }
 
 .pp-maker-bar {
@@ -402,10 +413,13 @@ body.pp-decorate-open #pp-right-dock {
   cursor: pointer;
 }
 .pp-tool-chip.active {
-  background: #93C567;
-  border-color: #598732;
-  color: #FFFFFF;
-  box-shadow: 0 2.5px 0 #598732;
+  background: none;
+  border-style: solid;
+  border-width: 8px 13px;
+  border-image: url('./assets/ui/clean_btn_mint_round.png') 112 112 132 112 fill / 8px 13px / 0 stretch;
+  color: #1E5438;
+  padding: 0 4px;
+  box-shadow: none;
 }
 
 .pp-bottom-bar {

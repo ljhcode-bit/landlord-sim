@@ -42,7 +42,7 @@ import {
 import { createSystemsController } from './petit-systems.js';
 import { getSkyGradientTexture, getImageTexture } from './petit-textures.js';
 
-const SAVE_KEY = 'petit_planet_diorama_v3';
+const SAVE_KEY = 'petit_planet_diorama_v4';
 
 function createDefaultTerrain() {
   const grid = [];
@@ -108,12 +108,13 @@ const state = {
     { id: 'plaza_hq', gx: 6, gz: 5, rotY: 0 },
     { id: 'player_house', gx: 3, gz: 6, rotY: 0.18 },
     { id: 'omni_gallery', gx: 10, gz: 5, rotY: -0.22 },
-    { id: 'general_shop', gx: 4, gz: 9, rotY: 0 },
-    { id: 'neighbor_house_1', gx: 2, gz: 3, rotY: 0.32 },
-    { id: 'neighbor_house_2', gx: 10, gz: 9, rotY: -0.3 }
+    { id: 'general_shop', gx: 4, gz: 9, rotY: 0.12 },
+    { id: 'neighbor_house_1', gx: 10, gz: 9, rotY: -0.28 },
+    { id: 'neighbor_house_2', gx: 2, gz: 3, rotY: 0.32 }
   ],
-  invitedNeighbors: ['otter_npc'],
-  neighborAffinity: { otter_npc: 2, bunny_npc: 1, alpaca_npc: 1 },
+  invitedNeighbors: ['turtle_npc', 'poodle_npc', 'bunny_npc'],
+  neighborAffinity: { turtle_npc: 3, poodle_npc: 2, bunny_npc: 2 },
+  buildingLevels: { player_house: 1, general_shop: 1, omni_gallery: 1, neighbor_house_1: 1, plaza_hq: 1, neighbor_house_2: 1 },
 
   cropPlots: [
     { id: 'p0', x: -3.8, z: 4.4, cropId: 'star_berry', stage: 2, growTimer: 0, watered: true, fertilized: true, quality: 3 },
@@ -142,11 +143,11 @@ const state = {
   customBlueprints: [null, null, null],
 
   avatar: {
-    species: 'otter',
-    hair: 'bob',
+    species: 'landlord',
+    hair: 'fluffy_wave',
     hairColor: 'sage',
     eye: 'starry',
-    outfit: 'apron',
+    outfit: 'cardigan',
     hat: 'sprout',
     color: 'sage'
   }
@@ -277,7 +278,7 @@ function mountUI() {
           <div class="pp-pill-group">
             <div class="pp-wood-capsule">
               <button id="pp-btn-open-avatar-chip" class="pp-avatar-chip" title="아바타 커스터마이징">
-                <img id="pp-hud-avatar-img" src="./assets/ui/cut_char_otter.png" alt="아바타" />
+                <img id="pp-hud-avatar-img" src="./assets/ui/cut_char_landlord.png" alt="아바타" />
               </button>
               <div>
                 <div style="display:flex; align-items:center; gap:6px; font-size:11px; color:#8F6039;">
@@ -303,6 +304,10 @@ function mountUI() {
           </div>
 
           <div class="pp-pill-group">
+            <button id="pp-btn-bldg-stamp" class="pp-btn pp-btn-peach" title="건물 상점 · 업그레이드 도감">
+              <img src="./assets/ui/cut_hud_stamp_seal.png" alt="" style="width:19px;height:19px;object-fit:contain;" />
+              <span>건물 도감</span>
+            </button>
             <button id="pp-btn-cash-bonus" class="pp-btn pp-btn-butter" title="행성 인기 보너스 수령">
               <img src="./assets/ui/cut_cash_burst.png" alt="" style="width:20px;height:20px;object-fit:contain;" />
               <span>보너스 수령</span>
@@ -323,20 +328,24 @@ function mountUI() {
           <div class="pp-dock-slot"><img src="./assets/ui/cut_phone_icon.png" alt="" /></div>
           <span>폰 허브</span>
         </button>
+        <button id="pp-btn-bldg-shop" class="pp-dock-badge">
+          <div class="pp-dock-slot"><img src="./assets/ui/cut_bldg_cutaway_cafe.png" alt="" /></div>
+          <span>건물 상점</span>
+        </button>
         <button id="pp-btn-decorate" class="pp-dock-badge">
           <div class="pp-dock-slot"><img src="./assets/ui/cut_decor_btn.png" alt="" /></div>
           <span>꾸미기</span>
         </button>
         <button id="pp-btn-maker" class="pp-dock-badge">
-          <div class="pp-dock-slot"><img src="./assets/ui/cut_shop_btn.png" alt="" /></div>
-          <span>지형·건물</span>
+          <div class="pp-dock-slot"><img src="./assets/ui/cut_bldg_provence_villa.png" alt="" /></div>
+          <span>지형·배치</span>
         </button>
         <button id="pp-btn-zone-switch" class="pp-dock-badge">
           <div class="pp-dock-slot"><img src="./assets/ui/cut_tour_stamp.png" alt="" /></div>
           <span id="pp-zone-btn-txt">실내 입장</span>
         </button>
         <button id="pp-btn-avatar" class="pp-dock-badge">
-          <div class="pp-dock-slot"><img src="./assets/ui/cut_neighbor_btn.png" alt="" /></div>
+          <div class="pp-dock-slot"><img src="./assets/ui/cut_char_poodle_guide.png" alt="" /></div>
           <span>스타일링</span>
         </button>
       </nav>
@@ -1406,6 +1415,15 @@ function computeDecorStats() {
   const counts = { forest: 0, tea: 0, cloud: 0 };
   const allPlaced = [...state.planetPlaced, ...state.indoorPlaced];
 
+  for (const b of state.buildings) {
+    const bm = PLANET_BUILDINGS.find((x) => x.id === b.id);
+    if (!bm) continue;
+    if (bm.unlockedByNeighbor && !state.invitedNeighbors.includes(bm.unlockedByNeighbor)) continue;
+    const lv = (state.buildingLevels && state.buildingLevels[b.id]) || 1;
+    pop += Math.round((bm.basePop || 60) * 0.45 * (1 + (lv - 1) * 0.35));
+    inc += Math.round((bm.baseInc || 50) * 0.45 * (1 + (lv - 1) * 0.35));
+  }
+
   for (const it of allPlaced) {
     const cat = getCatalogItem(it.catalogId);
     if (!cat) continue;
@@ -1684,6 +1702,8 @@ function bindEvents() {
   });
 
   document.getElementById('pp-btn-phone')?.addEventListener('click', () => openModal('pp-modal-phone'));
+  document.getElementById('pp-btn-bldg-shop')?.addEventListener('click', () => systems.openSubAppModal('bldg_shop'));
+  document.getElementById('pp-btn-bldg-stamp')?.addEventListener('click', () => systems.openSubAppModal('bldg_shop'));
   document.getElementById('pp-btn-back-phone')?.addEventListener('click', () => {
     closeModal('pp-modal-universal');
     openModal('pp-modal-phone');
