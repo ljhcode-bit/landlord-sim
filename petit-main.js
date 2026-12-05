@@ -40,6 +40,7 @@ import {
   buildFirstPersonHands
 } from './petit-mesh-factory.js';
 import { createSystemsController } from './petit-systems.js';
+import { getSkyGradientTexture } from './petit-textures.js';
 
 const SAVE_KEY = 'petit_planet_diorama_v3';
 
@@ -212,14 +213,14 @@ const player = {
 
 // 쁘띠 플래닛 2.5D 미니어처 디오라마 & 조감도(버드뷰) 카메라 리그
 const camRig = {
-  yaw: 0.52,
-  targetYaw: 0.52,
-  userPolar: 0.86, // 기본 2.5D 포근한 하이앵글/쿼터뷰
-  curPolar: 0.86,
+  yaw: 0.48,
+  targetYaw: 0.48,
+  userPolar: 0.96, // 하늘·구름·루카나무 수관까지 포근하게 담기는 쁘띠 플래닛 2.5D 하이앵글
+  curPolar: 0.96,
   zoom: 1.0,
   targetZoom: 1.0,
-  curDist: 25.5,
-  focus: new THREE.Vector3(-0.6, 0.5, 2.2)
+  curDist: 28.5,
+  focus: new THREE.Vector3(-0.3, 0.9, 1.2)
 };
 
 let walkTargetRing = null;
@@ -301,46 +302,71 @@ function mountUI() {
           </div>
 
           <div class="pp-pill-group">
-            <button id="pp-btn-phone" class="pp-btn pp-btn-butter">📱 스타폰 (P)</button>
-            <button id="pp-btn-zone-switch" class="pp-btn">🏡 내 집 실내 입장</button>
-            <button id="pp-btn-maker" class="pp-btn">🗺️ 플래닛 메이커 (M)</button>
-            <button id="pp-btn-decorate" class="pp-btn pp-btn-sage">🪑 꾸미기 (Tab)</button>
             <button id="pp-btn-lighting" class="pp-btn">☀️ 낮</button>
-            <button id="pp-btn-avatar" class="pp-btn">🎀 외형</button>
-            <button id="pp-btn-presets" class="pp-btn">📐 설계도</button>
-            <button id="pp-btn-expand" class="pp-btn">🏠 집 확장</button>
+            <button id="pp-btn-view-toggle" class="pp-btn">🦅 조감도 전환 (V)</button>
           </div>
         </div>
         <div id="pp-synergy-strip" class="pp-synergy-row"></div>
       </div>
 
+      <!-- 우측 쁘띠 플래닛 플로팅 허브 독 -->
+      <nav id="pp-right-dock" aria-label="빠른 메뉴 독">
+        <button id="pp-btn-phone" class="pp-dock-badge highlight">
+          <img src="./assets/petit_planet/sys_stardash.jpg" alt="" />
+          <span>폰 허브</span>
+        </button>
+        <button id="pp-btn-decorate" class="pp-dock-badge sage">
+          <img src="./assets/petit_planet/item_forest_sofa.jpg" alt="" />
+          <span>꾸미기</span>
+        </button>
+        <button id="pp-btn-maker" class="pp-dock-badge">
+          <img src="./assets/petit_planet/sys_planet_maker.jpg" alt="" />
+          <span>지형·건물</span>
+        </button>
+        <button id="pp-btn-zone-switch" class="pp-dock-badge">
+          <img src="./assets/petit_planet/badge_petit_emblem.jpg" alt="" />
+          <span id="pp-zone-btn-txt">실내 입장</span>
+        </button>
+        <button id="pp-btn-avatar" class="pp-dock-badge">
+          <img src="./assets/characters/char_01_boba_otter.png" alt="" />
+          <span>스타일링</span>
+        </button>
+      </nav>
+
       <div class="pp-bottom-stack">
-        <!-- Planet Maker 툴바 -->
-        <div id="pp-maker-toolbar" class="pp-maker-bar hidden">
-          <strong style="font-size:12.5px; margin-right:4px;">🗺️ Planet Maker:</strong>
-          <button class="pp-tool-chip active" data-mtool="raise">⛰️ 언덕 높이기</button>
-          <button class="pp-tool-chip" data-mtool="lower">⛏️ 낮추기</button>
-          <button class="pp-tool-chip" data-mtool="water">💧 강·연못</button>
-          <button class="pp-tool-chip" data-mtool="waterfall">🌊 절벽 폭포</button>
-          <button class="pp-tool-chip" data-mtool="wood_path">🧱 통나무길</button>
-          <button class="pp-tool-chip" data-mtool="stone_path">🪨 조약돌길</button>
-          <button class="pp-tool-chip" data-mtool="sakura_decal">🌸 꽃잎데칼</button>
-          <button class="pp-tool-chip" data-mtool="star_decal">⭐ 별데칼</button>
-          <button class="pp-tool-chip" data-mtool="erase_decal">🧹 지우기</button>
-          <button class="pp-tool-chip" data-mtool="move_building">🏠 건물 옮기기</button>
-          <button class="pp-btn pp-btn-peach" id="pp-btn-close-maker" style="padding:4px 10px;font-size:11.5px;">종료</button>
+        <!-- 통합 꾸미기 & Planet Maker 하단 스튜디오 툴바 -->
+        <div id="pp-maker-toolbar" class="pp-maker-bar hidden" style="flex-direction:column;">
+          <div class="pp-studio-tabs">
+            <button class="pp-studio-tab" id="pp-stab-furn">🪑 가구·소품 카드</button>
+            <button class="pp-studio-tab" id="pp-stab-terrain">⛰️ 지형·물·폭포·길</button>
+            <button class="pp-studio-tab" id="pp-stab-bldg">🏠 건물 배치·이동</button>
+            <button class="pp-studio-tab" id="pp-btn-presets">📐 설계도 프리셋</button>
+            <button class="pp-studio-tab" id="pp-btn-expand">🏡 집 확장</button>
+            <button class="pp-btn pp-btn-peach" id="pp-btn-close-maker" style="padding:4px 12px;font-size:12px;">완료 ✕</button>
+          </div>
+          <div id="pp-terrain-subtools" style="display:flex; gap:5px; flex-wrap:wrap; justify-content:center;">
+            <button class="pp-tool-chip active" data-mtool="raise">⛰️ 언덕 높이기</button>
+            <button class="pp-tool-chip" data-mtool="lower">⛏️ 낮추기</button>
+            <button class="pp-tool-chip" data-mtool="water">💧 강·연못</button>
+            <button class="pp-tool-chip" data-mtool="waterfall">🌊 절벽 폭포</button>
+            <button class="pp-tool-chip" data-mtool="wood_path">🧱 통나무길</button>
+            <button class="pp-tool-chip" data-mtool="stone_path">🪨 조약돌길</button>
+            <button class="pp-tool-chip" data-mtool="sakura_decal">🌸 꽃잎데칼</button>
+            <button class="pp-tool-chip" data-mtool="star_decal">⭐ 별데칼</button>
+            <button class="pp-tool-chip" data-mtool="erase_decal">🧹 지우기</button>
+            <button class="pp-tool-chip" data-mtool="move_building">🏠 건물 클릭 이동</button>
+          </div>
         </div>
 
         <!-- 하단 생활 도구 바 & 일괄 채집 버튼 & 방향 패드 -->
-        <div class="pp-bottom-bar">
+        <div class="pp-bottom-bar" id="pp-play-bottom-bar">
           <div class="pp-quick-tools">
             <button class="pp-tool-chip active" data-qtool="hand">1 ✋ 손·채집</button>
             <button class="pp-tool-chip" data-qtool="watering">2 🚿 물뿌리개</button>
             <button class="pp-tool-chip" data-qtool="rod">3 🎣 낚싯대</button>
             <button class="pp-tool-chip" data-qtool="net">4 🦋 포충망</button>
             <button class="pp-tool-chip" data-qtool="hammer">5 ⛏️ 광석해머</button>
-            <button id="pp-btn-batch-action" class="pp-btn pp-btn-sage" style="padding:5px 12px;">✨ 주변 다중 칸 채집·물주기 (F)</button>
-            <button id="pp-btn-view-toggle" class="pp-btn" style="padding:5px 10px;">🦅 조감도 전환 (V)</button>
+            <button id="pp-btn-batch-action" class="pp-btn pp-btn-sage" style="padding:5px 12px;">✨ 주변 일괄 채집·물주기 (F)</button>
           </div>
 
           <div class="pp-touch-dpad" aria-label="이동 보조 패드">
@@ -464,8 +490,8 @@ function mountUI() {
 function initThree() {
   const wrap = document.getElementById('petit-planet-canvas-wrap');
   scene = new THREE.Scene();
-  scene.background = new THREE.Color('#D6F0FF');
-  scene.fog = new THREE.FogExp2('#E6F6DF', 0.011);
+  scene.background = getSkyGradientTexture('day', '#88D8FF');
+  scene.fog = new THREE.FogExp2('#FFF4DC', 0.0022);
 
   // 31도 망원 렌즈로 과장된 3D 원근 왜곡을 없애고 따뜻한 2.5D 미니어처 디오라마 감성 연출
   camera = new THREE.PerspectiveCamera(31, window.innerWidth / window.innerHeight, 0.5, 240);
@@ -476,16 +502,16 @@ function initThree() {
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.08;
+  renderer.toneMappingExposure = 1.18;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   wrap.appendChild(renderer.domElement);
 
-  hemiLight = new THREE.HemisphereLight(0xFFFDF6, 0xC8E09E, 1.16);
+  hemiLight = new THREE.HemisphereLight(0xE8F6FF, 0xF0B27A, 1.05);
   scene.add(hemiLight);
 
-  sunLight = new THREE.DirectionalLight(0xFFF3D6, 1.42);
-  sunLight.position.set(22, 34, 20);
+  sunLight = new THREE.DirectionalLight(0xFFF0CC, 1.85);
+  sunLight.position.set(18, 28, 22);
   sunLight.castShadow = true;
   sunLight.shadow.mapSize.set(2048, 2048);
   sunLight.shadow.camera.left = -32;
@@ -570,21 +596,20 @@ function rebuildWorld() {
   planetRefs = null;
   indoorRefs = null;
 
-  const zoneBtn = document.getElementById('pp-btn-zone-switch');
-
+  const zoneBtnTxt = document.getElementById('pp-zone-btn-txt');
   if (state.currentZone === 'indoor') {
     const stageCfg = SPACE_STAGES.find((s) => s.id === state.stageId) || SPACE_STAGES[0];
     indoorRefs = buildIndoorRoomEnvironment(stageCfg);
     worldGroup.add(indoorRefs.envGroup);
     for (const entry of state.indoorPlaced) mountPlacedEntry(entry);
-    if (zoneBtn) zoneBtn.textContent = '🪐 별바다 행성 필드로 나가기';
+    if (zoneBtnTxt) zoneBtnTxt.textContent = '행성 외출';
   } else {
     const seasonCfg = getSeasonCfg();
     planetRefs = buildPlanetTerrainMesh(state.terrain, state.customEnv, seasonCfg);
     worldGroup.add(planetRefs.root);
 
     // 1) 북쪽 중앙 언덕 위 신비로운 루카 나무(Luca Arbor) 배치
-    const arborPos = gridToWorld(6.5, 1.5);
+    const arborPos = gridToWorld(6.5, 2.2);
     const arborY = getTerrainHeightWorld(arborPos.x, arborPos.z);
     const arborMesh = buildLucaArborMesh(state.lucaLevel, seasonCfg);
     arborMesh.position.set(arborPos.x, arborY, arborPos.z);
@@ -654,8 +679,8 @@ function rebuildWorld() {
         { species: nb.species, outfit: 'cardigan', hat: 'flower_crown', color: nb.color, hair: 'bob', eye: 'starry' },
         { species: AVATAR_SPECIES, colors: AVATAR_COLORS, eyes: AVATAR_EYES }
       );
-      const nx = -2.5 + idx * 4.5;
-      const nz = 3.5 + (idx % 2) * 2.5;
+      const nx = -1.8 + idx * 2.2;
+      const nz = 2.6 + (idx % 2) * 1.8;
       nm.position.set(nx, getTerrainHeightWorld(nx, nz), nz);
       nm.userData = { interactKind: 'neighbor', neighborId: nb.id };
       worldGroup.add(nm);
@@ -665,7 +690,7 @@ function rebuildWorld() {
     // 7) 야외 배치된 가구 마운트
     for (const entry of state.planetPlaced) mountPlacedEntry(entry);
 
-    if (zoneBtn) zoneBtn.textContent = '🏡 내 집 실내 입장';
+    if (zoneBtnTxt) zoneBtnTxt.textContent = '실내 입장';
   }
 
   scene.add(worldGroup);
@@ -712,29 +737,29 @@ function applyAtmosphere() {
   const wCfg = WEATHERS.find((w) => w.id === state.weather) || WEATHERS[0];
 
   if (state.lightingMode === 'day') {
-    scene.background.set(state.customEnv.skyHex || '#D6F0FF');
-    scene.fog.color.set('#E6F6DF');
-    hemiLight.intensity = state.weather === 'rain' ? 0.9 : 1.18;
-    sunLight.color.set('#FFF3D6');
-    sunLight.intensity = state.weather === 'rain' ? 0.78 : 1.42;
-    sunLight.position.set(22, 34, 20);
-    if (btn) btn.textContent = '☀️ 낮';
+    scene.background = getSkyGradientTexture('day', state.customEnv.skyHex || '#88D8FF');
+    scene.fog.color.set('#FFF4DC');
+    hemiLight.intensity = state.weather === 'rain' ? 0.88 : 1.08;
+    sunLight.color.set('#FFF0C8');
+    sunLight.intensity = state.weather === 'rain' ? 0.95 : 1.85;
+    sunLight.position.set(18, 28, 22);
+    if (btn) btn.textContent = '☀️ 따스한 낮';
   } else if (state.lightingMode === 'sunset') {
-    scene.background.set('#FFD4B8');
-    scene.fog.color.set('#F7D2BA');
-    hemiLight.intensity = 1.0;
-    sunLight.color.set('#FFA366');
-    sunLight.intensity = 1.35;
-    sunLight.position.set(-24, 13, 18);
-    if (btn) btn.textContent = '🌅 노을';
+    scene.background = getSkyGradientTexture('sunset');
+    scene.fog.color.set('#FFD2B3');
+    hemiLight.intensity = 0.96;
+    sunLight.color.set('#FF9554');
+    sunLight.intensity = 1.75;
+    sunLight.position.set(-22, 14, 20);
+    if (btn) btn.textContent = '🌅 노을 오후';
   } else {
-    scene.background.set('#232F4D');
-    scene.fog.color.set('#283656');
-    hemiLight.intensity = 0.56;
-    sunLight.color.set('#B5CCFF');
-    sunLight.intensity = 0.42;
+    scene.background = getSkyGradientTexture('night');
+    scene.fog.color.set('#223056');
+    hemiLight.intensity = 0.62;
+    sunLight.color.set('#A8C5FF');
+    sunLight.intensity = 0.65;
     sunLight.position.set(12, 26, -16);
-    if (btn) btn.textContent = '🌙 별밤';
+    if (btn) btn.textContent = '🌙 별빛 밤';
   }
 
   if (weatherParticles) {
@@ -915,17 +940,30 @@ function collectResourceNode(node, idx, silent = false) {
 }
 
 // ==================== Planet Maker 지형·수계·건물 에디터 ====================
+function syncStudioBar() {
+  const anyStudio = state.decorateMode || state.planetMakerMode;
+  document.getElementById('pp-maker-toolbar')?.classList.toggle('hidden', !anyStudio);
+  document.getElementById('pp-play-bottom-bar')?.classList.toggle('hidden', anyStudio);
+  const sub = document.getElementById('pp-terrain-subtools');
+  if (sub) sub.style.display = state.planetMakerMode ? 'flex' : 'none';
+  document.getElementById('pp-stab-furn')?.classList.toggle('active', state.decorateMode);
+  document.getElementById('pp-stab-terrain')?.classList.toggle('active', state.planetMakerMode && state.makerTool !== 'move_building');
+  document.getElementById('pp-stab-bldg')?.classList.toggle('active', state.planetMakerMode && state.makerTool === 'move_building');
+}
+
 function togglePlanetMaker(force) {
   if (state.currentZone !== 'planet') {
     enterOrExitHouse('planet');
   }
   state.planetMakerMode = typeof force === 'boolean' ? force : !state.planetMakerMode;
-  if (state.planetMakerMode && state.decorateMode) toggleDecorateMode(false);
+  if (state.planetMakerMode && state.decorateMode) {
+    state.decorateMode = false;
+    document.body.classList.remove('pp-decorate-open');
+    setGhostCatalogItem(null);
+  }
   state.movingBuildingId = null;
   document.body.classList.toggle('pp-maker-open', state.planetMakerMode);
-  document.getElementById('pp-maker-toolbar')?.classList.toggle('hidden', !state.planetMakerMode);
-  const btn = document.getElementById('pp-btn-maker');
-  if (btn) btn.classList.toggle('pp-btn-peach', state.planetMakerMode);
+  syncStudioBar();
   syncViewToggleBtn();
   refreshAvatarVisuals();
 }
@@ -1462,14 +1500,12 @@ function renderCatalogCards() {
 
 function toggleDecorateMode(force) {
   state.decorateMode = typeof force === 'boolean' ? force : !state.decorateMode;
-  if (state.decorateMode && state.planetMakerMode) togglePlanetMaker(false);
-  document.body.classList.toggle('pp-decorate-open', state.decorateMode);
-  const btn = document.getElementById('pp-btn-decorate');
-  if (btn) {
-    btn.textContent = state.decorateMode ? '✅ 꾸미기 완료 (Tab)' : '🪑 꾸미기 (Tab)';
-    btn.classList.toggle('pp-btn-peach', state.decorateMode);
-    btn.classList.toggle('pp-btn-sage', !state.decorateMode);
+  if (state.decorateMode && state.planetMakerMode) {
+    state.planetMakerMode = false;
+    document.body.classList.remove('pp-maker-open');
   }
+  document.body.classList.toggle('pp-decorate-open', state.decorateMode);
+  syncStudioBar();
   syncViewToggleBtn();
   refreshAvatarVisuals();
   if (!state.decorateMode) setGhostCatalogItem(null);
@@ -1642,7 +1678,19 @@ function bindEvents() {
   });
   document.getElementById('pp-btn-zone-switch')?.addEventListener('click', () => enterOrExitHouse());
   document.getElementById('pp-btn-maker')?.addEventListener('click', () => togglePlanetMaker());
-  document.getElementById('pp-btn-close-maker')?.addEventListener('click', () => togglePlanetMaker(false));
+  document.getElementById('pp-btn-close-maker')?.addEventListener('click', () => {
+    togglePlanetMaker(false);
+    toggleDecorateMode(false);
+  });
+  document.getElementById('pp-stab-furn')?.addEventListener('click', () => toggleDecorateMode(true));
+  document.getElementById('pp-stab-terrain')?.addEventListener('click', () => {
+    state.makerTool = 'raise';
+    togglePlanetMaker(true);
+  });
+  document.getElementById('pp-stab-bldg')?.addEventListener('click', () => {
+    state.makerTool = 'move_building';
+    togglePlanetMaker(true);
+  });
   document.getElementById('pp-btn-decorate')?.addEventListener('click', () => toggleDecorateMode());
   document.getElementById('pp-btn-close-drawer')?.addEventListener('click', () => toggleDecorateMode(false));
   document.getElementById('pp-btn-avatar')?.addEventListener('click', () => openModal('pp-modal-avatar'));
@@ -1908,9 +1956,9 @@ function animate(now) {
   camRig.zoom = THREE.MathUtils.lerp(camRig.zoom, camRig.targetZoom, Math.min(1, dt * 8.0));
   camRig.curDist = THREE.MathUtils.lerp(camRig.curDist, baseDist * camRig.zoom, Math.min(1, dt * 5.5));
 
-  const desiredFocusX = isBirdView ? player.pos.x * 0.35 : player.pos.x * 0.72;
-  const desiredFocusZ = isBirdView ? player.pos.z * 0.35 : player.pos.z * 0.72;
-  const desiredFocusY = (isBirdView ? 0.55 : player.pos.y + 0.65);
+  const desiredFocusX = isBirdView ? player.pos.x * 0.3 : player.pos.x * 0.55;
+  const desiredFocusZ = isBirdView ? player.pos.z * 0.25 : player.pos.z * 0.45 - 0.6;
+  const desiredFocusY = (isBirdView ? 0.6 : player.pos.y + 1.05);
   camRig.focus.lerp(new THREE.Vector3(desiredFocusX, desiredFocusY, desiredFocusZ), Math.min(1, dt * 6.5));
 
   // 우측 꾸미기 드로어가 열려 있을 때 미니어처 디오라마가 좌측 가시 영역 중앙에 예쁘게 놓이도록 시선 보정
