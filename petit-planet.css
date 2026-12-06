@@ -206,10 +206,19 @@ body.petit-planet-mode {
   position: absolute;
   top: 14px;
   left: 16px;
+  max-width: calc(100% - 348px);
   display: flex;
   flex-direction: column;
   gap: 8px;
   align-items: flex-start;
+}
+#pp-wt-short {
+  display: inline-block;
+  max-width: 138px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
 }
 .pp-stat-row {
   display: flex;
@@ -749,92 +758,435 @@ body.petit-planet-mode {
   font-weight: 900;
 }
 
+/* ==================== STEP 5: 풀스크린 다크 블러 God-Ray 3D 도구 해금 쇼케이스 (흰색 박스 완전 퇴출!) ==================== */
+@keyframes ppGodRaySpin {
+  from { transform: translate(-50%, -50%) rotate(0deg); }
+  to { transform: translate(-50%, -50%) rotate(360deg); }
+}
+
 #pp-tool-unlock-modal {
   position: absolute;
   inset: 0;
   z-index: 95;
-  background: rgba(15, 23, 42, 0.68);
-  backdrop-filter: blur(8px);
+  background: radial-gradient(circle at 50% 44%, rgba(30, 58, 110, 0.72) 0%, rgba(7, 13, 28, 0.90) 68%, rgba(4, 8, 18, 0.96) 100%);
+  backdrop-filter: blur(16px);
   display: flex;
   align-items: center;
   justify-content: center;
   pointer-events: auto;
+  overflow: hidden;
 }
-.pp-unlock-card {
-  background: #FFFDF8;
-  border: 3px solid #EAB308;
-  border-radius: 26px;
-  padding: 20px 26px;
-  width: min(420px, 88%);
+.pp-godray-burst {
+  position: absolute;
+  left: 50%;
+  top: 44%;
+  width: 960px;
+  height: 960px;
+  background: repeating-conic-gradient(
+    from 0deg,
+    rgba(254, 240, 138, 0.24) 0deg 10deg,
+    rgba(56, 189, 248, 0.04) 10deg 22deg,
+    transparent 22deg 30deg
+  );
+  -webkit-mask-image: radial-gradient(circle, rgba(0,0,0,1) 0%, rgba(0,0,0,0.45) 42%, transparent 70%);
+  mask-image: radial-gradient(circle, rgba(0,0,0,1) 0%, rgba(0,0,0,0.45) 42%, transparent 70%);
+  animation: ppGodRaySpin 24s linear infinite;
+  pointer-events: none;
+}
+.pp-unlock-showcase {
+  position: relative;
+  z-index: 2;
+  width: min(640px, 92%);
   text-align: center;
-  box-shadow: 0 24px 55px rgba(0, 0, 0, 0.45);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.pp-unlock-ribbon {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: linear-gradient(135deg, #F59E0B 0%, #FDE047 50%, #D97706 100%);
+  color: #1E1B4B;
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  padding: 6px 20px;
+  border-radius: 999px;
+  border: 2px solid #FFFBEB;
+  box-shadow: 0 0 28px rgba(250, 204, 21, 0.65);
 }
 #pp-tool-unlock-canvas {
-  width: 220px;
-  height: 170px;
-  margin: 8px auto;
+  width: min(520px, 84vw);
+  height: 250px;
+  margin: 0 auto;
   display: block;
-  background: radial-gradient(circle, #EFF6FF 0%, #ECFDF5 100%);
-  border-radius: 18px;
-  border: 1.5px solid #BFDBFE;
+  background: transparent;
+  filter: drop-shadow(0 0 36px rgba(253, 224, 71, 0.48));
+}
+#pp-unlock-title {
+  font-size: clamp(22px, 3vw, 30px);
+  font-weight: 900;
+  color: #FFFBEB;
+  text-shadow: 0 4px 20px rgba(250, 204, 21, 0.55), 0 2px 6px rgba(0, 0, 0, 0.85);
+}
+#pp-unlock-desc {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #BAE6FD;
+  max-width: 480px;
+  margin-bottom: 10px;
 }
 
-/* 공통 모달 & 버튼 & 토스트 */
+/* ==================== STEP 5: 콘솔급 레이어드 판타지 UI (샴페인 골드 메탈 베벨 · 오로라 네이비 글래스 · 큼직한 160x190 아트 카드) ==================== */
+.pp-stat-pill {
+  background: linear-gradient(150deg, rgba(12, 24, 52, 0.86) 0%, rgba(22, 42, 78, 0.78) 100%);
+  border: 2px solid #E8C67A;
+  box-shadow: 0 8px 22px rgba(5, 12, 28, 0.45), inset 0 1.5px 0 rgba(255, 248, 220, 0.45);
+  transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.pp-stat-pill:hover {
+  transform: translateY(-2px) scale(1.03);
+}
+.pp-stat-pill .emblem-pop {
+  display: inline-block;
+  font-size: 17px;
+  margin: -4px 2px -4px -3px;
+  filter: drop-shadow(0 3px 6px rgba(250, 204, 21, 0.5));
+}
+
+/* 좌상단 [🛠️ DEV: OFF / ON] 골드 토글 스위치 */
+#pp-btn-dev-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 2px solid #E8C67A;
+  background: linear-gradient(145deg, rgba(24, 34, 58, 0.88), rgba(14, 22, 42, 0.92));
+  color: #E2E8F0;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 900;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 250, 220, 0.35);
+  transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.2s ease, box-shadow 0.2s ease;
+}
+#pp-btn-dev-toggle:hover {
+  transform: translateY(-2px) scale(1.04);
+}
+#pp-btn-dev-toggle.dev-on {
+  background: linear-gradient(135deg, #F59E0B 0%, #FDE047 52%, #CA8A04 100%);
+  border-color: #FFFBEB;
+  color: #1E1B4B;
+  box-shadow: 0 0 22px rgba(250, 204, 21, 0.72), inset 0 1.5px 0 #FFFFFF;
+}
+
+.pp-region-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: linear-gradient(145deg, rgba(12, 28, 52, 0.78), rgba(18, 42, 66, 0.72));
+  border: 1.5px solid rgba(125, 211, 252, 0.55);
+  color: #E0F2FE;
+  font-size: 11.5px;
+  font-weight: 900;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+}
+
+.pp-mission-guide {
+  background: linear-gradient(145deg, rgba(11, 24, 48, 0.82), rgba(20, 44, 72, 0.78));
+  border: 2px solid rgba(232, 198, 122, 0.75);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 248, 220, 0.3);
+}
+
+.pp-top-icon-btn {
+  border: 2.5px solid #E8C67A;
+  background: linear-gradient(155deg, rgba(16, 30, 62, 0.86) 0%, rgba(28, 50, 88, 0.80) 100%);
+  box-shadow: 0 8px 20px rgba(4, 10, 24, 0.42), inset 0 1.5px 0 rgba(255, 248, 220, 0.45);
+  transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.15s ease;
+}
+.pp-top-icon-btn:hover {
+  transform: translateY(-3px) scale(1.06);
+  background: linear-gradient(155deg, #1E5A3C 0%, #15803D 100%);
+  border-color: #FEF08A;
+}
+
+.pp-mini-pill-btn {
+  border: 2px solid rgba(232, 198, 122, 0.82);
+  background: linear-gradient(150deg, rgba(14, 26, 54, 0.86), rgba(24, 46, 82, 0.80));
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 250, 220, 0.38);
+  transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.pp-mini-pill-btn:hover,
+.pp-mini-pill-btn.active {
+  background: linear-gradient(135deg, #16A34A, #0F766E);
+  border-color: #FEF08A;
+  transform: translateY(-2px) scale(1.04);
+}
+
+/* STEP 7: [📷 포토] 모드 하단 줌 컨트롤 슬라이더 바 ([🔍 - ───●─── +]) */
+#pp-photo-zoom-bar {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  z-index: 35;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 18px;
+  border-radius: 999px;
+  background: linear-gradient(145deg, rgba(11, 22, 48, 0.90), rgba(24, 44, 82, 0.86));
+  backdrop-filter: blur(14px);
+  border: 2px solid #E8C67A;
+  color: #FFFBEB;
+  white-space: nowrap;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.48), inset 0 1.5px 0 rgba(255, 248, 220, 0.4);
+  pointer-events: auto;
+}
+#pp-photo-zoom-bar button {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1.5px solid #FDE047;
+  background: rgba(255, 255, 255, 0.12);
+  color: #FEF08A;
+  font-size: 16px;
+  font-weight: 900;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#pp-photo-zoom-slider {
+  width: 180px;
+  accent-color: #FACC15;
+  cursor: pointer;
+}
+#pp-photo-zoom-val {
+  font-size: 12px;
+  font-weight: 900;
+  color: #7DD3FC;
+  min-width: 44px;
+  text-align: right;
+}
+
+/* 공통 모달 — 오로라 네이비 글래스 + 샴페인 골드 베벨 */
 .pp-modal-backdrop {
   position: absolute;
   inset: 0;
   z-index: 80;
-  background: rgba(15, 23, 42, 0.60);
-  backdrop-filter: blur(6px);
+  background: rgba(6, 12, 26, 0.72);
+  backdrop-filter: blur(10px);
   display: flex;
   align-items: center;
   justify-content: center;
   pointer-events: auto;
 }
 .pp-modal-panel {
-  background: #F8FAFC;
-  border: 2.5px solid #CBD5E1;
-  border-radius: 24px;
-  width: min(680px, 90%);
-  max-height: 84%;
+  background: linear-gradient(160deg, rgba(14, 26, 52, 0.96) 0%, rgba(20, 38, 70, 0.94) 100%);
+  border: 2.5px solid #E8C67A;
+  border-radius: 26px;
+  width: min(780px, 92%);
+  max-height: 86%;
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  box-shadow: 0 22px 50px rgba(0, 0, 0, 0.42);
+  color: #F8FAFC;
+  box-shadow: 0 28px 65px rgba(0, 0, 0, 0.62), inset 0 1.5px 0 rgba(255, 248, 220, 0.4);
 }
 .pp-modal-head {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 13px 18px;
-  background: #FFFFFF;
-  border-bottom: 1.5px solid #E2E8F0;
-  font-size: 15px;
+  padding: 14px 20px;
+  background: linear-gradient(90deg, rgba(28, 48, 88, 0.9), rgba(16, 30, 62, 0.9));
+  border-bottom: 1.5px solid rgba(232, 198, 122, 0.45);
+  font-size: 16px;
   font-weight: 900;
+  color: #FEF08A;
 }
 .pp-modal-body {
-  padding: 14px 18px;
+  padding: 16px 20px;
   overflow-y: auto;
 }
 
+.pp-modal-hero-banner {
+  background: linear-gradient(135deg, rgba(22, 78, 99, 0.55) 0%, rgba(30, 58, 138, 0.45) 100%);
+  border: 1.5px solid rgba(125, 211, 252, 0.45);
+  border-radius: 18px;
+  padding: 14px 16px;
+  margin-bottom: 12px;
+}
+.pp-modal-kpi-strip {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.pp-kpi-chip {
+  background: rgba(255, 255, 255, 0.10);
+  border: 1.5px solid rgba(148, 163, 184, 0.35);
+  color: #E2E8F0;
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 12px;
+  font-weight: 900;
+}
+.pp-kpi-chip.gold {
+  background: rgba(234, 179, 8, 0.22);
+  border-color: #FDE047;
+  color: #FEF08A;
+}
+.pp-gold-badge {
+  display: inline-block;
+  background: linear-gradient(135deg, #F59E0B, #FDE047);
+  color: #1E1B4B;
+  font-size: 11.5px;
+  font-weight: 900;
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+.pp-dna-mini-box {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1.5px solid rgba(232, 198, 122, 0.28);
+  border-radius: 13px;
+  padding: 9px 11px;
+}
+
+/* STEP 5: 큼직한 재료 일러스트 아트 카드 (최소 160px × 190px, 그림 비중 80%, 장황한 문단 제거!) */
+.pp-art-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(162px, 1fr));
+  gap: 12px;
+}
+.pp-art-card {
+  min-width: 160px;
+  min-height: 196px;
+  background: linear-gradient(160deg, rgba(22, 38, 72, 0.92), rgba(11, 20, 42, 0.96));
+  border: 2px solid rgba(232, 198, 122, 0.55);
+  border-radius: 18px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  cursor: pointer;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+  transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.16s ease, box-shadow 0.16s ease;
+}
+.pp-art-card:hover {
+  transform: translateY(-4px) scale(1.03);
+  border-color: #FEF08A;
+  box-shadow: 0 14px 30px rgba(250, 204, 21, 0.28);
+}
+.pp-art-card.ready {
+  border-color: #E8C67A;
+}
+.pp-art-card-visual {
+  position: relative;
+  width: 100%;
+  height: 152px;
+  overflow: hidden;
+  background: #0F172A;
+}
+.pp-art-card-visual img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.pp-art-tag {
+  position: absolute;
+  top: 7px;
+  left: 7px;
+  background: rgba(10, 18, 38, 0.84);
+  border: 1px solid rgba(254, 240, 138, 0.65);
+  color: #FEF08A;
+  font-size: 10.5px;
+  font-weight: 900;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+.pp-art-qty {
+  position: absolute;
+  bottom: 7px;
+  right: 7px;
+  background: linear-gradient(135deg, #22C55E, #15803D);
+  border: 1.5px solid #FFFFFF;
+  color: #FFFFFF;
+  font-size: 12px;
+  font-weight: 900;
+  padding: 2px 9px;
+  border-radius: 999px;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+}
+.pp-art-card-foot {
+  padding: 7px 10px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: center;
+}
+.pp-art-title {
+  font-size: 12.5px;
+  font-weight: 900;
+  color: #FFFBEB;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pp-art-sub {
+  font-size: 11px;
+  font-weight: 800;
+}
+.pp-art-reqs {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.pp-art-req {
+  font-size: 10.5px;
+  font-weight: 900;
+  padding: 1px 6px;
+  border-radius: 999px;
+}
+.pp-art-req.ok {
+  background: rgba(34, 197, 94, 0.25);
+  color: #86EFAC;
+}
+.pp-art-req.low {
+  background: rgba(239, 68, 68, 0.28);
+  color: #FCA5A5;
+}
+
 .pp-btn {
-  border: 1.5px solid rgba(15, 23, 42, 0.14);
-  border-radius: 11px;
+  border: 1.5px solid rgba(232, 198, 122, 0.55);
+  border-radius: 12px;
   padding: 7px 14px;
   font-family: inherit;
   font-size: 12.5px;
   font-weight: 900;
   cursor: pointer;
+  transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.14s ease;
+}
+.pp-btn:hover {
+  transform: translateY(-1px) scale(1.03);
+  filter: brightness(1.06);
 }
 .pp-btn-sage {
   background: linear-gradient(135deg, #22C55E 0%, #15803D 100%);
   color: #FFFFFF;
-  border-color: #166534;
+  border-color: #86EFAC;
 }
 .pp-btn-butter {
-  background: linear-gradient(135deg, #FEF08A 0%, #FACC15 100%);
-  color: #1E293B;
-  border-color: #CA8A04;
+  background: linear-gradient(135deg, #FEF08A 0%, #F59E0B 100%);
+  color: #1E1B4B;
+  border-color: #FFFBEB;
 }
 
 #pp-toast {

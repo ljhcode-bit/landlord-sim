@@ -270,7 +270,11 @@ export function findRigBones(rootObj) {
     rightForeArm: null,
     leftForeArm: null,
     rightHand: null,
-    leftHand: null
+    leftHand: null,
+    leftUpLeg: null,
+    rightUpLeg: null,
+    leftLeg: null,
+    rightLeg: null
   };
   rootObj.traverse((n) => {
     if (!n.isBone) return;
@@ -284,6 +288,10 @@ export function findRigBones(rootObj) {
     if (!bones.leftForeArm && /leftforearm|forearm_l|lowerarm_l/i.test(nm)) bones.leftForeArm = n;
     if (!bones.rightArm && (/rightarm|upperarm_r|arm_r/i.test(nm) && !/fore/i.test(nm))) bones.rightArm = n;
     if (!bones.leftArm && (/leftarm|upperarm_l|arm_l/i.test(nm) && !/fore/i.test(nm))) bones.leftArm = n;
+    if (!bones.leftUpLeg && /leftupleg|thigh_l|upleg_l/i.test(nm)) bones.leftUpLeg = n;
+    if (!bones.rightUpLeg && /rightupleg|thigh_r|upleg_r/i.test(nm)) bones.rightUpLeg = n;
+    if (!bones.leftLeg && (/leftleg|calf_l|shin_l/i.test(nm) && !/upleg/i.test(nm))) bones.leftLeg = n;
+    if (!bones.rightLeg && (/rightleg|calf_r|shin_r/i.test(nm) && !/upleg/i.test(nm))) bones.rightLeg = n;
   });
   return bones;
 }

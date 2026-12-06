@@ -208,30 +208,140 @@ export function normalizeAvatarState(raw = {}) {
   };
 }
 
-// 모자·화관·배낭 코디 파츠 어태치먼트 (player.glb 정수리/등 위에 장착되어 코디 변경을 즉시 시각화!)
+// STEP 2 & STEP 5: 별빛 연금술사/개척자 시그니처 장비(고글 베레모 · 비대칭 스카프 · 발광 포션병 · 별빛 요정) + 입체 3D 모자/배낭
+function buildStarlightAlchemistGear(cfg) {
+  const gear = new THREE.Group();
+  const H = PLAYER_UNIT_HEIGHT;
+
+  // 1) 비대칭 별빛 스카프 (목 칼라 + 앞뒤 비대칭 펄럭이는 스카프 자락)
+  const scarfMat = createOmbreTwoToneMaterial('#1D4ED8', '#38BDF8', -0.25, 0.25, { roughness: 0.58 });
+  const goldTrimMat = stdMat('#FBBF24', 0.30, 0.72);
+  addMesh(gear, torusGeo, scarfMat, 0, H * 0.695, 0.01, Math.PI / 2 + 0.10, 0, 0, 0.36, 0.34, 0.34);
+
+  const scarfTailPivot = new THREE.Group();
+  scarfTailPivot.position.set(0.09, H * 0.68, -0.14);
+  addMesh(scarfTailPivot, boxGeo, scarfMat, 0.02, -0.20, -0.04, 0.22, 0.14, 0.08, 0.14, 0.44, 0.035);
+  addMesh(scarfTailPivot, boxGeo, goldTrimMat, 0.02, -0.41, -0.08, 0.22, 0.14, 0.08, 0.15, 0.045, 0.04);
+  addMesh(scarfTailPivot, boxGeo, scarfMat, -0.09, -0.13, -0.03, 0.18, -0.12, -0.12, 0.10, 0.28, 0.03);
+  gear.add(scarfTailPivot);
+
+  // 2) 허리 가죽 벨트 + 발광 연금술 포션 병 (유리 플라스크 + 청록·황금 발광 액체)
+  const beltMat = stdMat('#5C3A21', 0.68, 0.08);
+  addMesh(gear, torusGeo, beltMat, 0, H * 0.49, 0, Math.PI / 2, 0, 0, 0.39, 0.36, 0.22);
+  addMesh(gear, boxGeo, goldTrimMat, 0, H * 0.49, 0.19, 0, 0, 0, 0.11, 0.08, 0.04);
+
+  const potionGrp = new THREE.Group();
+  potionGrp.position.set(-0.21, H * 0.45, 0.06);
+  potionGrp.rotation.z = 0.22;
+  const glassMat = new THREE.MeshPhysicalMaterial({
+    color: '#E0F2FE',
+    roughness: 0.08,
+    metalness: 0.05,
+    transmission: 0.72,
+    clearcoat: 1.0,
+    transparent: true,
+    opacity: 0.85
+  });
+  const glowLiquidMat = new THREE.MeshStandardMaterial({
+    color: '#38BDF8',
+    emissive: '#0EA5E9',
+    emissiveIntensity: 0.95,
+    roughness: 0.2
+  });
+  addMesh(potionGrp, sphereGeo, glassMat, 0, -0.05, 0, 0, 0, 0, 0.14, 0.15, 0.14);
+  addMesh(potionGrp, sphereGeo, glowLiquidMat, 0, -0.065, 0, 0, 0, 0, 0.105, 0.10, 0.105);
+  addMesh(potionGrp, cylGeo, glassMat, 0, 0.045, 0, 0, 0, 0, 0.055, 0.07, 0.055);
+  addMesh(potionGrp, cylGeo, stdMat('#A16207', 0.8), 0, 0.09, 0, 0, 0, 0, 0.048, 0.04, 0.048);
+  gear.add(potionGrp);
+
+  // 3) 어깨 위를 부유하며 질주 시 따라오는 3D 별빛 요정(Star Wisp Companion)
+  const wispGrp = new THREE.Group();
+  wispGrp.position.set(0.46, H * 0.88, -0.08);
+  const wispCoreMat = new THREE.MeshStandardMaterial({
+    color: '#FEF08A',
+    emissive: '#F59E0B',
+    emissiveIntensity: 1.15,
+    roughness: 0.12
+  });
+  const wispHaloMat = new THREE.MeshBasicMaterial({
+    color: '#7DD3FC',
+    transparent: true,
+    opacity: 0.65,
+    side: THREE.DoubleSide
+  });
+  const wispCore = addMesh(wispGrp, new THREE.OctahedronGeometry(0.11, 0), wispCoreMat, 0, 0, 0, 0, 0, 0, 1.0, 1.35, 1.0);
+  const wispRing = addMesh(wispGrp, torusGeo, wispHaloMat, 0, 0, 0, Math.PI / 2.6, 0.4, 0, 0.34, 0.34, 0.18);
+  const wispAura = addMesh(
+    wispGrp,
+    sphereGeo,
+    new THREE.MeshBasicMaterial({ color: '#FEF08A', transparent: true, opacity: 0.24, depthWrite: false }),
+    0, 0, 0, 0, 0, 0, 0.42, 0.42, 0.42
+  );
+  gear.add(wispGrp);
+
+  return { gear, scarfTailPivot, wispGrp, wispCore, wispRing, wispAura, potionGrp };
+}
+
+// 입체 3D 모자·고글 베레모·화관·배낭 코디 파츠 어태치먼트 (정수리 굴곡에 딱 맞게 밀착 — 납작한 원반 금지!)
 function buildWardrobeAttachments(cfg) {
   const group = new THREE.Group();
-  const accId = cfg.parts.acc;
-  if (!accId || accId === 'none' || accId === 'explorer_cap') return group;
+  const accId = cfg.parts.acc || 'explorer_cap';
+  if (accId === 'none') return group;
 
+  const H = PLAYER_UNIT_HEIGHT;
   const [accC1, accC2] = cfg.dyes.acc || ['#2D7A47', '#FAF4E6'];
-  const accMat = createOmbreTwoToneMaterial(accC1, accC2, -0.15, 0.20, { roughness: 0.66 });
+  const accMat = createOmbreTwoToneMaterial(accC1, accC2, -0.15, 0.22, { roughness: 0.64 });
+  const brassMat = stdMat('#EAB308', 0.28, 0.76);
+  const lensMat = new THREE.MeshPhysicalMaterial({
+    color: '#38BDF8',
+    emissive: '#0284C7',
+    emissiveIntensity: 0.38,
+    roughness: 0.08,
+    clearcoat: 1.0
+  });
 
-  if (accId === 'straw_bonnet') {
-    addMesh(group, cylGeo, accMat, 0, PLAYER_UNIT_HEIGHT * 0.96, 0, -0.06, 0, 0, 0.78, 0.04, 0.76);
-    addMesh(group, torusGeo, stdMat(accC2, 0.55), 0, PLAYER_UNIT_HEIGHT * 0.98, 0, Math.PI / 2 - 0.06, 0, 0, 0.46, 0.45, 0.16);
+  if (accId === 'explorer_cap') {
+    // STEP 2 시그니처: 고글 달린 입체 탐험가 베레모 (정수리 밀착 돔 + 가죽 밴드 + 황동 고글 렌즈 2구!)
+    addMesh(group, sphereGeo, accMat, 0, H * 0.945, -0.02, 0.10, 0, -0.10, 0.56, 0.28, 0.54);
+    addMesh(group, torusGeo, stdMat('#5C3A21', 0.72), 0, H * 0.895, -0.01, Math.PI / 2 + 0.08, 0, 0, 0.49, 0.48, 0.22);
+    addMesh(group, cylGeo, brassMat, 0.02, H * 1.07, -0.03, 0, 0, -0.12, 0.045, 0.07, 0.045);
+    // 이마 위 입체 황동 고글
+    for (const sx of [-0.095, 0.095]) {
+      addMesh(group, torusGeo, brassMat, sx, H * 0.915, 0.215, 0, sx * 0.7, 0, 0.13, 0.13, 0.30);
+      addMesh(group, cylGeo, lensMat, sx, H * 0.915, 0.22, Math.PI / 2, 0, sx * 0.7, 0.11, 0.025, 0.11);
+    }
+    addMesh(group, boxGeo, brassMat, 0, H * 0.915, 0.225, 0, 0, 0, 0.07, 0.025, 0.03);
+  } else if (accId === 'straw_bonnet') {
+    // 입체 돔 크라운 + 자연스럽게 곡면 처리된 밀짚 챙 + 리본 매듭
+    addMesh(group, sphereGeo, accMat, 0, H * 0.955, 0, -0.05, 0, 0, 0.48, 0.30, 0.46);
+    addMesh(group, torusGeo, accMat, 0, H * 0.905, 0, Math.PI / 2 - 0.05, 0, 0, 0.64, 0.62, 0.22);
+    addMesh(group, torusGeo, stdMat(accC2, 0.55), 0, H * 0.925, 0, Math.PI / 2 - 0.05, 0, 0, 0.47, 0.45, 0.16);
+    addMesh(group, boxGeo, stdMat(accC2, 0.55), 0.18, H * 0.92, -0.15, 0.3, 0.5, 0.2, 0.08, 0.22, 0.025);
   } else if (accId === 'sprout_beret') {
-    addMesh(group, sphereGeo, accMat, 0.02, PLAYER_UNIT_HEIGHT * 0.98, -0.01, 0.08, 0, -0.14, 0.52, 0.18, 0.50);
-    addMesh(group, sphereGeo, stdMat('#4ADE80', 0.5), 0.06, PLAYER_UNIT_HEIGHT * 1.04, 0, 0, 0, -0.4, 0.13, 0.06, 0.07);
+    // 폭신한 입체 베레모 + 곡선 줄기 + 쌍잎 새싹
+    addMesh(group, sphereGeo, accMat, 0.02, H * 0.955, -0.01, 0.08, 0, -0.12, 0.56, 0.26, 0.54);
+    addMesh(group, torusGeo, stdMat(accC2, 0.6), 0, H * 0.90, -0.01, Math.PI / 2 + 0.06, 0, 0, 0.48, 0.46, 0.18);
+    addMesh(group, cylGeo, stdMat('#15803D', 0.6), 0.02, H * 1.08, 0, 0, 0, -0.18, 0.03, 0.14, 0.03);
+    addMesh(group, sphereGeo, stdMat('#4ADE80', 0.45), 0.10, H * 1.13, 0, 0, 0, -0.5, 0.15, 0.07, 0.08);
+    addMesh(group, sphereGeo, stdMat('#22C55E', 0.45), -0.05, H * 1.12, 0.03, 0, 0, 0.45, 0.13, 0.06, 0.07);
   } else if (accId === 'flower_crown') {
-    addMesh(group, torusGeo, accMat, 0, PLAYER_UNIT_HEIGHT * 0.94, 0.01, Math.PI / 2 - 0.1, 0, 0, 0.52, 0.50, 0.22);
-    for (let i = 0; i < 6; i++) {
-      const a = (i / 6) * Math.PI * 2;
-      addMesh(group, sphereGeo, stdMat(i % 2 === 0 ? accC2 : '#FFFBEB', 0.5), Math.cos(a) * 0.26, PLAYER_UNIT_HEIGHT * 0.95, Math.sin(a) * 0.25, 0, 0, 0, 0.09, 0.09, 0.09);
+    // 풍성한 덩굴 화관 + 8송이 입체 꽃봉오리 & 잎사귀
+    addMesh(group, torusGeo, stdMat('#166534', 0.68), 0, H * 0.92, 0.01, Math.PI / 2 - 0.08, 0, 0, 0.52, 0.50, 0.22);
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      const fx = Math.cos(a) * 0.26;
+      const fz = Math.sin(a) * 0.25;
+      addMesh(group, sphereGeo, stdMat(i % 2 === 0 ? accC2 : '#FBCFE8', 0.42), fx, H * 0.94, fz, 0, a, 0, 0.11, 0.08, 0.11);
+      addMesh(group, sphereGeo, stdMat('#FEF08A', 0.35), fx * 1.04, H * 0.95, fz * 1.04, 0, 0, 0, 0.045, 0.045, 0.045);
     }
   } else if (accId === 'star_backpack') {
-    addMesh(group, boxGeo, accMat, 0, PLAYER_UNIT_HEIGHT * 0.56, -0.22, 0, 0, 0, 0.34, 0.38, 0.19);
-    addMesh(group, sphereGeo, stdMat('#EAB308', 0.3, 0.7), 0, PLAYER_UNIT_HEIGHT * 0.58, -0.32, 0, 0, 0, 0.08, 0.08, 0.04);
+    // 입체 캔버스 탐험 배낭 (본체 + 둥근 덮개 + 측면 포켓 + 멜빵 끈 + 황금 별 버클 + 말린 침낭 롤!)
+    addMesh(group, boxGeo, accMat, 0, H * 0.56, -0.22, 0, 0, 0, 0.36, 0.40, 0.20);
+    addMesh(group, sphereGeo, accMat, 0, H * 0.74, -0.21, 0, 0, 0, 0.36, 0.16, 0.21);
+    addMesh(group, boxGeo, stdMat('#5C3A21', 0.7), -0.19, H * 0.52, -0.21, 0, 0, 0, 0.07, 0.18, 0.14);
+    addMesh(group, boxGeo, stdMat('#5C3A21', 0.7), 0.19, H * 0.52, -0.21, 0, 0, 0, 0.07, 0.18, 0.14);
+    addMesh(group, cylGeo, stdMat(accC2, 0.65), 0, H * 0.80, -0.22, 0, 0, Math.PI / 2, 0.11, 0.42, 0.11);
+    addMesh(group, new THREE.OctahedronGeometry(0.065, 0), brassMat, 0, H * 0.61, -0.33, 0, 0, 0, 1, 1, 0.5);
   }
   return group;
 }
@@ -299,6 +409,9 @@ export function buildPetitPlanetStylizedAvatar(rawAvatarCfg, worldScale = 1.0, w
     const wardAttach = buildWardrobeAttachments(cfg);
     bodyPivot.add(wardAttach);
 
+    const alchGear = buildStarlightAlchemistGear(cfg);
+    bodyPivot.add(alchGear.gear);
+
     // 스켈레탈 본 초기 포즈 백업 (액션 스윙 후 깔끔하게 원위치 복원)
     const boneRest = {};
     if (glbInst.rigBones) {
@@ -315,6 +428,7 @@ export function buildPetitPlanetStylizedAvatar(rawAvatarCfg, worldScale = 1.0, w
       boneRest,
       toolCarrier,
       overheadPrizeSocket,
+      alchGear,
       equippedToolId: null,
       lastAnimMs: 0
     };
@@ -330,6 +444,9 @@ export function buildPetitPlanetStylizedAvatar(rawAvatarCfg, worldScale = 1.0, w
   loadingSil.position.y = 0.82;
   bodyPivot.add(loadingSil);
 
+  const alchGearFallback = buildStarlightAlchemistGear(cfg);
+  bodyPivot.add(alchGearFallback.gear);
+
   root.scale.setScalar(worldScale);
   root.userData.glbRig = {
     isGLB: false,
@@ -338,6 +455,7 @@ export function buildPetitPlanetStylizedAvatar(rawAvatarCfg, worldScale = 1.0, w
     boneRest: {},
     toolCarrier,
     overheadPrizeSocket,
+    alchGear: alchGearFallback,
     equippedToolId: null,
     lastAnimMs: 0
   };
@@ -345,7 +463,7 @@ export function buildPetitPlanetStylizedAvatar(rawAvatarCfg, worldScale = 1.0, w
   return root;
 }
 
-// ==================== STEP 3.2 & 3.3: Meshy 스켈레탈 애니메이션 믹서 + 양손 대형 도구 파지 & 3D 액션 모션 ====================
+// ==================== STEP 2: 2단계 가속(걷기 0~1.1s ➔ 전력 질주 >=1.1s) 스켈레탈 애니메이션 + 스카프·별빛 요정 동역학 ====================
 export function applyAvatarJointAnimation(avatarMesh, animState = {}, nowMs = 0) {
   const rig = avatarMesh?.userData?.glbRig;
   if (!rig) return;
@@ -356,12 +474,17 @@ export function applyAvatarJointAnimation(avatarMesh, animState = {}, nowMs = 0)
 
   const {
     moving = false,
+    sprintFactor = 0,
+    turnBank = 0,
+    bobPhase = 0,
     actionType = null,
     actionProg = 0,
     studioIdle = false,
     waveTimer = 0,
     activeTool = 'hand'
   } = animState;
+
+  const sp = THREE.MathUtils.clamp(sprintFactor, 0, 1);
 
   // 대형 3D 도구 실시간 교체 장착
   if (rig.equippedToolId !== activeTool) {
@@ -379,10 +502,34 @@ export function applyAvatarJointAnimation(avatarMesh, animState = {}, nowMs = 0)
   rig.bodyPivot.position.set(0, 0, 0);
   rig.bodyPivot.rotation.set(0, 0, 0);
 
+  // 별빛 스카프 자락 펄럭임 & 별빛 요정(Star Wisp) 궤도·질주 추종 애니메이션
+  const ag = rig.alchGear;
+  if (ag) {
+    if (ag.scarfTailPivot) {
+      const windPush = moving ? (0.32 + sp * 0.82) : 0.08;
+      const flutter = Math.sin(t * (moving ? 9.5 + sp * 7.5 : 2.6)) * (moving ? (0.14 + sp * 0.22) : 0.04);
+      ag.scarfTailPivot.rotation.x = windPush + flutter;
+      ag.scarfTailPivot.rotation.z = Math.cos(t * (moving ? 7.5 : 2.0)) * (0.08 + sp * 0.14) - turnBank * 0.45;
+    }
+    if (ag.wispGrp) {
+      const targetX = 0.46 - sp * 0.14 + Math.sin(t * 1.9) * 0.07;
+      const targetY = PLAYER_UNIT_HEIGHT * 0.88 + Math.sin(t * 3.1) * 0.09 - sp * 0.06;
+      const targetZ = -0.08 - sp * 0.48 + Math.cos(t * 2.1) * 0.06;
+      ag.wispGrp.position.x = THREE.MathUtils.lerp(ag.wispGrp.position.x, targetX, Math.min(1, dt * 8));
+      ag.wispGrp.position.y = THREE.MathUtils.lerp(ag.wispGrp.position.y, targetY, Math.min(1, dt * 8));
+      ag.wispGrp.position.z = THREE.MathUtils.lerp(ag.wispGrp.position.z, targetZ, Math.min(1, dt * 8));
+      if (ag.wispCore) ag.wispCore.rotation.y += dt * (2.2 + sp * 3.8);
+      if (ag.wispRing) {
+        ag.wispRing.rotation.z += dt * (2.6 + sp * 4.2);
+        ag.wispRing.rotation.x = Math.PI / 2.6 + Math.sin(t * 2.4) * 0.25;
+      }
+    }
+  }
+
   const glbInst = rig.glbInst;
   const bones = glbInst?.rigBones || {};
 
-  // 1) 스켈레탈 AnimationMixer 업데이트 (이동 시 리얼 워킹/러닝 클립 재생, 대기 시 자연스럽게 팔을 내린 휴식 프레임 유지!)
+  // 1) 스켈레탈 AnimationMixer 업데이트 (STEP 2: 0~1.1s 걷기 walkAction ➔ >=1.1s 전력 질주 runAction 크로스페이드!)
   if (glbInst?.mixer) {
     if (studioIdle) {
       if (glbInst.walkAction) {
@@ -393,14 +540,15 @@ export function applyAvatarJointAnimation(avatarMesh, animState = {}, nowMs = 0)
       if (glbInst.runAction) glbInst.runAction.setEffectiveWeight(0.0);
       glbInst.mixer.update(0.0001);
     } else if (moving && !actionType) {
-      if (glbInst.runAction) {
-        glbInst.walkAction?.setEffectiveWeight(0.25);
-        glbInst.walkAction?.setEffectiveTimeScale(1.15);
-        glbInst.runAction.setEffectiveWeight(0.75);
-        glbInst.runAction.setEffectiveTimeScale(1.15);
+      if (glbInst.runAction && glbInst.walkAction) {
+        const runW = THREE.MathUtils.smoothstep(sp, 0.05, 0.95);
+        glbInst.walkAction.setEffectiveWeight(1.0 - runW);
+        glbInst.walkAction.setEffectiveTimeScale(1.05 + sp * 0.35);
+        glbInst.runAction.setEffectiveWeight(runW);
+        glbInst.runAction.setEffectiveTimeScale(1.18 + sp * 0.36);
       } else if (glbInst.walkAction) {
         glbInst.walkAction.setEffectiveWeight(1.0);
-        glbInst.walkAction.setEffectiveTimeScale(1.35);
+        glbInst.walkAction.setEffectiveTimeScale(1.05 + sp * 0.72);
       }
       glbInst.mixer.update(dt);
     } else {
@@ -434,20 +582,34 @@ export function applyAvatarJointAnimation(avatarMesh, animState = {}, nowMs = 0)
     return;
   }
 
-  // 양손 대형 도구 대각선 파지 기본 스탠스
+  // STEP 2: 걷기(경쾌한 바운스) ➔ 질주(15°~18° 전방 기울임 + 턴 뱅킹 + 역동적 상하 바운스) 동역학!
+  if (moving && !actionType) {
+    const strideBounce = Math.abs(Math.sin(bobPhase)) * (0.045 + sp * 0.085);
+    rig.bodyPivot.position.y = strideBounce;
+    // 질주 시 16.5° (0.29 rad) 전방 기울임 + 코너링 뱅킹(turnBank)
+    rig.bodyPivot.rotation.x = 0.04 + sp * 0.26;
+    rig.bodyPivot.rotation.z = THREE.MathUtils.clamp(-turnBank * (0.14 + sp * 0.16), -0.24, 0.24);
+    if (bones.spine) {
+      bones.spine.rotation.x += sp * 0.10;
+    }
+  }
+
+  // 양손 대형 도구 대각선 파지 기본 스탠스 & 질주 시 양손 질주 파지!
   const twoHand = isTwoHandedTool(activeTool);
   if (twoHand) {
     const idleBob = Math.sin(t * 2.4) * 0.025;
-    rig.toolCarrier.position.set(0.16, PLAYER_UNIT_HEIGHT * 0.43 + idleBob, 0.30);
-    rig.toolCarrier.rotation.set(0.28, -0.24, 0.58);
+    const runSwing = moving ? Math.sin(bobPhase) * (0.05 + sp * 0.10) : 0;
+    rig.toolCarrier.position.set(0.16 + sp * 0.04, PLAYER_UNIT_HEIGHT * (0.43 - sp * 0.04) + idleBob, 0.30 + sp * 0.08);
+    rig.toolCarrier.rotation.set(0.28 + sp * 0.26 + runSwing, -0.24 - sp * 0.18, 0.58 + sp * 0.14);
     if (!moving && bones.rightArm && bones.leftArm) {
       bones.rightArm.rotation.x = (rig.boneRest.rightArm?.x || 0) - 0.55;
       bones.leftArm.rotation.x = (rig.boneRest.leftArm?.x || 0) - 0.65;
       bones.leftArm.rotation.y = (rig.boneRest.leftArm?.y || 0) + 0.38;
     }
   } else {
+    const runSwing = moving ? Math.sin(bobPhase) * (0.06 + sp * 0.14) : 0;
     rig.toolCarrier.position.set(0.22, PLAYER_UNIT_HEIGHT * 0.46, 0.26);
-    rig.toolCarrier.rotation.set(0.45, 0, 0);
+    rig.toolCarrier.rotation.set(0.45 + runSwing, 0, 0);
   }
 
   if (!actionType) return;

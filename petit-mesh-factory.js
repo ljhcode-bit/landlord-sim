@@ -13,13 +13,292 @@ import {
   getPastelCobbleTexture,
   getDirtTrailTexture,
   getSoftShadowTexture,
-  getStardustGlowTexture
+  getStardustGlowTexture,
+  getTerrainPBRMaps
 } from './petit-textures.js';
 
-// 4배 이상 확장된 드넓은 대자연 오픈필드 (24 × 24 타일, 약 72m × 72m — 1.8m 캐릭터 스케일 완벽 매칭!)
+// 중앙 편집/지형변형 그리드 (24 × 24 = 72m × 72m) + STEP 3: 340m × 340m 광활한 미개척 프론티어 대자연 오픈필드!
 export const GRID_N = 24;
 export const TILE_SIZE = 3.0;
 export const ELEV_STEP = 1.25;
+export const WORLD_HALF_EXTENT = 165;
+
+export function getFrontierRegionAt(wx, wz) {
+  const halfCore = GRID_N * TILE_SIZE * 0.5;
+  if (Math.abs(wx) <= halfCore + 2 && Math.abs(wz) <= halfCore + 2) return 'center_valley';
+  if (wz > 34 && wx < 56) return 'sw_beach';
+  if (wz < -34) return 'north_plateau';
+  if (wx >= 34) return 'east_plain';
+  return 'west_primeval';
+}
+
+export function getFrontierBaseHeight(wx, wz) {
+  const halfCore = GRID_N * TILE_SIZE * 0.5;
+  const distOut = Math.max(0, Math.abs(wx) - halfCore, Math.abs(wz) - halfCore);
+  if (distOut <= 0.01) return 0;
+
+  const blend = THREE.MathUtils.smoothstep(distOut, 0, 14);
+  const gentleWave = Math.sin(wx * 0.032) * Math.cos(wz * 0.028) * 1.15
+    + Math.sin(wx * 0.085 + wz * 0.065) * 0.38;
+
+  // ① 남서쪽 해안 백사장 & 곶 (SW Coastal Beach & Cape): 완만히 내려가는 해변 + 곶 바위
+  if (wz > 34 && wx < 58) {
+    const beachSlope = -THREE.MathUtils.clamp((wz - 36) * 0.042, 0, 2.3);
+    const capeBump = (wx < -65 && wz > 65) ? Math.sin((wx + 90) * 0.05) * 1.4 + 0.9 : 0;
+    return (beachSlope + capeBump + gentleWave * 0.25) * blend;
+  }
+
+  // ② 북쪽 다단 고원 & 절벽 (North Multi-Tier Plateau & Cliffs): 2~3단 자연 계단식 고원
+  if (wz < -34) {
+    const northDist = -wz - 34;
+    const tier1 = THREE.MathUtils.smoothstep(northDist, 4, 18) * 2.6;
+    const tier2 = THREE.MathUtils.smoothstep(northDist, 36, 52) * 3.2;
+    const tier3 = THREE.MathUtils.smoothstep(northDist, 76, 94) * 3.0;
+    return (tier1 + tier2 + tier3 + gentleWave * 0.45) * blend;
+  }
+
+  // ③ 동쪽 야생 억새 대평원 (East Wild Silvergrass Plain): 대규모 농장/과수원 개척용 넓고 완만한 평원
+  if (wx >= 34) {
+    const rolling = Math.sin(wx * 0.025) * 0.75 + Math.cos(wz * 0.03) * 0.65;
+    return (0.35 + rolling * 0.55) * blend;
+  }
+
+  // ④ 서쪽 고대 바위 & 원시림 (West Ancient Rocks & Primeval Forest): 완만한 숲 언덕
+  const westHill = THREE.MathUtils.smoothstep(-wx - 34, 6, 48) * 2.2;
+  return (westHill + gentleWave * 0.65) * blend;
+}
+
+// ==================== STEP 1: 리얼 3D 볼류메트릭 스카이 돔(450m) + 40개 입체 구름 군집 + 태양 빛줄기 + 활공 새 ====================
+export function buildVolumetricSkyDome() {
+  const skyRoot = new THREE.Group();
+
+  // 1) 대기 산란(Atmospheric Scattering) 리얼 3D 스카이 돔 (SphereGeometry 450, 64, 32)
+  const skyUniforms = {
+    uTime: { value: 0 },
+    uSunDir: { value: new THREE.Vector3(0.45, 0.52, -0.72).normalize() },
+    uZenithCol: { value: new THREE.Color('#1E68D8') },
+    uMidSkyCol: { value: new THREE.Color('#5FA8D3') },
+    uHorizonCol: { value: new THREE.Color('#E3F6FF') },
+    uSunCol: { value: new THREE.Color('#FFF6D1') }
+  };
+
+  const skyMat = new THREE.ShaderMaterial({
+    uniforms: skyUniforms,
+    side: THREE.BackSide,
+    depthWrite: false,
+    fog: false,
+    vertexShader: `
+      varying vec3 vWorldDir;
+      void main() {
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vWorldDir = normalize(position);
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
+    `,
+    fragmentShader: `
+      uniform float uTime;
+      uniform vec3 uSunDir;
+      uniform vec3 uZenithCol;
+      uniform vec3 uMidSkyCol;
+      uniform vec3 uHorizonCol;
+      uniform vec3 uSunCol;
+      varying vec3 vWorldDir;
+
+      void main() {
+        vec3 dir = normalize(vWorldDir);
+        float h = clamp(dir.y, 0.0, 1.0);
+        // 지평선(따뜻한 청백) ➔ 중천(선명한 세룰리안 #5FA8D3) ➔ 천정(깊은 코발트 #1E68D8)
+        vec3 col = mix(uHorizonCol, uMidSkyCol, smoothstep(0.0, 0.28, h));
+        col = mix(col, uZenithCol, smoothstep(0.24, 0.85, h));
+
+        // 지평선 대기 안개 & 따뜻한 산란 띠
+        float horizonGlow = pow(1.0 - h, 6.0);
+        col += vec3(0.14, 0.16, 0.12) * horizonGlow;
+
+        // 태양 Mie 산란 헤일로 & 햇빛 디스크
+        float sunDot = max(dot(dir, normalize(uSunDir)), 0.0);
+        float sunHalo = pow(sunDot, 10.0) * 0.42 + pow(sunDot, 64.0) * 0.65;
+        float sunDisc = smoothstep(0.9965, 0.9992, sunDot);
+        col += uSunCol * (sunHalo + sunDisc * 1.4);
+
+        // 높은 천정 은은한 낮별빛 반짝임
+        float starMask = smoothstep(0.45, 0.92, h);
+        float sHash = fract(sin(dot(floor(dir * 190.0), vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+        if (sHash > 0.996 && starMask > 0.1) {
+          float tw = 0.55 + 0.45 * sin(uTime * 2.4 + sHash * 60.0);
+          col += vec3(1.0, 0.98, 0.88) * tw * starMask * 0.72;
+        }
+
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `
+  });
+
+  const domeMesh = new THREE.Mesh(new THREE.SphereGeometry(450, 64, 32), skyMat);
+  domeMesh.renderOrder = -10;
+  skyRoot.add(domeMesh);
+
+  // 2) 태양 God-Ray 글로우 스프라이트
+  const sunGlowSprite = new THREE.Sprite(
+    new THREE.SpriteMaterial({
+      map: getStardustGlowTexture(),
+      color: 0xFFF5C8,
+      transparent: true,
+      opacity: 0.78,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      fog: false
+    })
+  );
+  sunGlowSprite.position.copy(skyUniforms.uSunDir.value).multiplyScalar(320);
+  sunGlowSprite.scale.set(110, 110, 1);
+  skyRoot.add(sunGlowSprite);
+
+  // 3) 40개 다층 입체 3D 구름 군집 (InstancedMesh — 햇빛 받는 윗면 순백 + 아랫면 라벤더 블루 입체 셰이더!)
+  const cloudCount = 40;
+  const puffsPerCloud = 6;
+  const totalPuffs = cloudCount * puffsPerCloud;
+  const puffGeo = new THREE.IcosahedronGeometry(1.0, 2);
+  const cloudMat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: true,
+    fog: false,
+    uniforms: {
+      uSunDir: { value: skyUniforms.uSunDir.value },
+      uTopCol: { value: new THREE.Color('#FFFFFF') },
+      uBottomCol: { value: new THREE.Color('#9EB8E8') }
+    },
+    vertexShader: `
+      varying vec3 vNormalW;
+      void main() {
+        #ifdef USE_INSTANCING
+          vec4 wp = modelMatrix * instanceMatrix * vec4(position, 1.0);
+          vNormalW = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * normal);
+        #else
+          vec4 wp = modelMatrix * vec4(position, 1.0);
+          vNormalW = normalize(mat3(modelMatrix) * normal);
+        #endif
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
+    `,
+    fragmentShader: `
+      uniform vec3 uSunDir;
+      uniform vec3 uTopCol;
+      uniform vec3 uBottomCol;
+      varying vec3 vNormalW;
+      void main() {
+        vec3 n = normalize(vNormalW);
+        float upMix = clamp(n.y * 0.55 + 0.52, 0.0, 1.0);
+        float sunMix = clamp(dot(n, normalize(uSunDir)) * 0.5 + 0.5, 0.0, 1.0);
+        vec3 col = mix(uBottomCol, uTopCol, smoothstep(0.18, 0.85, upMix * 0.72 + sunMix * 0.28));
+        col += vec3(0.08, 0.07, 0.04) * pow(sunMix, 3.0);
+        gl_FragColor = vec4(col, 0.94);
+      }
+    `
+  });
+
+  const cloudInst = new THREE.InstancedMesh(puffGeo, cloudMat, totalPuffs);
+  cloudInst.frustumCulled = false;
+
+  const cloudSeeds = [];
+  const puffOffsets = [
+    [0, 0.4, 0, 1.35, 0.88, 1.15],
+    [-1.4, -0.05, 0.2, 1.05, 0.70, 0.95],
+    [1.45, -0.08, -0.15, 1.12, 0.72, 0.98],
+    [-0.65, 0.65, -0.45, 0.96, 0.78, 0.88],
+    [0.72, 0.58, 0.48, 0.92, 0.74, 0.85],
+    [0.0, -0.30, 0.1, 1.65, 0.45, 1.25]
+  ];
+  for (let c = 0; c < cloudCount; c++) {
+    const ang = (c / cloudCount) * Math.PI * 2 + (c % 5) * 0.18;
+    const rad = 75 + (c % 7) * 34 + ((c * 17) % 25);
+    const y = 52 + (c % 5) * 14 + ((c * 13) % 10);
+    const scale = 5.2 + (c % 4) * 2.4;
+    const speed = 1.6 + (c % 5) * 0.55;
+    cloudSeeds.push({
+      x: Math.cos(ang) * rad,
+      y,
+      z: Math.sin(ang) * rad,
+      scale,
+      speed,
+      rotY: ang
+    });
+  }
+
+  const dummy = new THREE.Object3D();
+  const updateClouds = (dt, tSec) => {
+    skyUniforms.uTime.value = tSec;
+    let idx = 0;
+    for (let c = 0; c < cloudSeeds.length; c++) {
+      const cl = cloudSeeds[c];
+      cl.x += cl.speed * dt;
+      if (cl.x > 310) cl.x = -310;
+      const cosR = Math.cos(cl.rotY);
+      const sinR = Math.sin(cl.rotY);
+      const bobY = Math.sin(tSec * 0.35 + c) * 0.65;
+      for (let p = 0; p < puffOffsets.length; p++) {
+        const [ox, oy, oz, sx, sy, sz] = puffOffsets[p];
+        const rx = (ox * cosR - oz * sinR) * cl.scale;
+        const rz = (ox * sinR + oz * cosR) * cl.scale;
+        dummy.position.set(cl.x + rx, cl.y + oy * cl.scale + bobY, cl.z + rz);
+        dummy.rotation.set(0, cl.rotY, 0);
+        dummy.scale.set(sx * cl.scale, sy * cl.scale, sz * cl.scale);
+        dummy.updateMatrix();
+        cloudInst.setMatrixAt(idx++, dummy.matrix);
+      }
+    }
+    cloudInst.instanceMatrix.needsUpdate = true;
+  };
+  updateClouds(0.001, 0);
+  skyRoot.add(cloudInst);
+
+  // 4) 상공을 유유히 활공하는 대자연 새 18마리
+  const birds = [];
+  const birdMat = new THREE.MeshBasicMaterial({ color: '#1E293B', side: THREE.DoubleSide });
+  const wingGeo = new THREE.PlaneGeometry(0.55, 0.22);
+  for (let b = 0; b < 18; b++) {
+    const bg = new THREE.Group();
+    const lw = new THREE.Mesh(wingGeo, birdMat);
+    lw.position.x = -0.26;
+    const rw = new THREE.Mesh(wingGeo, birdMat);
+    rw.position.x = 0.26;
+    bg.add(lw, rw);
+    skyRoot.add(bg);
+    birds.push({
+      group: bg,
+      lw,
+      rw,
+      radius: 26 + (b % 6) * 18,
+      height: 18 + (b % 5) * 6,
+      speed: 0.14 + (b % 4) * 0.045,
+      phase: b * 0.72
+    });
+  }
+
+  const updateBirds = (tSec) => {
+    for (const bd of birds) {
+      const a = tSec * bd.speed + bd.phase;
+      const nx = Math.cos(a) * bd.radius;
+      const nz = Math.sin(a) * bd.radius;
+      const ny = bd.height + Math.sin(tSec * 0.9 + bd.phase) * 1.4;
+      bd.group.position.set(nx, ny, nz);
+      bd.group.rotation.y = -a;
+      const flap = Math.sin(tSec * 7.5 + bd.phase * 3.0) * 0.55;
+      bd.lw.rotation.z = flap;
+      bd.rw.rotation.z = -flap;
+    }
+  };
+  updateBirds(0);
+
+  skyRoot.userData = {
+    skyUniforms,
+    updateSky: (dt, tSec) => {
+      updateClouds(dt, tSec);
+      updateBirds(tSec);
+    }
+  };
+  return skyRoot;
+}
 
 const shadowPlaneGeo = new THREE.PlaneGeometry(1, 1);
 let cachedShadowMat = null;
@@ -106,8 +385,8 @@ export function worldToGrid(wx, wz) {
 }
 
 export function getCurvedDomeOffset(wx, wz) {
-  const r2 = wx * wx + wz * wz;
-  return -0.00072 * r2;
+  const r2 = Math.min(wx * wx + wz * wz, 5200);
+  return -0.00012 * r2;
 }
 
 // ==================== STEP 1.1: THREE.InstancedMesh 수천 개 입체 3D 풀잎 & 들꽃 바람 셰이더 ====================
@@ -158,8 +437,8 @@ function createWindGrassShaderMaterial(baseHex = '#2D7A47') {
 
   const windUniforms = {
     uWindTime: { value: 0 },
-    uBaseCol: { value: new THREE.Color('#1B522C') },
-    uTipCol: { value: new THREE.Color('#68C95C') }
+    uBaseCol: { value: new THREE.Color('#254D27') },
+    uTipCol: { value: new THREE.Color('#7CB518') }
   };
   mat.userData.windUniforms = windUniforms;
 
@@ -344,11 +623,40 @@ export function buildPlanetTerrainMesh(terrainGrid, envColors = {}, seasonCfg = 
   const sandTex = getDirtTrailTexture(1);
   const stonePathTex = getPastelCobbleTexture(1);
   const woodDeckTex = getWoodPlankTexture('#8C5832', '#523018', 1, 1);
+  const pbrMaps = getTerrainPBRMaps(18, 18);
 
-  const meadowMat = new THREE.MeshStandardMaterial({ map: meadowTex, roughness: 0.84, metalness: 0.02, envMapIntensity: 1.0 });
-  const hillTopMat = new THREE.MeshStandardMaterial({ map: hillGrassTex, roughness: 0.82, metalness: 0.02, envMapIntensity: 1.0 });
-  const cliffSideMat = new THREE.MeshStandardMaterial({ map: cliffTex, roughness: 0.88, metalness: 0.02 });
-  const sandBeachMat = new THREE.MeshStandardMaterial({ color: new THREE.Color('#DFC496'), map: sandTex, roughness: 0.88 });
+  const meadowMat = new THREE.MeshStandardMaterial({
+    map: meadowTex,
+    normalMap: pbrMaps.normalMap,
+    normalScale: new THREE.Vector2(1.4, 1.4),
+    roughnessMap: pbrMaps.roughnessMap,
+    roughness: 0.86,
+    metalness: 0.02,
+    envMapIntensity: 0.95
+  });
+  const hillTopMat = new THREE.MeshStandardMaterial({
+    map: hillGrassTex,
+    normalMap: pbrMaps.normalMap,
+    normalScale: new THREE.Vector2(1.6, 1.6),
+    roughnessMap: pbrMaps.roughnessMap,
+    roughness: 0.84,
+    metalness: 0.02,
+    envMapIntensity: 0.95
+  });
+  const cliffSideMat = new THREE.MeshStandardMaterial({
+    map: cliffTex,
+    normalMap: pbrMaps.normalMap,
+    normalScale: new THREE.Vector2(1.8, 1.8),
+    roughness: 0.90,
+    metalness: 0.02
+  });
+  const sandBeachMat = new THREE.MeshStandardMaterial({
+    color: new THREE.Color('#DFC496'),
+    map: sandTex,
+    normalMap: pbrMaps.normalMap,
+    normalScale: new THREE.Vector2(1.2, 1.2),
+    roughness: 0.82
+  });
 
   const waterMat = new THREE.MeshPhysicalMaterial({
     map: getWaterCausticsTexture(baseWaterHex),
@@ -502,30 +810,165 @@ export function buildPlanetTerrainMesh(terrainGrid, envColors = {}, seasonCfg = 
   const instGrassRes = buildInstancedMeadowGrass(meadowTiles, baseGroundHex);
   root.add(instGrassRes.group);
 
-  const oceanGeo = new THREE.RingGeometry(GRID_N * TILE_SIZE * 0.52, 260, 64);
+  // ==================== STEP 1 & STEP 3: 340m × 340m 광활한 미개척 프론티어 4대 지역 Multi-Layer PBR 지형 ====================
+  const frontierGeo = new THREE.PlaneGeometry(340, 340, 120, 120);
+  frontierGeo.rotateX(-Math.PI / 2);
+  const fPos = frontierGeo.attributes.position;
+  const fCols = new Float32Array(fPos.count * 3);
+  const tmpCol = new THREE.Color();
+  const halfCore = GRID_N * TILE_SIZE * 0.5;
+
+  for (let i = 0; i < fPos.count; i++) {
+    const vx = fPos.getX(i);
+    const vz = fPos.getZ(i);
+    const domeY = getCurvedDomeOffset(vx, vz);
+    const inCore = Math.abs(vx) < halfCore - 1.5 && Math.abs(vz) < halfCore - 1.5;
+
+    let vy = getFrontierBaseHeight(vx, vz) + domeY;
+    if (inCore) {
+      // 중앙 편집 타일 아래로 살짝 숨겨 Z-fighting 100% 방지
+      vy = domeY - 2.4;
+    }
+    fPos.setY(i, vy);
+
+    // 4대 미개척 지역별 리얼 버텍스 컬러 블렌딩 (부엽토/야생잔디/고원절벽/젖은 해변 모래)
+    const reg = getFrontierRegionAt(vx, vz);
+    if (reg === 'sw_beach') {
+      // 해안 백사장 & 젖은 모래
+      const wetT = THREE.MathUtils.clamp((vz - 52) / 48, 0, 1);
+      tmpCol.set('#E2CA9B').lerp(new THREE.Color('#9E825B'), wetT * 0.55);
+    } else if (reg === 'north_plateau') {
+      // 북쪽 다단 고원 & 이끼 절벽
+      const cliffT = THREE.MathUtils.clamp((vy - 1.5) / 6.5, 0, 1);
+      tmpCol.set('#4D7A3C').lerp(new THREE.Color('#8A6C4F'), cliffT * 0.65);
+    } else if (reg === 'east_plain') {
+      // 동쪽 야생 억새 대평원 (따뜻한 황금-올리브 초원)
+      tmpCol.set('#89B24C').lerp(new THREE.Color('#C4B35B'), 0.25 + 0.15 * Math.sin(vx * 0.05 + vz * 0.04));
+    } else if (reg === 'west_primeval') {
+      // 서쪽 고대 바위 & 원시림 (깊은 이끼 & 부엽토)
+      tmpCol.set('#4A7240').lerp(new THREE.Color('#5E4632'), 0.28 + 0.18 * Math.cos(vx * 0.06 - vz * 0.05));
+    } else {
+      tmpCol.set('#6BA04E');
+    }
+    fCols[i * 3] = tmpCol.r;
+    fCols[i * 3 + 1] = tmpCol.g;
+    fCols[i * 3 + 2] = tmpCol.b;
+  }
+  frontierGeo.setAttribute('color', new THREE.BufferAttribute(fCols, 3));
+  frontierGeo.computeVertexNormals();
+
+  const frontierMat = new THREE.MeshStandardMaterial({
+    map: pbrMaps.map,
+    normalMap: pbrMaps.normalMap,
+    normalScale: new THREE.Vector2(1.8, 1.8),
+    roughnessMap: pbrMaps.roughnessMap,
+    roughness: 0.88,
+    metalness: 0.02,
+    vertexColors: true,
+    envMapIntensity: 0.92
+  });
+  const frontierMesh = new THREE.Mesh(frontierGeo, frontierMat);
+  frontierMesh.receiveShadow = true;
+  frontierMesh.userData = { isFrontierFloor: true };
+  root.add(frontierMesh);
+  floorMeshes.push(frontierMesh);
+
+  // 프론티어 야생 억새·풀잎·고사리·이끼 바위 InstancedMesh (성능 최적화 + 70% 이상 광활한 자연 생태!)
+  const fGrassCount = 1600;
+  const fBladeMat = createWindGrassShaderMaterial('#4A7C32');
+  const fGrassInst = new THREE.InstancedMesh(getTaperedGrassBladeGeometry(), fBladeMat, fGrassCount);
+  fGrassInst.frustumCulled = false;
+
+  const silverPlumeGeo = new THREE.ConeGeometry(0.16, 1.35, 6);
+  silverPlumeGeo.translate(0, 0.675, 0);
+  const silverPlumeMat = new THREE.MeshStandardMaterial({ color: '#E8D69B', roughness: 0.78 });
+  const silverPlumeInst = new THREE.InstancedMesh(silverPlumeGeo, silverPlumeMat, 420);
+  silverPlumeInst.frustumCulled = false;
+
+  const mossyRockMat = new THREE.MeshStandardMaterial({
+    color: '#5C6B57',
+    normalMap: pbrMaps.normalMap,
+    normalScale: new THREE.Vector2(1.5, 1.5),
+    roughness: 0.88
+  });
+  const mossyRockInst = new THREE.InstancedMesh(dodecaGeo, mossyRockMat, 110);
+  mossyRockInst.castShadow = true;
+  mossyRockInst.receiveShadow = true;
+  mossyRockInst.frustumCulled = false;
+
+  const fDummy = new THREE.Object3D();
+  let fgIdx = 0;
+  let spIdx = 0;
+  let mrIdx = 0;
+  for (let i = 0; i < fGrassCount; i++) {
+    const h1 = ((i * 2654435761) >>> 0) % 10000 / 10000;
+    const h2 = (((i + 7919) * 2246822519) >>> 0) % 10000 / 10000;
+    const fx = (h1 - 0.5) * 290;
+    const fz = (h2 - 0.5) * 290;
+    if (Math.abs(fx) < halfCore + 3 && Math.abs(fz) < halfCore + 3) continue;
+    const reg = getFrontierRegionAt(fx, fz);
+    if (reg === 'sw_beach' && fz > 62) continue;
+    const fy = getFrontierBaseHeight(fx, fz) + getCurvedDomeOffset(fx, fz);
+
+    fDummy.position.set(fx, fy, fz);
+    fDummy.rotation.set(0, h1 * Math.PI * 2, 0);
+    const sc = 1.15 + (i % 5) * 0.25;
+    fDummy.scale.set(sc, sc * (1.0 + (i % 3) * 0.28), sc);
+    fDummy.updateMatrix();
+    fGrassInst.setMatrixAt(fgIdx++, fDummy.matrix);
+
+    if (reg === 'east_plain' && spIdx < 420 && i % 2 === 0) {
+      fDummy.position.set(fx + 0.35, fy, fz - 0.25);
+      fDummy.rotation.set((h2 - 0.5) * 0.22, h1 * 6.28, (h1 - 0.5) * 0.22);
+      const ssc = 0.85 + (i % 4) * 0.25;
+      fDummy.scale.set(ssc, ssc * 1.15, ssc);
+      fDummy.updateMatrix();
+      silverPlumeInst.setMatrixAt(spIdx++, fDummy.matrix);
+    }
+
+    if ((reg === 'west_primeval' || reg === 'north_plateau') && mrIdx < 110 && i % 7 === 0) {
+      fDummy.position.set(fx, fy + 0.25, fz);
+      fDummy.rotation.set(h1, h2 * 6.28, h1 * 0.5);
+      const rsc = 1.2 + (i % 5) * 0.65;
+      fDummy.scale.set(rsc * 1.2, rsc * 0.72, rsc);
+      fDummy.updateMatrix();
+      mossyRockInst.setMatrixAt(mrIdx++, fDummy.matrix);
+    }
+  }
+  fGrassInst.count = fgIdx;
+  fGrassInst.instanceMatrix.needsUpdate = true;
+  silverPlumeInst.count = spIdx;
+  silverPlumeInst.instanceMatrix.needsUpdate = true;
+  mossyRockInst.count = mrIdx;
+  mossyRockInst.instanceMatrix.needsUpdate = true;
+  root.add(fGrassInst, silverPlumeInst, mossyRockInst);
+
+  // 남서쪽 해안 바다 & 원거리 대양 (340m 대륙 외곽과 자연스럽게 연결!)
+  const oceanGeo = new THREE.PlaneGeometry(760, 760);
   const oceanMat = new THREE.MeshPhysicalMaterial({
+    map: getWaterCausticsTexture('#1D8BE0'),
     color: new THREE.Color('#1971C2'),
     roughness: 0.08,
     metalness: 0.08,
     clearcoat: 1.0,
-    envMapIntensity: 1.35,
+    envMapIntensity: 1.4,
     transparent: true,
-    opacity: 0.94
+    opacity: 0.92
   });
   const oceanMesh = new THREE.Mesh(oceanGeo, oceanMat);
   oceanMesh.rotation.x = -Math.PI / 2;
-  oceanMesh.position.y = -1.75;
+  oceanMesh.position.y = -1.62;
   root.add(oceanMesh);
 
   for (let i = 0; i < 3; i++) {
     const waveRing = new THREE.Mesh(
-      new THREE.RingGeometry(37 + i * 6.0, 37.5 + i * 6.0, 56),
-      new THREE.MeshBasicMaterial({ color: '#E0F2FE', transparent: true, opacity: 0.40 - i * 0.1, side: THREE.DoubleSide })
+      new THREE.RingGeometry(156 + i * 12.0, 158.0 + i * 12.0, 64),
+      new THREE.MeshBasicMaterial({ color: '#E0F2FE', transparent: true, opacity: 0.36 - i * 0.08, side: THREE.DoubleSide })
     );
     waveRing.rotation.x = -Math.PI / 2;
-    waveRing.position.y = -1.65;
+    waveRing.position.y = -1.52;
     root.add(waveRing);
-    waveMeshes.push({ mesh: waveRing, baseScale: 1, baseY: -1.65, phase: i * 1.4 });
+    waveMeshes.push({ mesh: waveRing, baseScale: 1, baseY: -1.52, phase: i * 1.4 });
   }
 
   return {
@@ -534,6 +977,7 @@ export function buildPlanetTerrainMesh(terrainGrid, envColors = {}, seasonCfg = 
     waterfallMeshes,
     waveMeshes,
     grassWindUniforms: instGrassRes.windUniforms,
+    frontierGrassWindUniforms: fBladeMat.userData.windUniforms,
     staticColliders,
     buildingMeshes: []
   };
@@ -591,17 +1035,22 @@ export function buildLushGiantTreeMesh(treeId, variant = 'oak', seasonCfg = {}) 
     g.add(glbTree.wrapper);
   }
 
-  // 거목 수관 아래 매달린 과실/도토리 포인트
+  // 거목 수관 아래 매달린 악마의 열매 스타일 3D 소용돌이 별열매!
   const fruitMeshes = [];
-  if (variant === 'fruit') {
-    const berryMat = toonMat('#DC2626', 0.45);
-    for (let f = 0; f < 4; f++) {
-      const a = (f / 4) * Math.PI * 2 + 0.5;
-      const fm = addPart(g, sphereGeo, berryMat, Math.cos(a) * 1.5, 2.8 + (f % 2) * 0.35, Math.sin(a) * 1.5, 0, 0, 0, 0.32, 0.34, 0.32);
+  const fruitPool = ['fruit_swirl_purple', 'fruit_flame_coral', 'fruit_crystal_aqua', 'fruit_star_gold'];
+  const hashNum = String(treeId).split('').reduce((a, c) => a + c.charCodeAt(0), 0);
+  const fruitId = fruitPool[hashNum % fruitPool.length];
+  if (variant === 'fruit' || hashNum % 2 === 0) {
+    for (let f = 0; f < 3; f++) {
+      const a = (f / 3) * Math.PI * 2 + 0.5;
+      const fm = buildDevilFruitMesh(fruitId, 0.72);
+      fm.position.set(Math.cos(a) * 1.55, 2.75 + (f % 2) * 0.35, Math.sin(a) * 1.55);
+      g.add(fm);
       fruitMeshes.push(fm);
     }
   }
   g.userData.fruitMeshes = fruitMeshes;
+  g.userData.fruitId = fruitId;
   return g;
 }
 
@@ -1077,28 +1526,243 @@ export function buildMintTargetGridFrame(size = 2.62) {
   return g;
 }
 
-// ==================== 채집물 (나뭇가지 · 들꽃 · 희귀 광맥 · fish.glb 어류) ====================
-export function buildTwigNodeMesh(id) {
+// ==================== STEP 4: 상시 3D 채집물 하이라이트 인디케이터 (바닥 호흡 오라 링 + 회전 다이아몬드 ✦ + 반짝임 기둥) ====================
+export function attachLootHighlightIndicator(group, category = 'forest', markerHeight = 1.65) {
+  const palMap = {
+    forest: { ring: '#34D399', gem: '#FDE047', beam: '#6EE7B7' },
+    flower: { ring: '#FB7185', gem: '#FBCFE8', beam: '#F472B6' },
+    mineral: { ring: '#38BDF8', gem: '#E0F2FE', beam: '#7DD3FC' },
+    fruit: { ring: '#C084FC', gem: '#FDE047', beam: '#E879F9' },
+    water: { ring: '#0EA5E9', gem: '#BAE6FD', beam: '#38BDF8' },
+    clearable: { ring: '#FBBF24', gem: '#FEF08A', beam: '#FDE047' }
+  };
+  const pal = palMap[category] || palMap.forest;
+
+  const indGrp = new THREE.Group();
+
+  // 1) 바닥 호흡하는 3D 발광 오라 링
+  const ringMat = new THREE.MeshBasicMaterial({
+    color: new THREE.Color(pal.ring),
+    transparent: true,
+    opacity: 0.68,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending
+  });
+  const groundRing = new THREE.Mesh(new THREE.RingGeometry(0.52, 0.78, 28), ringMat);
+  groundRing.rotation.x = -Math.PI / 2;
+  groundRing.position.y = 0.055;
+  indGrp.add(groundRing);
+
+  // 2) 공중 부유 회전 3D 다이아몬드 크리스탈 마커 (✦)
+  const gemMat = new THREE.MeshStandardMaterial({
+    color: new THREE.Color(pal.gem),
+    emissive: new THREE.Color(pal.ring),
+    emissiveIntensity: 0.95,
+    roughness: 0.12,
+    metalness: 0.25
+  });
+  const diamondMarker = new THREE.Mesh(octGeo, gemMat);
+  diamondMarker.position.y = markerHeight;
+  diamondMarker.scale.set(0.24, 0.38, 0.24);
+  indGrp.add(diamondMarker);
+
+  // 3) 은은히 치솟는 수직 반짝임 빛 기둥 (Sparkle Light Pillar)
+  const pillarMat = new THREE.MeshBasicMaterial({
+    color: new THREE.Color(pal.beam),
+    transparent: true,
+    opacity: 0.24,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending
+  });
+  const lightPillar = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.34, markerHeight + 0.85, 12, 1, true), pillarMat);
+  lightPillar.position.y = (markerHeight + 0.85) * 0.5;
+  indGrp.add(lightPillar);
+
+  group.add(indGrp);
+  group.userData.lootIndicator = {
+    indGrp,
+    groundRing,
+    diamondMarker,
+    lightPillar,
+    baseHeight: markerHeight,
+    category
+  };
+  return indGrp;
+}
+
+// ==================== STEP 4: 악마의 열매 스타일 독창적 3D 소용돌이 별열매 4종 (양각 나선 문양 + 꼬불꼬불 꼭지) ====================
+export function buildDevilFruitMesh(fruitId = 'fruit_swirl_purple', scale = 1.0) {
   const g = new THREE.Group();
-  g.userData = { interactKind: 'twig_spot', nodeId: id };
-  addContactShadow(g, 1.2, 1.2, 0.015);
-  const bark = toonMat('#6E492B', 0.80);
-  addPart(g, cylGeo, bark, 0, 0.08, 0, Math.PI / 2, 0.3, 0.35, 0.11, 0.95, 0.11);
-  addPart(g, cylGeo, bark, 0.10, 0.10, 0.06, Math.PI / 2, -0.5, -0.42, 0.09, 0.75, 0.09);
+  const specs = {
+    fruit_swirl_purple: { c: '#9333EA', e: '#6B21A8', swirl: '#E9D5FF', stem: '#84CC16', shape: 'round' },
+    fruit_flame_coral: { c: '#F43F5E', e: '#BE123C', swirl: '#FDE68A', stem: '#65A30D', shape: 'flame' },
+    fruit_crystal_aqua: { c: '#0EA5E9', e: '#0369A1', swirl: '#E0F2FE', stem: '#38BDF8', shape: 'crystal' },
+    fruit_star_gold: { c: '#EAB308', e: '#A16207', swirl: '#FFFBEB', stem: '#4ADE80', shape: 'star' }
+  };
+  const sp = specs[fruitId] || specs.fruit_swirl_purple;
+
+  const bodyMat = new THREE.MeshPhysicalMaterial({
+    color: new THREE.Color(sp.c),
+    emissive: new THREE.Color(sp.e),
+    emissiveIntensity: 0.34,
+    roughness: sp.shape === 'crystal' ? 0.12 : 0.32,
+    metalness: sp.shape === 'star' ? 0.35 : 0.08,
+    clearcoat: 1.0,
+    iridescence: 0.65
+  });
+  const swirlMat = new THREE.MeshStandardMaterial({
+    color: new THREE.Color(sp.swirl),
+    emissive: new THREE.Color(sp.c),
+    emissiveIntensity: 0.45,
+    roughness: 0.25
+  });
+  const stemMat = toonMat(sp.stem, 0.55);
+
+  // 열매 본체 (종별 독창 실루엣!)
+  if (sp.shape === 'crystal') {
+    addPart(g, octGeo, bodyMat, 0, 0.30, 0, 0, 0.4, 0, 0.58, 0.72, 0.58);
+  } else if (sp.shape === 'flame') {
+    addPart(g, sphereGeo, bodyMat, 0, 0.28, 0, 0, 0, 0, 0.56, 0.62, 0.56);
+    addPart(g, coneGeo, bodyMat, 0, 0.52, 0, 0, 0, 0, 0.40, 0.34, 0.40);
+  } else if (sp.shape === 'star') {
+    addPart(g, sphereGeo, bodyMat, 0, 0.30, 0, 0, 0, 0, 0.62, 0.54, 0.62);
+    for (let k = 0; k < 5; k++) {
+      const a = (k / 5) * Math.PI * 2;
+      addPart(g, coneGeo, bodyMat, Math.cos(a) * 0.24, 0.30, Math.sin(a) * 0.24, Math.PI / 2, -a, 0, 0.18, 0.24, 0.18);
+    }
+  } else {
+    addPart(g, sphereGeo, bodyMat, 0, 0.30, 0, 0, 0, 0, 0.58, 0.58, 0.58);
+  }
+
+  // 3D 양각 소용돌이(Swirl) 리브 6개 — 열매 표면에 입체적으로 감겨 빛남!
+  for (let s = 0; s < 6; s++) {
+    const a = (s / 6) * Math.PI * 2;
+    const sw = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.028, 8, 16, Math.PI * 1.65), swirlMat);
+    sw.position.set(Math.cos(a) * 0.27, 0.30 + (s % 2 === 0 ? 0.06 : -0.06), Math.sin(a) * 0.27);
+    sw.lookAt(Math.cos(a) * 1.5, 0.30, Math.sin(a) * 1.5);
+    g.add(sw);
+  }
+
+  // 꼬불꼬불 나선형(Curly Helical) 꼭지 + 쌍잎
+  const curlPts = [];
+  for (let i = 0; i <= 14; i++) {
+    const t = i / 14;
+    const ang = t * Math.PI * 3.0;
+    const rad = t * 0.13;
+    curlPts.push(new THREE.Vector3(Math.cos(ang) * rad, 0.56 + t * 0.34, Math.sin(ang) * rad));
+  }
+  const stemCurve = new THREE.CatmullRomCurve3(curlPts);
+  const stemMesh = new THREE.Mesh(new THREE.TubeGeometry(stemCurve, 18, 0.032, 7, false), stemMat);
+  stemMesh.castShadow = true;
+  g.add(stemMesh);
+  addPart(g, sphereGeo, toonMat('#4ADE80', 0.45), -0.14, 0.64, 0.04, 0.2, 0.2, 0.55, 0.20, 0.06, 0.10);
+
+  g.scale.setScalar(scale);
+  return g;
+}
+
+export function buildDevilFruitNodeMesh(id, fruitId = 'fruit_swirl_purple') {
+  const g = new THREE.Group();
+  g.userData = { interactKind: 'devil_fruit_spot', nodeId: id, fruitId };
+  addContactShadow(g, 1.35, 1.35, 0.015);
+  // 이끼 받침돌 위에 빛나는 악마의 열매!
+  addPart(g, dodecaGeo, toonMat('#3F6248', 0.85), 0, 0.14, 0, 0.1, 0.4, 0, 0.88, 0.34, 0.85);
+  const fruit = buildDevilFruitMesh(fruitId, 1.08);
+  fruit.position.y = 0.26;
+  g.add(fruit);
+  g.userData.fruitMesh = fruit;
+  attachLootHighlightIndicator(g, 'fruit', 1.75);
+  return g;
+}
+
+// ==================== STEP 4: 독창적 채집물 (별빛 고목가지 · 천공 오로라 백합 · 희귀 광맥 · fish.glb) ====================
+export function buildTwigNodeMesh(id) {
+  // branch_starwood: 뒤틀린 고목가지 + 형광 청록 이끼 + 황금 버섯 + 호박 수액 구슬!
+  const g = new THREE.Group();
+  g.userData = { interactKind: 'twig_spot', nodeId: id, itemId: 'branch_starwood' };
+  addContactShadow(g, 1.45, 1.45, 0.015);
+
+  const bark = toonMat('#5C3A21', 0.82);
+  const mossGlow = new THREE.MeshStandardMaterial({ color: '#2DD4BF', emissive: '#0D9488', emissiveIntensity: 0.72, roughness: 0.45 });
+  const mushCap = new THREE.MeshStandardMaterial({ color: '#F59E0B', emissive: '#D97706', emissiveIntensity: 0.48, roughness: 0.35 });
+  const resinMat = new THREE.MeshPhysicalMaterial({ color: '#FBBF24', emissive: '#F59E0B', emissiveIntensity: 0.55, roughness: 0.08, clearcoat: 1.0 });
+
+  // 뒤틀린 주 가지 + 갈라진 소가지
+  const curve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-0.56, 0.10, 0.12),
+    new THREE.Vector3(-0.18, 0.22, -0.05),
+    new THREE.Vector3(0.24, 0.18, 0.08),
+    new THREE.Vector3(0.58, 0.30, -0.10)
+  ]);
+  const branchMesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 16, 0.075, 8, false), bark);
+  branchMesh.castShadow = true;
+  g.add(branchMesh);
+  addPart(g, cylGeo, bark, -0.05, 0.28, -0.18, 0.65, 0.4, 0.48, 0.07, 0.46, 0.07);
+
+  // 형광 청록 이끼 패치
+  addPart(g, sphereGeo, mossGlow, -0.22, 0.26, -0.04, 0, 0, 0.2, 0.28, 0.10, 0.20);
+  addPart(g, sphereGeo, mossGlow, 0.26, 0.22, 0.07, 0, 0.4, -0.15, 0.24, 0.09, 0.18);
+
+  // 황금 미니 버섯 2송이
+  addPart(g, cylGeo, toonMat('#FEF3C7', 0.7), 0.02, 0.29, 0.02, 0, 0, 0, 0.045, 0.16, 0.045);
+  addPart(g, sphereGeo, mushCap, 0.02, 0.38, 0.02, 0, 0, 0, 0.18, 0.10, 0.18);
+  addPart(g, cylGeo, toonMat('#FEF3C7', 0.7), 0.18, 0.27, 0.06, 0, 0, -0.18, 0.035, 0.12, 0.035);
+  addPart(g, sphereGeo, mushCap, 0.19, 0.34, 0.06, 0, 0, -0.18, 0.13, 0.08, 0.13);
+
+  // 영롱한 호박 수액 구슬
+  addPart(g, sphereGeo, resinMat, 0.44, 0.28, -0.04, 0, 0, 0, 0.11, 0.13, 0.11);
+
+  attachLootHighlightIndicator(g, 'forest', 1.48);
   return g;
 }
 
 export function buildWildflowerNodeMesh(id) {
+  // flower_celestial: 말린 날개형 오로라 백합 + 발광 황금 수술 + 빛가루!
   const g = new THREE.Group();
-  g.userData = { interactKind: 'wildflower_spot', nodeId: id };
-  addContactShadow(g, 1.3, 1.3, 0.015);
-  const glbC = instantiateGLB('crop', 0.62);
-  if (glbC) g.add(glbC.wrapper);
-  const cols = ['#FACC15', '#FFFBEB', '#F472B6'];
-  for (let i = 0; i < 4; i++) {
-    const a = (i / 4) * Math.PI * 2 + 0.3;
-    addPart(g, sphereGeo, toonMat(cols[i % 3], 0.45), Math.cos(a) * 0.24, 0.48, Math.sin(a) * 0.24, 0, 0, 0, 0.18, 0.12, 0.18);
+  g.userData = { interactKind: 'wildflower_spot', nodeId: id, itemId: 'flower_celestial' };
+  addContactShadow(g, 1.45, 1.45, 0.015);
+
+  const stemMat = toonMat('#16A34A', 0.65);
+  const petalMat = new THREE.MeshPhysicalMaterial({
+    color: '#F472B6',
+    emissive: '#DB2777',
+    emissiveIntensity: 0.42,
+    roughness: 0.22,
+    iridescence: 1.0,
+    clearcoat: 0.9
+  });
+  const wingTipMat = new THREE.MeshStandardMaterial({
+    color: '#7DD3FC',
+    emissive: '#0284C7',
+    emissiveIntensity: 0.52,
+    roughness: 0.25
+  });
+  const stamenMat = new THREE.MeshStandardMaterial({
+    color: '#FEF08A',
+    emissive: '#F59E0B',
+    emissiveIntensity: 0.95
+  });
+
+  // 3송이 군락으로 구성된 오로라 백합
+  const offsets = [[0, 0, 1.0], [-0.26, 0.18, 0.76], [0.24, -0.16, 0.80]];
+  for (const [ox, oz, sc] of offsets) {
+    const fl = new THREE.Group();
+    fl.position.set(ox, 0, oz);
+    fl.scale.setScalar(sc);
+    addPart(fl, cylGeo, stemMat, 0, 0.28, 0, 0, 0, 0, 0.05, 0.56, 0.05);
+    addPart(fl, sphereGeo, stemMat, -0.12, 0.18, 0, 0.2, 0, 0.7, 0.26, 0.06, 0.10);
+    addPart(fl, sphereGeo, stemMat, 0.12, 0.22, 0.05, -0.2, 0.4, -0.7, 0.24, 0.06, 0.10);
+    for (let p = 0; p < 6; p++) {
+      const a = (p / 6) * Math.PI * 2;
+      addPart(fl, sphereGeo, p % 2 === 0 ? petalMat : wingTipMat, Math.cos(a) * 0.18, 0.58, Math.sin(a) * 0.18, Math.sin(a) * 0.5, -a, -Math.cos(a) * 0.5, 0.24, 0.07, 0.12);
+    }
+    addPart(fl, sphereGeo, stamenMat, 0, 0.62, 0, 0, 0, 0, 0.12, 0.14, 0.12);
+    g.add(fl);
   }
+
+  attachLootHighlightIndicator(g, 'flower', 1.52);
   return g;
 }
 
@@ -1116,7 +1780,7 @@ export function buildMineralVeinMesh(id, mineralType = 'star_crystal') {
   const gemMat = new THREE.MeshPhysicalMaterial({
     color: new THREE.Color(gemCfg.c),
     emissive: new THREE.Color(gemCfg.e),
-    emissiveIntensity: 0.45,
+    emissiveIntensity: 0.48,
     roughness: 0.08,
     transmission: 0.78,
     clearcoat: 1.0,
@@ -1124,6 +1788,307 @@ export function buildMineralVeinMesh(id, mineralType = 'star_crystal') {
   });
   addPart(g, octGeo, gemMat, 0.06, 0.92, 0.04, 0.15, 0.3, -0.18, 0.50, 0.92, 0.50);
   addPart(g, octGeo, gemMat, -0.32, 0.72, -0.14, -0.28, 0.5, 0.32, 0.38, 0.68, 0.38);
+
+  attachLootHighlightIndicator(g, 'mineral', 2.05);
+  return g;
+}
+
+// ==================== STEP 3: 미개척 프론티어 개척 가능 오브젝트 (야생 억새덤불 · 고대 이끼바위 · 고목 그루터기) ====================
+export function buildFrontierClearableMesh(id, kind = 'silvergrass_clump') {
+  const g = new THREE.Group();
+  g.userData = { interactKind: 'frontier_clearable', nodeId: id, clearKind: kind };
+  addContactShadow(g, 2.0, 2.0, 0.02);
+
+  if (kind === 'moss_boulder') {
+    addPart(g, dodecaGeo, toonMat('#646A63', 0.88), 0, 0.55, 0, 0.3, 0.5, 0.1, 1.75, 1.15, 1.55);
+    addPart(g, sphereGeo, toonMat('#2E6B3A', 0.82), 0.15, 0.98, -0.10, 0, 0, 0, 1.10, 0.36, 0.95);
+    attachLootHighlightIndicator(g, 'clearable', 1.85);
+  } else if (kind === 'ancient_stump') {
+    addPart(g, cylGeo, toonMat('#5C3A21', 0.84), 0, 0.42, 0, 0, 0, 0, 1.25, 0.84, 1.25);
+    addPart(g, cylGeo, toonMat('#B08354', 0.72), 0, 0.85, 0, 0, 0, 0, 1.12, 0.06, 1.12);
+    addPart(g, sphereGeo, toonMat('#34D399', 0.6), 0.45, 0.32, 0.25, 0, 0, 0, 0.36, 0.24, 0.30);
+    attachLootHighlightIndicator(g, 'forest', 1.65);
+  } else if (kind === 'wild_bush') {
+    const bushMat = toonMat('#2A6B36', 0.78);
+    addPart(g, sphereGeo, bushMat, 0, 0.48, 0, 0, 0, 0, 1.55, 1.05, 1.45);
+    addPart(g, sphereGeo, toonMat('#3F8C46', 0.74), 0.42, 0.56, 0.26, 0, 0, 0, 0.95, 0.78, 0.92);
+    addPart(g, sphereGeo, toonMat('#F43F5E', 0.45), -0.35, 0.72, 0.32, 0, 0, 0, 0.16, 0.16, 0.16);
+    addPart(g, sphereGeo, toonMat('#FACC15', 0.45), 0.38, 0.76, -0.12, 0, 0, 0, 0.16, 0.16, 0.16);
+    attachLootHighlightIndicator(g, 'clearable', 1.65);
+  } else {
+    // silvergrass_clump (황금 억새 군락)
+    const stalkMat = toonMat('#A3B159', 0.80);
+    const plumeMat = toonMat('#EFE0A4', 0.72);
+    for (let i = 0; i < 7; i++) {
+      const a = (i / 7) * Math.PI * 2;
+      const r = 0.22 + (i % 2) * 0.22;
+      addPart(g, cylGeo, stalkMat, Math.cos(a) * r, 0.52, Math.sin(a) * r, Math.sin(a) * 0.22, a, -Math.cos(a) * 0.22, 0.06, 1.08, 0.06);
+      addPart(g, coneGeo, plumeMat, Math.cos(a) * (r + 0.12), 1.15, Math.sin(a) * (r + 0.12), Math.sin(a) * 0.28, a, -Math.cos(a) * 0.28, 0.18, 0.46, 0.18);
+    }
+    attachLootHighlightIndicator(g, 'clearable', 1.75);
+  }
+  return g;
+}
+
+// ==================== STEP 6: 오두막 옆 3D 모래·숯 물 정제기(Purifier) & 남서 해변 바닷물 채집 스팟 ====================
+export function buildWaterPurifierMesh() {
+  const g = new THREE.Group();
+  g.userData = { interactKind: 'water_purifier' };
+  addContactShadow(g, 2.8, 2.8, 0.02);
+
+  const woodMat = toonMat('#7C4D2B', 0.72);
+  const darkWood = toonMat('#4E2F18', 0.76);
+  const stoneMat = toonMat('#64748B', 0.82);
+  const glassTankMat = new THREE.MeshPhysicalMaterial({
+    color: '#E0F2FE',
+    roughness: 0.08,
+    transmission: 0.72,
+    clearcoat: 1.0,
+    transparent: true,
+    opacity: 0.72
+  });
+  const pureWaterMat = new THREE.MeshPhysicalMaterial({
+    color: '#38BDF8',
+    emissive: '#0284C7',
+    emissiveIntensity: 0.55,
+    roughness: 0.06,
+    clearcoat: 1.0,
+    transparent: true,
+    opacity: 0.90
+  });
+
+  // 목조 삼각대 프레임 + 돌 받침대
+  addPart(g, cylGeo, stoneMat, 0, 0.18, 0, 0, 0, 0, 2.1, 0.36, 2.1);
+  for (let i = 0; i < 3; i++) {
+    const a = (i / 3) * Math.PI * 2 + 0.3;
+    addPart(g, cylGeo, darkWood, Math.cos(a) * 0.72, 1.32, Math.sin(a) * 0.72, -Math.sin(a) * 0.22, 0, Math.cos(a) * 0.22, 0.12, 2.55, 0.12);
+  }
+
+  // 상단 3단 모래·숯·자갈 투명 정제 탱크
+  addPart(g, cylGeo, glassTankMat, 0, 1.82, 0, 0, 0, 0, 0.95, 1.05, 0.95);
+  addPart(g, cylGeo, toonMat('#D9B982', 0.88), 0, 1.98, 0, 0, 0, 0, 0.84, 0.24, 0.84); // 고운 모래층
+  addPart(g, cylGeo, toonMat('#1E293B', 0.92), 0, 1.72, 0, 0, 0, 0, 0.84, 0.24, 0.84); // 활성 숯층
+  addPart(g, cylGeo, toonMat('#94A3B8', 0.85), 0, 1.48, 0, 0, 0, 0, 0.84, 0.20, 0.84); // 자갈 필터층
+  addPart(g, torusGeo, woodMat, 0, 2.34, 0, Math.PI / 2, 0, 0, 1.00, 1.00, 0.16);
+  addPart(g, torusGeo, woodMat, 0, 1.32, 0, Math.PI / 2, 0, 0, 1.00, 1.00, 0.16);
+
+  // 대나무 수도꼭지 + 하단 발광 생명수 수조
+  addPart(g, cylGeo, toonMat('#65A30D', 0.65), 0, 1.18, 0.56, Math.PI / 2 + 0.25, 0, 0, 0.08, 0.58, 0.08);
+  addPart(g, cylGeo, woodMat, 0, 0.56, 0.68, 0, 0, 0, 0.96, 0.44, 0.96);
+  const waterSurface = addPart(g, cylGeo, pureWaterMat, 0, 0.74, 0.68, 0, 0, 0, 0.84, 0.09, 0.84);
+  const dripDrop = addPart(g, sphereGeo, pureWaterMat, 0, 0.96, 0.72, 0, 0, 0, 0.10, 0.16, 0.10);
+  g.userData.waterSurface = waterSurface;
+  g.userData.dripDrop = dripDrop;
+
+  attachLootHighlightIndicator(g, 'water', 2.85);
+  return g;
+}
+
+export function buildSeawaterSpotMesh(id) {
+  const g = new THREE.Group();
+  g.userData = { interactKind: 'seawater_spot', nodeId: id };
+  const poolMat = new THREE.MeshPhysicalMaterial({
+    color: '#0EA5E9',
+    emissive: '#0284C7',
+    emissiveIntensity: 0.45,
+    roughness: 0.06,
+    clearcoat: 1.0,
+    transparent: true,
+    opacity: 0.88
+  });
+  addPart(g, cylGeo, poolMat, 0, 0.06, 0, 0, 0, 0, 1.85, 0.12, 1.65);
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    addPart(g, dodecaGeo, toonMat('#94A3B8', 0.82), Math.cos(a) * 0.88, 0.12, Math.sin(a) * 0.78, 0.2, a, 0, 0.36, 0.22, 0.32);
+  }
+  attachLootHighlightIndicator(g, 'water', 1.65);
+  return g;
+}
+
+// ==================== STEP 6: 중앙 세계수 주변 12그루 위성 나무 생태계 공명 (5대 독창 수형 + 5대 생동감 색상!) ====================
+export function buildSatelliteResonanceTreeMesh(index, styleKey = 'umbrella_giant', colorHex = '#10B981', accentHex = '#6EE7B7', worldTreeLevel = 0) {
+  const g = new THREE.Group();
+  g.userData = { interactKind: 'satellite_tree', satIndex: index, styleKey };
+  addContactShadow(g, 3.8, 3.8, 0.02);
+
+  // 세계수 Lv.0~1일 때는 잠든 묘목 상태 ➔ Lv.2+부터 5대 수형과 찬란한 색상으로 극적 공명 변이!
+  const awakened = worldTreeLevel >= 2;
+  const growthScale = awakened ? (0.85 + (worldTreeLevel - 2) * 0.20) : 0.48;
+
+  const trunkHex = styleKey === 'cherry_blossom' ? '#D6CFC5'
+    : styleKey === 'spiral_crystal' ? '#4C3B82'
+      : styleKey === 'coral_tree' ? '#9A3412'
+        : '#5C3A21';
+  const trunkMat = toonMat(trunkHex, 0.76);
+  const foliageMat = styleKey === 'spiral_crystal'
+    ? new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color(awakened ? colorHex : '#3B5E46'),
+      emissive: new THREE.Color(awakened ? colorHex : '#14291A'),
+      emissiveIntensity: awakened ? 0.38 : 0.05,
+      roughness: 0.10,
+      transmission: 0.75,
+      clearcoat: 1.0,
+      iridescence: 1.0
+    })
+    : new THREE.MeshStandardMaterial({
+      color: new THREE.Color(awakened ? colorHex : '#3A5E42'),
+      emissive: new THREE.Color(awakened ? accentHex : '#122618'),
+      emissiveIntensity: awakened ? 0.22 : 0.02,
+      roughness: 0.62
+    });
+  const accentMat = new THREE.MeshStandardMaterial({
+    color: new THREE.Color(awakened ? accentHex : '#5E8565'),
+    emissive: new THREE.Color(awakened ? colorHex : '#122618'),
+    emissiveIntensity: awakened ? 0.45 : 0.02,
+    roughness: 0.38
+  });
+
+  if (styleKey === 'umbrella_giant') {
+    // ① 우산형 거목 (넓게 펼쳐진 2층 우산 수관 + 굵은 버팀뿌리)
+    addPart(g, cylGeo, trunkMat, 0, 1.85, 0, 0, 0, 0, 0.52, 3.7, 0.52);
+    addPart(g, sphereGeo, foliageMat, 0, 3.75, 0, 0, 0, 0, 4.4, 1.15, 4.4);
+    addPart(g, sphereGeo, accentMat, 0, 4.35, 0, 0, 0, 0, 3.1, 0.92, 3.1);
+  } else if (styleKey === 'arched_willow') {
+    // ② 아치형 버드나무 (휘어진 기둥 + 길게 늘어진 아쿠아 민트 버들가지 커튼!)
+    const wCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0, 0, 0),
+      new THREE.Vector3(0.45, 1.8, 0.15),
+      new THREE.Vector3(0.15, 3.4, -0.10)
+    ]);
+    const wTrunk = new THREE.Mesh(new THREE.TubeGeometry(wCurve, 14, 0.24, 8, false), trunkMat);
+    wTrunk.castShadow = true;
+    g.add(wTrunk);
+    addPart(g, sphereGeo, foliageMat, 0.15, 3.65, -0.10, 0, 0, 0, 3.2, 1.5, 3.2);
+    for (let v = 0; v < 8; v++) {
+      const a = (v / 8) * Math.PI * 2;
+      addPart(g, cylGeo, accentMat, 0.15 + Math.cos(a) * 1.25, 2.35, -0.10 + Math.sin(a) * 1.25, 0, 0, 0, 0.14, 2.25, 0.14);
+    }
+  } else if (styleKey === 'spiral_crystal') {
+    // ③ 나선형 수정수 (나선 기둥 + 빛 굴절 프리즘 크리스탈 잎송이)
+    const sPts = [];
+    for (let i = 0; i <= 14; i++) {
+      const t = i / 14;
+      sPts.push(new THREE.Vector3(Math.cos(t * 4.5) * 0.35, t * 3.8, Math.sin(t * 4.5) * 0.35));
+    }
+    const sTrunk = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(sPts), 20, 0.22, 8, false), trunkMat);
+    sTrunk.castShadow = true;
+    g.add(sTrunk);
+    for (let c = 0; c < 6; c++) {
+      const a = (c / 6) * Math.PI * 2;
+      addPart(g, octGeo, c % 2 === 0 ? foliageMat : accentMat, Math.cos(a) * 1.05, 3.1 + (c % 3) * 0.55, Math.sin(a) * 1.05, 0.3, a, 0.2, 0.95, 1.45, 0.95);
+    }
+    addPart(g, octGeo, accentMat, 0, 4.65, 0, 0, 0.5, 0, 1.05, 1.65, 1.05);
+  } else if (styleKey === 'cherry_blossom') {
+    // ④ 만개 벚꽃나무 (자작나무 흰 기둥 + 풍성한 다중 사쿠라 구름 수관 + 빛나는 꽃등)
+    addPart(g, cylGeo, trunkMat, 0, 1.65, 0, 0, 0, 0.08, 0.44, 3.3, 0.44);
+    const puffs = [[0, 3.6, 0, 2.6], [-1.25, 3.2, 0.55, 1.9], [1.2, 3.3, -0.5, 1.95], [0.2, 3.1, 1.15, 1.75], [-0.4, 3.4, -1.1, 1.8]];
+    for (const [px, py, pz, ps] of puffs) {
+      addPart(g, sphereGeo, foliageMat, px, py, pz, 0, 0, 0, ps, ps * 0.68, ps);
+    }
+    if (awakened) {
+      const glowOrb = new THREE.MeshStandardMaterial({ color: '#FEF08A', emissive: '#F59E0B', emissiveIntensity: 0.9 });
+      addPart(g, sphereGeo, glowOrb, -1.15, 2.45, 0.45, 0, 0, 0, 0.28, 0.32, 0.28);
+      addPart(g, sphereGeo, glowOrb, 1.10, 2.52, -0.40, 0, 0, 0, 0.28, 0.32, 0.28);
+    }
+  } else {
+    // ⑤ 황금 산호수 (부채꼴로 뻗는 5갈래 황금 산호 가지 + 발광 호박 구슬 열매)
+    addPart(g, cylGeo, trunkMat, 0, 1.4, 0, 0, 0, 0, 0.48, 2.8, 0.48);
+    for (let b = 0; b < 5; b++) {
+      const a = (b / 5) * Math.PI * 2;
+      addPart(g, cylGeo, foliageMat, Math.cos(a) * 0.85, 2.85, Math.sin(a) * 0.85, Math.sin(a) * 0.55, a, -Math.cos(a) * 0.55, 0.26, 2.1, 0.26);
+      addPart(g, sphereGeo, accentMat, Math.cos(a) * 1.45, 3.75, Math.sin(a) * 1.45, 0, 0, 0, 1.05, 0.85, 1.05);
+    }
+    addPart(g, sphereGeo, foliageMat, 0, 4.15, 0, 0, 0, 0, 1.35, 1.05, 1.35);
+  }
+
+  g.scale.setScalar(growthScale);
+  g.userData.awakened = awakened;
+  return g;
+}
+
+// ==================== STEP 6: 발밑 3D 황금 퀘스트 내비게이션 화살표 링 & 목표 하늘 기둥(Sky Beacon) ====================
+export function buildUnderfootGuideRingMesh() {
+  const g = new THREE.Group();
+  const ringMat = new THREE.MeshBasicMaterial({
+    color: '#FDE047',
+    transparent: true,
+    opacity: 0.72,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending
+  });
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.82, 0.96, 36), ringMat);
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.y = 0.08;
+  g.add(ring);
+
+  // 목표 방향(+Z)을 가리키는 황금 3D 화살촉
+  const arrowShape = new THREE.Shape();
+  arrowShape.moveTo(0, 0.46);
+  arrowShape.lineTo(0.28, 0.0);
+  arrowShape.lineTo(0.11, 0.04);
+  arrowShape.lineTo(0.11, -0.22);
+  arrowShape.lineTo(-0.11, -0.22);
+  arrowShape.lineTo(-0.11, 0.04);
+  arrowShape.lineTo(-0.28, 0.0);
+  arrowShape.closePath();
+
+  const arrowMesh = new THREE.Mesh(
+    new THREE.ShapeGeometry(arrowShape),
+    new THREE.MeshBasicMaterial({
+      color: '#FEF08A',
+      transparent: true,
+      opacity: 0.95,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending
+    })
+  );
+  arrowMesh.rotation.x = Math.PI / 2;
+  arrowMesh.position.set(0, 0.11, 1.28);
+  g.add(arrowMesh);
+
+  // 발밑에서 목표 방향 앞쪽으로 이어지는 별빛 점선 가이드 도트 4개
+  const trailDots = [];
+  const dotMat = new THREE.MeshBasicMaterial({ color: '#FDE047', transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false });
+  for (let i = 0; i < 4; i++) {
+    const dot = new THREE.Mesh(new THREE.SphereGeometry(0.085 - i * 0.012, 8, 8), dotMat);
+    dot.position.set(0, 0.18, 2.0 + i * 1.15);
+    g.add(dot);
+    trailDots.push(dot);
+  }
+  g.userData = { ring, arrowMesh, trailDots };
+  return g;
+}
+
+export function buildSkyBeaconMesh() {
+  const g = new THREE.Group();
+  const beamMat = new THREE.MeshBasicMaterial({
+    color: '#FDE047',
+    transparent: true,
+    opacity: 0.24,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending
+  });
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.95, 72, 16, 1, true), beamMat);
+  beam.position.y = 36;
+  g.add(beam);
+
+  const ringMat = new THREE.MeshBasicMaterial({
+    color: '#FEF08A',
+    transparent: true,
+    opacity: 0.75,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending
+  });
+  const baseRing = new THREE.Mesh(new THREE.RingGeometry(1.1, 1.55, 32), ringMat);
+  baseRing.rotation.x = -Math.PI / 2;
+  baseRing.position.y = 0.12;
+  g.add(baseRing);
+
+  g.userData = { beam, baseRing };
   return g;
 }
 

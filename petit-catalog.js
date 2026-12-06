@@ -23,7 +23,82 @@ export const CRAFT_MATERIALS = [
   // 수변 · 어류 재료
   { id: 'dew_drop', name: '맑은 샘물방울', icon: '💧', group: '바다·어류', dna: 'sea', dnaPts: 12, rarity: 'common', hex: '#2589F5', bgHex: '#EAF4FF', basePrice: 20, source: '물뿌리개·시냇물' },
   { id: 'star_shell', name: '해변 조개껍질', icon: '🐚', group: '바다·어류', dna: 'sea', dnaPts: 20, rarity: 'uncommon', hex: '#3AA8C2', bgHex: '#E9FAFD', basePrice: 44, source: '해변 채집·낚시' },
-  { id: 'silk_ribbon', name: '천연 아마섬유', icon: '🧶', group: '들꽃·작물', dna: 'blossom', dnaPts: 16, rarity: 'uncommon', hex: '#C88E55', bgHex: '#FBF3E8', basePrice: 42, source: '수확·제작' }
+  { id: 'silk_ribbon', name: '천연 아마섬유', icon: '🧶', group: '들꽃·작물', dna: 'blossom', dnaPts: 16, rarity: 'uncommon', hex: '#C88E55', bgHex: '#FBF3E8', basePrice: 42, source: '수확·제작' },
+  // STEP 4: 악마의 열매 스타일 독창적 3D 소용돌이 별열매 4종 + 별빛 고목가지 + 천공 오로라 백합
+  { id: 'fruit_swirl_purple', name: '보라 소용돌이 별열매', icon: '🍇', group: '신비열매', dna: 'mineral', dnaPts: 38, rarity: 'rare', hex: '#A855F7', bgHex: '#F3E8FF', basePrice: 125, source: '거목·미개척 숲 수확' },
+  { id: 'fruit_flame_coral', name: '화염 산호 소용돌이과', icon: '🔥', group: '신비열매', dna: 'blossom', dnaPts: 38, rarity: 'rare', hex: '#FB7185', bgHex: '#FFE4E6', basePrice: 130, source: '거목·고원 절벽 수확' },
+  { id: 'fruit_crystal_aqua', name: '아쿠아 크리스탈 열매', icon: '🫧', group: '신비열매', dna: 'sea', dnaPts: 40, rarity: 'rare', hex: '#38BDF8', bgHex: '#E0F2FE', basePrice: 135, source: '해변 곶·시냇가 나무' },
+  { id: 'fruit_star_gold', name: '황금 별빛 소용돌이과', icon: '⭐', group: '신비열매', dna: 'forest', dnaPts: 45, rarity: 'rare', hex: '#FACC15', bgHex: '#FEF9C3', basePrice: 165, source: '원시림 희귀 거목' },
+  { id: 'branch_starwood', name: '별빛 고목가지', icon: '🌿', group: '숲·목재', dna: 'forest', dnaPts: 22, rarity: 'uncommon', hex: '#2DD4BF', bgHex: '#CCFBF1', basePrice: 48, source: '발광 이끼 고목 채집' },
+  { id: 'flower_celestial', name: '천공의 오로라 백합', icon: '🌺', group: '들꽃·작물', dna: 'blossom', dnaPts: 26, rarity: 'uncommon', hex: '#F472B6', bgHex: '#FCE7F3', basePrice: 64, source: '오로라 백합 군락 채집' },
+  // STEP 6: 다단계 채집·정제 루프 재료 (해변 바닷물 -> 모래·숯 정제기 -> 맑은 생명수 / 목재판재 / 황금퇴비 / 프리즘 보석)
+  { id: 'seawater', name: '해변 바닷물', icon: '🌊', group: '정제재료', dna: 'sea', dnaPts: 10, rarity: 'common', hex: '#2563EB', bgHex: '#DBEAFE', basePrice: 16, source: '남서 해변 곶 채집' },
+  { id: 'purified_water', name: '맑은 생명수', icon: '💧', group: '정제완성품', dna: 'sea', dnaPts: 32, rarity: 'rare', hex: '#38BDF8', bgHex: '#E0F2FE', basePrice: 78, source: '모래·숯 정제기 정제' },
+  { id: 'refined_plank', name: '제재소 고급 원목판재', icon: '🪵', group: '정제완성품', dna: 'forest', dnaPts: 34, rarity: 'uncommon', hex: '#B45309', bgHex: '#FEF3C7', basePrice: 86, source: '정제기 목재 제재' },
+  { id: 'fertile_compost', name: '비옥한 황금 퇴비', icon: '🌱', group: '정제완성품', dna: 'blossom', dnaPts: 34, rarity: 'uncommon', hex: '#65A30D', bgHex: '#ECFCCB', basePrice: 82, source: '정제기 퇴비 숙성' },
+  { id: 'cut_prism_gem', name: '연마된 프리즘 보석', icon: '💎', group: '정제완성품', dna: 'mineral', dnaPts: 60, rarity: 'rare', hex: '#818CF8', bgHex: '#EEF2FF', basePrice: 220, source: '정제기 보석 세공' }
+];
+
+// STEP 6: 다단계 정제 제작 레시피 (모래·숯 정제기 / 제재·퇴비·보석 가공 루프)
+export const REFINING_RECIPES = [
+  {
+    id: 'refine_life_water',
+    name: '맑은 생명수 정제',
+    outputId: 'purified_water',
+    outputQty: 2,
+    inputs: { seawater: 1 },
+    icon: '💧',
+    accent: '#38BDF8',
+    tag: '모래·숯 정수'
+  },
+  {
+    id: 'refine_plank',
+    name: '고급 원목판재 제재',
+    outputId: 'refined_plank',
+    outputQty: 2,
+    inputs: { wood: 2 },
+    icon: '🪵',
+    accent: '#F59E0B',
+    tag: '제재소 가공'
+  },
+  {
+    id: 'refine_compost',
+    name: '비옥한 황금 퇴비',
+    outputId: 'fertile_compost',
+    outputQty: 2,
+    inputs: { branch_starwood: 1, flower_celestial: 1 },
+    icon: '🌱',
+    accent: '#84CC16',
+    tag: '퇴비 숙성'
+  },
+  {
+    id: 'refine_prism_gem',
+    name: '프리즘 보석 세공',
+    outputId: 'cut_prism_gem',
+    outputQty: 1,
+    inputs: { star_crystal: 1, cream_sand: 1 },
+    icon: '💎',
+    accent: '#A78BFA',
+    tag: '보석 연마'
+  }
+];
+
+// STEP 3: 340m × 340m 광활한 미개척 프론티어 4대 지역 메타데이터
+export const FRONTIER_REGIONS = [
+  { id: 'center_valley', name: '🌳 소원의 세계수 중앙 계곡', color: '#4ADE80' },
+  { id: 'east_plain', name: '🌾 동쪽 야생 억새 대평원', color: '#FACC15' },
+  { id: 'north_plateau', name: '⛰️ 북쪽 다단 고원 & 절벽', color: '#FB923C' },
+  { id: 'sw_beach', name: '🌊 남서쪽 해안 백사장 & 곶', color: '#38BDF8' },
+  { id: 'west_primeval', name: '🪨 서쪽 고대 바위 & 원시림', color: '#A78BFA' }
+];
+
+// STEP 6: 중앙 세계수 + 주변 12그루 위성 나무 생태계 공명(Biome Resonance) — 5대 수형 & 5대 생동감 색상
+export const SATELLITE_TREE_STYLES = [
+  { key: 'umbrella_giant', name: '우산형 거목', hex: '#10B981', accentHex: '#6EE7B7' },
+  { key: 'arched_willow', name: '아치형 버드나무', hex: '#2DD4BF', accentHex: '#99F6E4' },
+  { key: 'spiral_crystal', name: '나선형 수정수', hex: '#A78BFA', accentHex: '#DDD6FE' },
+  { key: 'cherry_blossom', name: '만개 벚꽃나무', hex: '#F472B6', accentHex: '#FBCFE8' },
+  { key: 'coral_tree', name: '황금 산호수', hex: '#F59E0B', accentHex: '#FDE68A' }
 ];
 
 export const RARE_MINERAL_EDITIONS = [
@@ -243,37 +318,37 @@ export const PLANET_MISSIONS = [
     id: 'quest_1_wish_seed',
     stepNum: 1,
     title: '메인 임무 1 · [소원의 씨앗 심기]',
-    desc: '✋ 맨손으로 나뭇가지 3개 & 들꽃 2개를 주운 뒤 중앙 빈 소원 화단에 씨앗 심기',
+    desc: '🌿 별빛 고목가지 3개 · 🌺 천공 백합 2개 채집 후 중앙 소원 화단에 씨앗 심기',
     targetHint: 'wish_seed',
     unlocksTools: ['watering', 'axe'],
     unlockBannerTitle: '💧 3D 물뿌리개 & 🪓 3D 도끼 해금!',
-    unlockBannerDesc: '양손으로 큼직한 3D 도끼를 휘둘러 거목에서 통나무를 얻고, 소원의 씨앗에 시원한 물을 줄 수 있어요!',
+    unlockBannerDesc: '이제 바닷물을 정제해 생명수를 붓고 거목과 미개척 숲을 개척할 수 있어요!',
     check: (st) => (st.gatherStats?.twigs || 0) >= 3 && (st.gatherStats?.wildflowers || 0) >= 2 && (st.worldTree?.level || 0) >= 1,
-    progressText: (st) => `나뭇가지 ${Math.min(3, st.gatherStats?.twigs || 0)}/3 · 들꽃 ${Math.min(2, st.gatherStats?.wildflowers || 0)}/2 · 씨앗심기 ${(st.worldTree?.level || 0) >= 1 ? '완료' : '0/1'}`,
+    progressText: (st) => `고목가지 ${Math.min(3, st.gatherStats?.twigs || 0)}/3 · 백합 ${Math.min(2, st.gatherStats?.wildflowers || 0)}/2 · 씨앗 ${(st.worldTree?.level || 0) >= 1 ? '완료' : '0/1'}`,
     rewardCoins: 100
   },
   {
     id: 'quest_2_sapling',
     stepNum: 2,
-    title: '메인 임무 2 · [첫 영양분과 목재 채집]',
-    desc: '🪓 도끼로 거목을 베어 통나무를 얻고, 소원의 씨앗에 물과 통나무를 넣어 Lv.2 묘목으로 키우기',
-    targetHint: 'wish_seed',
+    title: '메인 임무 2 · [바닷물 정제 & 생명수 공급]',
+    desc: '🌊 남서 해변 바닷물 채집 ➔ ⚗️ 오두막 옆 모래·숯 정제기에서 맑은 생명수 정제 ➔ 🌱 소원의 씨앗 Lv.2 진화',
+    targetHint: 'purifier',
     unlocksTools: ['shovel', 'seed_bag'],
     unlockBannerTitle: '🚜 3D 삽 & 🌱 3D 씨앗 주머니 해금!',
-    unlockBannerDesc: '이제 양손 삽질로 물이 고인 리얼 3D 밭고랑을 파고, [T 정밀 농사 모드]로 모종을 심을 수 있어요!',
+    unlockBannerDesc: '이제 미개척 평원과 밭에 물 고인 3D 밭고랑을 파고 모종을 자유롭게 심어 보세요!',
     check: (st) => (st.worldTree?.level || 0) >= 2,
-    progressText: (st) => `소원의 씨앗 Lv.${st.worldTree?.level || 0}/2 (${st.worldTree?.exp || 0}/45 EXP)`,
+    progressText: (st) => `바닷물 ${Math.min(1, st.gatherStats?.seawater || 0)}/1 · 정제 ${Math.min(1, st.gatherStats?.refined || 0)}/1 · 세계수 Lv.${st.worldTree?.level || 0}/2`,
     rewardCoins: 160
   },
   {
     id: 'quest_3_first_harvest',
     stepNum: 3,
     title: '메인 임무 3 · [첫 농사와 출하 상자 판매]',
-    desc: '🚜 삽 경작 ➔ 🌱 파종 ➔ 💧 물주기 후 작물 3개 수확하여 오두막 옆 📦 3D 나무 출하 상자에 판매하기',
+    desc: '🚜 삽 경작 ➔ 🌱 파종 ➔ 💧 물주기 후 작물 3개 수확하여 📦 출하 상자에 판매하기',
     targetHint: 'shipping_box',
     unlocksTools: ['rod', 'hammer'],
-    unlockBannerTitle: '🎣 3D 낚싯대 & 🔨 3D 건축 망치(꾸미기/지형변형) 해금!',
-    unlockBannerDesc: '남쪽 해변에서 3D 물고기를 낚고, [🔨 꾸미기] 슬림 글래스 독에서 자유 밭·거목 조경과 계단식 언덕·폭포 지형 변형을 즐겨보세요!',
+    unlockBannerTitle: '🎣 3D 낚싯대 & 🔨 3D 건축 망치 해금!',
+    unlockBannerDesc: '남서쪽 해변 곶에서 낚시하고, 340m 미개척 프론티어 전체에 자유롭게 건축·지형변형을 즐겨보세요!',
     check: (st) => (st.gatherStats?.crops || 0) >= 3 && (st.gatherStats?.shipped || 0) >= 1,
     progressText: (st) => `수확 ${Math.min(3, st.gatherStats?.crops || 0)}/3 · 출하 판매 ${Math.min(1, st.gatherStats?.shipped || 0)}/1`,
     rewardCoins: 240
@@ -281,26 +356,26 @@ export const PLANET_MISSIONS = [
   {
     id: 'quest_4_sea_expand',
     stepNum: 4,
-    title: '메인 임무 4 · [바다의 선물과 마을 확장]',
-    desc: '🎣 해변에서 물고기 2마리 낚시 & [🔨 꾸미기]로 새 밭/나무/조형물 1개 이상 배치하기',
+    title: '메인 임무 4 · [바다의 선물과 프론티어 개척]',
+    desc: '🎣 물고기 2마리 낚시 & 미개척 야생 바위/덤불 개척 또는 조경 1회 이상 배치하기',
     targetHint: 'fish',
     unlocksTools: ['pickaxe'],
     unlocksNeighborVisit: true,
-    unlockBannerTitle: '⛏️ 3D 보석 곡괭이 & 🌐 이웃 마을 방문 해금!',
-    unlockBannerDesc: '절벽 광맥에서 🔮별빛 수정·🌙문스톤·☀️태양 호박석을 캐고, 우상단 [🌐 이웃 마을]로 다른 유저의 세계수를 구경 가보세요!',
-    check: (st) => (st.gatherStats?.fish || 0) >= 2 && (st.gatherStats?.landscaped || 0) >= 1,
-    progressText: (st) => `물고기 낚시 ${Math.min(2, st.gatherStats?.fish || 0)}/2 · 조경/배치 ${Math.min(1, st.gatherStats?.landscaped || 0)}/1`,
+    unlockBannerTitle: '⛏️ 3D 보석 곡괭이 & 🌐 이웃 마을 해금!',
+    unlockBannerDesc: '북쪽 다단 절벽과 서쪽 원시림에서 희귀 광물과 악마의 열매 스타일 별열매를 채집해 보세요!',
+    check: (st) => (st.gatherStats?.fish || 0) >= 2 && ((st.gatherStats?.landscaped || 0) >= 1 || (st.gatherStats?.clearedFrontier || 0) >= 1),
+    progressText: (st) => `낚시 ${Math.min(2, st.gatherStats?.fish || 0)}/2 · 개척/조경 ${Math.min(1, (st.gatherStats?.landscaped || 0) + (st.gatherStats?.clearedFrontier || 0))}/1`,
     rewardCoins: 350
   },
   {
     id: 'quest_5_world_tree_master',
     stepNum: 5,
-    title: '메인 임무 5 · [대자연 세계수 & 광물 건축가]',
-    desc: '⛏️ 희귀 광물을 채광해 4단계 오두막 증축/변이 또는 나만의 소원의 씨앗을 Lv.3 이상으로 진화시키기',
+    title: '메인 임무 5 · [세계수 생태계 공명 & 대자연 건축가]',
+    desc: '🌳 중앙 세계수 Lv.3+ 진화로 주변 12그루 위성 나무 생태계 공명 발동 또는 코티지 완공하기',
     targetHint: 'mineral_vein',
     unlocksTools: [],
-    unlockBannerTitle: '🌳 대자연 마스터 달성!',
-    unlockBannerDesc: '세상에 단 하나뿐인 커스텀 세계수와 아름다운 대초원이 완성되었어요!',
+    unlockBannerTitle: '🌳 세계수 생태계 공명 마스터!',
+    unlockBannerDesc: '12그루의 위성 나무가 5가지 수형과 찬란한 색채로 공명하며 행성이 깨어났어요!',
     check: (st) => (st.worldTree?.level || 0) >= 3 || Boolean(st.cottageBuild?.infusedMineral) || !!st.builtNewCottage,
     progressText: (st) => `세계수 Lv.${st.worldTree?.level || 0}/3 · 오두막 증축 ${st.builtNewCottage ? '100%' : `${Math.round(st.cottageBuild?.progress || 0)}%`}`,
     rewardCoins: 500
@@ -471,6 +546,14 @@ export const OMNI_GALLERY_CATALOG = [
   { id: 'fish_star_koi', group: '물고기', name: '비단 잉어', emoji: '🐠' },
   { id: 'fish_udon_puffer', group: '물고기', name: '복어', emoji: '🐡' },
   { id: 'fish_coral_clown', group: '물고기', name: '산호 흰동가리', emoji: '🐠' },
+  // 신비 악마의 열매 & 정제 채집물
+  { id: 'fruit_swirl_purple', group: '신비 열매', name: '보라 소용돌이 별열매', emoji: '🍇' },
+  { id: 'fruit_flame_coral', group: '신비 열매', name: '화염 산호 소용돌이과', emoji: '🔥' },
+  { id: 'fruit_crystal_aqua', group: '신비 열매', name: '아쿠아 크리스탈 열매', emoji: '🫧' },
+  { id: 'fruit_star_gold', group: '신비 열매', name: '황금 별빛 소용돌이과', emoji: '⭐' },
+  { id: 'branch_starwood', group: '대자연 채집', name: '별빛 고목가지', emoji: '🌿' },
+  { id: 'flower_celestial', group: '대자연 채집', name: '천공의 오로라 백합', emoji: '🌺' },
+  { id: 'purified_water', group: '정제 생명수', name: '맑은 생명수', emoji: '💧' },
   // 희귀 광물
   { id: 'star_crystal', group: '희귀 광물', name: '별빛 수정', emoji: '🔮' },
   { id: 'moonstone', group: '희귀 광물', name: '문스톤 원석', emoji: '🌙' },
