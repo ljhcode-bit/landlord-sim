@@ -68,7 +68,7 @@ const gltfLoader = new GLTFLoader();
 const glbRegistry = new Map();
 let preloadPromise = null;
 
-// 플라스틱/목탁 번들거림 방지 + 수직 접촉 AO + 캐릭터 따뜻한 서브서피스 음영 보정 셰이더
+// 플라스틱/목탁 번들거림 방지 + 수직 접촉 AO + 캐릭터 서브서피스 음영 + STEP 2: 3D 높이 슬라이스 코디/투톤 염색 셰이더!
 export function applyVolumetricGradientAO(mat, opts = {}) {
   if (!mat || mat.userData?.hasVolAO) return mat;
   const minY = opts.minY ?? 0.0;
@@ -94,25 +94,41 @@ export function applyVolumetricGradientAO(mat, opts = {}) {
       uSssBoost: { value: sssBoost },
       uTintColA: { value: new THREE.Color(0xffffff) },
       uTintColB: { value: new THREE.Color(0xffffff) },
-      uTintMix: { value: 0.0 }
+      uTintMix: { value: 0.0 },
+      // STEP 2: 부위별(신발·양말·하의·상의/한벌옷·얼굴/눈동자·헤어) 3D 높이 슬라이스 코디 셰이더 유니폼
+      uWardrobeEnabled: { value: 0.0 },
+      uSliceMinY: { value: 0.0 },
+      uSliceHeight: { value: 1.8 },
+      uShoesColA: { value: new THREE.Color('#FFFFFF') },
+      uShoesColB: { value: new THREE.Color('#2D7A47') },
+      uShoesMix: { value: 0.0 },
+      uSocksColA: { value: new THREE.Color('#FFFFFF') },
+      uSocksColB: { value: new THREE.Color('#2D7A47') },
+      uSocksMix: { value: 0.0 },
+      uBottomColA: { value: new THREE.Color('#C7A982') },
+      uBottomColB: { value: new THREE.Color('#EBE0CE') },
+      uBottomMix: { value: 0.0 },
+      uBottomPattern: { value: 0.0 },
+      uTopColA: { value: new THREE.Color('#2F764A') },
+      uTopColB: { value: new THREE.Color('#FAF5E8') },
+      uTopMix: { value: 0.0 },
+      uTopPattern: { value: 0.0 },
+      uEyeColA: { value: new THREE.Color('#1E6B4B') },
+      uEyeColB: { value: new THREE.Color('#8CE8B5') },
+      uFaceMix: { value: 0.0 },
+      uHairColA: { value: new THREE.Color('#4A3427') },
+      uHairColB: { value: new THREE.Color('#8C6239') },
+      uHairMix: { value: 0.0 }
     }
   };
 
   mat.onBeforeCompile = (shader) => {
     const u = mat.userData.aoUniforms;
-    shader.uniforms.uAoMinY = u.uAoMinY;
-    shader.uniforms.uAoMaxY = u.uAoMaxY;
-    shader.uniforms.uAoShadowCol = u.uAoShadowCol;
-    shader.uniforms.uAoTopCol = u.uAoTopCol;
-    shader.uniforms.uSssCol = u.uSssCol;
-    shader.uniforms.uAoStrength = u.uAoStrength;
-    shader.uniforms.uAoTopBoost = u.uAoTopBoost;
-    shader.uniforms.uSssBoost = u.uSssBoost;
-    shader.uniforms.uTintColA = u.uTintColA;
-    shader.uniforms.uTintColB = u.uTintColB;
-    shader.uniforms.uTintMix = u.uTintMix;
+    for (const [k, v] of Object.entries(u)) {
+      shader.uniforms[k] = v;
+    }
 
-    shader.vertexShader = `varying float vWorldY;\nvarying float vLocalY;\nvarying vec3 vWorldNormalAO;\n` + shader.vertexShader.replace(
+    shader.vertexShader = `varying float vWorldY;\nvarying vec3 vLocalPosAO;\nvarying vec3 vWorldNormalAO;\n` + shader.vertexShader.replace(
       '#include <worldpos_vertex>',
       `#include <worldpos_vertex>
        vec4 aoWp = vec4( transformed, 1.0 );
@@ -121,7 +137,7 @@ export function applyVolumetricGradientAO(mat, opts = {}) {
        #endif
        aoWp = modelMatrix * aoWp;
        vWorldY = aoWp.y;
-       vLocalY = position.y;
+       vLocalPosAO = position;
        vWorldNormalAO = normalize( mat3( modelMatrix ) * objectNormal );`
     );
 
@@ -137,17 +153,98 @@ export function applyVolumetricGradientAO(mat, opts = {}) {
       uniform vec3 uTintColA;
       uniform vec3 uTintColB;
       uniform float uTintMix;
+      uniform float uWardrobeEnabled;
+      uniform float uSliceMinY;
+      uniform float uSliceHeight;
+      uniform vec3 uShoesColA;
+      uniform vec3 uShoesColB;
+      uniform float uShoesMix;
+      uniform vec3 uSocksColA;
+      uniform vec3 uSocksColB;
+      uniform float uSocksMix;
+      uniform vec3 uBottomColA;
+      uniform vec3 uBottomColB;
+      uniform float uBottomMix;
+      uniform float uBottomPattern;
+      uniform vec3 uTopColA;
+      uniform vec3 uTopColB;
+      uniform float uTopMix;
+      uniform float uTopPattern;
+      uniform vec3 uEyeColA;
+      uniform vec3 uEyeColB;
+      uniform float uFaceMix;
+      uniform vec3 uHairColA;
+      uniform vec3 uHairColB;
+      uniform float uHairMix;
       varying float vWorldY;
-      varying float vLocalY;
+      varying vec3 vLocalPosAO;
       varying vec3 vWorldNormalAO;
     \n` + shader.fragmentShader.replace(
       '#include <dithering_fragment>',
       `float hNorm = clamp((vWorldY - uAoMinY) / max(0.20, uAoMaxY - uAoMinY), 0.0, 1.0);
        float upFacing = clamp(vWorldNormalAO.y * 0.5 + 0.5, 0.0, 1.0);
-       if (uTintMix > 0.001) {
+
+       // STEP 2: 캐릭터 높이 정규화 좌표(normY) 기반 부위별 3D 의상·헤어·양말·신발·얼굴 실시간 셰이더 변형!
+       if (uWardrobeEnabled > 0.5) {
+         float normY = clamp((vLocalPosAO.y - uSliceMinY) / max(0.1, uSliceHeight), 0.0, 1.0);
+         float luma = dot(gl_FragColor.rgb, vec3(0.299, 0.587, 0.114));
+         float shadingPreserve = clamp(luma * 1.45 + 0.22, 0.25, 1.35);
+
+         // 1) 신발/운동화 (normY: 0.00 ~ 0.12)
+         if (uShoesMix > 0.01 && normY < 0.13) {
+           float m = smoothstep(0.13, 0.10, normY) * uShoesMix;
+           float tS = clamp(normY / 0.12, 0.0, 1.0);
+           vec3 shoeCol = mix(uShoesColB, uShoesColA, smoothstep(0.18, 0.72, tS)) * shadingPreserve;
+           gl_FragColor.rgb = mix(gl_FragColor.rgb, shoeCol, m);
+         }
+         // 2) 양말 (normY: 0.12 ~ 0.23)
+         if (uSocksMix > 0.01 && normY >= 0.11 && normY < 0.24) {
+           float m = smoothstep(0.11, 0.13, normY) * smoothstep(0.24, 0.22, normY) * uSocksMix;
+           float stripe = step(0.5, fract(normY * 32.0));
+           vec3 sockCol = mix(uSocksColA, uSocksColB, stripe * 0.48) * shadingPreserve;
+           gl_FragColor.rgb = mix(gl_FragColor.rgb, sockCol, m);
+         }
+         // 3) 하의/반바지 (normY: 0.23 ~ 0.44)
+         if (uBottomMix > 0.01 && normY >= 0.22 && normY < 0.45) {
+           float m = smoothstep(0.22, 0.245, normY) * smoothstep(0.45, 0.425, normY) * uBottomMix;
+           float tB = clamp((normY - 0.23) / 0.21, 0.0, 1.0);
+           float pat = 0.0;
+           if (uBottomPattern > 0.5) {
+             float gx = sin(vLocalPosAO.x * 42.0);
+             float gy = sin(vLocalPosAO.y * 42.0);
+             pat = smoothstep(0.4, 0.8, abs(gx * gy)) * 0.45;
+           }
+           vec3 botCol = mix(uBottomColA, uBottomColB, clamp(tB * 0.65 + pat, 0.0, 1.0)) * shadingPreserve;
+           gl_FragColor.rgb = mix(gl_FragColor.rgb, botCol, m);
+         }
+         // 4) 상의/조끼 & 한벌옷 (normY: 0.44 ~ 0.68)
+         if (uTopMix > 0.01 && normY >= 0.43 && normY < 0.69) {
+           float m = smoothstep(0.43, 0.455, normY) * smoothstep(0.69, 0.665, normY) * uTopMix;
+           float tT = clamp((normY - 0.44) / 0.24, 0.0, 1.0);
+           float weave = (uTopPattern > 0.5) ? (0.5 + 0.5 * sin(vLocalPosAO.x * 38.0 + vLocalPosAO.y * 28.0)) * 0.28 : 0.0;
+           vec3 topCol = mix(uTopColA, uTopColB, clamp(tT * 0.68 + weave, 0.0, 1.0)) * shadingPreserve;
+           gl_FragColor.rgb = mix(gl_FragColor.rgb, topCol, m);
+         }
+         // 5) 얼굴/눈동자 컬러렌즈 & 생기 볼터치 (normY: 0.69 ~ 0.79, 정면 영역)
+         if (uFaceMix > 0.01 && normY >= 0.69 && normY < 0.79 && vLocalPosAO.z > 0.02) {
+           float fm = smoothstep(0.69, 0.71, normY) * smoothstep(0.79, 0.77, normY) * uFaceMix;
+           // 어두운 눈동자 픽셀에 컬러렌즈 색채와 하이라이트 광택 적용
+           float isDarkEye = smoothstep(0.42, 0.16, luma);
+           vec3 irisCol = mix(uEyeColA, uEyeColB, smoothstep(0.71, 0.77, normY));
+           gl_FragColor.rgb = mix(gl_FragColor.rgb, irisCol * 1.15, isDarkEye * fm * 0.85);
+         }
+         // 6) 헤어 실시간 투톤 옴브레(Ombré) 그라데이션 염색 (normY: 0.78 ~ 1.00)
+         if (uHairMix > 0.01 && normY >= 0.77) {
+           float hm = smoothstep(0.77, 0.81, normY) * uHairMix;
+           float tH = clamp((normY - 0.78) / 0.22, 0.0, 1.0);
+           vec3 hairCol = mix(uHairColB, uHairColA, smoothstep(0.05, 0.92, tH)) * shadingPreserve;
+           gl_FragColor.rgb = mix(gl_FragColor.rgb, hairCol, hm);
+         }
+       } else if (uTintMix > 0.001) {
          vec3 gradTint = mix(uTintColB, uTintColA, hNorm);
          gl_FragColor.rgb = mix(gl_FragColor.rgb, gl_FragColor.rgb * gradTint * 1.25, uTintMix);
        }
+
        float creviceAO = smoothstep(0.0, 0.52, hNorm) * mix(0.55, 1.0, upFacing);
        gl_FragColor.rgb = mix(gl_FragColor.rgb * uAoShadowCol * 1.48, gl_FragColor.rgb, mix(1.0 - uAoStrength, 1.0, creviceAO));
        float crownSun = smoothstep(0.56, 1.0, hNorm) * smoothstep(0.45, 0.96, upFacing);
@@ -160,7 +257,7 @@ export function applyVolumetricGradientAO(mat, opts = {}) {
     );
   };
 
-  mat.customProgramCacheKey = () => 'petit_pbr_sss_ao_v5';
+  mat.customProgramCacheKey = () => 'lumina_pbr_wardrobe_slice_v6';
   mat.needsUpdate = true;
   return mat;
 }

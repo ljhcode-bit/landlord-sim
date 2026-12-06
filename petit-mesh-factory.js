@@ -426,29 +426,33 @@ function getTaperedGrassBladeGeometry() {
   return geo;
 }
 
-function createWindGrassShaderMaterial(baseHex = '#2D7A47') {
+function createWindGrassShaderMaterial(baseHex = '#3D7A44') {
   const mat = new THREE.MeshStandardMaterial({
     color: new THREE.Color(baseHex),
-    roughness: 0.72,
-    metalness: 0.02,
+    roughness: 0.78,
+    metalness: 0.01,
     side: THREE.DoubleSide,
-    envMapIntensity: 1.0
+    envMapIntensity: 0.85
   });
 
+  // STEP 4: 검은 가시 느낌 제거 ➔ 부드러운 세이지·올리브 그린(#3D7A44 ~ #6BA353) + STEP 1: 캐릭터 0.8m 근접 물리 풀잎 젖힘(uPlayerPos)!
   const windUniforms = {
     uWindTime: { value: 0 },
-    uBaseCol: { value: new THREE.Color('#254D27') },
-    uTipCol: { value: new THREE.Color('#7CB518') }
+    uPlayerPos: { value: new THREE.Vector3(999, 0, 999) },
+    uBaseCol: { value: new THREE.Color('#3D7A44') },
+    uTipCol: { value: new THREE.Color('#6BA353') }
   };
   mat.userData.windUniforms = windUniforms;
 
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uWindTime = windUniforms.uWindTime;
+    shader.uniforms.uPlayerPos = windUniforms.uPlayerPos;
     shader.uniforms.uBaseCol = windUniforms.uBaseCol;
     shader.uniforms.uTipCol = windUniforms.uTipCol;
 
     shader.vertexShader = `
       uniform float uWindTime;
+      uniform vec3 uPlayerPos;
       varying float vBladeTip;
     \n` + shader.vertexShader.replace(
       '#include <begin_vertex>',
@@ -459,10 +463,16 @@ function createWindGrassShaderMaterial(baseHex = '#2D7A47') {
        #else
          vec3 instPos = vec3(0.0);
        #endif
-       float breeze = sin(uWindTime * 2.35 + instPos.x * 0.45 + instPos.z * 0.38) * 0.14
-                    + cos(uWindTime * 1.45 + instPos.x * 0.22 - instPos.z * 0.31) * 0.06;
-       transformed.x += breeze * vBladeTip * vBladeTip;
-       transformed.z += breeze * 0.55 * vBladeTip * vBladeTip;`
+       float breeze = sin(uWindTime * 2.35 + instPos.x * 0.45 + instPos.z * 0.38) * 0.12
+                    + cos(uWindTime * 1.45 + instPos.x * 0.22 - instPos.z * 0.31) * 0.05;
+       // 캐릭터 반경 0.85m 내 풀잎 바깥쪽 물리 젖힘
+       vec2 fromP = instPos.xz - uPlayerPos.xz;
+       float pDist = length(fromP);
+       float pushMask = smoothstep(0.88, 0.12, pDist) * vBladeTip * vBladeTip;
+       vec2 pushDir = (pDist > 0.001) ? (fromP / pDist) : vec2(1.0, 0.0);
+       transformed.x += breeze * vBladeTip * vBladeTip + pushDir.x * pushMask * 0.42;
+       transformed.z += breeze * 0.55 * vBladeTip * vBladeTip + pushDir.y * pushMask * 0.42;
+       transformed.y -= pushMask * 0.16;`
     );
 
     shader.fragmentShader = `
@@ -476,7 +486,7 @@ function createWindGrassShaderMaterial(baseHex = '#2D7A47') {
     );
   };
 
-  mat.customProgramCacheKey = () => 'petit_instanced_grass_wind_v5';
+  mat.customProgramCacheKey = () => 'lumina_grass_bend_v6';
   return mat;
 }
 
@@ -1035,19 +1045,23 @@ export function buildLushGiantTreeMesh(treeId, variant = 'oak', seasonCfg = {}) 
     g.add(glbTree.wrapper);
   }
 
-  // 거목 수관 아래 매달린 악마의 열매 스타일 3D 소용돌이 별열매!
+  // STEP 3: 악마의 열매 4종은 반드시 거목 수관 아래 나뭇가지 끝단(y = 2.25m ~ 3.25m)에 2~3개씩 매달려 바람에 살랑임!
   const fruitMeshes = [];
   const fruitPool = ['fruit_swirl_purple', 'fruit_flame_coral', 'fruit_crystal_aqua', 'fruit_star_gold'];
   const hashNum = String(treeId).split('').reduce((a, c) => a + c.charCodeAt(0), 0);
   const fruitId = fruitPool[hashNum % fruitPool.length];
-  if (variant === 'fruit' || hashNum % 2 === 0) {
-    for (let f = 0; f < 3; f++) {
-      const a = (f / 3) * Math.PI * 2 + 0.5;
-      const fm = buildDevilFruitMesh(fruitId, 0.72);
-      fm.position.set(Math.cos(a) * 1.55, 2.75 + (f % 2) * 0.35, Math.sin(a) * 1.55);
-      g.add(fm);
-      fruitMeshes.push(fm);
-    }
+  const hangCount = variant === 'fruit' ? 3 : 2;
+  for (let f = 0; f < hangCount; f++) {
+    const a = (f / hangCount) * Math.PI * 2 + (hashNum % 7) * 0.35;
+    const rad = 1.55 + (f % 2) * 0.35;
+    const hy = 2.35 + (f % 3) * 0.38;
+    const fm = buildDevilFruitMesh(fruitId, 0.72);
+    fm.position.set(Math.cos(a) * rad, hy, Math.sin(a) * rad);
+    fm.userData.hangPhase = hashNum + f * 1.7;
+    fm.userData.baseX = fm.position.x;
+    fm.userData.baseZ = fm.position.z;
+    g.add(fm);
+    fruitMeshes.push(fm);
   }
   g.userData.fruitMeshes = fruitMeshes;
   g.userData.fruitId = fruitId;
@@ -1125,37 +1139,32 @@ export function buildCustomWorldTreeMesh(worldTreeState) {
   }
   addPart(g, cylGeo, richSoilMat, 0, 0.15, 0, 0, 0, 0, ringRadius * 1.92, 0.30, ringRadius * 1.92);
 
-  // STEP 2.1: 넓어진 오픈필드 어디서든 중심을 찾을 수 있는 은은한 3D 별빛 기둥 (Starlight Beacon, 높이 48m!)
-  const beaconColor = lv >= 2 ? profile.primarySpec.auraHex : '#BAE6FD';
-  const beaconInner = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.18, 0.55, 48, 20, 1, true),
-    new THREE.MeshBasicMaterial({
-      color: new THREE.Color(beaconColor),
+  // STEP 4: 투박한 시퍼런 원기둥 레이저 100% 삭제 ➔ 은은한 햇살 황금 먼지 입자(Sunlit Dust Motes)로 대체!
+  const dustCnt = 22;
+  const dustPos = new Float32Array(dustCnt * 3);
+  for (let i = 0; i < dustCnt; i++) {
+    const a = (i / dustCnt) * Math.PI * 2;
+    const r = 0.8 + (i % 5) * 0.48;
+    dustPos[i * 3] = Math.cos(a) * r;
+    dustPos[i * 3 + 1] = 0.65 + (i % 7) * 0.75;
+    dustPos[i * 3 + 2] = Math.sin(a) * r;
+  }
+  const dustGeo = new THREE.BufferGeometry();
+  dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
+  const sunlitDust = new THREE.Points(
+    dustGeo,
+    new THREE.PointsMaterial({
+      size: 0.18,
+      map: getStardustGlowTexture(),
+      color: new THREE.Color('#FEF9C3'),
       transparent: true,
-      opacity: 0.20,
-      side: THREE.DoubleSide,
+      opacity: 0.62,
       depthWrite: false,
       blending: THREE.AdditiveBlending
     })
   );
-  beaconInner.position.y = 24.0;
-  g.add(beaconInner);
-
-  const beaconRing = new THREE.Mesh(
-    new THREE.RingGeometry(ringRadius * 0.65, ringRadius * 0.88, 36),
-    new THREE.MeshBasicMaterial({
-      color: new THREE.Color(beaconColor),
-      transparent: true,
-      opacity: 0.45,
-      side: THREE.DoubleSide,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending
-    })
-  );
-  beaconRing.rotation.x = -Math.PI / 2;
-  beaconRing.position.y = 0.32;
-  g.add(beaconRing);
-  g.userData.beaconMesh = beaconInner;
+  g.add(sunlitDust);
+  g.userData.sunlitDust = sunlitDust;
 
   if (lv <= 0) {
     // Lv.0 빈 소원 화단: 황금빛 씨앗 자리 표시
@@ -1526,70 +1535,77 @@ export function buildMintTargetGridFrame(size = 2.62) {
   return g;
 }
 
-// ==================== STEP 4: 상시 3D 채집물 하이라이트 인디케이터 (바닥 호흡 오라 링 + 회전 다이아몬드 ✦ + 반짝임 기둥) ====================
-export function attachLootHighlightIndicator(group, category = 'forest', markerHeight = 1.65) {
+// ==================== STEP 4: 시각 공해 100% 제거 — 고깔콘 광선·바닥 굵은 링·회전 다이아몬드 삭제 ➔ 은은한 2px 반딧불 3개! ====================
+export function attachLootHighlightIndicator(group, category = 'forest', markerHeight = 0.65) {
   const palMap = {
-    forest: { ring: '#34D399', gem: '#FDE047', beam: '#6EE7B7' },
-    flower: { ring: '#FB7185', gem: '#FBCFE8', beam: '#F472B6' },
-    mineral: { ring: '#38BDF8', gem: '#E0F2FE', beam: '#7DD3FC' },
-    fruit: { ring: '#C084FC', gem: '#FDE047', beam: '#E879F9' },
-    water: { ring: '#0EA5E9', gem: '#BAE6FD', beam: '#38BDF8' },
-    clearable: { ring: '#FBBF24', gem: '#FEF08A', beam: '#FDE047' }
+    forest: '#A7F3D0',
+    flower: '#FBCFE8',
+    mineral: '#BAE6FD',
+    fruit: '#FDE68A',
+    water: '#7DD3FC',
+    clearable: '#FEF08A'
   };
-  const pal = palMap[category] || palMap.forest;
+  const moteHex = palMap[category] || '#FEF9C3';
 
-  const indGrp = new THREE.Group();
+  // 아주 작고 은은한 반딧불 점 3개만 부드럽게 반짝임
+  const moteArr = new Float32Array(3 * 3);
+  for (let i = 0; i < 3; i++) {
+    const a = (i / 3) * Math.PI * 2;
+    moteArr[i * 3] = Math.cos(a) * 0.36;
+    moteArr[i * 3 + 1] = 0.28 + i * 0.16;
+    moteArr[i * 3 + 2] = Math.sin(a) * 0.36;
+  }
+  const moteGeo = new THREE.BufferGeometry();
+  moteGeo.setAttribute('position', new THREE.BufferAttribute(moteArr, 3));
+  const fireflies = new THREE.Points(
+    moteGeo,
+    new THREE.PointsMaterial({
+      size: 0.14,
+      map: getStardustGlowTexture(),
+      color: new THREE.Color(moteHex),
+      transparent: true,
+      opacity: 0.72,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending
+    })
+  );
+  group.add(fireflies);
+  group.userData.lootFireflies = fireflies;
+  return fireflies;
+}
 
-  // 1) 바닥 호흡하는 3D 발광 오라 링
-  const ringMat = new THREE.MeshBasicMaterial({
-    color: new THREE.Color(pal.ring),
-    transparent: true,
-    opacity: 0.68,
-    side: THREE.DoubleSide,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending
-  });
-  const groundRing = new THREE.Mesh(new THREE.RingGeometry(0.52, 0.78, 28), ringMat);
-  groundRing.rotation.x = -Math.PI / 2;
-  groundRing.position.y = 0.055;
-  indGrp.add(groundRing);
+// STEP 4: 반경 2.2m 이내 가장 가까운 단 1개의 채집 대상에만 띄우는 얇은 황금 포커스 링!
+export function buildProximityFocusRingMesh() {
+  const g = new THREE.Group();
+  const ring = new THREE.Mesh(
+    new THREE.RingGeometry(0.56, 0.64, 36),
+    new THREE.MeshBasicMaterial({
+      color: '#FDE047',
+      transparent: true,
+      opacity: 0.85,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending
+    })
+  );
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.y = 0.06;
+  g.add(ring);
+  g.userData.ring = ring;
+  g.visible = false;
+  return g;
+}
 
-  // 2) 공중 부유 회전 3D 다이아몬드 크리스탈 마커 (✦)
-  const gemMat = new THREE.MeshStandardMaterial({
-    color: new THREE.Color(pal.gem),
-    emissive: new THREE.Color(pal.ring),
-    emissiveIntensity: 0.95,
-    roughness: 0.12,
-    metalness: 0.25
-  });
-  const diamondMarker = new THREE.Mesh(octGeo, gemMat);
-  diamondMarker.position.y = markerHeight;
-  diamondMarker.scale.set(0.24, 0.38, 0.24);
-  indGrp.add(diamondMarker);
-
-  // 3) 은은히 치솟는 수직 반짝임 빛 기둥 (Sparkle Light Pillar)
-  const pillarMat = new THREE.MeshBasicMaterial({
-    color: new THREE.Color(pal.beam),
-    transparent: true,
-    opacity: 0.24,
-    side: THREE.DoubleSide,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending
-  });
-  const lightPillar = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.34, markerHeight + 0.85, 12, 1, true), pillarMat);
-  lightPillar.position.y = (markerHeight + 0.85) * 0.5;
-  indGrp.add(lightPillar);
-
-  group.add(indGrp);
-  group.userData.lootIndicator = {
-    indGrp,
-    groundRing,
-    diamondMarker,
-    lightPillar,
-    baseHeight: markerHeight,
-    category
-  };
-  return indGrp;
+// STEP 3: 나무를 흔들어/쳐서 바닥으로 굴러떨어진 수확 가능 악마의 열매 메쉬!
+export function buildDroppedDevilFruitMesh(id, fruitId = 'fruit_swirl_purple') {
+  const g = new THREE.Group();
+  g.userData = { interactKind: 'dropped_fruit', dropId: id, fruitId };
+  addContactShadow(g, 0.85, 0.85, 0.015);
+  const fm = buildDevilFruitMesh(fruitId, 0.86);
+  g.add(fm);
+  g.userData.fruitMesh = fm;
+  attachLootHighlightIndicator(g, 'fruit', 0.55);
+  return g;
 }
 
 // ==================== STEP 4: 악마의 열매 스타일 독창적 3D 소용돌이 별열매 4종 (양각 나선 문양 + 꼬불꼬불 꼭지) ====================
@@ -2063,30 +2079,42 @@ export function buildUnderfootGuideRingMesh() {
 
 export function buildSkyBeaconMesh() {
   const g = new THREE.Group();
-  const beamMat = new THREE.MeshBasicMaterial({
-    color: '#FDE047',
-    transparent: true,
-    opacity: 0.24,
-    side: THREE.DoubleSide,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending
-  });
-  const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.95, 72, 16, 1, true), beamMat);
-  beam.position.y = 36;
-  g.add(beam);
-
+  // 거대한 불투명 레이저 원기둥 대신 얇고 세련된 황금 퀘스트 마커 링 & 은은한 별빛 입자만 표시
   const ringMat = new THREE.MeshBasicMaterial({
     color: '#FEF08A',
     transparent: true,
-    opacity: 0.75,
+    opacity: 0.62,
     side: THREE.DoubleSide,
     depthWrite: false,
     blending: THREE.AdditiveBlending
   });
-  const baseRing = new THREE.Mesh(new THREE.RingGeometry(1.1, 1.55, 32), ringMat);
+  const baseRing = new THREE.Mesh(new THREE.RingGeometry(0.92, 1.08, 32), ringMat);
   baseRing.rotation.x = -Math.PI / 2;
-  baseRing.position.y = 0.12;
+  baseRing.position.y = 0.08;
   g.add(baseRing);
+
+  const pArr = new Float32Array(12 * 3);
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    pArr[i * 3] = Math.cos(a) * 0.72;
+    pArr[i * 3 + 1] = 0.4 + (i % 6) * 0.55;
+    pArr[i * 3 + 2] = Math.sin(a) * 0.72;
+  }
+  const pGeo = new THREE.BufferGeometry();
+  pGeo.setAttribute('position', new THREE.BufferAttribute(pArr, 3));
+  const beam = new THREE.Points(
+    pGeo,
+    new THREE.PointsMaterial({
+      size: 0.18,
+      map: getStardustGlowTexture(),
+      color: '#FDE047',
+      transparent: true,
+      opacity: 0.75,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending
+    })
+  );
+  g.add(beam);
 
   g.userData = { beam, baseRing };
   return g;

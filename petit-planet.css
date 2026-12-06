@@ -82,17 +82,82 @@ body.petit-planet-mode {
   position: absolute;
   inset: 0;
   z-index: 125;
-  background: #FFFFFF;
+  background: radial-gradient(circle at 50% 45%, #0F2342 0%, #071122 72%, #030812 100%);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 12px;
-  transition: opacity 0.45s ease;
+  gap: 16px;
+  transition: opacity 0.55s ease;
 }
 #pp-intro-white-splash.hide {
   opacity: 0;
   pointer-events: none;
+}
+
+/* ==================== STEP 6: 『루미나 테라 (LUMINA TERRA)』 회전 천구 고리(Celestial Astrolabe Gold Ring) 엠블럼 ==================== */
+@keyframes luminaSpinCW {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+@keyframes luminaSpinCCW {
+  from { transform: rotate(360deg); }
+  to { transform: rotate(0deg); }
+}
+@keyframes luminaPulseGlow {
+  0%, 100% { filter: drop-shadow(0 0 18px rgba(232, 198, 122, 0.55)) drop-shadow(0 0 38px rgba(52, 211, 153, 0.35)); }
+  50% { filter: drop-shadow(0 0 28px rgba(254, 240, 138, 0.85)) drop-shadow(0 0 54px rgba(56, 189, 248, 0.50)); }
+}
+
+.lt-emblem-wrap {
+  position: relative;
+  width: 158px;
+  height: 158px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 10px;
+  animation: luminaPulseGlow 3.6s ease-in-out infinite;
+}
+.lt-emblem-wrap.compact {
+  width: 118px;
+  height: 118px;
+  margin-bottom: 6px;
+}
+.lt-astro-ring-outer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  animation: luminaSpinCW 22s linear infinite;
+}
+.lt-astro-ring-inner {
+  position: absolute;
+  inset: 12px;
+  width: calc(100% - 24px);
+  height: calc(100% - 24px);
+  animation: luminaSpinCCW 15s linear infinite;
+}
+.lt-emblem-core {
+  position: relative;
+  z-index: 2;
+  width: 66%;
+  height: 66%;
+}
+.lt-splash-brand {
+  font-size: 26px;
+  font-weight: 900;
+  letter-spacing: 0.22em;
+  background: linear-gradient(180deg, #FFFDF0 0%, #F4D58D 52%, #B8862D 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-shadow: 0 4px 24px rgba(232, 198, 122, 0.45);
+}
+.lt-splash-sub {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  color: #93C5FD;
 }
 
 .pp-intro-hero-box {
@@ -940,13 +1005,16 @@ body.petit-planet-mode {
   gap: 10px;
   padding: 9px 18px;
   border-radius: 999px;
-  background: linear-gradient(145deg, rgba(11, 22, 48, 0.90), rgba(24, 44, 82, 0.86));
+  background: linear-gradient(145deg, rgba(11, 22, 48, 0.92), rgba(24, 44, 82, 0.88));
   backdrop-filter: blur(14px);
   border: 2px solid #E8C67A;
   color: #FFFBEB;
   white-space: nowrap;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.48), inset 0 1.5px 0 rgba(255, 248, 220, 0.4);
   pointer-events: auto;
+}
+#pp-photo-zoom-bar.hidden {
+  display: none !important;
 }
 #pp-photo-zoom-bar button {
   width: 30px;

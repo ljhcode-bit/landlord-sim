@@ -208,53 +208,12 @@ export function normalizeAvatarState(raw = {}) {
   };
 }
 
-// STEP 2 & STEP 5: 별빛 연금술사/개척자 시그니처 장비(고글 베레모 · 비대칭 스카프 · 발광 포션병 · 별빛 요정) + 입체 3D 모자/배낭
-function buildStarlightAlchemistGear(cfg) {
+// STEP 2: 몸통 관통 도넛(TorusGeometry)·옆구리 구체·거대 UFO 원반 100% 영구 삭제!
+// 어깨 옆 공중에 부드럽게 부유하는 3D 별빛 요정(Star Wisp Companion)만 깔끔하게 유지
+function buildStarWispCompanion() {
   const gear = new THREE.Group();
   const H = PLAYER_UNIT_HEIGHT;
 
-  // 1) 비대칭 별빛 스카프 (목 칼라 + 앞뒤 비대칭 펄럭이는 스카프 자락)
-  const scarfMat = createOmbreTwoToneMaterial('#1D4ED8', '#38BDF8', -0.25, 0.25, { roughness: 0.58 });
-  const goldTrimMat = stdMat('#FBBF24', 0.30, 0.72);
-  addMesh(gear, torusGeo, scarfMat, 0, H * 0.695, 0.01, Math.PI / 2 + 0.10, 0, 0, 0.36, 0.34, 0.34);
-
-  const scarfTailPivot = new THREE.Group();
-  scarfTailPivot.position.set(0.09, H * 0.68, -0.14);
-  addMesh(scarfTailPivot, boxGeo, scarfMat, 0.02, -0.20, -0.04, 0.22, 0.14, 0.08, 0.14, 0.44, 0.035);
-  addMesh(scarfTailPivot, boxGeo, goldTrimMat, 0.02, -0.41, -0.08, 0.22, 0.14, 0.08, 0.15, 0.045, 0.04);
-  addMesh(scarfTailPivot, boxGeo, scarfMat, -0.09, -0.13, -0.03, 0.18, -0.12, -0.12, 0.10, 0.28, 0.03);
-  gear.add(scarfTailPivot);
-
-  // 2) 허리 가죽 벨트 + 발광 연금술 포션 병 (유리 플라스크 + 청록·황금 발광 액체)
-  const beltMat = stdMat('#5C3A21', 0.68, 0.08);
-  addMesh(gear, torusGeo, beltMat, 0, H * 0.49, 0, Math.PI / 2, 0, 0, 0.39, 0.36, 0.22);
-  addMesh(gear, boxGeo, goldTrimMat, 0, H * 0.49, 0.19, 0, 0, 0, 0.11, 0.08, 0.04);
-
-  const potionGrp = new THREE.Group();
-  potionGrp.position.set(-0.21, H * 0.45, 0.06);
-  potionGrp.rotation.z = 0.22;
-  const glassMat = new THREE.MeshPhysicalMaterial({
-    color: '#E0F2FE',
-    roughness: 0.08,
-    metalness: 0.05,
-    transmission: 0.72,
-    clearcoat: 1.0,
-    transparent: true,
-    opacity: 0.85
-  });
-  const glowLiquidMat = new THREE.MeshStandardMaterial({
-    color: '#38BDF8',
-    emissive: '#0EA5E9',
-    emissiveIntensity: 0.95,
-    roughness: 0.2
-  });
-  addMesh(potionGrp, sphereGeo, glassMat, 0, -0.05, 0, 0, 0, 0, 0.14, 0.15, 0.14);
-  addMesh(potionGrp, sphereGeo, glowLiquidMat, 0, -0.065, 0, 0, 0, 0, 0.105, 0.10, 0.105);
-  addMesh(potionGrp, cylGeo, glassMat, 0, 0.045, 0, 0, 0, 0, 0.055, 0.07, 0.055);
-  addMesh(potionGrp, cylGeo, stdMat('#A16207', 0.8), 0, 0.09, 0, 0, 0, 0, 0.048, 0.04, 0.048);
-  gear.add(potionGrp);
-
-  // 3) 어깨 위를 부유하며 질주 시 따라오는 3D 별빛 요정(Star Wisp Companion)
   const wispGrp = new THREE.Group();
   wispGrp.position.set(0.46, H * 0.88, -0.08);
   const wispCoreMat = new THREE.MeshStandardMaterial({
@@ -269,91 +228,242 @@ function buildStarlightAlchemistGear(cfg) {
     opacity: 0.65,
     side: THREE.DoubleSide
   });
-  const wispCore = addMesh(wispGrp, new THREE.OctahedronGeometry(0.11, 0), wispCoreMat, 0, 0, 0, 0, 0, 0, 1.0, 1.35, 1.0);
-  const wispRing = addMesh(wispGrp, torusGeo, wispHaloMat, 0, 0, 0, Math.PI / 2.6, 0.4, 0, 0.34, 0.34, 0.18);
+  const wispCore = addMesh(wispGrp, new THREE.OctahedronGeometry(0.095, 0), wispCoreMat, 0, 0, 0, 0, 0, 0, 1.0, 1.35, 1.0);
+  const wispRing = addMesh(wispGrp, torusGeo, wispHaloMat, 0, 0, 0, Math.PI / 2.6, 0.4, 0, 0.28, 0.28, 0.14);
   const wispAura = addMesh(
     wispGrp,
     sphereGeo,
-    new THREE.MeshBasicMaterial({ color: '#FEF08A', transparent: true, opacity: 0.24, depthWrite: false }),
-    0, 0, 0, 0, 0, 0, 0.42, 0.42, 0.42
+    new THREE.MeshBasicMaterial({ color: '#FEF08A', transparent: true, opacity: 0.22, depthWrite: false }),
+    0, 0, 0, 0, 0, 0, 0.36, 0.36, 0.36
   );
   gear.add(wispGrp);
 
-  return { gear, scarfTailPivot, wispGrp, wispCore, wispRing, wispAura, potionGrp };
+  return { gear, scarfTailPivot: null, wispGrp, wispCore, wispRing, wispAura };
 }
 
-// 입체 3D 모자·고글 베레모·화관·배낭 코디 파츠 어태치먼트 (정수리 굴곡에 딱 맞게 밀착 — 납작한 원반 금지!)
-function buildWardrobeAttachments(cfg) {
+// ==================== STEP 2.3: 캐릭터 머리 실측(Head-Slice BBox) 측정기 ====================
+function measureAvatarHeadSlice(wrapper) {
+  wrapper.updateMatrixWorld(true);
+  const fullBox = new THREE.Box3().setFromObject(wrapper);
+  const fullH = Math.max(0.5, fullBox.max.y - fullBox.min.y);
+  const minY = fullBox.min.y;
+  const maxY = fullBox.max.y;
+
+  let headMinX = Infinity, headMaxX = -Infinity;
+  let headMinZ = Infinity, headMaxZ = -Infinity;
+  let headTopY = -Infinity;
+  let torsoBackZ = -0.15;
+  let localMinY = Infinity, localMaxY = -Infinity;
+
+  const tmpV = new THREE.Vector3();
+  const invRoot = new THREE.Matrix4().copy(wrapper.matrixWorld).invert();
+
+  wrapper.traverse((n) => {
+    if (!n.isMesh || !n.geometry?.attributes?.position) return;
+    const posAttr = n.geometry.attributes.position;
+    const matToWrapper = new THREE.Matrix4().multiplyMatrices(invRoot, n.matrixWorld);
+    const step = Math.max(1, Math.floor(posAttr.count / 1800));
+    for (let i = 0; i < posAttr.count; i += step) {
+      const ly = posAttr.getY(i);
+      if (ly < localMinY) localMinY = ly;
+      if (ly > localMaxY) localMaxY = ly;
+
+      tmpV.set(posAttr.getX(i), ly, posAttr.getZ(i)).applyMatrix4(matToWrapper);
+      const normY = (tmpV.y - minY) / fullH;
+      if (normY >= 0.76 && normY <= 0.99) {
+        if (tmpV.x < headMinX) headMinX = tmpV.x;
+        if (tmpV.x > headMaxX) headMaxX = tmpV.x;
+        if (tmpV.z < headMinZ) headMinZ = tmpV.z;
+        if (tmpV.z > headMaxZ) headMaxZ = tmpV.z;
+        if (tmpV.y > headTopY) headTopY = tmpV.y;
+      } else if (normY >= 0.48 && normY <= 0.66) {
+        if (tmpV.z < torsoBackZ) torsoBackZ = tmpV.z;
+      }
+    }
+  });
+
+  const validHead = Number.isFinite(headMinX) && headMaxX > headMinX;
+  const actualHeadWidth = validHead ? THREE.MathUtils.clamp(headMaxX - headMinX, 0.24, 0.56) : 0.36;
+  const headCenterX = validHead ? (headMinX + headMaxX) * 0.5 : 0;
+  const headCenterZ = validHead ? (headMinZ + headMaxZ) * 0.5 : 0;
+  const resolvedTopY = Number.isFinite(headTopY) ? headTopY : maxY;
+
+  return {
+    minY,
+    maxY,
+    height: fullH,
+    localMinY: Number.isFinite(localMinY) ? localMinY : 0,
+    localHeight: Number.isFinite(localMaxY) && localMaxY > localMinY ? (localMaxY - localMinY) : fullH,
+    actualHeadWidth,
+    headCenterX,
+    headCenterZ,
+    headTopY: resolvedTopY,
+    torsoBackZ: THREE.MathUtils.clamp(torsoBackZ, -0.32, -0.09)
+  };
+}
+
+// ==================== STEP 2.2: 부위별 3D 높이 슬라이스 코디 셰이더(normY) 실시간 적용 ====================
+function applyWardrobeHeightSliceShader(glbInst, cfg, metrics) {
+  if (!glbInst?.rawClone) return;
+  const p = cfg.parts || {};
+  const d = cfg.dyes || {};
+
+  const isDress = p.dress && p.dress !== 'none';
+  const topDyes = isDress ? (d.dress || ['#2F764A', '#FAF5E8']) : (d.top || ['#2F764A', '#FAF5E8']);
+  const botDyes = isDress ? (d.dress || ['#2F764A', '#FAF5E8']) : (d.bottom || ['#C7A982', '#EBE0CE']);
+  const hairDyes = d.hair || ['#4A3427', '#8C6239'];
+  const faceDyes = d.face || ['#1E6B4B', '#8CE8B5'];
+  const sockDyes = d.socks || ['#FFFFFF', '#2D7A47'];
+  const shoeDyes = d.shoes || ['#FFFFFF', '#2D7A47'];
+
+  const hairChanged = p.hair !== 'leaf_pixie' || hairDyes[0] !== '#4A3427' || hairDyes[1] !== '#8C6239';
+  const faceChanged = p.face !== 'emerald_forest' || faceDyes[0] !== '#1E6B4B' || faceDyes[1] !== '#8CE8B5';
+  const topChanged = isDress || p.top !== 'vest_shirt' || topDyes[0] !== '#2F764A' || topDyes[1] !== '#FAF5E8';
+  const botChanged = isDress || p.bottom !== 'wide_cargo' || botDyes[0] !== '#C7A982' || botDyes[1] !== '#EBE0CE';
+  const sockChanged = p.socks !== 'knee_stripe' || sockDyes[0] !== '#FFFFFF' || sockDyes[1] !== '#2D7A47';
+  const shoeChanged = p.shoes !== 'chunky_sneakers' || shoeDyes[0] !== '#FFFFFF' || shoeDyes[1] !== '#2D7A47';
+
+  const botPattern = (p.bottom === 'pleated_skirt' || p.bottom === 'denim_mini') ? 1.0 : 0.0;
+  const topPattern = (p.top === 'knit_cardigan' || p.top === 'sailor_collar' || p.dress === 'overall_jumper') ? 1.0 : 0.0;
+
+  glbInst.rawClone.traverse((n) => {
+    if (!n.isMesh) return;
+    const mats = Array.isArray(n.material) ? n.material : [n.material];
+    mats.forEach((m) => {
+      const u = m?.userData?.aoUniforms;
+      if (!u) return;
+      u.uWardrobeEnabled.value = 1.0;
+      u.uSliceMinY.value = metrics.localMinY;
+      u.uSliceHeight.value = metrics.localHeight;
+
+      u.uHairColA.value.set(hairDyes[0]);
+      u.uHairColB.value.set(hairDyes[1]);
+      u.uHairMix.value = hairChanged ? 0.82 : 0.0;
+
+      u.uEyeColA.value.set(faceDyes[0]);
+      u.uEyeColB.value.set(faceDyes[1]);
+      u.uFaceMix.value = faceChanged ? 0.92 : 0.0;
+
+      u.uTopColA.value.set(topDyes[0]);
+      u.uTopColB.value.set(topDyes[1]);
+      u.uTopMix.value = topChanged ? 0.86 : 0.0;
+      u.uTopPattern.value = topPattern;
+
+      u.uBottomColA.value.set(botDyes[0]);
+      u.uBottomColB.value.set(botDyes[1]);
+      u.uBottomMix.value = botChanged ? 0.86 : 0.0;
+      u.uBottomPattern.value = botPattern;
+
+      u.uSocksColA.value.set(sockDyes[0]);
+      u.uSocksColB.value.set(sockDyes[1]);
+      u.uSocksMix.value = (p.socks === 'bare_legs') ? 0.0 : (sockChanged ? 0.85 : 0.0);
+
+      u.uShoesColA.value.set(shoeDyes[0]);
+      u.uShoesColB.value.set(shoeDyes[1]);
+      u.uShoesMix.value = shoeChanged ? 0.86 : 0.0;
+    });
+  });
+}
+
+// ==================== STEP 2.3: Head-Slice 실측 기반 1:1 정밀 피팅 모자·배낭 어태치먼트 ====================
+function buildWardrobeAttachments(cfg, metrics) {
   const group = new THREE.Group();
-  const accId = cfg.parts.acc || 'explorer_cap';
+  const accId = cfg.parts.acc || 'none';
   if (accId === 'none') return group;
 
-  const H = PLAYER_UNIT_HEIGHT;
   const [accC1, accC2] = cfg.dyes.acc || ['#2D7A47', '#FAF4E6'];
   const accMat = createOmbreTwoToneMaterial(accC1, accC2, -0.15, 0.22, { roughness: 0.64 });
+  const trimMat = stdMat(accC2, 0.52);
   const brassMat = stdMat('#EAB308', 0.28, 0.76);
   const lensMat = new THREE.MeshPhysicalMaterial({
     color: '#38BDF8',
     emissive: '#0284C7',
-    emissiveIntensity: 0.38,
+    emissiveIntensity: 0.35,
     roughness: 0.08,
     clearcoat: 1.0
   });
 
+  // 가방: 등판 실측 위치에 1:1 비율 밀착
+  if (accId === 'star_backpack') {
+    const bag = new THREE.Group();
+    addMesh(bag, boxGeo, accMat, 0, 0, 0, 0, 0, 0, 0.28, 0.32, 0.14);
+    addMesh(bag, sphereGeo, accMat, 0, 0.14, 0.01, 0, 0, 0, 0.28, 0.12, 0.15);
+    addMesh(bag, boxGeo, stdMat('#5C3A21', 0.72), -0.15, -0.02, 0, 0, 0, 0, 0.05, 0.14, 0.10);
+    addMesh(bag, boxGeo, stdMat('#5C3A21', 0.72), 0.15, -0.02, 0, 0, 0, 0, 0.05, 0.14, 0.10);
+    addMesh(bag, new THREE.OctahedronGeometry(0.045, 0), brassMat, 0, 0.03, -0.08, 0, 0, 0, 1, 1, 0.45);
+    bag.position.set(0, metrics.minY + metrics.height * 0.56, metrics.torsoBackZ - 0.06);
+    group.add(bag);
+    return group;
+  }
+
+  // 모자류: 원점(0,0,0) 기준으로 정밀 조형 후 actualHeadWidth * 1.08 로 1:1 자동 정규화 및 y = headTopY - hatHeight * 0.42 깊숙이 밀착!
+  const hat = new THREE.Group();
   if (accId === 'explorer_cap') {
-    // STEP 2 시그니처: 고글 달린 입체 탐험가 베레모 (정수리 밀착 돔 + 가죽 밴드 + 황동 고글 렌즈 2구!)
-    addMesh(group, sphereGeo, accMat, 0, H * 0.945, -0.02, 0.10, 0, -0.10, 0.56, 0.28, 0.54);
-    addMesh(group, torusGeo, stdMat('#5C3A21', 0.72), 0, H * 0.895, -0.01, Math.PI / 2 + 0.08, 0, 0, 0.49, 0.48, 0.22);
-    addMesh(group, cylGeo, brassMat, 0.02, H * 1.07, -0.03, 0, 0, -0.12, 0.045, 0.07, 0.045);
-    // 이마 위 입체 황동 고글
-    for (const sx of [-0.095, 0.095]) {
-      addMesh(group, torusGeo, brassMat, sx, H * 0.915, 0.215, 0, sx * 0.7, 0, 0.13, 0.13, 0.30);
-      addMesh(group, cylGeo, lensMat, sx, H * 0.915, 0.22, Math.PI / 2, 0, sx * 0.7, 0.11, 0.025, 0.11);
+    // 둥글고 컴팩트한 탐험가 캡 + 이마 위 정밀 고글 (거대 UFO 원반 완전 제거!)
+    const capDome = new THREE.SphereGeometry(0.5, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.58);
+    addMesh(hat, capDome, accMat, 0, 0, 0, 0.06, 0, 0, 1.0, 0.68, 1.02);
+    // 앞챙 (곡면 챙)
+    const brim = new THREE.SphereGeometry(0.46, 20, 12, -Math.PI * 0.35, Math.PI * 0.70, Math.PI * 0.42, Math.PI * 0.18);
+    addMesh(hat, brim, trimMat, 0, 0.02, 0.22, 0.24, 0, 0, 0.92, 0.35, 0.76);
+    // 이마 위 컴팩트 고글 2구
+    for (const sx of [-0.18, 0.18]) {
+      addMesh(hat, new THREE.TorusGeometry(0.11, 0.024, 10, 20), brassMat, sx, 0.16, 0.46, 0, sx * 0.5, 0, 1, 1, 1);
+      addMesh(hat, cylGeo, lensMat, sx, 0.16, 0.465, Math.PI / 2, 0, sx * 0.5, 0.18, 0.03, 0.18);
     }
-    addMesh(group, boxGeo, brassMat, 0, H * 0.915, 0.225, 0, 0, 0, 0.07, 0.025, 0.03);
+    addMesh(hat, boxGeo, brassMat, 0, 0.16, 0.48, 0, 0, 0, 0.14, 0.035, 0.03);
   } else if (accId === 'straw_bonnet') {
-    // 입체 돔 크라운 + 자연스럽게 곡면 처리된 밀짚 챙 + 리본 매듭
-    addMesh(group, sphereGeo, accMat, 0, H * 0.955, 0, -0.05, 0, 0, 0.48, 0.30, 0.46);
-    addMesh(group, torusGeo, accMat, 0, H * 0.905, 0, Math.PI / 2 - 0.05, 0, 0, 0.64, 0.62, 0.22);
-    addMesh(group, torusGeo, stdMat(accC2, 0.55), 0, H * 0.925, 0, Math.PI / 2 - 0.05, 0, 0, 0.47, 0.45, 0.16);
-    addMesh(group, boxGeo, stdMat(accC2, 0.55), 0.18, H * 0.92, -0.15, 0.3, 0.5, 0.2, 0.08, 0.22, 0.025);
+    const crown = new THREE.SphereGeometry(0.42, 22, 14, 0, Math.PI * 2, 0, Math.PI * 0.55);
+    addMesh(hat, crown, accMat, 0, 0.04, 0, 0, 0, 0, 1.0, 0.85, 1.0);
+    const brim = new THREE.ConeGeometry(0.66, 0.16, 28, 1, true);
+    addMesh(hat, brim, accMat, 0, 0.03, 0, 0, 0, 0, 1.0, 1.0, 1.0);
+    addMesh(hat, new THREE.TorusGeometry(0.42, 0.042, 10, 28), trimMat, 0, 0.11, 0, Math.PI / 2, 0, 0, 1, 1, 1);
   } else if (accId === 'sprout_beret') {
-    // 폭신한 입체 베레모 + 곡선 줄기 + 쌍잎 새싹
-    addMesh(group, sphereGeo, accMat, 0.02, H * 0.955, -0.01, 0.08, 0, -0.12, 0.56, 0.26, 0.54);
-    addMesh(group, torusGeo, stdMat(accC2, 0.6), 0, H * 0.90, -0.01, Math.PI / 2 + 0.06, 0, 0, 0.48, 0.46, 0.18);
-    addMesh(group, cylGeo, stdMat('#15803D', 0.6), 0.02, H * 1.08, 0, 0, 0, -0.18, 0.03, 0.14, 0.03);
-    addMesh(group, sphereGeo, stdMat('#4ADE80', 0.45), 0.10, H * 1.13, 0, 0, 0, -0.5, 0.15, 0.07, 0.08);
-    addMesh(group, sphereGeo, stdMat('#22C55E', 0.45), -0.05, H * 1.12, 0.03, 0, 0, 0.45, 0.13, 0.06, 0.07);
+    const dome = new THREE.SphereGeometry(0.52, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.56);
+    addMesh(hat, dome, accMat, 0.04, 0.02, -0.02, 0.08, 0, -0.14, 1.06, 0.54, 1.02);
+    addMesh(hat, cylGeo, stdMat('#15803D', 0.6), 0.02, 0.34, 0, 0, 0, -0.15, 0.04, 0.18, 0.04);
+    addMesh(hat, sphereGeo, stdMat('#4ADE80', 0.45), 0.12, 0.42, 0, 0, 0, -0.5, 0.22, 0.09, 0.11);
+    addMesh(hat, sphereGeo, stdMat('#22C55E', 0.45), -0.08, 0.40, 0.03, 0, 0, 0.45, 0.19, 0.08, 0.10);
   } else if (accId === 'flower_crown') {
-    // 풍성한 덩굴 화관 + 8송이 입체 꽃봉오리 & 잎사귀
-    addMesh(group, torusGeo, stdMat('#166534', 0.68), 0, H * 0.92, 0.01, Math.PI / 2 - 0.08, 0, 0, 0.52, 0.50, 0.22);
+    addMesh(hat, new THREE.TorusGeometry(0.46, 0.048, 10, 28), stdMat('#166534', 0.68), 0, 0.06, 0, Math.PI / 2, 0, 0, 1, 1, 1);
     for (let i = 0; i < 8; i++) {
       const a = (i / 8) * Math.PI * 2;
-      const fx = Math.cos(a) * 0.26;
-      const fz = Math.sin(a) * 0.25;
-      addMesh(group, sphereGeo, stdMat(i % 2 === 0 ? accC2 : '#FBCFE8', 0.42), fx, H * 0.94, fz, 0, a, 0, 0.11, 0.08, 0.11);
-      addMesh(group, sphereGeo, stdMat('#FEF08A', 0.35), fx * 1.04, H * 0.95, fz * 1.04, 0, 0, 0, 0.045, 0.045, 0.045);
+      const fx = Math.cos(a) * 0.46;
+      const fz = Math.sin(a) * 0.46;
+      addMesh(hat, sphereGeo, stdMat(i % 2 === 0 ? accC2 : '#FBCFE8', 0.42), fx, 0.09, fz, 0, a, 0, 0.16, 0.12, 0.16);
+      addMesh(hat, sphereGeo, stdMat('#FEF08A', 0.35), fx * 1.03, 0.11, fz * 1.03, 0, 0, 0, 0.06, 0.06, 0.06);
     }
-  } else if (accId === 'star_backpack') {
-    // 입체 캔버스 탐험 배낭 (본체 + 둥근 덮개 + 측면 포켓 + 멜빵 끈 + 황금 별 버클 + 말린 침낭 롤!)
-    addMesh(group, boxGeo, accMat, 0, H * 0.56, -0.22, 0, 0, 0, 0.36, 0.40, 0.20);
-    addMesh(group, sphereGeo, accMat, 0, H * 0.74, -0.21, 0, 0, 0, 0.36, 0.16, 0.21);
-    addMesh(group, boxGeo, stdMat('#5C3A21', 0.7), -0.19, H * 0.52, -0.21, 0, 0, 0, 0.07, 0.18, 0.14);
-    addMesh(group, boxGeo, stdMat('#5C3A21', 0.7), 0.19, H * 0.52, -0.21, 0, 0, 0, 0.07, 0.18, 0.14);
-    addMesh(group, cylGeo, stdMat(accC2, 0.65), 0, H * 0.80, -0.22, 0, 0, Math.PI / 2, 0.11, 0.42, 0.11);
-    addMesh(group, new THREE.OctahedronGeometry(0.065, 0), brassMat, 0, H * 0.61, -0.33, 0, 0, 0, 1, 1, 0.5);
   }
+
+  // Head-Slice 1:1 자동 스케일 정규화 (hatWidth === actualHeadWidth * 1.08, y === headTopY - hatHeight * 0.42)
+  hat.updateMatrixWorld(true);
+  const rawHatBox = new THREE.Box3().setFromObject(hat);
+  const rawHatSize = rawHatBox.getSize(new THREE.Vector3());
+  const rawHatWidth = Math.max(0.1, rawHatSize.x);
+  const targetWidth = metrics.actualHeadWidth * (accId === 'straw_bonnet' ? 1.24 : 1.08);
+  const scaleFactor = targetWidth / rawHatWidth;
+  hat.scale.setScalar(scaleFactor);
+  hat.updateMatrixWorld(true);
+
+  const scaledBox = new THREE.Box3().setFromObject(hat);
+  const hatHeight = scaledBox.max.y - scaledBox.min.y;
+  const hatCenter = scaledBox.getCenter(new THREE.Vector3());
+  hat.position.set(
+    metrics.headCenterX - hatCenter.x,
+    metrics.headTopY - (hatHeight * 0.42) - scaledBox.min.y,
+    metrics.headCenterZ - hatCenter.z
+  );
+  group.add(hat);
   return group;
 }
 
-// ==================== STEP 0.1 & STEP 6.1: 100% Meshy player.glb / player_tpose.glb 기반 아바타 빌더 ====================
+// ==================== STEP 2: 100% Meshy player.glb + 부위별 높이 슬라이스 코디 셰이더 + 1:1 Head-Slice 피팅 아바타 빌더 ====================
 export function buildPetitPlanetStylizedAvatar(rawAvatarCfg, worldScale = 1.0, withShadow = true, isStudioView = false) {
   const cfg = normalizeAvatarState(rawAvatarCfg);
   const root = new THREE.Group();
 
   if (withShadow) {
     const sh = new THREE.Mesh(
-      new THREE.PlaneGeometry(1.45, 1.45),
+      new THREE.PlaneGeometry(1.35, 1.35),
       new THREE.MeshBasicMaterial({ map: getSoftShadowTexture(), transparent: true, opacity: 0.88, depthWrite: false })
     );
     sh.rotation.x = -Math.PI / 2;
@@ -364,17 +474,14 @@ export function buildPetitPlanetStylizedAvatar(rawAvatarCfg, worldScale = 1.0, w
   const bodyPivot = new THREE.Group();
   root.add(bodyPivot);
 
-  // 스튜디오와 인게임 모두 자연스럽게 팔을 내린 스켈레탈 클립이 내장된 player.glb를 최우선 로드 (T-포즈 방지!)
   const preferredKey = isGLBReady('player') ? 'player' : 'player_tpose';
   const glbInst = instantiateGLB(preferredKey, 1.0) || instantiateGLB('player_tpose', 1.0);
 
-  // 양손 대각선 대형 도구 파지 캐리어 (가슴·허리 앞 y=0.78m 에서 우하단 ➔ 좌상단 대각선 파지!)
   const toolCarrier = new THREE.Group();
   toolCarrier.position.set(0.18, PLAYER_UNIT_HEIGHT * 0.44, 0.28);
   toolCarrier.rotation.set(0.32, -0.28, 0.62);
   bodyPivot.add(toolCarrier);
 
-  // 머리 위 작물 수확 자랑 소켓 (crop.glb 우선 활용!)
   const overheadPrizeSocket = new THREE.Group();
   overheadPrizeSocket.position.set(0, PLAYER_UNIT_HEIGHT * 1.08, 0.12);
   overheadPrizeSocket.visible = false;
@@ -389,30 +496,20 @@ export function buildPetitPlanetStylizedAvatar(rawAvatarCfg, worldScale = 1.0, w
   if (glbInst) {
     bodyPivot.add(glbInst.wrapper);
 
-    // 코디 스튜디오에서 유저가 메인/투톤 염색 색상을 커스텀한 경우 GLB PBR 셰이더 유니폼에 부드러운 투톤 틴트 반영!
-    const activeTopDye = cfg.parts.dress !== 'none' ? cfg.dyes.dress : cfg.dyes.top;
-    const isCustomDyed = activeTopDye && (activeTopDye[0] !== '#2F764A' || activeTopDye[1] !== '#FAF5E8');
-    if (isCustomDyed) {
-      glbInst.rawClone.traverse((n) => {
-        if (!n.isMesh) return;
-        const mats = Array.isArray(n.material) ? n.material : [n.material];
-        mats.forEach((m) => {
-          if (m?.userData?.aoUniforms) {
-            m.userData.aoUniforms.uTintColA.value.set(activeTopDye[0]);
-            m.userData.aoUniforms.uTintColB.value.set(activeTopDye[1]);
-            m.userData.aoUniforms.uTintMix.value = 0.42;
-          }
-        });
-      });
-    }
+    // 1) 실제 머리·몸통 버텍스 실측 (Head-Slice BBox)
+    const headMetrics = measureAvatarHeadSlice(glbInst.wrapper);
 
-    const wardAttach = buildWardrobeAttachments(cfg);
+    // 2) 부위별 3D 높이 슬라이스 코디 셰이더 즉시 적용 (헤어·얼굴/렌즈·상의·하의·양말·신발 100% 실제 변경!)
+    applyWardrobeHeightSliceShader(glbInst, cfg, headMetrics);
+
+    // 3) 1:1 실측 기반 모자·가방 정밀 피팅 장착
+    const wardAttach = buildWardrobeAttachments(cfg, headMetrics);
     bodyPivot.add(wardAttach);
 
-    const alchGear = buildStarlightAlchemistGear(cfg);
-    bodyPivot.add(alchGear.gear);
+    // 4) 몸통 관통 없는 어깨 위 별빛 요정(Star Wisp) 동반자
+    const alchGear = isStudioView ? null : buildStarWispCompanion();
+    if (alchGear) bodyPivot.add(alchGear.gear);
 
-    // 스켈레탈 본 초기 포즈 백업 (액션 스윙 후 깔끔하게 원위치 복원)
     const boneRest = {};
     if (glbInst.rigBones) {
       for (const [bk, bone] of Object.entries(glbInst.rigBones)) {
@@ -429,6 +526,7 @@ export function buildPetitPlanetStylizedAvatar(rawAvatarCfg, worldScale = 1.0, w
       toolCarrier,
       overheadPrizeSocket,
       alchGear,
+      headMetrics,
       equippedToolId: null,
       lastAnimMs: 0
     };
@@ -436,7 +534,6 @@ export function buildPetitPlanetStylizedAvatar(rawAvatarCfg, worldScale = 1.0, w
     return root;
   }
 
-  // GLB 비동기 로드 완료 전 0.3초 동안만 잠시 표시되는 최소 실루엣 홀더 (로드 즉시 player.glb로 100% 교체됨)
   const loadingSil = new THREE.Mesh(
     new THREE.CapsuleGeometry(0.28, 0.95, 8, 16),
     new THREE.MeshStandardMaterial({ color: '#2D7A47', roughness: 0.75, transparent: true, opacity: 0.35 })
@@ -444,8 +541,8 @@ export function buildPetitPlanetStylizedAvatar(rawAvatarCfg, worldScale = 1.0, w
   loadingSil.position.y = 0.82;
   bodyPivot.add(loadingSil);
 
-  const alchGearFallback = buildStarlightAlchemistGear(cfg);
-  bodyPivot.add(alchGearFallback.gear);
+  const alchGearFallback = isStudioView ? null : buildStarWispCompanion();
+  if (alchGearFallback) bodyPivot.add(alchGearFallback.gear);
 
   root.scale.setScalar(worldScale);
   root.userData.glbRig = {
@@ -715,12 +812,108 @@ function withThumbRenderer(fn) {
   } catch (_) {}
 }
 
+// STEP 5: 우하단 [도구링] / [맨손] 알약 도형 완전 퇴출 ➔ 고해상도 일러스트 손바닥/도구 아이콘!
+function drawIllustratedHandIcon() {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 256;
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, 256, 256);
+
+  // 따뜻한 금빛 오라
+  const aura = ctx.createRadialGradient(128, 128, 22, 128, 128, 118);
+  aura.addColorStop(0, 'rgba(254, 240, 138, 0.48)');
+  aura.addColorStop(1, 'rgba(254, 240, 138, 0)');
+  ctx.fillStyle = aura;
+  ctx.beginPath();
+  ctx.arc(128, 128, 118, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.save();
+  ctx.translate(128, 138);
+  ctx.rotate(-0.12);
+
+  // 손목 소매 커프스 (포레스트 그린 + 골드 라인)
+  ctx.fillStyle = '#1E5631';
+  ctx.strokeStyle = '#E8C67A';
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.roundRect(-42, 46, 84, 34, 14);
+  ctx.fill();
+  ctx.stroke();
+
+  // 손바닥 & 5개 손가락 (탐험가 가죽/크림 장갑)
+  const skinGrad = ctx.createLinearGradient(-46, -86, 46, 54);
+  skinGrad.addColorStop(0, '#FFF6E8');
+  skinGrad.addColorStop(0.65, '#F9D7B2');
+  skinGrad.addColorStop(1, '#E6B282');
+  ctx.fillStyle = skinGrad;
+  ctx.strokeStyle = '#7C4D2B';
+  ctx.lineWidth = 5.5;
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+
+  // 엄지
+  ctx.beginPath();
+  ctx.ellipse(-48, 4, 14, 30, -0.58, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // 검지·중지·약지·소지
+  const fingers = [
+    [-30, -56, 12, 34, -0.14],
+    [-8, -68, 12.5, 38, -0.02],
+    [15, -62, 12, 35, 0.08],
+    [35, -42, 10.5, 28, 0.22]
+  ];
+  for (const [fx, fy, rx, ry, rot] of fingers) {
+    ctx.beginPath();
+    ctx.ellipse(fx, fy, rx, ry, rot, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // 손바닥 본체
+  ctx.beginPath();
+  ctx.roundRect(-42, -30, 84, 82, 28);
+  ctx.fill();
+  ctx.stroke();
+
+  // 손바닥 중앙 황금 별빛 엠블럼
+  ctx.fillStyle = '#F59E0B';
+  ctx.beginPath();
+  ctx.moveTo(0, -10);
+  ctx.lineTo(8, 8);
+  ctx.lineTo(26, 14);
+  ctx.lineTo(8, 20);
+  ctx.lineTo(0, 38);
+  ctx.lineTo(-8, 20);
+  ctx.lineTo(-26, 14);
+  ctx.lineTo(-8, 8);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+
+  // 반짝임 스파클 2개
+  ctx.fillStyle = '#FEF08A';
+  for (const [sx, sy, sr] of [[194, 58, 9], [56, 72, 6.5]]) {
+    ctx.beginPath();
+    ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  return c.toDataURL('image/png');
+}
+
 export function ensure3DThumbnailsGenerated() {
   if (thumbsGenerated) return { toolIconDataUrls, partThumbDataUrls };
   thumbsGenerated = true;
 
+  // 맨손은 고해상도 일러스트 손바닥 아이콘으로 교체 (알약 도형 완전 제거!)
+  toolIconDataUrls.set('hand', drawIllustratedHandIcon());
+
   withThumbRenderer((ren, sc, cam, canvas) => {
     for (const tool of RADIAL_TOOLS) {
+      if (tool.id === 'hand') continue;
       const holder = new THREE.Group();
       const mesh = build3DToolMesh(tool.id);
       const box = new THREE.Box3().setFromObject(mesh);
@@ -743,61 +936,282 @@ export function ensure3DThumbnailsGenerated() {
   return { toolIconDataUrls, partThumbDataUrls };
 }
 
-function buildPartPreviewIconMesh(catId, part) {
-  const g = new THREE.Group();
-  const mat = createOmbreTwoToneMaterial(part.baseC1 || '#2D7A47', part.baseC2 || '#FAF4E6', -0.25, 0.25, { roughness: 0.58 });
+// STEP 2.3: 좌측 코디 카탈로그 마카롱/네모 상자 썸네일 퇴출 ➔ 실제 의상·모자·렌즈·신발 고해상도 일러스트!
+function drawPartIllustration(catId, part) {
+  const c = document.createElement('canvas');
+  c.width = 200;
+  c.height = 200;
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, 200, 200);
+
+  const c1 = part.baseC1 || '#2D7A47';
+  const c2 = part.baseC2 || '#FAF4E6';
+  const grad = ctx.createLinearGradient(40, 25, 160, 175);
+  grad.addColorStop(0, c1);
+  grad.addColorStop(1, c2);
+
+  ctx.save();
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+
+  if (part.isNone) {
+    ctx.strokeStyle = '#94A3B8';
+    ctx.lineWidth = 8;
+    ctx.beginPath();
+    ctx.arc(100, 100, 52, 0, Math.PI * 2);
+    ctx.moveTo(64, 64);
+    ctx.lineTo(136, 136);
+    ctx.stroke();
+    ctx.restore();
+    return c.toDataURL('image/png');
+  }
+
   if (catId === 'hair') {
-    addMesh(g, sphereGeo, mat, 0, 0.06, 0, 0, 0, 0, 0.54, 0.48, 0.52);
-    addMesh(g, coneGeo, mat, -0.22, -0.10, 0.08, Math.PI, 0, -0.15, 0.16, 0.34, 0.16);
-    addMesh(g, coneGeo, mat, 0.22, -0.10, 0.08, Math.PI, 0, 0.15, 0.16, 0.34, 0.16);
+    // 옴브레 헤어 일러스트
+    ctx.fillStyle = grad;
+    ctx.strokeStyle = '#2B1D12';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.arc(100, 88, 56, Math.PI, 0);
+    ctx.bezierCurveTo(166, 108, 164, 158, 144, 170);
+    ctx.lineTo(132, 132);
+    ctx.quadraticCurveTo(100, 108, 68, 132);
+    ctx.lineTo(56, 170);
+    ctx.bezierCurveTo(36, 158, 34, 108, 44, 88);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // 앞머리 하이라이트 아치
+    ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.arc(100, 84, 38, Math.PI * 1.18, Math.PI * 1.82);
+    ctx.stroke();
   } else if (catId === 'face') {
-    const iris = createOmbreTwoToneMaterial(part.baseC1 || '#1E6B4B', part.baseC2 || '#8CE8B5', -0.15, 0.15, { physical: true });
-    addMesh(g, sphereGeo, stdMat('#FFFFFF', 0.2), -0.16, 0, 0, 0, 0, 0, 0.24, 0.28, 0.10);
-    addMesh(g, sphereGeo, iris, -0.16, 0, 0.03, 0, 0, 0, 0.19, 0.23, 0.09);
-    addMesh(g, sphereGeo, stdMat('#FFFFFF', 0.2), 0.16, 0, 0, 0, 0, 0, 0.24, 0.28, 0.10);
-    addMesh(g, sphereGeo, iris, 0.16, 0, 0.03, 0, 0, 0, 0.19, 0.23, 0.09);
-  } else if (catId === 'shoes') {
-    addMesh(g, boxGeo, stdMat('#FFFFFF', 0.45), -0.15, -0.08, 0, 0, 0.2, 0, 0.22, 0.06, 0.36);
-    addMesh(g, sphereGeo, mat, -0.15, 0, 0, 0, 0.2, 0, 0.21, 0.16, 0.34);
-    addMesh(g, boxGeo, stdMat('#FFFFFF', 0.45), 0.15, -0.08, 0, 0, -0.2, 0, 0.22, 0.06, 0.36);
-    addMesh(g, sphereGeo, mat, 0.15, 0, 0, 0, -0.2, 0, 0.21, 0.16, 0.34);
+    // 선명한 컬러렌즈 눈동자 한 쌍 + 반사광 하이라이트
+    for (const cx of [64, 136]) {
+      ctx.fillStyle = '#FFFFFF';
+      ctx.strokeStyle = '#1E293B';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.ellipse(cx, 104, 28, 34, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      const ig = ctx.createLinearGradient(cx, 74, cx, 134);
+      ig.addColorStop(0, c1);
+      ig.addColorStop(1, c2);
+      ctx.fillStyle = ig;
+      ctx.beginPath();
+      ctx.ellipse(cx, 106, 20, 26, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#0F172A';
+      ctx.beginPath();
+      ctx.arc(cx, 104, 9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath();
+      ctx.arc(cx - 8, 92, 6, 0, Math.PI * 2);
+      ctx.arc(cx + 7, 114, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+      // 속눈썹 라인
+      ctx.strokeStyle = '#1E293B';
+      ctx.lineWidth = 7;
+      ctx.beginPath();
+      ctx.arc(cx, 104, 29, Math.PI * 1.12, Math.PI * 1.88);
+      ctx.stroke();
+    }
+  } else if (catId === 'top' || catId === 'dress') {
+    // 셔츠/조끼/원피스 실루엣
+    ctx.fillStyle = grad;
+    ctx.strokeStyle = '#1E293B';
+    ctx.lineWidth = 5.5;
+    ctx.beginPath();
+    ctx.moveTo(72, 36);
+    ctx.lineTo(128, 36);
+    ctx.lineTo(170, 68);
+    ctx.lineTo(150, 98);
+    ctx.lineTo(136, 86);
+    if (catId === 'dress') {
+      ctx.lineTo(158, 174);
+      ctx.lineTo(42, 174);
+      ctx.lineTo(64, 86);
+    } else {
+      ctx.lineTo(138, 166);
+      ctx.lineTo(62, 166);
+      ctx.lineTo(64, 86);
+    }
+    ctx.lineTo(50, 98);
+    ctx.lineTo(30, 68);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // 카라 & 단추 디테일
+    ctx.fillStyle = c2;
+    ctx.beginPath();
+    ctx.moveTo(74, 36);
+    ctx.lineTo(100, 68);
+    ctx.lineTo(126, 36);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  } else if (catId === 'bottom') {
+    // 반바지 / 치마 실루엣
+    ctx.fillStyle = grad;
+    ctx.strokeStyle = '#1E293B';
+    ctx.lineWidth = 5.5;
+    ctx.beginPath();
+    ctx.moveTo(52, 42);
+    ctx.lineTo(148, 42);
+    ctx.lineTo(160, 162);
+    ctx.lineTo(108, 162);
+    ctx.lineTo(100, 108);
+    ctx.lineTo(92, 162);
+    ctx.lineTo(40, 162);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // 가죽 벨트 허리띠
+    ctx.fillStyle = '#5C3A21';
+    ctx.fillRect(52, 42, 96, 16);
+    ctx.fillStyle = '#FACC15';
+    ctx.fillRect(92, 43, 16, 14);
   } else if (catId === 'socks') {
-    addMesh(g, cylGeo, mat, -0.13, 0, 0, 0, 0, 0, 0.16, 0.42, 0.16);
-    addMesh(g, cylGeo, mat, 0.13, 0, 0, 0, 0, 0, 0.16, 0.42, 0.16);
+    // 양말 한 쌍
+    for (const ox of [-26, 26]) {
+      ctx.fillStyle = c1;
+      ctx.strokeStyle = '#1E293B';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.roundRect(100 + ox - 18, 36, 36, 98, 14);
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.ellipse(100 + ox + 10, 144, 28, 18, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = c2;
+      ctx.fillRect(100 + ox - 16, 54, 32, 10);
+      ctx.fillRect(100 + ox - 16, 70, 32, 8);
+    }
+  } else if (catId === 'shoes') {
+    // 운동화 / 워커부츠 측면 일러스트
+    ctx.fillStyle = grad;
+    ctx.strokeStyle = '#1E293B';
+    ctx.lineWidth = 5.5;
+    ctx.beginPath();
+    ctx.moveTo(42, 86);
+    ctx.lineTo(86, 76);
+    ctx.lineTo(118, 106);
+    ctx.quadraticCurveTo(164, 108, 168, 138);
+    ctx.lineTo(36, 138);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // 하얀 밑창
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath();
+    ctx.roundRect(32, 136, 140, 22, 10);
+    ctx.fill();
+    ctx.stroke();
   } else if (catId === 'acc') {
     if (part.slot === 'bag') {
-      addMesh(g, boxGeo, mat, 0, 0, 0, 0.1, 0.35, 0, 0.42, 0.46, 0.24);
+      // 탐험가 캔버스 배낭
+      ctx.fillStyle = grad;
+      ctx.strokeStyle = '#3E2716';
+      ctx.lineWidth = 5.5;
+      ctx.beginPath();
+      ctx.roundRect(46, 46, 108, 124, 24);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = c2;
+      ctx.beginPath();
+      ctx.roundRect(54, 48, 92, 46, 18);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#EAB308';
+      ctx.beginPath();
+      ctx.arc(100, 94, 12, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (part.id === 'flower_crown') {
+      // 들꽃 화관
+      ctx.strokeStyle = '#166534';
+      ctx.lineWidth = 12;
+      ctx.beginPath();
+      ctx.ellipse(100, 106, 62, 34, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        const fx = 100 + Math.cos(a) * 60;
+        const fy = 106 + Math.sin(a) * 32;
+        ctx.fillStyle = i % 2 === 0 ? c2 : '#FBCFE8';
+        ctx.beginPath();
+        ctx.arc(fx, fy, 13, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#FACC15';
+        ctx.beginPath();
+        ctx.arc(fx, fy, 5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (part.id === 'straw_bonnet') {
+      // 밀짚 썬햇
+      ctx.fillStyle = c1;
+      ctx.strokeStyle = '#7C4D2B';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.ellipse(100, 128, 76, 26, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(100, 114, 46, Math.PI, 0);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = c2;
+      ctx.fillRect(54, 106, 92, 16);
     } else {
-      addMesh(g, sphereGeo, mat, 0, 0.04, 0, -0.1, 0.2, 0, 0.56, 0.28, 0.54);
-      addMesh(g, cylGeo, stdMat(part.baseC2 || '#FAF4E6', 0.5), 0, -0.05, 0.14, 0.15, 0, 0, 0.52, 0.04, 0.40);
+      // 탐험가 캡 / 새싹 베레모
+      ctx.fillStyle = grad;
+      ctx.strokeStyle = '#1E293B';
+      ctx.lineWidth = 5.5;
+      ctx.beginPath();
+      ctx.arc(100, 112, 54, Math.PI, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = c2;
+      ctx.beginPath();
+      ctx.ellipse(116, 116, 56, 16, 0.1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      if (part.id === 'explorer_cap') {
+        for (const gx of [78, 118]) {
+          ctx.fillStyle = '#38BDF8';
+          ctx.strokeStyle = '#EAB308';
+          ctx.lineWidth = 5;
+          ctx.beginPath();
+          ctx.arc(gx, 96, 14, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+      } else {
+        ctx.fillStyle = '#4ADE80';
+        ctx.beginPath();
+        ctx.ellipse(108, 48, 18, 9, -0.45, 0, Math.PI * 2);
+        ctx.ellipse(90, 50, 15, 8, 0.45, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
-  } else if (catId === 'bottom') {
-    addMesh(g, cylGeo, mat, -0.12, -0.04, 0, 0, 0, 0, 0.22, 0.36, 0.22);
-    addMesh(g, cylGeo, mat, 0.12, -0.04, 0, 0, 0, 0, 0.22, 0.36, 0.22);
-    addMesh(g, boxGeo, stdMat('#5C3A21', 0.55), 0, 0.14, 0, 0, 0, 0, 0.46, 0.06, 0.26);
-  } else {
-    addMesh(g, cylGeo, mat, 0, 0.04, 0, 0, 0, 0, 0.44, 0.46, 0.30);
-    addMesh(g, coneGeo, mat, 0, -0.16, 0, 0, 0, 0, 0.62, 0.32, 0.48);
   }
-  return g;
+  ctx.restore();
+  return c.toDataURL('image/png');
 }
 
 function ensureCategoryPartThumbs(catId) {
   if (!catId || generatedPartCats.has(catId)) return;
   generatedPartCats.add(catId);
-
-  withThumbRenderer((ren, sc, cam, canvas) => {
-    const list = DRESSUP_PARTS[catId] || [];
-    cam.position.set(0.18, 0.12, 1.35);
-    cam.lookAt(0, 0, 0);
-    for (const part of list) {
-      const m = buildPartPreviewIconMesh(catId, part);
-      sc.add(m);
-      ren.render(sc, cam);
-      partThumbDataUrls.set(`${catId}:${part.id}`, canvas.toDataURL('image/png'));
-      sc.remove(m);
-    }
-  });
+  const list = DRESSUP_PARTS[catId] || [];
+  for (const part of list) {
+    partThumbDataUrls.set(`${catId}:${part.id}`, drawPartIllustration(catId, part));
+  }
 }
 
 export function getTool3DThumb(toolId) {

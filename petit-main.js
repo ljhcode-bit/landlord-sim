@@ -54,7 +54,8 @@ import {
   buildWildflowerNodeMesh,
   buildMineralVeinMesh,
   buildDevilFruitMesh,
-  buildDevilFruitNodeMesh,
+  buildDroppedDevilFruitMesh,
+  buildProximityFocusRingMesh,
   buildFrontierClearableMesh,
   buildWaterPurifierMesh,
   buildSeawaterSpotMesh,
@@ -81,11 +82,12 @@ import { getSkyGradientTexture, getStardustGlowTexture, getMaterialCardArtUrl } 
 import { preloadPetitGLBModels, instantiateGLB, getLoadedGLBStatus, PLAYER_UNIT_HEIGHT } from './petit-glb-loader.js';
 import { createSystemsController } from './petit-systems.js';
 
-const SAVE_KEY = 'petit_planet_meshy_glb_v14';
+const SAVE_KEY = 'lumina_terra_world_v15';
+// STEP 3.2: 마당 설비(정수기·출하 상자)는 중앙 화단 뒤가 아닌 내 오두막(house.glb) 옆 작업 마당에 정갈하게 배치!
 const STARTER_CABIN_POS = { x: -12.8, z: -6.2 };
-const PURIFIER_POS = { x: -7.6, z: -5.8 };
-const SHIPPING_BOX_POS = { x: -10.2, z: 0.4 };
-const COCO_GUIDE_POS = { x: 2.6, z: 2.1 };
+const PURIFIER_POS = { x: -17.4, z: -2.8 };
+const SHIPPING_BOX_POS = { x: -9.8, z: -1.8 };
+const COCO_GUIDE_POS = { x: 3.4, z: 2.6 };
 
 function createDefaultOpenFieldTerrain() {
   const grid = [];
@@ -257,6 +259,7 @@ let purifierMesh = null;
 let shippingBoxBounce = 0;
 let cabinHouseMesh = null;
 let mintTargetFrame = null;
+let proximityFocusRing = null;
 let underfootGuideRing = null;
 let skyBeaconMesh = null;
 let ghostGroup = null;
@@ -267,11 +270,17 @@ const placedMeshes = new Map();
 const treeEntities = [];
 const satelliteTrees = [];
 const resourceNodes = [];
+const droppedFruits = [];
 const fishEntities = [];
 const fxParticles = [];
 const poppingDrops = [];
 const resonanceWaves = [];
-const buildingColliders = [];
+// STEP 1: RigidBodyPhysicsEngine 강체 충돌체 풀 (원기둥 기둥/바위 + 강체 AABB 건물/설비)
+const PLAYER_COLLISION_RADIUS = 0.42;
+const PHYSICS_SUB_STEPS = 4;
+const cylinderColliders = [];
+const aabbColliders = [];
+const buildingColliders = aabbColliders;
 const buildingFadeTargets = [];
 const fadedMaterialsMap = new Map();
 
@@ -487,32 +496,70 @@ function mountUI(hadSave) {
     `;
   }).join('');
 
+  const buildLuminaEmblemHtml = (compact = false) => `
+    <div class="lt-emblem-wrap ${compact ? 'compact' : ''}" aria-label="LUMINA TERRA Celestial Astrolabe Emblem">
+      <svg class="lt-astro-ring-outer" viewBox="0 0 200 200" fill="none">
+        <defs>
+          <linearGradient id="ltGoldOuter" x1="0" y1="0" x2="200" y2="200">
+            <stop offset="0%" stop-color="#FFFDF0"/>
+            <stop offset="35%" stop-color="#F2D078"/>
+            <stop offset="70%" stop-color="#C89333"/>
+            <stop offset="100%" stop-color="#FFF5C4"/>
+          </linearGradient>
+        </defs>
+        <circle cx="100" cy="100" r="92" stroke="url(#ltGoldOuter)" stroke-width="3.2" stroke-dasharray="14 6 4 6"/>
+        <circle cx="100" cy="100" r="84" stroke="url(#ltGoldOuter)" stroke-width="1.6" opacity="0.8"/>
+        <polygon points="100,2 105,14 95,14" fill="#FFF8D6"/>
+        <polygon points="100,198 105,186 95,186" fill="#FFF8D6"/>
+        <polygon points="2,100 14,95 14,105" fill="#FFF8D6"/>
+        <polygon points="198,100 186,95 186,105" fill="#FFF8D6"/>
+      </svg>
+      <svg class="lt-astro-ring-inner" viewBox="0 0 180 180" fill="none">
+        <circle cx="90" cy="90" r="76" stroke="#E8C67A" stroke-width="2.4" opacity="0.9"/>
+        <ellipse cx="90" cy="90" rx="74" ry="30" stroke="#7DD3FC" stroke-width="1.8" opacity="0.72" transform="rotate(-24 90 90)"/>
+        <ellipse cx="90" cy="90" rx="74" ry="30" stroke="#FDE047" stroke-width="1.6" opacity="0.68" transform="rotate(28 90 90)"/>
+        <circle cx="164" cy="90" r="4.5" fill="#FEF08A"/>
+        <circle cx="16" cy="90" r="3.5" fill="#7DD3FC"/>
+      </svg>
+      <svg class="lt-emblem-core" viewBox="0 0 120 120" fill="none">
+        <defs>
+          <radialGradient id="ltPlanetGrad" cx="42%" cy="34%" r="64%">
+            <stop offset="0%" stop-color="#6EE7B7"/>
+            <stop offset="52%" stop-color="#059669"/>
+            <stop offset="100%" stop-color="#064E3B"/>
+          </radialGradient>
+        </defs>
+        <circle cx="60" cy="60" r="46" fill="url(#ltPlanetGrad)" stroke="#F4D58D" stroke-width="3.5"/>
+        <path d="M22 75 C42 63, 78 63, 98 75 C88 99, 32 99, 22 75 Z" fill="#065F46" opacity="0.85"/>
+        <path d="M56 78 L56 46 Q60 40 64 46 L64 78 Z" fill="#FDE68A"/>
+        <circle cx="60" cy="39" r="18" fill="#34D399" stroke="#FEF9C3" stroke-width="2"/>
+        <circle cx="46" cy="46" r="11" fill="#10B981"/>
+        <circle cx="74" cy="46" r="11" fill="#6EE7B7"/>
+        <circle cx="60" cy="34" r="5" fill="#FEF08A"/>
+      </svg>
+    </div>
+  `;
+
   container.innerHTML = `
     <div id="petit-planet-canvas-wrap"></div>
 
-    <!-- 2단계 인트로 -->
+    <!-- STEP 6: 『루미나 테라 : 소원의 세계수 (LUMINA TERRA)』 2단계 럭셔리 천구 엠블럼 인트로 -->
     <div id="pp-intro-overlay">
       <div id="pp-intro-white-splash">
-        <svg width="116" height="116" viewBox="0 0 120 120" fill="none" aria-label="Petit Planet Studio Logo">
-          <circle cx="60" cy="64" r="42" fill="#E8F8EE" stroke="#2D7A47" stroke-width="4"/>
-          <path d="M24 76 C42 66, 78 66, 96 76 C88 96, 32 96, 24 76 Z" fill="#2D7A47"/>
-          <rect x="55" y="46" width="10" height="26" rx="4" fill="#6E4726"/>
-          <circle cx="60" cy="38" r="20" fill="#22C55E"/>
-          <circle cx="46" cy="44" r="13" fill="#16A34A"/>
-          <circle cx="74" cy="44" r="13" fill="#4ADE80"/>
-          <circle cx="88" cy="24" r="5" fill="#FACC15"/>
-        </svg>
-        <div style="font-size:18px;font-weight:900;color:#14532D;letter-spacing:0.06em;">PETIT PLANET STUDIO</div>
+        ${buildLuminaEmblemHtml(false)}
+        <div class="lt-splash-brand">LUMINA TERRA</div>
+        <div class="lt-splash-sub">WISH OF THE WORLD TREE</div>
       </div>
 
       <div class="pp-intro-hero-box">
-        <div class="pp-intro-badge">🌿 340m × 340m VOLUMETRIC 3D FRONTIER & WORLD TREE</div>
-        <h1 class="pp-intro-title">쁘띠 플래닛 : 소원의 세계수</h1>
-        <p class="pp-intro-sub">볼류메트릭 3D 스카이 · 미개척 4대 프론티어 · 악마의 열매 별열매 & 12그루 세계수 생태계 공명</p>
+        ${buildLuminaEmblemHtml(true)}
+        <div class="pp-intro-badge">✨ LUMINA TERRA · OPEN-WORLD 3D NATURE SIM</div>
+        <h1 class="pp-intro-title">루미나 테라 : 소원의 세계수</h1>
+        <p class="pp-intro-sub">LUMINA TERRA : Wish of the World Tree · 340m 미개척 대자연 &amp; 12그루 세계수 공명</p>
 
         <div id="pp-intro-loader-card">
           <div class="pp-intro-load-row">
-            <span id="pp-intro-load-txt">Meshy 3D GLB 에셋 로드 중...</span>
+            <span id="pp-intro-load-txt">루미나 테라 3D 월드 &amp; GLB 에셋 로드 중...</span>
             <span id="pp-intro-load-pct">20%</span>
           </div>
           <div class="pp-intro-bar-bg"><div id="pp-intro-load-fill"></div></div>
@@ -525,30 +572,23 @@ function mountUI(hadSave) {
       </div>
     </div>
 
-    <!-- 콘솔급 레이어드 판타지 가로 HUD -->
+    <!-- STEP 5: 클린 레이어드 판타지 HUD (좌상단 1줄 상단바 + 슬림 임무 1줄 · 불필요한 원격 정제기 버튼 제거!) -->
     <div id="pp-hud-root">
-      <!-- 좌상단: 골드/레벨 + [🛠️ DEV: OFF / ON] 골드 토글 + 현재 프론티어 지역 + 메인 퀘스트 가이드 -->
-      <div class="pp-hud-top-left">
-        <div class="pp-stat-row" style="flex-wrap:wrap;">
+      <!-- 좌상단: 1줄 상단바(💰 골드 | 🌿 Lv | 🛠️ DEV: OFF/ON) + 슬림 임무 가이드 1줄 -->
+      <div id="pp-hud-top-left" class="pp-hud-top-left">
+        <div class="pp-stat-row" style="flex-wrap:nowrap;">
           <div class="pp-stat-pill"><span class="emblem-pop">💰</span> <span id="pp-coin-val" class="gold-txt">0</span> G</div>
           <div class="pp-stat-pill"><span class="emblem-pop">🌿</span> Lv.<span id="pp-lv-val">1</span></div>
-          <div class="pp-stat-pill pp-interactive" id="pp-tree-title-pill" style="cursor:pointer;" title="소원의 씨앗 DNA 연구소 열기"><span class="emblem-pop">🌱</span> <span id="pp-wt-short">빈 소원 화단</span></div>
           <button type="button" id="pp-btn-dev-toggle" title="개발자 마스터 모드 (999,999G · 전 재료×99 · 전 도구 즉시 해금)">🛠️ DEV: OFF</button>
         </div>
-        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-          <div id="pp-mission-tracker" class="pp-mission-guide pp-interactive" title="메인 퀘스트 로드맵 보기">
-            <span class="pp-mission-dot">⦿</span>
-            <span id="pp-mission-txt">메인 임무 1 · [소원의 씨앗 심기]</span>
-          </div>
-          <div id="pp-region-pill" class="pp-region-pill">🌳 소원의 세계수 중앙 계곡</div>
+        <div id="pp-mission-tracker" class="pp-mission-guide pp-interactive" title="메인 퀘스트 로드맵 보기">
+          <span class="pp-mission-dot">⦿</span>
+          <span id="pp-mission-txt">메인 임무 1 · [소원의 씨앗 심기]</span>
         </div>
       </div>
 
-      <!-- 우상단: 정제기 · 이웃 마을 · 도감 · 가방 · 설정 -->
-      <div class="pp-hud-top-right">
-        <button type="button" id="pp-top-purifier" class="pp-top-icon-btn" title="모래·숯 정제기 & 다단계 가공소">
-          <span class="ico">⚗️</span><span class="lbl">정제기</span>
-        </button>
+      <!-- 우상단: 이웃 마을 · 도감 · 가방 · 설정 (원격 정제기 버튼 제거, 마당 3D 정제기와 직접 상호작용!) -->
+      <div id="pp-hud-top-right" class="pp-hud-top-right">
         <button type="button" id="pp-top-neighbors" class="pp-top-icon-btn" title="이웃 마을 구경가기">
           <span class="ico">🌐</span><span class="lbl">이웃 마을</span>
         </button>
@@ -842,7 +882,11 @@ function initThree() {
   mintTargetFrame.visible = false;
   scene.add(mintTargetFrame);
 
-  // STEP 6: 발밑 3D 황금 퀘스트 내비게이션 링 + 목표 상공 3D Sky Beacon!
+  // STEP 4: 반경 2.2m 이내 가장 가까운 단 1개의 채집 대상에만 띄우는 얇은 황금 포커스 링!
+  proximityFocusRing = buildProximityFocusRingMesh();
+  scene.add(proximityFocusRing);
+
+  // STEP 6: 발밑 3D 황금 퀘스트 내비게이션 링 + 은은한 목표 마커
   underfootGuideRing = buildUnderfootGuideRingMesh();
   scene.add(underfootGuideRing);
 
@@ -889,65 +933,224 @@ function applyAtmosphere() {
   scene.fog = new THREE.FogExp2(new THREE.Color(originCfg.fogDay || '#98D2F5'), 0.0022);
 }
 
-// ==================== STEP 7: 건물 내부 관통 원천 차단 (THREE.Box3 벽면 슬라이딩 + 스폰 세이프티 체크) ====================
-function rebuildBuildingColliders() {
-  buildingColliders.length = 0;
+// ==================== STEP 1: RigidBodyPhysicsEngine (전수 강체 충돌체 등록 + 4단계 서브스테핑 + MTV 슬라이딩) ====================
+function rebuildAllSceneColliders() {
+  cylinderColliders.length = 0;
+  aabbColliders.length = 0;
   buildingFadeTargets.length = 0;
 
-  const registerBox = (mesh, padXZ = 0.25, isFadeBuilding = false) => {
+  if (state.currentZone !== 'planet') return;
+
+  const registerAABB = (mesh, padXZ = 0.16, isFadeBuilding = false, kind = 'building') => {
     if (!mesh) return;
     mesh.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(mesh);
     if (box.isEmpty()) return;
-    box.min.x -= padXZ;
-    box.max.x += padXZ;
-    box.min.z -= padXZ;
-    box.max.z += padXZ;
-    buildingColliders.push(box);
+    // 집 지붕 처마보다 실제 벽면/기초에 맞게 XZ를 살짝 정교화하고 최소 반경 보장
+    const cx = (box.min.x + box.max.x) * 0.5;
+    const cz = (box.min.z + box.max.z) * 0.5;
+    const halfX = Math.max(0.55, (box.max.x - box.min.x) * (isFadeBuilding ? 0.42 : 0.48) + padXZ);
+    const halfZ = Math.max(0.55, (box.max.z - box.min.z) * (isFadeBuilding ? 0.42 : 0.48) + padXZ);
+    aabbColliders.push({
+      minX: cx - halfX,
+      maxX: cx + halfX,
+      minZ: cz - halfZ,
+      maxZ: cz + halfZ,
+      kind
+    });
     if (isFadeBuilding) buildingFadeTargets.push(mesh);
   };
 
-  if (state.currentZone === 'planet') {
-    registerBox(cabinHouseMesh, 0.45, true);
-    registerBox(purifierMesh, 0.25, false);
-    registerBox(shippingBoxMesh, 0.20, false);
-    if (worldTreeMesh) {
-      const wtCenter = new THREE.Vector3(0, getTerrainHeightWorld(0, 0), 0);
-      const wtBox = new THREE.Box3(
-        new THREE.Vector3(wtCenter.x - 1.9, wtCenter.y - 1, wtCenter.z - 1.9),
-        new THREE.Vector3(wtCenter.x + 1.9, wtCenter.y + 8, wtCenter.z + 1.9)
-      );
-      buildingColliders.push(wtBox);
-    }
-    for (const [, pm] of placedMeshes.entries()) {
-      const cat = FURNITURE_CATALOG.find((c) => c.id === pm.userData?.catalogId);
-      if (cat && (cat.isHouseScale || cat.requires4StageBuild)) {
-        registerBox(pm, 0.38, true);
+  // 1) 🏡 건물(house.glb) & 마당 설비(모래·숯 정제기 / 출하 상자) 강체 AABB
+  registerAABB(cabinHouseMesh, 0.25, true, 'house');
+  registerAABB(purifierMesh, 0.12, false, 'purifier');
+  registerAABB(shippingBoxMesh, 0.12, false, 'shipping_box');
+
+  // 2) 🌳 중앙 세계수 화단 (원기둥 반경 r = 2.6m)
+  if (worldTreeMesh) {
+    cylinderColliders.push({ x: 0, z: 0, r: 2.6, kind: 'world_tree' });
+  }
+
+  // 3) ✨ 별지기 가이드 코코 (원기둥 r = 0.55m)
+  if (cocoGuideMesh) {
+    cylinderColliders.push({ x: COCO_GUIDE_POS.x, z: COCO_GUIDE_POS.z, r: 0.55, kind: 'npc' });
+  }
+
+  // 4) 🌲 모든 거목(tree.glb · 과실수 · 유저가 심은 나무): 잎 그늘 진입 가능, 기둥 원기둥(r = 0.72m) 통과 절대 불가!
+  for (const tr of treeEntities) {
+    if (tr.variant === 'flower_bush') continue;
+    tr.mesh?.updateMatrixWorld(true);
+    const wp = new THREE.Vector3();
+    tr.mesh?.getWorldPosition(wp);
+    cylinderColliders.push({ x: wp.x || tr.x, z: wp.z || tr.z, r: 0.72, kind: 'tree_trunk' });
+  }
+
+  // 5) 🌈 중앙 세계수 주변 12그루 위성 공명 나무 기둥 (원기둥 r = 0.78m)
+  for (const st of satelliteTrees) {
+    st.mesh?.updateMatrixWorld(true);
+    const wp = new THREE.Vector3();
+    st.mesh?.getWorldPosition(wp);
+    cylinderColliders.push({ x: wp.x || st.x, z: wp.z || st.z, r: 0.78, kind: 'satellite_trunk' });
+  }
+
+  // 6) 🪨 광맥 바위 · 미개척 고대 이끼바위 · 고목 그루터기 (원기둥 r = 0.85m ~ 1.15m)
+  for (const n of resourceNodes) {
+    if (n.kind === 'mineral_vein') {
+      cylinderColliders.push({ x: n.x, z: n.z, r: 0.95, kind: 'mineral_rock' });
+    } else if (n.kind === 'frontier_clearable') {
+      if (n.clearKind === 'moss_boulder') {
+        cylinderColliders.push({ x: n.x, z: n.z, r: 1.15, kind: 'moss_boulder' });
+      } else if (n.clearKind === 'ancient_stump') {
+        cylinderColliders.push({ x: n.x, z: n.z, r: 0.82, kind: 'ancient_stump' });
       }
     }
   }
+
+  // 7) 🪑 유저가 배치한 야외 건물·조형물·가구 강체 충돌체
+  for (const [, pm] of placedMeshes.entries()) {
+    const cat = FURNITURE_CATALOG.find((c) => c.id === pm.userData?.catalogId);
+    if (!cat) continue;
+    const isHouse = Boolean(cat.isHouseScale || cat.requires4StageBuild);
+    registerAABB(pm, isHouse ? 0.25 : 0.08, isHouse, 'placed_structure');
+  }
 }
 
-function isPositionInsideBuilding(wx, wz, margin = 0.58) {
-  for (const box of buildingColliders) {
-    if (wx >= box.min.x - margin && wx <= box.max.x + margin && wz >= box.min.z - margin && wz <= box.max.z + margin) {
-      return box;
+const rebuildBuildingColliders = rebuildAllSceneColliders;
+
+// STEP 1.2: 4단계 물리 서브스테핑(4x Sub-stepping) + 원-원 접선 슬라이딩 + 원-박스 벽면 슬라이딩 + 수면 장벽!
+function isWaterBlockedAt(wx, wz) {
+  if (state.currentZone !== 'planet') return false;
+  // 남서쪽 깊은 바다 수면 진입 차단 (해변 얕은 물가까지만 허용)
+  if (wz > 66 && wx < 60) return true;
+  const g = worldToGrid(wx, wz);
+  if (!g) return false;
+  const cell = state.terrain[g.gz]?.[g.gx];
+  if (cell?.water && cell.decal !== 'wood_bridge') {
+    return true;
+  }
+  return false;
+}
+
+function resolveRigidBodyMTV(px, pz) {
+  let x = px;
+  let z = pz;
+  const pr = PLAYER_COLLISION_RADIUS;
+
+  // 1) 원-원 충돌 (캐릭터 vs 모든 나무 기둥 · 바위 · 세계수 화단) ➔ 부드러운 접선 슬라이딩(Tangential Sliding)
+  for (let i = 0; i < cylinderColliders.length; i++) {
+    const c = cylinderColliders[i];
+    const dx = x - c.x;
+    const dz = z - c.z;
+    const minD = pr + c.r;
+    const distSq = dx * dx + dz * dz;
+    if (distSq < minD * minD) {
+      const dist = Math.sqrt(distSq);
+      if (dist > 0.0001) {
+        const overlap = minD - dist;
+        x += (dx / dist) * overlap;
+        z += (dz / dist) * overlap;
+      } else {
+        z += minD;
+      }
     }
   }
-  return null;
+
+  // 2) 원-박스(AABB) 충돌 (캐릭터 vs 건물 · 정제기 · 출하 상자 · 구조물) ➔ 정밀 벽면 슬라이딩(Wall-Sliding)
+  for (let i = 0; i < aabbColliders.length; i++) {
+    const b = aabbColliders[i];
+    const clampedX = Math.max(b.minX, Math.min(x, b.maxX));
+    const clampedZ = Math.max(b.minZ, Math.min(z, b.maxZ));
+    const dx = x - clampedX;
+    const dz = z - clampedZ;
+    const distSq = dx * dx + dz * dz;
+
+    if (distSq < pr * pr) {
+      if (distSq > 0.00001) {
+        const dist = Math.sqrt(distSq);
+        const overlap = pr - dist;
+        x += (dx / dist) * overlap;
+        z += (dz / dist) * overlap;
+      } else {
+        // 중심이 박스 내부에 겹쳤다면 가장 가까운 외벽 방향으로 즉시 탈출!
+        const dl = Math.abs(x - b.minX);
+        const dr = Math.abs(b.maxX - x);
+        const dt = Math.abs(z - b.minZ);
+        const db = Math.abs(b.maxZ - z);
+        const m = Math.min(dl, dr, dt, db);
+        if (m === db) z = b.maxZ + pr;
+        else if (m === dt) z = b.minZ - pr;
+        else if (m === dr) x = b.maxX + pr;
+        else x = b.minX - pr;
+      }
+    }
+  }
+
+  return { x, z };
+}
+
+function resolvePlayerMovementWithSubstepping(moveX, moveZ, speed, dt) {
+  const boundLimit = state.currentZone === 'indoor' ? 4.6 : WORLD_HALF_EXTENT;
+  const stepX = (moveX * speed * dt) / PHYSICS_SUB_STEPS;
+  const stepZ = (moveZ * speed * dt) / PHYSICS_SUB_STEPS;
+
+  let curX = player.pos.x;
+  let curZ = player.pos.z;
+
+  for (let s = 0; s < PHYSICS_SUB_STEPS; s++) {
+    const candX = THREE.MathUtils.clamp(curX + stepX, -boundLimit, boundLimit);
+    const candZ = THREE.MathUtils.clamp(curZ + stepZ, -boundLimit, boundLimit);
+
+    let nextX = candX;
+    let nextZ = candZ;
+
+    if (state.currentZone === 'planet') {
+      // 수면/절벽 단차 장벽 검사 (X/Z 분리 허용으로 물가에서 자연스럽게 미끄러짐!)
+      const curG = worldToGrid(curX, curZ);
+      const curCell = curG ? state.terrain[curG.gz]?.[curG.gx] : null;
+      const canEnterTerrain = (tx, tz) => {
+        if (isWaterBlockedAt(tx, tz)) return false;
+        const ng = worldToGrid(tx, tz);
+        if (ng && curCell) {
+          const nc = state.terrain[ng.gz]?.[ng.gx];
+          if (nc && !nc.water && (nc.h - (curCell.h || 0)) >= 2) return false;
+        }
+        return true;
+      };
+      if (!canEnterTerrain(nextX, curZ)) nextX = curX;
+      if (!canEnterTerrain(nextX, nextZ)) nextZ = curZ;
+
+      // 2회 반복 MTV 보정으로 모서리/이중 나무 끼임 0% 차단!
+      let res = resolveRigidBodyMTV(nextX, nextZ);
+      res = resolveRigidBodyMTV(res.x, res.z);
+      if (!isWaterBlockedAt(res.x, res.z)) {
+        curX = THREE.MathUtils.clamp(res.x, -boundLimit, boundLimit);
+        curZ = THREE.MathUtils.clamp(res.z, -boundLimit, boundLimit);
+      }
+    } else {
+      curX = nextX;
+      curZ = nextZ;
+    }
+  }
+
+  player.pos.x = curX;
+  player.pos.z = curZ;
 }
 
 function ensurePlayerSafeFromBuildings() {
   if (state.currentZone !== 'planet') return;
-  const hitBox = isPositionInsideBuilding(player.pos.x, player.pos.z, 0.70);
-  if (hitBox) {
-    // 건물과 겹치면 앞마당(+Z 방향 +5m)으로 안전 자동 밀어내기!
-    player.pos.z = hitBox.max.z + 4.8;
-    player.pos.y = getTerrainHeightWorld(player.pos.x, player.pos.z);
+  // 스폰 시 건물/나무와 겹치면 앞마당(+Z +5m)으로 안전 이동!
+  for (const b of aabbColliders) {
+    if (player.pos.x >= b.minX - 0.5 && player.pos.x <= b.maxX + 0.5 && player.pos.z >= b.minZ - 0.5 && player.pos.z <= b.maxZ + 0.5) {
+      player.pos.z = b.maxZ + 4.8;
+    }
   }
+  const res = resolveRigidBodyMTV(player.pos.x, player.pos.z);
+  player.pos.x = res.x;
+  player.pos.z = res.z;
+  player.pos.y = getTerrainHeightWorld(player.pos.x, player.pos.z);
 }
 
-// ==================== 월드 빌드 (340m × 340m 미개척 프론티어 + 12그루 세계수 위성 나무 + 정제기 + 악마의 열매 채집물) ====================
+// ==================== 월드 빌드 (자연 서식지 채집물 · 나무 위 열매 · 마당 설비 · 전수 강체 물리 등록) ====================
 function clearWorldEntities() {
   if (worldGroup) {
     scene.remove(worldGroup);
@@ -958,8 +1161,10 @@ function clearWorldEntities() {
   treeEntities.length = 0;
   satelliteTrees.length = 0;
   resourceNodes.length = 0;
+  droppedFruits.length = 0;
   fishEntities.length = 0;
-  buildingColliders.length = 0;
+  cylinderColliders.length = 0;
+  aabbColliders.length = 0;
   buildingFadeTargets.length = 0;
   planetRefs = null;
   indoorRefs = null;
@@ -1004,24 +1209,23 @@ function rebuildWorld() {
     }
   }
 
-  // 1) 340m × 340m Multi-Layer PBR 대자연 오픈필드 + 4대 미개척 프론티어 + InstancedMesh 풀잎/억새/바위
+  // 1) 340m × 340m Multi-Layer PBR 대자연 오픈필드 + 4대 미개척 프론티어 + 물리 젖힘 풀잎
   planetRefs = buildPlanetTerrainMesh(state.terrain, envColors, seasonCfg);
   worldGroup.add(planetRefs.root);
 
-  // 2) 중앙 소원의 세계수(world_tree.glb) + 별빛 기둥
+  // 2) 중앙 소원의 세계수(world_tree.glb) — 레이저 제거, 햇살 먼지 입자 적용!
   worldTreeMesh = buildCustomWorldTreeMesh(activeWt);
   worldTreeMesh.position.set(0, getTerrainHeightWorld(0, 0), 0);
   worldGroup.add(worldTreeMesh);
 
-  // 2.5) STEP 6: 중앙 세계수 주변 12그루 위성 나무 생태계 공명 (5대 독창 수형 + 5대 찬란 색상!)
+  // 2.5) 중앙 세계수 주변 12그루 위성 나무 생태계 공명 (5대 수형 + 5대 색상!)
   const wtLv = activeWt?.level || 0;
   for (let i = 0; i < 12; i++) {
     const ang = (i / 12) * Math.PI * 2 + 0.18;
     const rad = i % 2 === 0 ? 19.5 : 24.5;
     const sx = Math.cos(ang) * rad;
     const sz = Math.sin(ang) * rad;
-    // 남쪽 해변 물가나 오두막 위치에 겹치면 살짝 바깥으로 조정
-    if (Math.hypot(sx - STARTER_CABIN_POS.x, sz - STARTER_CABIN_POS.z) < 6.5) continue;
+    if (Math.hypot(sx - STARTER_CABIN_POS.x, sz - STARTER_CABIN_POS.z) < 7.5) continue;
     const styleSpec = SATELLITE_TREE_STYLES[i % SATELLITE_TREE_STYLES.length];
     const satMesh = buildSatelliteResonanceTreeMesh(i, styleSpec.key, styleSpec.hex, styleSpec.accentHex, wtLv);
     const sy = getTerrainHeightWorld(sx, sz);
@@ -1037,16 +1241,15 @@ function rebuildWorld() {
   cocoGuideMesh.rotation.y = -0.45;
   worldGroup.add(cocoGuideMesh);
 
-  // 4) 오두막 & 밭 바로 옆 3D 나무 출하 상자(shipping_box.glb)
+  // 4) STEP 3.2: 내 오두막(house.glb) 옆 작업 마당에 정갈하게 배치된 출하 상자 & 모래·숯 정제기!
   shippingBoxMesh = buildShippingBoxMesh();
   shippingBoxMesh.position.set(SHIPPING_BOX_POS.x, getTerrainHeightWorld(SHIPPING_BOX_POS.x, SHIPPING_BOX_POS.z), SHIPPING_BOX_POS.z);
-  shippingBoxMesh.rotation.y = 0.55;
+  shippingBoxMesh.rotation.y = 0.42;
   worldGroup.add(shippingBoxMesh);
 
-  // 4.5) STEP 6: 오두막 옆 3D 모래·숯 물 정제기(Sand-Charcoal Water Purifier)!
   purifierMesh = buildWaterPurifierMesh();
   purifierMesh.position.set(PURIFIER_POS.x, getTerrainHeightWorld(PURIFIER_POS.x, PURIFIER_POS.z), PURIFIER_POS.z);
-  purifierMesh.rotation.y = 0.35;
+  purifierMesh.rotation.y = 0.55;
   worldGroup.add(purifierMesh);
 
   // 5) 초기 오두막 / 4단계 증축 공사 / 완공 코티지(house.glb)
@@ -1070,14 +1273,18 @@ function rebuildWorld() {
     mountCropPlot(plot);
   }
 
-  // 7) 풍성한 대자연 거목(tree.glb + 악마의 열매 3D 과실!)
+  // 7) 풍성한 대자연 거목(tree.glb) — STEP 3: 악마의 열매 4종은 반드시 이 거목들의 수관 위에만 매달림!
   for (const tr of state.plantedTrees) {
     mountTreeEntity(tr, seasonCfg);
   }
 
-  // 8) STEP 4: 상시 3D 하이라이트 인디케이터 탑재 채집물 (별빛 고목가지 · 천공 백합 · 악마의 열매 · 희귀 광맥 · 해변 바닷물)
-  const twigCoords = [[-4.0, 3.2], [4.2, 2.8], [-2.8, -3.8], [5.0, -3.2], [-7.8, -1.0], [7.2, 3.6], [46.0, 8.0], [-48.0, -14.0]];
-  twigCoords.forEach(([tx, tz], i) => {
+  // 8) STEP 3.2: 상식적인 자연 서식지 배치 (바닥 열매 스폰 100% 금지 · 중앙 화단 원형 몰아넣기 금지!)
+  // ① 나뭇가지(별빛 고목가지): 오직 큰 나무 밑동 그늘 주변에만 자연스럽게 떨어져 있음!
+  const treeShadeSeeds = treeEntities.slice(0, 7);
+  treeShadeSeeds.forEach((tr, i) => {
+    const ang = (i * 1.9) + 0.6;
+    const tx = tr.x + Math.cos(ang) * 2.35;
+    const tz = tr.z + Math.sin(ang) * 2.35;
     const id = `twig_${i}`;
     const m = buildTwigNodeMesh(id);
     m.position.set(tx, getTerrainHeightWorld(tx, tz), tz);
@@ -1086,7 +1293,8 @@ function rebuildWorld() {
     resourceNodes.push({ id, kind: 'twig_spot', mesh: m, x: tx, z: tz });
   });
 
-  const flowerCoords = [[-2.0, 6.2], [2.8, 5.8], [-5.8, 2.2], [5.8, -5.6], [2.0, -5.0], [52.0, -16.0], [-44.0, 12.0]];
+  // ② 들꽃(천공의 오로라 백합): 양지바른 초원 풀밭 & 시냇가 강변에만 자생!
+  const flowerCoords = [[12.4, -1.8], [13.2, 4.4], [11.8, 12.6], [-4.5, 13.5], [4.6, 14.2], [48.0, -12.0], [-42.0, 12.0]];
   flowerCoords.forEach(([fx, fz], i) => {
     const id = `wflower_${i}`;
     const m = buildWildflowerNodeMesh(id);
@@ -1095,27 +1303,8 @@ function rebuildWorld() {
     resourceNodes.push({ id, kind: 'wildflower_spot', mesh: m, x: fx, z: fz });
   });
 
-  // 악마의 열매 스타일 신비 별열매 4종 필드 채집 스팟!
-  const devilFruitSpots = [
-    { x: 6.8, z: -2.2, fruitId: 'fruit_swirl_purple' },
-    { x: -6.2, z: -9.5, fruitId: 'fruit_flame_coral' },
-    { x: 9.5, z: 12.2, fruitId: 'fruit_crystal_aqua' },
-    { x: -15.0, z: 12.0, fruitId: 'fruit_star_gold' },
-    { x: 58.0, z: 14.0, fruitId: 'fruit_star_gold' },
-    { x: -58.0, z: -22.0, fruitId: 'fruit_swirl_purple' },
-    { x: 12.0, z: -56.0, fruitId: 'fruit_flame_coral' },
-    { x: -24.0, z: 54.0, fruitId: 'fruit_crystal_aqua' }
-  ];
-  devilFruitSpots.forEach((df, i) => {
-    const id = `dfruit_${i}`;
-    const m = buildDevilFruitNodeMesh(id, df.fruitId);
-    m.position.set(df.x, getTerrainHeightWorld(df.x, df.z), df.z);
-    worldGroup.add(m);
-    resourceNodes.push({ id, kind: 'devil_fruit_spot', fruitId: df.fruitId, mesh: m, x: df.x, z: df.z });
-  });
-
-  // STEP 6: 남서쪽 해변 바닷물 채집 스팟 (정제기 퀘스트 루프 ①단계!)
-  const seawaterCoords = [[-6.5, 21.8], [2.4, 22.0], [-22.0, 44.0], [-48.0, 56.0], [12.0, 48.0]];
+  // ③ 남서쪽 해변 바닷물 채집 스팟
+  const seawaterCoords = [[-6.5, 22.8], [2.4, 23.0], [-22.0, 46.0], [-48.0, 56.0], [12.0, 48.0]];
   seawaterCoords.forEach(([sx, sz], i) => {
     const id = `seawater_${i}`;
     const m = buildSeawaterSpotMesh(id);
@@ -1124,13 +1313,14 @@ function rebuildWorld() {
     resourceNodes.push({ id, kind: 'seawater_spot', mesh: m, x: sx, z: sz });
   });
 
+  // ④ 희귀 광맥: 오직 북쪽·동서쪽 언덕 절벽 밑에만 분포!
   const veinSpecs = [
-    { x: -14.8, z: -18.0, type: 'star_crystal' },
-    { x: 0.0, z: -20.2, type: 'moonstone' },
-    { x: 14.8, z: -18.2, type: 'sun_amber' },
-    { x: -21.2, z: -6.5, type: 'star_crystal' },
-    { x: 22.0, z: -7.0, type: 'moonstone' },
-    { x: 21.0, z: 4.0, type: 'sun_amber' },
+    { x: -15.5, z: -20.5, type: 'star_crystal' },
+    { x: 0.0, z: -21.8, type: 'moonstone' },
+    { x: 15.2, z: -20.5, type: 'sun_amber' },
+    { x: -23.0, z: -8.5, type: 'star_crystal' },
+    { x: 23.5, z: -7.5, type: 'moonstone' },
+    { x: 23.2, z: 4.5, type: 'sun_amber' },
     { x: -18.0, z: -64.0, type: 'star_crystal' },
     { x: 28.0, z: -72.0, type: 'sun_amber' },
     { x: -68.0, z: -8.0, type: 'moonstone' }
@@ -1143,10 +1333,9 @@ function rebuildWorld() {
     resourceNodes.push({ id, kind: 'mineral_vein', mineralType: v.type, mesh: m, x: v.x, z: v.z });
   });
 
-  // STEP 3: 4대 미개척 프론티어 개척 가능 장애물 (야생 억새덤불 · 고대 이끼바위 · 고목 그루터기 · 덤불 — 개척 시 자원 획득 & 영구 평지 개방!)
+  // ⑤ 4대 미개척 프론티어 개척 가능 장애물
   const clearedSet = new Set(state.clearedFrontierIds || []);
   const frontierSeeds = [
-    // 동쪽 야생 억새 대평원 (대규모 농장/과수원 부지)
     { id: 'fr_e1', x: 46, z: -10, kind: 'silvergrass_clump' },
     { id: 'fr_e2', x: 56, z: 4, kind: 'silvergrass_clump' },
     { id: 'fr_e3', x: 64, z: -18, kind: 'wild_bush' },
@@ -1155,19 +1344,16 @@ function rebuildWorld() {
     { id: 'fr_e6', x: 98, z: 22, kind: 'silvergrass_clump' },
     { id: 'fr_e7', x: 112, z: -24, kind: 'wild_bush' },
     { id: 'fr_e8', x: 50, z: 26, kind: 'silvergrass_clump' },
-    // 북쪽 다단 고원 & 절벽 (폭포·전망대 코티지 부지)
     { id: 'fr_n1', x: -24, z: -48, kind: 'moss_boulder' },
     { id: 'fr_n2', x: 8, z: -52, kind: 'wild_bush' },
     { id: 'fr_n3', x: 34, z: -60, kind: 'moss_boulder' },
     { id: 'fr_n4', x: -46, z: -68, kind: 'ancient_stump' },
     { id: 'fr_n5', x: 0, z: -84, kind: 'moss_boulder' },
     { id: 'fr_n6', x: 52, z: -88, kind: 'wild_bush' },
-    // 남서쪽 해안 백사장 & 곶 (해변 데크·바닷물 채집지)
     { id: 'fr_s1', x: -34, z: 48, kind: 'moss_boulder' },
     { id: 'fr_s2', x: -64, z: 62, kind: 'moss_boulder' },
     { id: 'fr_s3', x: -12, z: 54, kind: 'wild_bush' },
     { id: 'fr_s4', x: 26, z: 52, kind: 'silvergrass_clump' },
-    // 서쪽 고대 바위 & 원시림 (개척 가능 고목·바위)
     { id: 'fr_w1', x: -46, z: -12, kind: 'ancient_stump' },
     { id: 'fr_w2', x: -56, z: 14, kind: 'moss_boulder' },
     { id: 'fr_w3', x: -68, z: -28, kind: 'ancient_stump' },
@@ -1197,8 +1383,8 @@ function rebuildWorld() {
     mountPlacedEntry(it);
   }
 
-  // 건물 Box3 콜라이더 & 스폰 안전 체크 즉시 갱신!
-  rebuildBuildingColliders();
+  // STEP 1: 월드 내 모든 나무·바위·설비·건물 강체 충돌체 100% 전수 등록 & 스폰 안전 체크!
+  rebuildAllSceneColliders();
   ensurePlayerSafeFromBuildings();
 }
 
@@ -1916,39 +2102,80 @@ function returnToMyVillage() {
 }
 
 // ==================== STEP 3.3 & STEP 4.1: 채집 · 농사 · 출하 상자 상호작용 ====================
+// STEP 3: 나무 흔들기 / 도끼로 나무 치기 ➔ 수관에 매달린 악마의 열매가 중력(g=9.8)으로 포물선 낙하 후 통통 두 번 바운스!
+function spawnFallingTreeFruit(tree, fruitMesh, fruitId) {
+  if (!worldGroup) return;
+  const worldPos = new THREE.Vector3();
+  fruitMesh.getWorldPosition(worldPos);
+  const dropId = `drop_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`;
+  const dropMesh = buildDroppedDevilFruitMesh(dropId, fruitId);
+  dropMesh.position.copy(worldPos);
+  worldGroup.add(dropMesh);
+
+  // 나무 바깥쪽 방향(플레이어 쪽으로 살짝 치우쳐 줍기 쉽게!)으로 포물선 투척
+  const outX = worldPos.x - tree.x;
+  const outZ = worldPos.z - tree.z;
+  const len = Math.max(0.01, Math.hypot(outX, outZ));
+  const dirX = outX / len;
+  const dirZ = outZ / len;
+
+  droppedFruits.push({
+    id: dropId,
+    fruitId,
+    mesh: dropMesh,
+    vx: dirX * (1.85 + Math.random() * 0.9),
+    vy: 2.2 + Math.random() * 0.8,
+    vz: dirZ * (1.85 + Math.random() * 0.9),
+    bounces: 0,
+    settled: false
+  });
+}
+
 function harvestTreeEntity(tree) {
   if (!tree || state.visitingVillageId) return;
-  if (!isToolUnlocked('axe')) {
-    showToast('🔒 거목을 베려면 [메인 임무 1]을 완료해 🪓 3D 도끼를 해금하세요!');
-    return;
-  }
-  selectQuickTool('axe', true);
+  const hasAxe = isToolUnlocked('axe');
+  const useAxe = hasAxe && state.activeTool === 'axe';
+
   player.facingYaw = Math.atan2(tree.x - player.pos.x, tree.z - player.pos.z);
-  triggerPlayerAction('axe_chop', 0.78);
-  tree.shakeTimer = 0.68;
+  tree.shakeTimer = 0.72;
   tree.shakeDir = Math.random() < 0.5 ? 1 : -1;
 
   const origin = new THREE.Vector3(tree.x, tree.baseY, tree.z);
-  spawnChopSlashVFX(origin, player.facingYaw);
-  spawnPoppingDrop(origin, '#8C5832', true);
-  spawnPoppingDrop(origin, '#6E4326', true);
+  let droppedFruitName = '';
 
-  let fruitBonusMsg = '';
-  if (tree.fruitCount > 0) {
-    tree.fruitCount--;
-    const fm = (tree.mesh?.userData?.fruitMeshes || []).find((f) => f.visible);
-    if (fm) fm.visible = false;
+  // 수관에 매달린 열매가 있으면 물리 낙하(g = 9.8, 2회 바운스)!
+  const visibleFruit = (tree.mesh?.userData?.fruitMeshes || []).find((f) => f.visible);
+  if (visibleFruit) {
+    visibleFruit.visible = false;
+    tree.fruitCount = Math.max(0, (tree.fruitCount || 1) - 1);
     const fId = tree.mesh?.userData?.fruitId || 'fruit_swirl_purple';
+    spawnFallingTreeFruit(tree, visibleFruit, fId);
     const fMeta = systems.getMatMeta(fId);
-    spawnPoppingDrop(origin, '#C084FC', false);
-    systems.addInv(fId, 1);
-    fruitBonusMsg = ` · ${fMeta.icon}${fMeta.name}+1!`;
+    droppedFruitName = `${fMeta.icon}${fMeta.name}`;
   }
 
-  systems.addInv('wood', 2);
-  state.gatherStats.trees = (state.gatherStats.trees || 0) + 1;
-  systems.grantNatureExp(15, `🪓 바람 베기 벌목 성공! 🪵 통나무+2${fruitBonusMsg}`);
-  checkAndTriggerQuestUnlocks();
+  if (useAxe || hasAxe) {
+    selectQuickTool('axe', true);
+    triggerPlayerAction('axe_chop', 0.78);
+    spawnChopSlashVFX(origin, player.facingYaw);
+    spawnPoppingDrop(origin, '#8C5832', true);
+    systems.addInv('wood', 2);
+    state.gatherStats.trees = (state.gatherStats.trees || 0) + 1;
+    systems.grantNatureExp(15, droppedFruitName
+      ? `🪓 나무를 쳐서 🪵 통나무+2 획득 & 위에서 ${droppedFruitName}이(가) 바닥으로 떨어졌어요! 다가가서 주워보세요!`
+      : '🪓 거목 벌목 성공! 🪵 통나무+2 획득!');
+    checkAndTriggerQuestUnlocks();
+  } else {
+    // 도끼 해금 전이라도 맨손으로 [🌳 나무 흔들기] 가능!
+    selectQuickTool('hand', true);
+    triggerPlayerAction('pickup_celebrate', 0.62);
+    spawnBurst(new THREE.Vector3(tree.x, tree.baseY + 2.6, tree.z), '#6BA353');
+    if (droppedFruitName) {
+      showToast(`🌳 나무를 흔들자 수관에서 ${droppedFruitName}이(가) 통통 떨어졌어요! 바닥에서 주워보세요!`);
+    } else {
+      showToast('🌳 나무를 흔들었어요! 잠시 후 수관에 새 별열매가 다시 열립니다.');
+    }
+  }
 }
 
 function harvestSinglePlot(plot) {
@@ -2028,6 +2255,7 @@ function collectResourceNode(node, idx) {
 
     worldGroup.remove(node.mesh);
     resourceNodes.splice(idx, 1);
+    rebuildAllSceneColliders();
     systems.grantNatureExp(22, '🌾 미개척 프론티어 개척 완료! 비옥한 자유 건축 평지가 열렸어요!');
     checkAndTriggerQuestUnlocks();
     saveState();
@@ -2219,6 +2447,22 @@ function handleContextInteraction(explicitTarget = null) {
     }
     updateHUD();
     saveState();
+  } else if (kind === 'dropped_fruit') {
+    const idx = droppedFruits.findIndex((df) => df.id === target.userData.dropId);
+    if (idx !== -1) {
+      const df = droppedFruits[idx];
+      selectQuickTool('hand', true);
+      player.facingYaw = Math.atan2(df.mesh.position.x - player.pos.x, df.mesh.position.z - player.pos.z);
+      triggerPlayerAction('pickup_celebrate', 0.78);
+      const meta = systems.getMatMeta(df.fruitId);
+      systems.addInv(df.fruitId, 1);
+      spawnSparkParticles(df.mesh.position, '#FDE047');
+      worldGroup.remove(df.mesh);
+      droppedFruits.splice(idx, 1);
+      systems.grantNatureExp(22, `${meta.icon} 나무에서 딴 [${meta.name}] +1 수확 완료!`);
+      checkAndTriggerQuestUnlocks();
+      saveState();
+    }
   } else if (kind === 'water_purifier') {
     systems.openSubAppModal('purifier');
   } else if (kind === 'satellite_tree') {
@@ -2567,6 +2811,7 @@ function executeBuilderClick() {
       const nt = { id: `utree_${Date.now()}`, x: px, z: pz, variant: item.variant || 'oak' };
       state.plantedTrees.push(nt);
       mountTreeEntity(nt, SEASONS[0]);
+      rebuildAllSceneColliders();
     }
 
     state.gatherStats.landscaped = (state.gatherStats.landscaped || 0) + 1;
@@ -2794,75 +3039,84 @@ function tickPrompt() {
     wishBar?.classList.add('hidden');
     buildBar?.classList.add('hidden');
     if (mintTargetFrame) mintTargetFrame.visible = false;
+    if (proximityFocusRing) proximityFocusRing.visible = false;
     currentTargetInfo = null;
     return;
   }
 
   let best = null;
-  let bestDist = 4.6;
+  let bestDist = 4.4;
 
-  const consider = (mesh, wx, wy, wz, label, kind, extra = null) => {
+  const consider = (mesh, wx, wy, wz, label, kind, extra = null, maxR = 4.4) => {
     const d = Math.hypot(player.pos.x - wx, player.pos.z - wz);
-    if (d < bestDist) {
+    if (d <= maxR && d < bestDist) {
       bestDist = d;
-      best = { mesh, pos: new THREE.Vector3(wx, wy, wz), label, kind, extra };
+      best = { mesh, pos: new THREE.Vector3(wx, wy, wz), groundPos: new THREE.Vector3(wx, getTerrainHeightWorld(wx, wz), wz), label, kind, extra };
     }
   };
 
   if (state.currentZone === 'planet') {
     if (worldTreeMesh) {
       const wtLv = state.visitingVillageId ? 5 : (state.worldTree?.level || 0);
-      const lbl = wtLv === 0 ? '🌱 빈 소원 화단에 씨앗 심기' : '🌳 소원의 세계수 관리 · 영양분 투입';
-      consider(worldTreeMesh, 0, getTerrainHeightWorld(0, 0) + 1.4, 0, lbl, 'wish_seed');
+      const lbl = wtLv === 0 ? '[E] 🌱 빈 소원 화단에 씨앗 심기' : '[E] 🌳 소원의 세계수 관리 · 영양분 투입';
+      consider(worldTreeMesh, 0, getTerrainHeightWorld(0, 0) + 1.4, 0, lbl, 'wish_seed', null, 4.4);
     }
     if (cocoGuideMesh) {
-      consider(cocoGuideMesh, COCO_GUIDE_POS.x, getTerrainHeightWorld(COCO_GUIDE_POS.x, COCO_GUIDE_POS.z) + 1.6, COCO_GUIDE_POS.z, '✨ 별지기 코코와 대화하기', 'coco_guide');
+      consider(cocoGuideMesh, COCO_GUIDE_POS.x, getTerrainHeightWorld(COCO_GUIDE_POS.x, COCO_GUIDE_POS.z) + 1.6, COCO_GUIDE_POS.z, '[E] ✨ 별지기 코코와 대화하기', 'coco_guide', null, 3.2);
     }
     if (shippingBoxMesh && !state.visitingVillageId) {
-      consider(shippingBoxMesh, SHIPPING_BOX_POS.x, getTerrainHeightWorld(SHIPPING_BOX_POS.x, SHIPPING_BOX_POS.z) + 1.4, SHIPPING_BOX_POS.z, '📦 출하 상자에 수확물 즉시 판매하기', 'shipping_box');
+      consider(shippingBoxMesh, SHIPPING_BOX_POS.x, getTerrainHeightWorld(SHIPPING_BOX_POS.x, SHIPPING_BOX_POS.z) + 1.4, SHIPPING_BOX_POS.z, '[E] 📦 출하 상자 즉시 판매', 'shipping_box', null, 3.4);
     }
     if (purifierMesh && !state.visitingVillageId) {
-      consider(purifierMesh, PURIFIER_POS.x, getTerrainHeightWorld(PURIFIER_POS.x, PURIFIER_POS.z) + 1.8, PURIFIER_POS.z, '⚗️ 모래·숯 물 정제기 [정제 열기]', 'water_purifier');
+      consider(purifierMesh, PURIFIER_POS.x, getTerrainHeightWorld(PURIFIER_POS.x, PURIFIER_POS.z) + 1.8, PURIFIER_POS.z, '[E] ⚗️ 모래·숯 물 정제기', 'water_purifier', null, 3.4);
     }
     if (cabinHouseMesh) {
       const lbl = (!state.cottageBuild.upgraded && state.activeTool === 'hammer' && isToolUnlocked('hammer'))
-        ? `🔨 코티지 4단계 증축 (${state.cottageBuild.progress}%)`
-        : '🚪 코티지 실내로 들어가기';
-      consider(cabinHouseMesh, STARTER_CABIN_POS.x, getTerrainHeightWorld(STARTER_CABIN_POS.x, STARTER_CABIN_POS.z) + 1.8, STARTER_CABIN_POS.z + 2.2, lbl, 'building');
+        ? `[E] 🔨 코티지 4단계 증축 (${state.cottageBuild.progress}%)`
+        : '[E] 🚪 코티지 실내 입장';
+      consider(cabinHouseMesh, STARTER_CABIN_POS.x, getTerrainHeightWorld(STARTER_CABIN_POS.x, STARTER_CABIN_POS.z) + 1.8, STARTER_CABIN_POS.z + 2.4, lbl, 'building', null, 4.2);
     }
     for (const p of state.cropPlots) {
       const m = cropMeshes.get(p.id);
       if (!m) continue;
       const py = getTerrainHeightWorld(p.x, p.z);
       const lbl = !p.tilled
-        ? '🚜 삽으로 밭고랑 일구기'
+        ? '[E] 🚜 삽으로 밭고랑 일구기'
         : !p.cropId
-          ? '🌱 모종 씨앗 파종하기'
+          ? '[E] 🌱 모종 씨앗 파종'
           : p.stage >= 2
-            ? '✋ 다 자란 작물 수확하기!'
-            : '💧 물뿌리개로 물주기';
-      consider(m, p.x, py + 0.55, p.z, lbl, 'crop_plot', p);
+            ? '[E] ✋ 다 자란 작물 수확'
+            : '[E] 💧 물뿌리개 물주기';
+      consider(m, p.x, py + 0.55, p.z, lbl, 'crop_plot', p, 3.2);
     }
+    // STEP 3: 나무 흔들기 / 도끼로 나무 치기 (수관 열매 낙하!)
     for (const tr of treeEntities) {
-      consider(tr.mesh, tr.x, tr.baseY + 1.8, tr.z, '🪓 거목 벌목 · 소용돌이 별열매 수확', 'tree_spot');
+      const lbl = isToolUnlocked('axe') ? '[E] 🪓 나무 치기 · 열매 따기' : '[E] 🌳 나무 흔들기 · 열매 떨어뜨리기';
+      consider(tr.mesh, tr.x, tr.baseY + 1.8, tr.z, lbl, 'tree_spot', tr, 3.2);
     }
+    // STEP 3: 나무에서 바닥으로 떨어진 악마의 열매 (반경 2.2m 이내 줍기!)
+    for (const df of droppedFruits) {
+      if (!df.settled) continue;
+      const fm = systems?.getMatMeta(df.fruitId);
+      consider(df.mesh, df.mesh.position.x, df.mesh.position.y + 0.65, df.mesh.position.z, `[E] ${fm?.icon || '🍇'} ${fm?.name || '열매'} 채집`, 'dropped_fruit', df, 2.2);
+    }
+    // STEP 4: 일반 채집물은 반경 2.2m 이내로 다가갔을 때만 가장 가까운 단 1개에 포커스!
     for (const n of resourceNodes) {
       const ny = getTerrainHeightWorld(n.x, n.z);
-      let lbl = '🌿 별빛 고목가지 [줍기]';
-      if (n.kind === 'mineral_vein') lbl = '⛏️ 희귀 광맥 [채광]';
-      else if (n.kind === 'wildflower_spot') lbl = '🌺 천공의 오로라 백합 [채집]';
-      else if (n.kind === 'devil_fruit_spot') {
-        const fm = systems?.getMatMeta(n.fruitId || 'fruit_swirl_purple');
-        lbl = `${fm?.icon || '🍇'} ${fm?.name || '소용돌이 별열매'} [줍기]`;
-      } else if (n.kind === 'seawater_spot') lbl = '🌊 남서 해변 바닷물 [채집]';
+      let lbl = '[E] 🌿 별빛 고목가지 채집';
+      let maxR = 2.2;
+      if (n.kind === 'mineral_vein') { lbl = '[E] ⛏️ 희귀 광맥 채광'; maxR = 3.0; }
+      else if (n.kind === 'wildflower_spot') lbl = '[E] 🌺 천공 백합 채집';
+      else if (n.kind === 'seawater_spot') { lbl = '[E] 🌊 해변 바닷물 채집'; maxR = 2.6; }
       else if (n.kind === 'frontier_clearable') {
+        maxR = 2.8;
         lbl = n.clearKind === 'moss_boulder'
-          ? '🪨 고대 이끼바위 [개척·철거]'
+          ? '[E] 🪨 고대 이끼바위 개척'
           : n.clearKind === 'ancient_stump'
-            ? '🪵 고목 그루터기 [개척·벌목]'
-            : '🌾 미개척 야생 덤불 [개척·평지화]';
+            ? '[E] 🪵 고목 그루터기 개척'
+            : '[E] 🌾 야생 덤불 개척';
       }
-      consider(n.mesh, n.x, ny + 0.75, n.z, lbl, n.kind);
+      consider(n.mesh, n.x, ny + 0.72, n.z, lbl, n.kind, null, maxR);
     }
     for (const f of fishEntities) {
       const d = Math.hypot(player.pos.x - f.mesh.position.x, player.pos.z - f.mesh.position.z);
@@ -2956,7 +3210,14 @@ function tickPrompt() {
 
   if (!best || !marker || !promptEl) {
     marker?.classList.add('hidden');
+    if (proximityFocusRing) proximityFocusRing.visible = false;
     return;
+  }
+
+  // STEP 4: 가장 가까운 단 1개의 채집 대상 발밑에만 얇은 황금 포커스 링 표시!
+  if (proximityFocusRing && best.groundPos) {
+    proximityFocusRing.visible = true;
+    proximityFocusRing.position.set(best.groundPos.x, best.groundPos.y + 0.04, best.groundPos.z);
   }
 
   const p2d = best.pos.clone().project(camera);
@@ -3123,7 +3384,12 @@ function renderDressupStudioUI() {
     gridEl.querySelectorAll('[data-du-part]').forEach((card) => {
       card.addEventListener('click', () => {
         const picked = card.dataset.duPart;
+        const partObj = partList.find((x) => x.id === picked);
         state.avatar.parts[st.activeCat] = picked;
+        // STEP 2: 파츠 클릭 시 해당 파츠 고유의 메인/투톤 배색을 즉시 반영해 3D 아바타가 실제로 확실히 변하도록 적용!
+        if (partObj && partObj.baseC1 && partObj.baseC2) {
+          state.avatar.dyes[st.activeCat] = [partObj.baseC1, partObj.baseC2];
+        }
         if ((st.activeCat === 'top' || st.activeCat === 'bottom') && state.avatar.parts.dress !== 'none') {
           state.avatar.parts.dress = 'none';
         }
@@ -3157,9 +3423,8 @@ function renderDressupStudioUI() {
     swGrid.querySelectorAll('[data-du-hex]').forEach((swBtn) => {
       swBtn.addEventListener('click', () => {
         if (!state.avatar.dyes[st.activeCat]) state.avatar.dyes[st.activeCat] = ['#2D7A47', '#FAF4E6'];
+        // STEP 2: 현재 선택된 부위(헤어/눈동자/상의/하의/양말/신발/모자)만 독립적으로 정확히 실시간 염색!
         state.avatar.dyes[st.activeCat][st.dyeSlot] = swBtn.dataset.duHex;
-        // 상의 염색에도 동기화해 GLB 투톤 틴트 즉시 반영!
-        state.avatar.dyes.top = [...state.avatar.dyes[st.activeCat]];
         refreshAvatarVisuals();
         renderDressupStudioUI();
         saveState();
@@ -3394,12 +3659,15 @@ function bindEvents() {
     }
     document.getElementById('pp-btn-snap')?.classList.toggle('active', state.birdEyeOverride);
     document.getElementById('pp-photo-zoom-bar')?.classList.toggle('hidden', !state.birdEyeOverride);
+    // STEP 5: Clean Photo View — 포토 모드 시 일반 HUD 전체를 부드럽게 숨겨 포토 줌 바가 하단 중앙에 단독 표시!
+    document.getElementById('pp-hud-top-left')?.classList.toggle('hidden', state.birdEyeOverride);
+    document.getElementById('pp-hud-top-right')?.classList.toggle('hidden', state.birdEyeOverride);
     document.getElementById('pp-right-cluster')?.classList.toggle('hidden', state.birdEyeOverride || state.decorateMode);
     document.getElementById('pp-play-bottom-bar')?.classList.toggle('hidden', state.birdEyeOverride || state.decorateMode);
     document.getElementById('pp-joystick-zone')?.classList.toggle('hidden', state.birdEyeOverride);
     showToast(state.birdEyeOverride
-      ? '📷 [포토 모드 ON] 마우스 휠 또는 하단 [🔍 - ───●─── +] 슬라이더로 3m~48m 자유 줌!'
-      : '📷 포토 모드 종료 (기본 눈높이 뷰 복귀)');
+      ? '📷 [클린 포토 모드] 마우스 휠 또는 하단 줌 슬라이더로 3m~48m 자유 촬영!'
+      : '📷 포토 모드 종료 (기본 플레이 뷰 복귀)');
   };
 
   document.getElementById('pp-btn-snap')?.addEventListener('click', () => setPhotoMode(!state.birdEyeOverride));
@@ -3664,28 +3932,8 @@ function animate(now) {
     const moveX = nx * cosY + nz * sinY;
     const moveZ = -nx * sinY + nz * cosY;
 
-    const boundLimit = state.currentZone === 'indoor' ? 5.2 : WORLD_HALF_EXTENT;
-    const candX = THREE.MathUtils.clamp(player.pos.x + moveX * player.speed * dt, -boundLimit, boundLimit);
-    const candZ = THREE.MathUtils.clamp(player.pos.z + moveZ * player.speed * dt, -boundLimit, boundLimit);
-
-    const canWalkTo = (tx, tz) => {
-      if (state.currentZone !== 'planet') return true;
-      const curG = worldToGrid(player.pos.x, player.pos.z);
-      const nxtG = worldToGrid(tx, tz);
-      if (nxtG) {
-        const nxtCell = state.terrain[nxtG.gz]?.[nxtG.gx];
-        const curCell = curG ? state.terrain[curG.gz]?.[curG.gx] : null;
-        if (nxtCell?.water && nxtCell.decal !== 'wood_bridge' && nxtG.gz < 21) return false;
-        if (curCell && nxtCell && !nxtCell.water && (nxtCell.h - (curCell.h || 0)) >= 2) return false;
-      }
-      // STEP 7: 엄격한 Box3 건물 외벽 충돌 체크 (내부 진입 0%!)
-      if (isPositionInsideBuilding(tx, tz, 0.58)) return false;
-      return true;
-    };
-
-    // X/Z 축 분리 벽면 슬라이딩 (Wall-Sliding) — 건물 외벽에 닿으면 부드럽게 미끄러져 우회!
-    if (canWalkTo(candX, player.pos.z)) player.pos.x = candX;
-    if (canWalkTo(player.pos.x, candZ)) player.pos.z = candZ;
+    // STEP 1: 4단계 물리 서브스테핑(4x Sub-stepping) + 원-원 접선 슬라이딩 + 원-박스 벽면 슬라이딩 + 수면 장벽!
+    resolvePlayerMovementWithSubstepping(moveX, moveZ, player.speed, dt);
 
     const nextYaw = Math.atan2(moveX, moveZ);
     const yawDelta = Math.atan2(Math.sin(nextYaw - player.prevFacingYaw), Math.cos(nextYaw - player.prevFacingYaw));
@@ -3804,8 +4052,9 @@ function animate(now) {
     camRig.focus.y + vDist,
     camRig.focus.z + Math.cos(camRig.yaw) * hDist
   );
-  // STEP 7: 스프링암 레이캐스터 충돌 체크 + 방해 외벽 반투명 페이드!
-  applyCameraSpringArmAndFade(camRig.focus, rawDesiredCamPos);
+  // STEP 1: 캐릭터 어깨 높이에서 카메라로 스프링암 레이캐스터 발사 ➔ 건물 외벽 앞쪽으로 즉시 당겨 내부 노출 100% 차단!
+  const shoulderOrigin = new THREE.Vector3(player.pos.x, player.pos.y + 1.35, player.pos.z);
+  applyCameraSpringArmAndFade(shoulderOrigin, rawDesiredCamPos);
 
   const aimPoint = camRig.focus.clone();
   if (!isTacticalOverview && !cocoCloseupActive && !isPhotoMode) {
@@ -3813,21 +4062,23 @@ function animate(now) {
   }
   camera.lookAt(aimPoint);
 
-  // 2) STEP 1: 볼류메트릭 스카이 돔 구름(40군집) & 활공 새 18마리 + 풀잎 바람 셰이더 업데이트
+  // 2) STEP 1: 볼류메트릭 스카이 구름/새 + 3D 풀잎 바람 & 캐릭터 0.8m 근접 물리 젖힘(uPlayerPos) 업데이트!
   if (skyDomeMesh?.userData?.updateSky) {
     skyDomeMesh.userData.updateSky(dt, tSec);
   }
   if (planetRefs?.grassWindUniforms) {
     planetRefs.grassWindUniforms.uWindTime.value = tSec;
+    planetRefs.grassWindUniforms.uPlayerPos?.value.copy(player.pos);
   }
   if (planetRefs?.frontierGrassWindUniforms) {
     planetRefs.frontierGrassWindUniforms.uWindTime.value = tSec;
+    planetRefs.frontierGrassWindUniforms.uPlayerPos?.value.copy(player.pos);
   }
 
-  // STEP 6: 발밑 3D 황금 퀘스트 내비게이션 화살표 링 & 목표 상공 Sky Beacon 업데이트!
+  // STEP 6: 발밑 3D 황금 퀘스트 내비게이션 화살표 링 & 은은한 목표 마커
   const qTargetPos = getActiveQuestTargetPos();
   if (underfootGuideRing && skyBeaconMesh) {
-    const showGuide = state.currentZone === 'planet' && !state.decorateMode && !introActive && !state.visitingVillageId && qTargetPos;
+    const showGuide = state.currentZone === 'planet' && !state.decorateMode && !state.birdEyeOverride && !introActive && !state.visitingVillageId && qTargetPos;
     underfootGuideRing.visible = Boolean(showGuide);
     skyBeaconMesh.visible = Boolean(showGuide);
     if (showGuide) {
@@ -3842,35 +4093,58 @@ function animate(now) {
         dot.visible = distToQ > 5.0;
       });
       skyBeaconMesh.position.set(qTargetPos.x, qTargetPos.y, qTargetPos.z);
-      skyBeaconMesh.userData.baseRing.scale.setScalar(1.0 + Math.sin(tSec * 3.2) * 0.16);
+      skyBeaconMesh.userData.baseRing.scale.setScalar(1.0 + Math.sin(tSec * 3.2) * 0.12);
       skyBeaconMesh.userData.beam.rotation.y += dt * 0.6;
     }
   }
 
-  // STEP 4: 상시 3D 채집물 하이라이트 인디케이터 애니메이션 (호흡 오라 + 다이아몬드 회전 + 4m 이내 강조!)
-  const animateLootInd = (mesh, wx, wz, phase = 0) => {
-    const li = mesh?.userData?.lootIndicator;
-    if (!li) return;
-    const d = Math.hypot(player.pos.x - wx, player.pos.z - wz);
-    const nearBoost = d < 4.2 ? 1.38 : 1.0;
-    const pulse = (1.0 + Math.sin(tSec * 3.4 + phase) * 0.16) * nearBoost;
-    li.groundRing.scale.setScalar(pulse);
-    li.diamondMarker.rotation.y += dt * (2.4 * nearBoost);
-    li.diamondMarker.position.y = li.baseHeight + Math.sin(tSec * 3.0 + phase) * 0.16;
-    li.diamondMarker.scale.set(0.24 * nearBoost, 0.38 * nearBoost, 0.24 * nearBoost);
-    li.lightPillar.material.opacity = d < 4.2 ? 0.38 : 0.20;
-  };
-  resourceNodes.forEach((n, idx) => {
-    animateLootInd(n.mesh, n.x, n.z, idx * 0.7);
-    if (n.mesh?.userData?.fruitMesh) {
-      n.mesh.userData.fruitMesh.rotation.y += dt * 0.9;
+  // STEP 4: 고깔콘 제거 후 은은한 2px 반딧불 회전 & 근접 포커스 링 호흡 애니메이션
+  for (const n of resourceNodes) {
+    if (n.mesh?.userData?.lootFireflies) {
+      n.mesh.userData.lootFireflies.rotation.y += dt * 1.1;
     }
-  });
+  }
+  if (proximityFocusRing?.visible && proximityFocusRing.userData?.ring) {
+    const ps = 1.0 + Math.sin(tSec * 5.0) * 0.08;
+    proximityFocusRing.userData.ring.scale.setScalar(ps);
+  }
   if (purifierMesh) {
-    animateLootInd(purifierMesh, PURIFIER_POS.x, PURIFIER_POS.z, 1.5);
+    if (purifierMesh.userData?.lootFireflies) purifierMesh.userData.lootFireflies.rotation.y += dt * 1.0;
     if (purifierMesh.userData.dripDrop) {
       const dropT = (tSec * 1.8) % 1;
       purifierMesh.userData.dripDrop.position.y = 1.12 - dropT * 0.38;
+    }
+  }
+  if (worldTreeMesh?.userData?.sunlitDust) {
+    worldTreeMesh.userData.sunlitDust.rotation.y += dt * 0.25;
+  }
+
+  // STEP 3: 나무에서 흔들어 떨어진 악마의 열매 중력 낙하(g=9.8) & 통통 2회 바운스 물리 시뮬레이션!
+  for (const df of droppedFruits) {
+    if (df.mesh?.userData?.lootFireflies) df.mesh.userData.lootFireflies.rotation.y += dt * 1.4;
+    if (df.settled) {
+      if (df.mesh?.userData?.fruitMesh) df.mesh.userData.fruitMesh.rotation.y += dt * 0.85;
+      continue;
+    }
+    df.vy -= 9.8 * dt;
+    df.mesh.position.x += df.vx * dt;
+    df.mesh.position.y += df.vy * dt;
+    df.mesh.position.z += df.vz * dt;
+    df.mesh.rotation.y += dt * 3.8;
+    const gy = getTerrainHeightWorld(df.mesh.position.x, df.mesh.position.z) + 0.05;
+    if (df.mesh.position.y <= gy) {
+      df.mesh.position.y = gy;
+      if (df.bounces < 2 && Math.abs(df.vy) > 0.85) {
+        df.vy = Math.abs(df.vy) * 0.44;
+        df.vx *= 0.62;
+        df.vz *= 0.62;
+        df.bounces++;
+      } else {
+        df.vx = 0;
+        df.vy = 0;
+        df.vz = 0;
+        df.settled = true;
+      }
     }
   }
 
@@ -3914,16 +4188,23 @@ function animate(now) {
   for (const tr of treeEntities) {
     if (tr.shakeTimer > 0) {
       tr.shakeTimer = Math.max(0, tr.shakeTimer - dt);
-      const decay = tr.shakeTimer / 0.68;
+      const decay = tr.shakeTimer / 0.72;
       tr.mesh.rotation.z = Math.sin(tr.shakeTimer * 36) * 0.12 * decay * tr.shakeDir;
     } else {
       tr.mesh.rotation.z = THREE.MathUtils.lerp(tr.mesh.rotation.z, Math.sin(tSec * 1.0 + tr.x) * 0.01, dt * 5);
     }
-    if (tr.fruitCount < 3) {
+    // STEP 3: 수관 아래 매달린 악마의 열매들이 바람에 자연스럽게 살랑임!
+    for (const fm of (tr.mesh?.userData?.fruitMeshes || [])) {
+      if (!fm.visible) continue;
+      const ph = fm.userData.hangPhase || 0;
+      fm.rotation.z = Math.sin(tSec * 2.1 + ph) * 0.14;
+      fm.rotation.x = Math.cos(tSec * 1.7 + ph) * 0.09;
+    }
+    if (tr.fruitCount < (tr.mesh?.userData?.fruitMeshes?.length || 2)) {
       tr.respawnTimer += dt;
       if (tr.respawnTimer >= 18) {
         tr.respawnTimer = 0;
-        tr.fruitCount = 3;
+        tr.fruitCount = tr.mesh?.userData?.fruitMeshes?.length || 2;
         (tr.mesh?.userData?.fruitMeshes || []).forEach((f) => { f.visible = true; });
       }
     }
@@ -4153,7 +4434,11 @@ function bootstrap() {
     getFrontierRegionAt,
     treeEntities,
     satelliteTrees,
+    cylinderColliders,
+    aabbColliders,
     buildingColliders,
+    droppedFruits,
+    rebuildAllSceneColliders,
     fishEntities,
     cropMeshes,
     getResourceNodes: () => resourceNodes,
