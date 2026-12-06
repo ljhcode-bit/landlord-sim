@@ -1,4 +1,4 @@
-// 쁘띠 플래닛(Petit Planet) — 고밀도 캔버스 텍스처 & 스카이 그라데이션 생성기
+// 쁘띠 플래닛(Petit Planet) — 선명한 리얼 대자연(Lush Nature) 고밀도 프로시저럴 텍스처 & 코발트 스카이 생성기
 import * as THREE from 'three';
 
 const texCache = new Map();
@@ -16,125 +16,121 @@ function makeCanvasTex(key, w, h, drawFn, repeatX = 1, repeatY = 1) {
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
   tex.repeat.set(repeatX, repeatY);
+  tex.anisotropy = 4;
   tex.needsUpdate = true;
   texCache.set(fullKey, tex);
   return tex;
 }
 
-export function getGrassTexture(baseHex = '#8FB9A8', rep = 1) {
-  return makeCanvasTex(`grass_v3_${baseHex}`, 256, 256, (ctx, w, h) => {
-    // 키치한 형광색을 배제한 차분하고 몽환적인 소프트 세이지(#8FB9A8) & 깊은 청록 그늘(#3E635B) 잔디결
-    ctx.fillStyle = baseHex;
+// 생기 있고 진한 리얼 포레스트 그린(#2D7A47 ~ #1E5631) 풀결 텍스처
+export function getGrassTexture(baseHex = '#2D7A47', rep = 1) {
+  return makeCanvasTex(`lush_grass_v4_${baseHex}`, 256, 256, (ctx, w, h) => {
+    const bg = ctx.createLinearGradient(0, 0, w, h);
+    bg.addColorStop(0, baseHex);
+    bg.addColorStop(0.55, '#25693C');
+    bg.addColorStop(1, '#1E5631');
+    ctx.fillStyle = bg;
     ctx.fillRect(0, 0, w, h);
 
-    for (let i = 0; i < 320; i++) {
+    // 깊이감 있는 잔디 군락 암부·명부 패치
+    for (let i = 0; i < 360; i++) {
       const x = (i * 73 + 17) % w;
       const y = (i * 137 + 11) % h;
       ctx.fillStyle = i % 3 === 0
-        ? 'rgba(182, 218, 202, 0.36)'
+        ? 'rgba(76, 168, 92, 0.34)'
         : i % 3 === 1
-          ? 'rgba(62, 99, 91, 0.30)'
-          : 'rgba(212, 236, 224, 0.24)';
+          ? 'rgba(20, 62, 34, 0.36)'
+          : 'rgba(112, 196, 98, 0.22)';
       ctx.beginPath();
-      ctx.ellipse(x, y, 7, 3.5, (i % 5) * 0.5, 0, Math.PI * 2);
+      ctx.ellipse(x, y, 8, 4, (i % 5) * 0.5, 0, Math.PI * 2);
       ctx.fill();
     }
-    ctx.lineWidth = 1.8;
-    for (let i = 0; i < 180; i++) {
+
+    // 세밀한 풀잎 결 스트로크
+    ctx.lineWidth = 1.9;
+    for (let i = 0; i < 280; i++) {
       const x = (i * 97 + 13) % (w - 8) + 4;
       const y = (i * 53 + 29) % (h - 8) + 4;
-      ctx.strokeStyle = i % 2 === 0 ? 'rgba(198, 232, 216, 0.45)' : 'rgba(54, 88, 82, 0.38)';
+      ctx.strokeStyle = i % 3 === 0
+        ? 'rgba(128, 214, 106, 0.48)'
+        : i % 3 === 1
+          ? 'rgba(18, 56, 30, 0.44)'
+          : 'rgba(64, 152, 82, 0.42)';
       ctx.beginPath();
-      ctx.moveTo(x, y + 4);
-      ctx.quadraticCurveTo(x + 2, y, x + (i % 3 - 1) * 3, y - 5);
+      ctx.moveTo(x, y + 5);
+      ctx.quadraticCurveTo(x + 1.5, y, x + (i % 3 - 1) * 3.2, y - 6);
       ctx.stroke();
-    }
-    const flowerDots = ['#FFF8E2', '#F4CED9', '#EBF6F2'];
-    for (let i = 0; i < 14; i++) {
-      ctx.fillStyle = flowerDots[i % 3];
-      ctx.beginPath();
-      ctx.arc((i * 61 + 24) % (w - 12) + 6, (i * 109 + 18) % (h - 12) + 6, 2.3, 0, Math.PI * 2);
-      ctx.fill();
     }
   }, rep, rep);
 }
 
-export function getCloverGrassTexture(baseHex = '#8FB9A8', rep = 1) {
-  return makeCanvasTex(`clover_grass_v3_${baseHex}`, 256, 256, (ctx, w, h) => {
+// 드넓은 초원용 클로버·자연 풀결 텍스처
+export function getCloverGrassTexture(baseHex = '#2D7A47', rep = 1) {
+  return makeCanvasTex(`lush_meadow_v4_${baseHex}`, 256, 256, (ctx, w, h) => {
     ctx.fillStyle = baseHex;
     ctx.fillRect(0, 0, w, h);
 
-    // 소프트 세이지 명부 + 깊은 청록(#3E635B) 암부 붓터치
-    for (let i = 0; i < 210; i++) {
+    for (let i = 0; i < 280; i++) {
       const x = (i * 71 + 19) % w;
       const y = (i * 131 + 13) % h;
       ctx.fillStyle = i % 3 === 0
-        ? 'rgba(176, 214, 198, 0.34)'
+        ? 'rgba(68, 162, 88, 0.35)'
         : i % 3 === 1
-          ? 'rgba(62, 99, 91, 0.28)'
-          : 'rgba(206, 232, 220, 0.22)';
+          ? 'rgba(22, 68, 38, 0.34)'
+          : 'rgba(116, 202, 102, 0.20)';
       ctx.beginPath();
-      ctx.ellipse(x, y, 10, 5, (i % 6) * 0.5, 0, Math.PI * 2);
+      ctx.ellipse(x, y, 11, 5.5, (i % 6) * 0.48, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    const drawCloverPatch = (cx, cy, r, fill) => {
-      ctx.fillStyle = fill;
-      for (let k = 0; k < 4; k++) {
-        const a = (k / 4) * Math.PI * 2 + 0.35;
-        ctx.beginPath();
-        ctx.arc(cx + Math.cos(a) * r * 0.52, cy + Math.sin(a) * r * 0.52, r * 0.52, 0, Math.PI * 2);
-        ctx.fill();
-      }
+    // 풀잎 결
+    ctx.lineWidth = 1.7;
+    for (let i = 0; i < 220; i++) {
+      const x = (i * 89 + 7) % (w - 8) + 4;
+      const y = (i * 61 + 19) % (h - 8) + 4;
+      ctx.strokeStyle = i % 2 === 0 ? 'rgba(124, 212, 104, 0.42)' : 'rgba(18, 58, 31, 0.40)';
       ctx.beginPath();
-      ctx.arc(cx, cy, r * 0.36, 0, Math.PI * 2);
-      ctx.fill();
-    };
-
-    const patches = [
-      [54, 62, 18, 'rgba(208, 188, 158, 0.36)'],
-      [182, 74, 14, 'rgba(198, 178, 148, 0.30)'],
-      [118, 168, 20, 'rgba(214, 194, 164, 0.36)'],
-      [212, 206, 15, 'rgba(204, 184, 154, 0.30)'],
-      [42, 212, 14, 'rgba(62, 99, 91, 0.32)']
-    ];
-    for (const [cx, cy, r, col] of patches) {
-      drawCloverPatch(cx, cy, r, col);
-      drawCloverPatch(cx, cy, r * 0.6, 'rgba(236, 222, 196, 0.26)');
+      ctx.moveTo(x, y + 4);
+      ctx.quadraticCurveTo(x + 1, y - 1, x + (i % 3 - 1) * 2.8, y - 5.5);
+      ctx.stroke();
     }
 
-    for (let i = 0; i < 16; i++) {
+    // 자연스러운 토끼풀·작은 흰 들꽃 점묘
+    for (let i = 0; i < 12; i++) {
       const fx = (i * 59 + 22) % (w - 16) + 8;
       const fy = (i * 101 + 17) % (h - 16) + 8;
-      drawCloverPatch(fx, fy, 4.4, i % 3 === 0 ? 'rgba(252, 246, 224, 0.65)' : 'rgba(62, 99, 91, 0.38)');
+      ctx.fillStyle = i % 4 === 0 ? 'rgba(255, 250, 218, 0.72)' : 'rgba(42, 118, 62, 0.52)';
+      ctx.beginPath();
+      ctx.arc(fx, fy, i % 4 === 0 ? 2.1 : 3.4, 0, Math.PI * 2);
+      ctx.fill();
     }
   }, rep, rep);
 }
 
-export function getFoliageTexture(baseHex = '#56BF42', hiHex = '#A8F070', shadowHex = '#328528') {
-  return makeCanvasTex(`foliage_${baseHex}`, 256, 256, (ctx, w, h) => {
+export function getFoliageTexture(baseHex = '#266E3E', hiHex = '#66C25E', shadowHex = '#143D22') {
+  return makeCanvasTex(`lush_foliage_v4_${baseHex}`, 256, 256, (ctx, w, h) => {
     ctx.fillStyle = baseHex;
     ctx.fillRect(0, 0, w, h);
-    for (let i = 0; i < 260; i++) {
+    for (let i = 0; i < 300; i++) {
       const x = (i * 67 + 15) % w;
       const y = (i * 113 + 9) % h;
       ctx.fillStyle = i % 3 === 0 ? hiHex : i % 3 === 1 ? shadowHex : baseHex;
-      ctx.globalAlpha = 0.52;
+      ctx.globalAlpha = 0.55;
       ctx.beginPath();
-      ctx.arc(x, y, 10 + (i % 4) * 3, 0, Math.PI * 2);
+      ctx.ellipse(x, y, 11 + (i % 4) * 2.5, 7 + (i % 3) * 2, (i % 5) * 0.45, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.globalAlpha = 1;
   }, 2, 2);
 }
 
-export function getWallStuccoTexture(baseHex = '#FFF5E0') {
-  return makeCanvasTex(`stucco_${baseHex}`, 256, 256, (ctx, w, h) => {
+export function getWallStuccoTexture(baseHex = '#F5EBDC') {
+  return makeCanvasTex(`nat_stucco_${baseHex}`, 256, 256, (ctx, w, h) => {
     ctx.fillStyle = baseHex;
     ctx.fillRect(0, 0, w, h);
-    const brickCols = ['rgba(232, 198, 158, 0.34)', 'rgba(244, 214, 178, 0.38)', 'rgba(218, 178, 136, 0.28)'];
-    for (let i = 0; i < 36; i++) {
-      ctx.fillStyle = brickCols[i % 3];
+    const stoneCols = ['rgba(182, 158, 128, 0.28)', 'rgba(204, 182, 152, 0.30)', 'rgba(154, 130, 102, 0.22)'];
+    for (let i = 0; i < 38; i++) {
+      ctx.fillStyle = stoneCols[i % 3];
       const bx = (i * 79) % (w - 28);
       const by = (i * 53) % (h - 14);
       ctx.beginPath();
@@ -144,8 +140,8 @@ export function getWallStuccoTexture(baseHex = '#FFF5E0') {
   }, 2, 2);
 }
 
-export function getRoofShingleTexture(mainHex = '#EB6B50', hiHex = '#FF9B82', shadowHex = '#B5422B') {
-  return makeCanvasTex(`roof_${mainHex}`, 256, 256, (ctx, w, h) => {
+export function getRoofShingleTexture(mainHex = '#8C4A2F', hiHex = '#B26644', shadowHex = '#592B18') {
+  return makeCanvasTex(`nat_roof_${mainHex}`, 256, 256, (ctx, w, h) => {
     ctx.fillStyle = mainHex;
     ctx.fillRect(0, 0, w, h);
     const rows = 6;
@@ -174,8 +170,8 @@ export function getRoofShingleTexture(mainHex = '#EB6B50', hiHex = '#FF9B82', sh
   }, 2, 2);
 }
 
-export function getStripedAwningTexture(stripeHex = '#F26A54', creamHex = '#FFF8E8') {
-  return makeCanvasTex(`awning_${stripeHex}`, 256, 128, (ctx, w, h) => {
+export function getStripedAwningTexture(stripeHex = '#3A7D52', creamHex = '#F7F1E3') {
+  return makeCanvasTex(`nat_awning_${stripeHex}`, 256, 128, (ctx, w, h) => {
     const stripes = 8;
     const sw = w / stripes;
     for (let i = 0; i < stripes; i++) {
@@ -183,23 +179,22 @@ export function getStripedAwningTexture(stripeHex = '#F26A54', creamHex = '#FFF8
       ctx.fillRect(i * sw, 0, sw + 1, h);
     }
     const shade = ctx.createLinearGradient(0, 0, 0, h);
-    shade.addColorStop(0, 'rgba(255,255,255,0.18)');
-    shade.addColorStop(0.82, 'rgba(0,0,0,0)');
-    shade.addColorStop(1, 'rgba(90,42,18,0.24)');
+    shade.addColorStop(0, 'rgba(255,255,255,0.16)');
+    shade.addColorStop(1, 'rgba(32,22,12,0.28)');
     ctx.fillStyle = shade;
     ctx.fillRect(0, 0, w, h);
   }, 1, 1);
 }
 
-export function getWoodPlankTexture(baseHex = '#B87642', darkHex = '#7D4922', repX = 1, repY = 1) {
-  return makeCanvasTex(`wood_${baseHex}`, 256, 256, (ctx, w, h) => {
+export function getWoodPlankTexture(baseHex = '#8A5632', darkHex = '#523018', repX = 1, repY = 1) {
+  return makeCanvasTex(`nat_wood_${baseHex}`, 256, 256, (ctx, w, h) => {
     ctx.fillStyle = baseHex;
     ctx.fillRect(0, 0, w, h);
     const planks = 5;
     const ph = h / planks;
     for (let p = 0; p < planks; p++) {
       const y = p * ph;
-      ctx.fillStyle = p % 2 === 0 ? 'rgba(255, 226, 182, 0.14)' : 'rgba(72, 36, 12, 0.1)';
+      ctx.fillStyle = p % 2 === 0 ? 'rgba(255, 224, 180, 0.10)' : 'rgba(42, 20, 8, 0.14)';
       ctx.fillRect(0, y, w, ph);
       ctx.strokeStyle = darkHex;
       ctx.lineWidth = 3;
@@ -207,8 +202,7 @@ export function getWoodPlankTexture(baseHex = '#B87642', darkHex = '#7D4922', re
       ctx.moveTo(0, y);
       ctx.lineTo(w, y);
       ctx.stroke();
-      // 나뭇결 라인
-      ctx.strokeStyle = 'rgba(92, 48, 18, 0.18)';
+      ctx.strokeStyle = 'rgba(58, 30, 12, 0.22)';
       ctx.lineWidth = 1.5;
       for (let g = 1; g <= 3; g++) {
         ctx.beginPath();
@@ -220,69 +214,117 @@ export function getWoodPlankTexture(baseHex = '#B87642', darkHex = '#7D4922', re
   }, repX, repY);
 }
 
-export function getCliffStrataTexture(baseHex = '#C27A44') {
-  return makeCanvasTex(`cliff_${baseHex}`, 256, 256, (ctx, w, h) => {
+// 갈색 흙 단면이 노출된 리얼한 계단식 초원 절벽 텍스처 (Terraced Earth Cliff with Grass Top)
+export function getCliffStrataTexture(baseHex = '#6E492D', grassTopHex = '#2D7A47') {
+  return makeCanvasTex(`earth_cliff_v4_${baseHex}_${grassTopHex}`, 256, 256, (ctx, w, h) => {
     const g = ctx.createLinearGradient(0, 0, 0, h);
-    g.addColorStop(0, '#A86434');
-    g.addColorStop(0.35, baseHex);
-    g.addColorStop(0.75, '#D48C54');
-    g.addColorStop(1, '#8E5028');
+    g.addColorStop(0, '#5A3A22');
+    g.addColorStop(0.30, baseHex);
+    g.addColorStop(0.68, '#7C5436');
+    g.addColorStop(1, '#432A18');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, w, h);
 
-    // 파스텔 지층 스트라이프 & 둥근 조약돌 디테일 (terr_cliff_strata 톤 반영)
-    const strataCols = ['#F8DFBD', '#F5C69C', '#EEA898', '#E29E6B', '#F2CFA6'];
+    // 리얼한 황토·적갈색 토양 지층 레이어
+    const strataCols = [
+      'rgba(128, 88, 56, 0.55)',
+      'rgba(96, 62, 38, 0.58)',
+      'rgba(142, 98, 62, 0.48)',
+      'rgba(82, 52, 30, 0.62)',
+      'rgba(114, 76, 46, 0.52)'
+    ];
     for (let i = 0; i < 5; i++) {
       ctx.fillStyle = strataCols[i];
-      ctx.fillRect(0, 18 + i * 48, w, 48);
-      ctx.fillStyle = 'rgba(132, 72, 42, 0.16)';
-      ctx.fillRect(0, 18 + (i + 1) * 48 - 3, w, 3);
+      ctx.fillRect(0, 22 + i * 46, w, 46);
+      ctx.fillStyle = 'rgba(38, 22, 10, 0.28)';
+      ctx.fillRect(0, 22 + (i + 1) * 46 - 3, w, 3);
     }
-    const stoneCols = ['#F6E3C8', '#E5B293', '#D99572'];
-    for (let i = 0; i < 24; i++) {
-      ctx.fillStyle = stoneCols[i % stoneCols.length];
+
+    // 절벽 단면에 박힌 자연 암석·자갈 디테일
+    const rockCols = ['#8E7B66', '#756350', '#9E8972', '#5C4B3B'];
+    for (let i = 0; i < 28; i++) {
+      ctx.fillStyle = rockCols[i % rockCols.length];
       ctx.beginPath();
-      ctx.ellipse((i * 83 + 19) % w, 40 + ((i * 61) % (h - 55)), 9, 6, (i % 4) * 0.3, 0, Math.PI * 2);
+      ctx.ellipse((i * 83 + 19) % w, 38 + ((i * 61) % (h - 52)), 11, 7, (i % 4) * 0.35, 0, Math.PI * 2);
       ctx.fill();
     }
-    // 상단 처마 아래 깊은 틈새 음영(AO) + 소프트 세이지 잔디 드리움
-    ctx.fillStyle = 'rgba(30, 48, 56, 0.42)';
-    ctx.fillRect(0, 14, w, 10);
-    ctx.fillStyle = '#8FB9A8';
-    ctx.fillRect(0, 0, w, 16);
-    for (let x = 0; x < w; x += 22) {
+
+    // 잔디 처마 아래 깊은 접촉 그림자(AO) + 진초록 잔디 드리움
+    ctx.fillStyle = 'rgba(14, 28, 16, 0.62)';
+    ctx.fillRect(0, 14, w, 14);
+
+    ctx.fillStyle = grassTopHex;
+    ctx.fillRect(0, 0, w, 17);
+    for (let x = 0; x < w; x += 18) {
+      ctx.fillStyle = (x / 18) % 2 === 0 ? grassTopHex : '#236338';
       ctx.beginPath();
-      ctx.arc(x + 11, 16, 10, 0, Math.PI);
+      ctx.arc(x + 9, 17, 9.5, 0, Math.PI);
       ctx.fill();
     }
   }, 1, 1);
 }
 
-export function getWaterCausticsTexture(baseHex = '#2BC4EB') {
-  return makeCanvasTex(`water_${baseHex}`, 256, 256, (ctx, w, h) => {
+export function getWaterCausticsTexture(baseHex = '#228BE6') {
+  return makeCanvasTex(`lush_water_v4_${baseHex}`, 256, 256, (ctx, w, h) => {
     const g = ctx.createLinearGradient(0, 0, w, h);
-    g.addColorStop(0, baseHex);
-    g.addColorStop(0.5, '#47DAFA');
-    g.addColorStop(1, '#1CA6D4');
+    g.addColorStop(0, '#1D7ED6');
+    g.addColorStop(0.5, baseHex);
+    g.addColorStop(1, '#1565C0');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, w, h);
 
-    ctx.strokeStyle = 'rgba(235, 253, 255, 0.52)';
-    ctx.lineWidth = 2.5;
-    for (let i = 0; i < 24; i++) {
+    ctx.strokeStyle = 'rgba(220, 246, 255, 0.45)';
+    ctx.lineWidth = 2.2;
+    for (let i = 0; i < 26; i++) {
       const cx = (i * 67 + 20) % w;
       const cy = (i * 97 + 14) % h;
       ctx.beginPath();
-      ctx.ellipse(cx, cy, 18 + (i % 3) * 6, 8 + (i % 2) * 4, 0.2, 0, Math.PI * 2);
+      ctx.ellipse(cx, cy, 18 + (i % 3) * 6, 7 + (i % 2) * 4, 0.2, 0, Math.PI * 2);
       ctx.stroke();
     }
-    ctx.fillStyle = 'rgba(255,255,255,0.75)';
-    for (let i = 0; i < 30; i++) {
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.68)';
+    for (let i = 0; i < 24; i++) {
       ctx.beginPath();
-      ctx.arc((i * 53 + 9) % w, (i * 89 + 15) % h, 2.2, 0, Math.PI * 2);
+      ctx.arc((i * 53 + 9) % w, (i * 89 + 15) % h, 2.0, 0, Math.PI * 2);
       ctx.fill();
     }
   }, 1, 1);
+}
+
+// 자연스러운 회갈색 강돌 산책로 텍스처 (구 파스텔 타일 완전 대체)
+export function getPastelCobbleTexture(rep = 2) {
+  return makeCanvasTex('natural_river_cobble_v4', 256, 256, (ctx, w, h) => {
+    ctx.fillStyle = '#5D5244';
+    ctx.fillRect(0, 0, w, h);
+    const cols = ['#9E9282', '#8B7F6F', '#AFA393', '#7A6E5F'];
+    const n = 4;
+    const cell = w / n;
+    for (let r = 0; r < n; r++) {
+      for (let c = 0; c < n; c++) {
+        ctx.fillStyle = cols[(r * 3 + c) % cols.length];
+        ctx.beginPath();
+        ctx.roundRect(c * cell + 5, r * cell + 5, cell - 10, cell - 10, 16);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255, 250, 240, 0.22)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+    }
+  }, rep, rep);
+}
+
+// 자연 오솔길 흙길 텍스처
+export function getDirtTrailTexture(rep = 1) {
+  return makeCanvasTex('natural_dirt_trail_v4', 256, 256, (ctx, w, h) => {
+    ctx.fillStyle = '#8B6846';
+    ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 180; i++) {
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(162, 126, 88, 0.36)' : 'rgba(92, 64, 38, 0.34)';
+      ctx.beginPath();
+      ctx.ellipse((i * 79 + 11) % w, (i * 113 + 17) % h, 9, 5, (i % 5) * 0.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }, rep, rep);
 }
 
 const imgTexCache = new Map();
@@ -312,40 +354,40 @@ export function getRepeatingImageTexture(url, repX = 1, repY = 1) {
 }
 
 export function getSoftShadowTexture() {
-  return makeCanvasTex('soft_contact_shadow_ao_v3', 128, 128, (ctx, w, h) => {
+  return makeCanvasTex('soft_contact_shadow_ao_v4', 128, 128, (ctx, w, h) => {
     ctx.clearRect(0, 0, w, h);
     const g = ctx.createRadialGradient(w / 2, h / 2, w * 0.04, w / 2, h / 2, w * 0.49);
-    g.addColorStop(0, 'rgba(18, 32, 44, 0.74)');
-    g.addColorStop(0.38, 'rgba(26, 44, 58, 0.46)');
-    g.addColorStop(0.72, 'rgba(32, 52, 66, 0.18)');
-    g.addColorStop(1, 'rgba(32, 52, 66, 0)');
+    g.addColorStop(0, 'rgba(10, 26, 16, 0.80)');
+    g.addColorStop(0.40, 'rgba(14, 34, 22, 0.52)');
+    g.addColorStop(0.74, 'rgba(18, 42, 28, 0.20)');
+    g.addColorStop(1, 'rgba(18, 42, 28, 0)');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, w, h);
   }, 1, 1);
 }
 
 export function getStardustGlowTexture() {
-  return makeCanvasTex('stardust_glow_v1', 64, 64, (ctx, w, h) => {
+  return makeCanvasTex('stardust_glow_v4', 64, 64, (ctx, w, h) => {
     ctx.clearRect(0, 0, w, h);
     const g = ctx.createRadialGradient(w / 2, h / 2, 1, w / 2, h / 2, w * 0.48);
-    g.addColorStop(0, 'rgba(255, 253, 232, 1.0)');
-    g.addColorStop(0.32, 'rgba(220, 248, 235, 0.78)');
-    g.addColorStop(0.68, 'rgba(168, 216, 255, 0.25)');
-    g.addColorStop(1, 'rgba(168, 216, 255, 0)');
+    g.addColorStop(0, 'rgba(255, 254, 238, 1.0)');
+    g.addColorStop(0.34, 'rgba(196, 245, 255, 0.82)');
+    g.addColorStop(0.70, 'rgba(116, 198, 255, 0.28)');
+    g.addColorStop(1, 'rgba(116, 198, 255, 0)');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, w, h);
   }, 1, 1);
 }
 
-export function getCheckerTileTexture(c1 = '#FBF2E3', c2 = '#BDD4E6', rep = 3) {
-  return makeCanvasTex(`checker_${c1}_${c2}`, 128, 128, (ctx, w, h) => {
+export function getCheckerTileTexture(c1 = '#EDE3D2', c2 = '#C9B89E', rep = 3) {
+  return makeCanvasTex(`nat_checker_${c1}_${c2}`, 128, 128, (ctx, w, h) => {
     const half = w / 2;
     ctx.fillStyle = c1;
     ctx.fillRect(0, 0, w, h);
     ctx.fillStyle = c2;
     ctx.fillRect(0, 0, half, half);
     ctx.fillRect(half, half, half, half);
-    ctx.strokeStyle = 'rgba(180, 155, 130, 0.25)';
+    ctx.strokeStyle = 'rgba(110, 90, 68, 0.22)';
     ctx.lineWidth = 2;
     ctx.strokeRect(0, 0, half, half);
     ctx.strokeRect(half, half, half, half);
@@ -353,10 +395,10 @@ export function getCheckerTileTexture(c1 = '#FBF2E3', c2 = '#BDD4E6', rep = 3) {
 }
 
 export function getTerracottaTileTexture(rep = 2) {
-  return makeCanvasTex('terracotta_barrel_v1', 256, 256, (ctx, w, h) => {
-    ctx.fillStyle = '#DF7B52';
+  return makeCanvasTex('terracotta_barrel_v4', 256, 256, (ctx, w, h) => {
+    ctx.fillStyle = '#A85232';
     ctx.fillRect(0, 0, w, h);
-    const cols = ['#E88A62', '#D97248', '#F09A73', '#C9633B'];
+    const cols = ['#B85E3B', '#9A482A', '#C46A45', '#873D22'];
     const cw = w / 8;
     const rh = h / 5;
     for (let r = 0; r < 5; r++) {
@@ -365,30 +407,7 @@ export function getTerracottaTileTexture(rep = 2) {
         ctx.beginPath();
         ctx.roundRect(c * cw + 1, r * rh + 2, cw - 2, rh - 3, 8);
         ctx.fill();
-        ctx.strokeStyle = 'rgba(122, 50, 24, 0.32)';
-        ctx.lineWidth = 2;
-        ctx.stroke();
-        ctx.fillStyle = 'rgba(255, 225, 198, 0.26)';
-        ctx.fillRect(c * cw + 4, r * rh + 4, (cw - 8) * 0.4, rh - 8);
-      }
-    }
-  }, rep, rep);
-}
-
-export function getPastelCobbleTexture(rep = 2) {
-  return makeCanvasTex('pastel_cobble_v1', 256, 256, (ctx, w, h) => {
-    ctx.fillStyle = '#F6E8D5';
-    ctx.fillRect(0, 0, w, h);
-    const cols = ['#F7BEC8', '#FCEAC8', '#CBE5C3', '#FAD0B4'];
-    const n = 4;
-    const cell = w / n;
-    for (let r = 0; r < n; r++) {
-      for (let c = 0; c < n; c++) {
-        ctx.fillStyle = cols[(r * 3 + c) % cols.length];
-        ctx.beginPath();
-        ctx.roundRect(c * cell + 4, r * cell + 4, cell - 8, cell - 8, 12);
-        ctx.fill();
-        ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+        ctx.strokeStyle = 'rgba(68, 28, 12, 0.35)';
         ctx.lineWidth = 2;
         ctx.stroke();
       }
@@ -396,26 +415,53 @@ export function getPastelCobbleTexture(rep = 2) {
   }, rep, rep);
 }
 
-export function getSkyGradientTexture(mode = 'day', customSky = '#9CC0E8') {
-  return makeCanvasTex(`sky_v3_${mode}_${customSky}`, 32, 512, (ctx, w, h) => {
+// 깊고 청량한 코발트 스카이 블루(#2575FC ~ #5FA8D3) + 은은한 낮별빛 & 구름 결 스카이 돔 텍스처
+export function getSkyGradientTexture(mode = 'day', customSky = '#2575FC') {
+  return makeCanvasTex(`cobalt_sky_v4_${mode}_${customSky}`, 512, 512, (ctx, w, h) => {
     const g = ctx.createLinearGradient(0, 0, 0, h);
     if (mode === 'sunset') {
-      g.addColorStop(0, '#4A5B9E');
-      g.addColorStop(0.45, '#E48B7E');
-      g.addColorStop(0.78, '#F6C6A4');
-      g.addColorStop(1, '#DEC4CE');
+      g.addColorStop(0, '#1D3B8B');
+      g.addColorStop(0.42, '#D96B52');
+      g.addColorStop(0.76, '#F4AD68');
+      g.addColorStop(1, '#FCE0A6');
     } else if (mode === 'night') {
-      g.addColorStop(0, '#0F1830');
-      g.addColorStop(0.55, '#1F3158');
-      g.addColorStop(1, '#344B78');
+      g.addColorStop(0, '#09142E');
+      g.addColorStop(0.50, '#142B5E');
+      g.addColorStop(1, '#264E86');
     } else {
-      // 몽환적인 스카이 블루·라벤더 천정 ➔ 수평선 안개(#BDD2EC)와 자연스럽게 연결
-      g.addColorStop(0, '#789FD6');
-      g.addColorStop(0.46, customSky || '#A2C0E4');
-      g.addColorStop(0.82, '#C4D6EE');
-      g.addColorStop(1, '#BDD2EC');
+      g.addColorStop(0, '#1A5CE0');
+      g.addColorStop(0.32, customSky || '#2575FC');
+      g.addColorStop(0.68, '#5FA8D3');
+      g.addColorStop(0.90, '#96CEEC');
+      g.addColorStop(1, '#BCE2F7');
     }
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, w, h);
+
+    // 상공에 은은하게 반짝이는 쁘띠 플래닛 별빛 포인트
+    for (let i = 0; i < 75; i++) {
+      const sx = (i * 97 + 31) % w;
+      const sy = (i * 53 + 11) % Math.floor(h * 0.58);
+      const r = (i % 4 === 0) ? 1.8 : 1.1;
+      ctx.fillStyle = mode === 'night' ? 'rgba(255, 252, 224, 0.92)' : 'rgba(255, 255, 255, 0.62)';
+      ctx.beginPath();
+      ctx.arc(sx, sy, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 지평선 위쪽 부드러운 적운(뭉게구름) 레이어
+    if (mode !== 'night') {
+      for (let c = 0; c < 8; c++) {
+        const cx = (c * 72 + 28) % w;
+        const cy = Math.floor(h * 0.62) + (c % 3) * 24;
+        const cg = ctx.createRadialGradient(cx, cy, 4, cx, cy, 42);
+        cg.addColorStop(0, 'rgba(255, 255, 255, 0.45)');
+        cg.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        ctx.fillStyle = cg;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, 46, 18, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
   }, 1, 1);
 }

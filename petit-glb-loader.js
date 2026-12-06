@@ -132,10 +132,10 @@ function tuneGLBMaterials(rootObj, assetKey = '') {
       applyVolumetricGradientAO(mat, {
         minY: 0.0,
         maxY,
-        shadowHex: isFoliage ? '#254742' : '#2B3B4E',
-        topHex: isFoliage ? '#CBEFD9' : '#FFF6E5',
-        aoStrength: isFoliage ? 0.54 : 0.42,
-        topBoost: isFoliage ? 0.24 : 0.12
+        shadowHex: isFoliage ? '#13361F' : '#1E2D3D',
+        topHex: isFoliage ? '#AEEB7C' : '#FFF8EA',
+        aoStrength: isFoliage ? 0.62 : 0.46,
+        topBoost: isFoliage ? 0.30 : 0.14
       });
       return mat;
     });
