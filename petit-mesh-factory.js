@@ -1,6 +1,6 @@
 // 쁘띠 플래닛(Petit Planet) — 3D 별바다 행성 지형 · 루카 나무 · 건물 · 가구 · 아바타 메쉬 팩토리
 import * as THREE from 'three';
-import { instantiateGLB } from './petit-glb-loader.js';
+import { instantiateGLB, applyVolumetricGradientAO } from './petit-glb-loader.js';
 import {
   getGrassTexture,
   getCloverGrassTexture,
@@ -20,11 +20,12 @@ import {
 
 const shadowPlaneGeo = new THREE.PlaneGeometry(1, 1);
 let cachedShadowMat = null;
-function addContactShadow(parent, sx = 2.0, sz = 2.0, y = 0.016) {
+function addContactShadow(parent, sx = 2.0, sz = 2.0, y = 0.018) {
   if (!cachedShadowMat) {
     cachedShadowMat = new THREE.MeshBasicMaterial({
       map: getSoftShadowTexture(),
       transparent: true,
+      opacity: 0.9,
       depthWrite: false
     });
   }
@@ -32,6 +33,7 @@ function addContactShadow(parent, sx = 2.0, sz = 2.0, y = 0.016) {
   m.rotation.x = -Math.PI / 2;
   m.position.y = y;
   m.scale.set(sx, sz, 1);
+  m.renderOrder = 1;
   parent.add(m);
   return m;
 }
@@ -71,7 +73,7 @@ const matCache = new Map();
 export function toonMat(hex, rough = 0.72, metal = 0.04, emissive = 0x000000, emissiveIntensity = 0, opacity = 1) {
   const key = `${hex}_${rough}_${metal}_${emissive}_${emissiveIntensity}_${opacity}`;
   if (!matCache.has(key)) {
-    matCache.set(key, new THREE.MeshStandardMaterial({
+    const m = new THREE.MeshStandardMaterial({
       color: new THREE.Color(hex),
       roughness: rough,
       metalness: metal,
@@ -79,7 +81,18 @@ export function toonMat(hex, rough = 0.72, metal = 0.04, emissive = 0x000000, em
       emissiveIntensity,
       transparent: opacity < 1,
       opacity
-    }));
+    });
+    if (opacity >= 1 && emissiveIntensity < 0.25) {
+      applyVolumetricGradientAO(m, {
+        minY: 0.0,
+        maxY: 3.4,
+        shadowHex: '#263D4A',
+        topHex: '#FFF6E5',
+        aoStrength: 0.36,
+        topBoost: 0.1
+      });
+    }
+    matCache.set(key, m);
   }
   return matCache.get(key);
 }
@@ -154,36 +167,76 @@ export function buildPlanetTerrainMesh(terrainGrid, envColors, seasonCfg) {
   const waterfallMeshes = [];
   const staticColliders = [];
 
-  const grassCloverTex = getCloverGrassTexture(envColors.groundHex || '#8FD16A', 1);
+  const baseGroundHex = envColors.groundHex || '#8FB9A8';
+  const grassCloverTex = getCloverGrassTexture(baseGroundHex, 1);
   const groundMat = new THREE.MeshStandardMaterial({
     map: grassCloverTex,
-    color: new THREE.Color('#FFFFFF'),
-    roughness: 0.78
+    color: new THREE.Color('#D5E8DE'),
+    roughness: 0.86,
+    metalness: 0.02,
+    envMapIntensity: 0.35
   });
   const grassRichMat = new THREE.MeshStandardMaterial({
-    map: getRepeatingImageTexture('./assets/ui/terr_pastel_grass.png', 1, 1),
-    color: new THREE.Color('#FFFFFF'),
-    roughness: 0.78
+    map: getGrassTexture(baseGroundHex, 1),
+    color: new THREE.Color('#DCEEE4'),
+    roughness: 0.84,
+    metalness: 0.02,
+    envMapIntensity: 0.35
   });
-  const cliffMat = new THREE.MeshStandardMaterial({ map: getCliffStrataTexture(envColors.cliffHex || '#E8A87C'), roughness: 0.74 });
-  const sandMat = toonMat('#F8DEB6', 0.8);
-  const waterTex = getRepeatingImageTexture('./assets/ui/terr_pastel_water.png', 1, 1);
-  const waterMat = new THREE.MeshStandardMaterial({
-    map: waterTex,
-    roughness: 0.16,
-    metalness: 0.08,
-    emissive: new THREE.Color('#2AB8D8'),
-    emissiveIntensity: 0.18,
+  const grassShadedMat = new THREE.MeshStandardMaterial({
+    map: getGrassTexture('#3E635B', 1),
+    color: new THREE.Color('#A8C8BE'),
+    roughness: 0.88,
+    metalness: 0.02,
+    envMapIntensity: 0.28
+  });
+  const cliffMat = new THREE.MeshStandardMaterial({
+    map: getCliffStrataTexture(envColors.cliffHex || '#8C6F5D'),
+    roughness: 0.78,
+    metalness: 0.03
+  });
+  applyVolumetricGradientAO(cliffMat, {
+    minY: -0.9,
+    maxY: 1.8,
+    shadowHex: '#23323E',
+    topHex: '#FFF3DF',
+    aoStrength: 0.48,
+    topBoost: 0.08
+  });
+
+  const sandMat = toonMat('#EED6B5', 0.82);
+  const waterCaustics = getWaterCausticsTexture(envColors.waterHex || '#5AA8C7');
+  waterCaustics.repeat.set(2, 2);
+  waterCaustics.wrapS = THREE.RepeatWrapping;
+  waterCaustics.wrapT = THREE.RepeatWrapping;
+
+  const waterMat = new THREE.MeshPhysicalMaterial({
+    color: new THREE.Color('#66B8D6'),
+    map: waterCaustics,
+    roughness: 0.08,
+    metalness: 0.06,
+    clearcoat: 1.0,
+    clearcoatRoughness: 0.06,
+    reflectivity: 0.95,
+    envMapIntensity: 1.45,
     transparent: true,
-    opacity: 0.94
+    opacity: 0.91
   });
-  const foamMat = toonMat('#FFFFFF', 0.22, 0, 0xD6F6FF, 0.5, 0.95);
-  const starSeaMat = new THREE.MeshStandardMaterial({
-    map: getRepeatingImageTexture('./assets/ui/terr_pastel_water.png', 14, 14),
-    roughness: 0.2,
+  const foamMat = toonMat('#FFFFFF', 0.22, 0, 0xD6F6FF, 0.42, 0.92);
+
+  const seaTex = getWaterCausticsTexture('#4B96B8');
+  seaTex.repeat.set(16, 16);
+  seaTex.wrapS = THREE.RepeatWrapping;
+  seaTex.wrapT = THREE.RepeatWrapping;
+  const starSeaMat = new THREE.MeshPhysicalMaterial({
+    color: new THREE.Color('#56A3C4'),
+    map: seaTex,
+    roughness: 0.09,
     metalness: 0.08,
-    emissive: new THREE.Color('#34B8DC'),
-    emissiveIntensity: 0.2
+    clearcoat: 1.0,
+    clearcoatRoughness: 0.08,
+    reflectivity: 0.92,
+    envMapIntensity: 1.35
   });
 
   // 완만한 곡면 별바다(Rolling Horizon Ocean Dome) — 수평선까지 시원하게 이어지는 파스텔 바다
@@ -230,21 +283,40 @@ export function buildPlanetTerrainMesh(terrainGrid, envColors, seasonCfg) {
   root.add(waveCrest2);
   waveMeshes.push({ mesh: waveCrest2, baseScale: 1.0, baseY: -1.18, phase: 3.1 });
 
-  // 멀리 수평선 너머 둥실 떠있는 파스텔 언덕·야자수 소섬(Rolling Horizon Backdrop)
+  // 중경(Mid-ground) & 원경(Far Horizon) 다중 실루엣 소섬·언덕 — 대기 원근법(FogExp2 #BDD2EC) 깊이감 극대화!
+  const midIslets = [
+    [-24, -20, 0.82],
+    [25, -19, 0.85],
+    [-27, -4, 0.76],
+    [27, -2, 0.78]
+  ];
+  for (const [mx, mz, ms] of midIslets) {
+    const mg = new THREE.Group();
+    mg.position.set(mx, -2.35, mz);
+    addPart(mg, sphereGeo, toonMat('#6D9B8E', 0.84), 0, 0.55 * ms, 0, 0, 0, 0, 8.6 * ms, 3.4 * ms, 7.4 * ms);
+    addPart(mg, sphereGeo, toonMat('#3E635B', 0.88), -1.1 * ms, 0.2 * ms, 0.5 * ms, 0, 0, 0, 6.2 * ms, 2.2 * ms, 5.6 * ms);
+    addPart(mg, coneGeo, toonMat('#4D7A6E', 0.82), -1.4 * ms, 2.5 * ms, 0, 0, 0, 0, 1.9 * ms, 3.1 * ms, 1.9 * ms);
+    addPart(mg, coneGeo, toonMat('#7BA99B', 0.8), 1.3 * ms, 2.2 * ms, 0.4 * ms, 0, 0, 0, 1.6 * ms, 2.6 * ms, 1.6 * ms);
+    root.add(mg);
+  }
+
   const horizonIslets = [
-    [-40, -34, 1.35],
-    [38, -36, 1.25],
-    [-46, 14, 1.05],
-    [45, 18, 1.15],
-    [0, -48, 1.45]
+    [-40, -34, 1.38],
+    [38, -36, 1.28],
+    [-46, 14, 1.08],
+    [45, 18, 1.18],
+    [0, -48, 1.52],
+    [-19, -43, 1.22],
+    [21, -44, 1.25]
   ];
   for (const [hx, hz, hs] of horizonIslets) {
     const ig = new THREE.Group();
     ig.position.set(hx, -3.2, hz);
-    addPart(ig, sphereGeo, toonMat('#92D874', 0.8), 0, 0.6 * hs, 0, 0, 0, 0, 12 * hs, 4.2 * hs, 10 * hs);
-    addPart(ig, sphereGeo, toonMat('#F6DCAD', 0.82), 0, -0.2 * hs, 0, 0, 0, 0, 14 * hs, 2.2 * hs, 12 * hs);
-    const palmMini = buildPalmTreeMesh(1.35 * hs);
-    palmMini.position.set(1.2 * hs, 1.8 * hs, 0);
+    addPart(ig, sphereGeo, toonMat('#7CA89B', 0.84), 0, 0.7 * hs, 0, 0, 0, 0, 12.5 * hs, 4.6 * hs, 10.4 * hs);
+    addPart(ig, sphereGeo, toonMat('#4E736B', 0.86), -1.8 * hs, 0.25 * hs, 0.8 * hs, 0, 0, 0, 9.5 * hs, 2.8 * hs, 8.2 * hs);
+    addPart(ig, sphereGeo, toonMat('#E5D2B5', 0.84), 0, -0.2 * hs, 0, 0, 0, 0, 14.2 * hs, 2.1 * hs, 12.2 * hs);
+    const palmMini = buildPalmTreeMesh(1.32 * hs);
+    palmMini.position.set(1.2 * hs, 1.85 * hs, 0);
     ig.add(palmMini);
     root.add(ig);
   }
@@ -278,12 +350,22 @@ export function buildPlanetTerrainMesh(terrainGrid, envColors, seasonCfg) {
         const body = addPart(root, cylGeo, cliffMat, x, topY - baseH * 0.5 + 0.04, z, 0, Math.PI / 4, 0, TILE_SIZE * 1.38, baseH, TILE_SIZE * 1.38);
         body.userData = { isTerrainTile: true, gx, gz, surfaceZone: 'outdoor' };
 
-        const capMat = isEdgeBeach ? sandMat : ((gx + gz) % 3 === 0 ? groundMat : grassRichMat);
+        const hasHigherNorthCliff = gz > 0 && terrainGrid[gz - 1][gx].h > cell.h;
+        const capMat = isEdgeBeach
+          ? sandMat
+          : hasHigherNorthCliff
+            ? grassShadedMat
+            : ((gx + gz) % 3 === 0 ? groundMat : grassRichMat);
         const capGeo = isEdgeBeach ? cylGeo : boxGeo;
         const capScale = isEdgeBeach ? [TILE_SIZE * 1.32, 0.16, TILE_SIZE * 1.32] : [TILE_SIZE * 1.03, 0.16, TILE_SIZE * 1.03];
         const cap = addPart(root, capGeo, capMat, x, topY + 0.06, z, 0, 0, 0, capScale[0], capScale[1], capScale[2]);
         cap.userData = { isTerrainTile: true, gx, gz, surfaceZone: isEdgeBeach ? 'beach' : 'outdoor' };
         floorMeshes.push(cap);
+
+        // 절벽 하단 접지 크레비스 AO 띠 (언덕과 바닥 경계선 명암 강화)
+        if (hasHigherNorthCliff) {
+          addContactShadow(root, TILE_SIZE * 1.15, 0.95, topY + 0.148).position.set(x, topY + 0.148, z - TILE_SIZE * 0.34);
+        }
 
         // 해변 모래사장 조개껍데기·조약돌 디테일
         if (isEdgeBeach && ((gx * 5 + gz * 11) % 3 === 0)) {
@@ -328,12 +410,17 @@ export function buildPlanetTerrainMesh(terrainGrid, envColors, seasonCfg) {
         }
       } else if (!cell.water && !isEdgeBeach && ((gx * 7 + gz * 13) % 4 === 0)) {
         const dy = topY + 0.145;
-        // 잔디 위 네잎클로버 흙 패치 + 파스텔 들꽃
+        // 근경(Foreground) 3D 입체 세이지·딥틸 풀잎 클러스터 + 들꽃 디테일 (선명한 근경 질감!)
+        const bladeLight = toonMat('#9ED0BE', 0.72);
+        const bladeShadow = toonMat('#3E635B', 0.82);
+        addPart(root, coneGeo, bladeShadow, x - 0.54, dy + 0.11, z + 0.42, 0.16, 0.2, 0.22, 0.11, 0.26, 0.11);
+        addPart(root, coneGeo, bladeLight, x - 0.46, dy + 0.14, z + 0.38, -0.12, 0.4, -0.18, 0.10, 0.32, 0.10);
+        addPart(root, coneGeo, bladeLight, x - 0.50, dy + 0.12, z + 0.48, 0.18, -0.3, 0.08, 0.09, 0.25, 0.09);
         for (const [ox, oz] of [[-0.2, -0.2], [0.2, -0.2], [-0.2, 0.2], [0.2, 0.2]]) {
-          addPart(root, sphereGeo, toonMat('#E5C99C', 0.84), x + ox - 0.15, dy, z + oz + 0.1, 0, 0, 0, 0.34, 0.028, 0.34);
+          addPart(root, sphereGeo, toonMat('#DFC39B', 0.84), x + ox - 0.12, dy, z + oz + 0.08, 0, 0, 0, 0.32, 0.028, 0.32);
         }
-        addPart(root, sphereGeo, toonMat(seasonCfg.sakuraHex, 0.76), x + 0.52, dy + 0.05, z - 0.44, 0, 0, 0, 0.24, 0.14, 0.24);
-        addPart(root, sphereGeo, toonMat('#FFF39E', 0.76), x + 0.66, dy + 0.04, z - 0.32, 0, 0, 0, 0.18, 0.12, 0.18);
+        addPart(root, sphereGeo, toonMat(seasonCfg.sakuraHex, 0.74), x + 0.52, dy + 0.05, z - 0.44, 0, 0, 0, 0.24, 0.14, 0.24);
+        addPart(root, sphereGeo, toonMat('#FFF39E', 0.74), x + 0.66, dy + 0.04, z - 0.32, 0, 0, 0, 0.18, 0.12, 0.18);
       }
     }
   }
@@ -384,7 +471,13 @@ export function buildPlanetTerrainMesh(terrainGrid, envColors, seasonCfg) {
   // 2) 중앙 광장 파스텔 조약돌 원형 플라자 & 분수·가로등·화단·거북이·로드스터
   const plazaPos = gridToWorld(6.5, 6.8);
   const plazaY = getCurvedDomeOffset(plazaPos.x, plazaPos.z);
-  const pastelCobbleMat = new THREE.MeshStandardMaterial({ map: getPastelCobbleTexture(3), roughness: 0.76 });
+  const pastelCobbleMat = new THREE.MeshStandardMaterial({
+    map: getPastelCobbleTexture(3),
+    color: new THREE.Color('#DED6CA'),
+    roughness: 0.84,
+    metalness: 0.02,
+    envMapIntensity: 0.32
+  });
   addPart(root, cylGeo, pastelCobbleMat, plazaPos.x, plazaY + 0.132, plazaPos.z, 0, 0, 0, 6.2, 0.04, 6.2);
 
   const ftnHolder = new THREE.Group();
@@ -466,7 +559,8 @@ export function buildHarvestTreeMesh(treeId, cfg = {}) {
   const g = new THREE.Group();
   const sc = cfg.scale || 1.0;
   const fruitHex = cfg.fruitHex || '#FF665A';
-  addContactShadow(g, 3.3 * sc, 3.3 * sc, 0.02);
+  addContactShadow(g, 3.6 * sc, 3.6 * sc, 0.02);
+  addContactShadow(g, 1.45 * sc, 1.45 * sc, 0.024);
 
   const glbTree = instantiateGLB('tree', sc);
   if (glbTree) {
@@ -490,9 +584,9 @@ export function buildHarvestTreeMesh(treeId, cfg = {}) {
     return g;
   }
 
-  const cMain = cfg.cMain || '#5AC44E';
-  const cHi = cfg.cHi || '#A8F2A0';
-  const cShadow = cfg.cShadow || '#399640';
+  const cMain = cfg.cMain || '#76B29D';
+  const cHi = cfg.cHi || '#BCEAD5';
+  const cShadow = cfg.cShadow || '#2F5952';
 
   const barkMat = new THREE.MeshStandardMaterial({ map: getWoodPlankTexture('#9A6035', '#683D1D', 1, 2), roughness: 0.78 });
   const folDark = toonMat(cShadow, 0.76);
@@ -544,9 +638,10 @@ export function buildHarvestTreeMesh(treeId, cfg = {}) {
 
 export function buildPalmTreeMesh(scale = 1.0) {
   const g = new THREE.Group();
-  const barkMat = toonMat('#B8804C', 0.78);
-  const leafMat = toonMat('#5EC962', 0.7);
-  const leafHi = toonMat('#9AE88A', 0.66);
+  addContactShadow(g, 2.4 * scale, 2.4 * scale, 0.018);
+  const barkMat = toonMat('#9E6D43', 0.78);
+  const leafMat = toonMat('#4E8878', 0.72);
+  const leafHi = toonMat('#9CD1BC', 0.66);
   // 부드럽게 휘어진 야자수 기둥
   for (let i = 0; i < 6; i++) {
     const t = i / 5;
@@ -1364,14 +1459,18 @@ export function buildCropPlotMesh(plot, cropCfg) {
   const soilHex = plot.watered ? '#5B3820' : '#8A5632';
   const soilMat = toonMat(soilHex, 0.88);
 
-  // 원목 틀 + 도톰한 3줄 흙 두둑(Furrows)
+  // 원목 틀 + 도톰한 3줄 흙 두둑(Furrows) + 고랑 사이 짙은 크레비스 AO 음영
   addPart(g, boxGeo, woodFrame, 0, 0.12, 0, 0, 0, 0, 1.42, 0.24, 1.42);
   for (const [cx, cz] of [[-0.64, -0.64], [0.64, -0.64], [-0.64, 0.64], [0.64, 0.64]]) {
     addPart(g, cylGeo, woodFrame, cx, 0.15, cz, 0, 0, 0, 0.19, 0.28, 0.19);
   }
-  addPart(g, boxGeo, soilMat, 0, 0.19, 0, 0, 0, 0, 1.24, 0.14, 1.24);
+  const furrowCreviceMat = toonMat(plot.watered ? '#29170B' : '#452814', 0.94);
+  addPart(g, boxGeo, furrowCreviceMat, 0, 0.195, 0, 0, 0, 0, 1.24, 0.14, 1.24);
   for (const rz of [-0.36, 0, 0.36]) {
-    addPart(g, cylGeo, soilMat, 0, 0.27, rz, 0, 0, Math.PI / 2, 0.26, 1.16, 0.18);
+    addPart(g, cylGeo, soilMat, 0, 0.275, rz, 0, 0, Math.PI / 2, 0.26, 1.16, 0.19);
+  }
+  for (const cz of [-0.18, 0.18]) {
+    addPart(g, boxGeo, furrowCreviceMat, 0, 0.258, cz, 0, 0, 0, 1.15, 0.03, 0.09);
   }
 
   if (plot.fertilized) {
@@ -1453,9 +1552,9 @@ export function buildForageNodeMesh(nodeId, variant = 'herb') {
     addPart(g, octGeo, toonMat('#D9875E', 0.74), 0.18, 0.24, -0.1, -0.18, 0.25, -0.12, 0.52, 0.46, 0.52);
     addPart(g, octGeo, toonMat('#6FE3C1', 0.28, 0.12, 0x3AC9A2, 0.6), 0.08, 0.44, 0.04, -0.15, 0.2, 0.15, 0.36, 0.56, 0.36);
   } else {
-    // 캐릭터 무릎~허리 높이의 뾰족한 풀덤불 & 야생 꽃·열매 수풀
-    const grassDark = toonMat('#52B44A', 0.76);
-    const grassBright = toonMat('#8AE26E', 0.72);
+    // 캐릭터 무릎~허리 높이의 뾰족한 풀덤불 & 야생 꽃·열매 수풀 (수직 명암 그라데이션)
+    const grassDark = toonMat('#365D56', 0.8);
+    const grassBright = toonMat('#98CEBA', 0.7);
     addPart(g, sphereGeo, grassDark, 0, 0.24, 0, 0, 0, 0, 0.78, 0.48, 0.74);
     for (let i = 0; i < 6; i++) {
       const a = (i / 6) * Math.PI * 2;
@@ -1983,7 +2082,8 @@ export function buildAvatarMesh(avatarCfg, catalogs, worldScale = 1.0) {
   const eyeCfg = (catalogs.eyes || []).find((e) => e.id === avatarCfg.eye) || { pupilHex: '#4E3629' };
 
   const g = new THREE.Group();
-  addContactShadow(g, 1.18, 1.18, 0.016);
+  addContactShadow(g, 1.32, 1.32, 0.018);
+  addContactShadow(g, 0.74, 0.74, 0.021);
 
   // 주인공(landlord) 선택 시 Meshy player.glb(키 1.0 기준 정규화 + 스켈레탈 애니메이션) 우선 적용!
   if (sp.id === 'landlord') {

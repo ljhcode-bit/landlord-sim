@@ -3632,43 +3632,15 @@ body {
   transform: none;
 }
 
-/* [공통 1] 세로 화면 접속 시 루트 컨테이너 90도 즉시 강제 가로 회전 */
-@media (orientation: portrait) {
-  :root {
-    --vw-unit: 1vh;
-    --vh-unit: 1vw;
-    --logical-w: 100vh;
-    --logical-h: 100vw;
-  }
-
-  #game-viewport-wrapper {
-    position: fixed !important;
-    top: 0 !important;
-    left: 100vw !important;
-    width: 100vh !important;
-    height: 100vw !important;
-    transform: rotate(90deg) !important;
-    transform-origin: top left !important;
-    overflow: hidden !important;
-  }
-}
-
-body.force-landscape-rot {
-  --vw-unit: 1vh;
-  --vh-unit: 1vw;
-  --logical-w: 100vh;
-  --logical-h: 100vw;
-}
-
-body.force-landscape-rot #game-viewport-wrapper {
-  position: fixed !important;
-  top: 0 !important;
-  left: 100vw !important;
-  width: 100vh !important;
-  height: 100vw !important;
-  transform: rotate(90deg) !important;
-  transform-origin: top left !important;
-  overflow: hidden !important;
+/* [공통 1] 정방향 뷰포트 유지 (90도 강제 회전 제거 완료) */
+#game-viewport-wrapper {
+  position: relative;
+  width: 100%;
+  max-width: 100vw;
+  aspect-ratio: 16 / 9;
+  max-height: 100vh;
+  overflow: hidden;
+  transform: none !important;
 }
 
 #webgl-container {
@@ -6546,8 +6518,8 @@ button,
   position: relative !important;
 }
 
-/* 세로 화면 강제 회전(`body.force-landscape-rot` / `orientation: portrait`)에서도 360px 논리 높이 완벽 대응! */
-@media (max-height: 440px), (orientation: portrait) and (max-width: 480px) {
+/* 컴팩트 높이 대응 (90도 강제 회전 제거) */
+@media (max-height: 440px) {
   .hud-top-flexbox-bar {
     padding: 4px 10px !important;
   }
@@ -7010,7 +6982,7 @@ button,
   line-height: 1;
 }
 
-@media (max-height: 440px), (orientation: portrait) and (max-width: 480px) {
+@media (max-height: 440px) {
   #splash-loading-screen {
     padding: 8px 14px 10px !important;
   }

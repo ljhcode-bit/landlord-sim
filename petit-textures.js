@@ -21,57 +21,63 @@ function makeCanvasTex(key, w, h, drawFn, repeatX = 1, repeatY = 1) {
   return tex;
 }
 
-export function getGrassTexture(baseHex = '#68C442', rep = 1) {
-  return makeCanvasTex(`grass_v2_${baseHex}`, 256, 256, (ctx, w, h) => {
-    // 이음매 없는(Seamless) 균일하고 화사한 잔디 베이스 + 잔디결·들꽃 패턴
+export function getGrassTexture(baseHex = '#8FB9A8', rep = 1) {
+  return makeCanvasTex(`grass_v3_${baseHex}`, 256, 256, (ctx, w, h) => {
+    // 키치한 형광색을 배제한 차분하고 몽환적인 소프트 세이지(#8FB9A8) & 깊은 청록 그늘(#3E635B) 잔디결
     ctx.fillStyle = baseHex;
     ctx.fillRect(0, 0, w, h);
 
     for (let i = 0; i < 320; i++) {
       const x = (i * 73 + 17) % w;
       const y = (i * 137 + 11) % h;
-      ctx.fillStyle = i % 3 === 0 ? 'rgba(186, 245, 98, 0.45)' : i % 3 === 1 ? 'rgba(72, 165, 44, 0.25)' : 'rgba(225, 255, 138, 0.28)';
+      ctx.fillStyle = i % 3 === 0
+        ? 'rgba(182, 218, 202, 0.36)'
+        : i % 3 === 1
+          ? 'rgba(62, 99, 91, 0.30)'
+          : 'rgba(212, 236, 224, 0.24)';
       ctx.beginPath();
-      ctx.ellipse(x, y, 6, 3, (i % 5) * 0.5, 0, Math.PI * 2);
+      ctx.ellipse(x, y, 7, 3.5, (i % 5) * 0.5, 0, Math.PI * 2);
       ctx.fill();
     }
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 1.8;
     for (let i = 0; i < 180; i++) {
       const x = (i * 97 + 13) % (w - 8) + 4;
       const y = (i * 53 + 29) % (h - 8) + 4;
-      ctx.strokeStyle = i % 2 === 0 ? 'rgba(205, 252, 118, 0.6)' : 'rgba(52, 138, 32, 0.35)';
+      ctx.strokeStyle = i % 2 === 0 ? 'rgba(198, 232, 216, 0.45)' : 'rgba(54, 88, 82, 0.38)';
       ctx.beginPath();
       ctx.moveTo(x, y + 4);
       ctx.quadraticCurveTo(x + 2, y, x + (i % 3 - 1) * 3, y - 5);
       ctx.stroke();
     }
-    // 잔잔한 미니 데이지 꽃점
-    const flowerDots = ['#FFF9D2', '#FFD1DC', '#FFFFFF'];
-    for (let i = 0; i < 16; i++) {
+    const flowerDots = ['#FFF8E2', '#F4CED9', '#EBF6F2'];
+    for (let i = 0; i < 14; i++) {
       ctx.fillStyle = flowerDots[i % 3];
       ctx.beginPath();
-      ctx.arc((i * 61 + 24) % (w - 12) + 6, (i * 109 + 18) % (h - 12) + 6, 2.6, 0, Math.PI * 2);
+      ctx.arc((i * 61 + 24) % (w - 12) + 6, (i * 109 + 18) % (h - 12) + 6, 2.3, 0, Math.PI * 2);
       ctx.fill();
     }
   }, rep, rep);
 }
 
-export function getCloverGrassTexture(baseHex = '#8FD16A', rep = 1) {
-  return makeCanvasTex(`clover_grass_${baseHex}`, 256, 256, (ctx, w, h) => {
+export function getCloverGrassTexture(baseHex = '#8FB9A8', rep = 1) {
+  return makeCanvasTex(`clover_grass_v3_${baseHex}`, 256, 256, (ctx, w, h) => {
     ctx.fillStyle = baseHex;
     ctx.fillRect(0, 0, w, h);
 
-    // 부드러운 파스텔 잔디 붓터치
-    for (let i = 0; i < 200; i++) {
+    // 소프트 세이지 명부 + 깊은 청록(#3E635B) 암부 붓터치
+    for (let i = 0; i < 210; i++) {
       const x = (i * 71 + 19) % w;
       const y = (i * 131 + 13) % h;
-      ctx.fillStyle = i % 3 === 0 ? 'rgba(182, 238, 128, 0.36)' : i % 3 === 1 ? 'rgba(98, 178, 72, 0.22)' : 'rgba(225, 252, 168, 0.25)';
+      ctx.fillStyle = i % 3 === 0
+        ? 'rgba(176, 214, 198, 0.34)'
+        : i % 3 === 1
+          ? 'rgba(62, 99, 91, 0.28)'
+          : 'rgba(206, 232, 220, 0.22)';
       ctx.beginPath();
       ctx.ellipse(x, y, 10, 5, (i % 6) * 0.5, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    // 네잎클로버 & 꽃잎 모양 따뜻한 크림 흙길 패치 패턴
     const drawCloverPatch = (cx, cy, r, fill) => {
       ctx.fillStyle = fill;
       for (let k = 0; k < 4; k++) {
@@ -86,22 +92,21 @@ export function getCloverGrassTexture(baseHex = '#8FD16A', rep = 1) {
     };
 
     const patches = [
-      [54, 62, 19, 'rgba(228, 198, 152, 0.42)'],
-      [182, 74, 15, 'rgba(218, 188, 140, 0.34)'],
-      [118, 168, 22, 'rgba(232, 204, 158, 0.42)'],
-      [212, 206, 16, 'rgba(224, 196, 150, 0.35)'],
-      [42, 212, 14, 'rgba(122, 198, 92, 0.45)']
+      [54, 62, 18, 'rgba(208, 188, 158, 0.36)'],
+      [182, 74, 14, 'rgba(198, 178, 148, 0.30)'],
+      [118, 168, 20, 'rgba(214, 194, 164, 0.36)'],
+      [212, 206, 15, 'rgba(204, 184, 154, 0.30)'],
+      [42, 212, 14, 'rgba(62, 99, 91, 0.32)']
     ];
     for (const [cx, cy, r, col] of patches) {
       drawCloverPatch(cx, cy, r, col);
-      drawCloverPatch(cx, cy, r * 0.62, 'rgba(246, 226, 186, 0.32)');
+      drawCloverPatch(cx, cy, r * 0.6, 'rgba(236, 222, 196, 0.26)');
     }
 
-    // 작은 민트/연두 네잎클로버 잎 & 파스텔 꽃잎 점
-    for (let i = 0; i < 18; i++) {
+    for (let i = 0; i < 16; i++) {
       const fx = (i * 59 + 22) % (w - 16) + 8;
       const fy = (i * 101 + 17) % (h - 16) + 8;
-      drawCloverPatch(fx, fy, 4.8, i % 3 === 0 ? 'rgba(255, 248, 210, 0.72)' : 'rgba(92, 178, 70, 0.42)');
+      drawCloverPatch(fx, fy, 4.4, i % 3 === 0 ? 'rgba(252, 246, 224, 0.65)' : 'rgba(62, 99, 91, 0.38)');
     }
   }, rep, rep);
 }
@@ -240,12 +245,14 @@ export function getCliffStrataTexture(baseHex = '#C27A44') {
       ctx.ellipse((i * 83 + 19) % w, 40 + ((i * 61) % (h - 55)), 9, 6, (i % 4) * 0.3, 0, Math.PI * 2);
       ctx.fill();
     }
-    // 상단 파스텔 연두 잔디 처마 드리움
-    ctx.fillStyle = '#9AD376';
-    ctx.fillRect(0, 0, w, 18);
+    // 상단 처마 아래 깊은 틈새 음영(AO) + 소프트 세이지 잔디 드리움
+    ctx.fillStyle = 'rgba(30, 48, 56, 0.42)';
+    ctx.fillRect(0, 14, w, 10);
+    ctx.fillStyle = '#8FB9A8';
+    ctx.fillRect(0, 0, w, 16);
     for (let x = 0; x < w; x += 22) {
       ctx.beginPath();
-      ctx.arc(x + 11, 18, 11, 0, Math.PI);
+      ctx.arc(x + 11, 16, 10, 0, Math.PI);
       ctx.fill();
     }
   }, 1, 1);
@@ -305,12 +312,26 @@ export function getRepeatingImageTexture(url, repX = 1, repY = 1) {
 }
 
 export function getSoftShadowTexture() {
-  return makeCanvasTex('soft_contact_shadow_v1', 128, 128, (ctx, w, h) => {
+  return makeCanvasTex('soft_contact_shadow_ao_v3', 128, 128, (ctx, w, h) => {
     ctx.clearRect(0, 0, w, h);
-    const g = ctx.createRadialGradient(w / 2, h / 2, w * 0.08, w / 2, h / 2, w * 0.48);
-    g.addColorStop(0, 'rgba(58, 36, 18, 0.34)');
-    g.addColorStop(0.55, 'rgba(58, 36, 18, 0.16)');
-    g.addColorStop(1, 'rgba(58, 36, 18, 0)');
+    const g = ctx.createRadialGradient(w / 2, h / 2, w * 0.04, w / 2, h / 2, w * 0.49);
+    g.addColorStop(0, 'rgba(18, 32, 44, 0.74)');
+    g.addColorStop(0.38, 'rgba(26, 44, 58, 0.46)');
+    g.addColorStop(0.72, 'rgba(32, 52, 66, 0.18)');
+    g.addColorStop(1, 'rgba(32, 52, 66, 0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+  }, 1, 1);
+}
+
+export function getStardustGlowTexture() {
+  return makeCanvasTex('stardust_glow_v1', 64, 64, (ctx, w, h) => {
+    ctx.clearRect(0, 0, w, h);
+    const g = ctx.createRadialGradient(w / 2, h / 2, 1, w / 2, h / 2, w * 0.48);
+    g.addColorStop(0, 'rgba(255, 253, 232, 1.0)');
+    g.addColorStop(0.32, 'rgba(220, 248, 235, 0.78)');
+    g.addColorStop(0.68, 'rgba(168, 216, 255, 0.25)');
+    g.addColorStop(1, 'rgba(168, 216, 255, 0)');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, w, h);
   }, 1, 1);
@@ -375,23 +396,24 @@ export function getPastelCobbleTexture(rep = 2) {
   }, rep, rep);
 }
 
-export function getSkyGradientTexture(mode = 'day', customSky = '#78CAFF') {
-  return makeCanvasTex(`sky_${mode}_${customSky}`, 32, 512, (ctx, w, h) => {
+export function getSkyGradientTexture(mode = 'day', customSky = '#9CC0E8') {
+  return makeCanvasTex(`sky_v3_${mode}_${customSky}`, 32, 512, (ctx, w, h) => {
     const g = ctx.createLinearGradient(0, 0, 0, h);
     if (mode === 'sunset') {
-      g.addColorStop(0, '#5A6EC8');
-      g.addColorStop(0.45, '#FF9678');
-      g.addColorStop(0.8, '#FFD099');
-      g.addColorStop(1, '#FFF0CA');
+      g.addColorStop(0, '#4A5B9E');
+      g.addColorStop(0.45, '#E48B7E');
+      g.addColorStop(0.78, '#F6C6A4');
+      g.addColorStop(1, '#DEC4CE');
     } else if (mode === 'night') {
-      g.addColorStop(0, '#131B3A');
-      g.addColorStop(0.55, '#25366B');
-      g.addColorStop(1, '#445B96');
+      g.addColorStop(0, '#0F1830');
+      g.addColorStop(0.55, '#1F3158');
+      g.addColorStop(1, '#344B78');
     } else {
-      g.addColorStop(0, '#5BB8FF');
-      g.addColorStop(0.52, customSky || '#9BE0FF');
-      g.addColorStop(0.85, '#E9F9FF');
-      g.addColorStop(1, '#FFF6DC');
+      // 몽환적인 스카이 블루·라벤더 천정 ➔ 수평선 안개(#BDD2EC)와 자연스럽게 연결
+      g.addColorStop(0, '#789FD6');
+      g.addColorStop(0.46, customSky || '#A2C0E4');
+      g.addColorStop(0.82, '#C4D6EE');
+      g.addColorStop(1, '#BDD2EC');
     }
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, w, h);

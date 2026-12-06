@@ -43,58 +43,39 @@ function formatWonBig(manAmount) {
   return `${man.toLocaleString('ko-KR')}만 원`;
 }
 
-// --------------------- [공통 1] 강제 가로모드 고정 & 회전 좌표 정밀 변환 헬퍼 ---------------------
+// --------------------- [공통 1] 정방향 16:9 뷰포트 좌표 헬퍼 (90도 강제 회전 완전 제거) ---------------------
 function getLogicalViewport() {
-  const rawW = Math.max(1, window.innerWidth || 800);
-  const rawH = Math.max(1, window.innerHeight || 360);
-  const isPortrait = rawW < rawH;
+  const rawW = Math.max(1, window.innerWidth || 1280);
+  const rawH = Math.max(1, window.innerHeight || 720);
   return {
-    width: isPortrait ? rawH : rawW,
-    height: isPortrait ? rawW : rawH,
+    width: rawW,
+    height: rawH,
     rawW,
     rawH,
-    isPortrait
+    isPortrait: false
   };
 }
 
 function mapClientToLogical(clientX, clientY) {
   const vp = getLogicalViewport();
-  if (!vp.isPortrait) {
-    return { x: clientX, y: clientY, width: vp.width, height: vp.height };
-  }
-  return {
-    x: clientY,
-    y: vp.rawW - clientX,
-    width: vp.width,
-    height: vp.height
-  };
+  return { x: clientX, y: clientY, width: vp.width, height: vp.height };
 }
 
 function getLogicalElementCenter(el) {
   if (!el) return { x: 80, y: 24, valid: false };
   const r = el.getBoundingClientRect();
   if (!r || (r.width === 0 && r.height === 0)) return { x: 80, y: 24, valid: false };
-  const lp = mapClientToLogical(r.left + r.width * 0.5, r.top + r.height * 0.5);
-  return { x: lp.x, y: lp.y, valid: true };
+  return { x: r.left + r.width * 0.5, y: r.top + r.height * 0.5, valid: true };
 }
 
-function tryLockLandscapeOrientation() {
-  try {
-    if (window.screen?.orientation && typeof window.screen.orientation.lock === 'function') {
-      window.screen.orientation.lock('landscape').catch(() => {});
-    }
-  } catch (err) {
-    void err;
-  }
-}
+function tryLockLandscapeOrientation() {}
 
 function syncAutoLandscapeViewportLock() {
   const vp = getLogicalViewport();
-  document.body?.classList.toggle('force-landscape-rot', vp.isPortrait);
   const rootStyle = document.documentElement?.style;
   if (rootStyle) {
-    rootStyle.setProperty('--vw-unit', vp.isPortrait ? '1vh': '1vw');
-    rootStyle.setProperty('--vh-unit', vp.isPortrait ? '1vw': '1vh');
+    rootStyle.setProperty('--vw-unit', '1vw');
+    rootStyle.setProperty('--vh-unit', '1vh');
     rootStyle.setProperty('--logical-w', `${vp.width}px`);
     rootStyle.setProperty('--logical-h', `${vp.height}px`);
   }

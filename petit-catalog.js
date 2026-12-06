@@ -31,13 +31,13 @@ export const PEER_TRADERS = [
 export const PLANET_ORIGINS = [
   {
     id: 'meadow',
-    name: '🌿 에메랄드 우동 숲 행성',
-    desc: '따뜻한 통나무와 연두빛 풀밭, 맑은 시냇물이 흐르는 가장 포근한 기본 행성',
-    groundHex: '#9ED370',
-    cliffHex: '#B68352',
-    waterHex: '#7AD7F0',
-    skyDay: '#D6F0FF',
-    fogDay: '#E6F6DF',
+    name: '🌿 미스티 세이지 숲 행성',
+    desc: '부드러운 세이지 풀밭과 깊은 청록 그늘, 몽환적인 안개 수평선이 어우러진 행성',
+    groundHex: '#8FB9A8',
+    cliffHex: '#8C6F5D',
+    waterHex: '#5AA8C7',
+    skyDay: '#BDD2EC',
+    fogDay: '#BDD2EC',
     bonusStat: '농작물 성장 +15%'
   },
   {
@@ -77,11 +77,11 @@ export const PLANET_ORIGINS = [
 
 export const LUCA_FRUIT_PALETTES = {
   ground: [
-    { id: 'moss', name: '연두 풀밭', hex: '#9ED370' },
-    { id: 'sakura', name: '분홍 꽃잔디', hex: '#F5B8C8' },
-    { id: 'butter', name: '허니 버터필드', hex: '#E8DA74' },
-    { id: 'lavender', name: '별빛 라벤더', hex: '#B9A7F5' },
-    { id: 'mint', name: '민트 클로버', hex: '#88DFB8' }
+    { id: 'moss', name: '소프트 세이지', hex: '#8FB9A8' },
+    { id: 'sakura', name: '분홍 꽃잔디', hex: '#E8B4C4' },
+    { id: 'butter', name: '허니 버터필드', hex: '#DDD084' },
+    { id: 'lavender', name: '별빛 라벤더', hex: '#B2A5E2' },
+    { id: 'mint', name: '청록 포레스트', hex: '#6BA092' }
   ],
   water: [
     { id: 'aqua', name: '맑은 시냇물', hex: '#7AD7F0' },
@@ -108,10 +108,10 @@ export const LUCA_ARBOR_LEVELS = [
 ];
 
 export const SEASONS = [
-  { id: 'spring', label: '🌱 봄', foliageHex: '#98D46E', sakuraHex: '#FFB9CE', particleHex: '#FFC6D9' },
-  { id: 'summer', label: '☀️ 여름', foliageHex: '#6EC25A', sakuraHex: '#8AD96C', particleHex: '#E6FF99' },
-  { id: 'autumn', label: '🍁 가을', foliageHex: '#E8964B', sakuraHex: '#F2B857', particleHex: '#F09A48' },
-  { id: 'winter', label: '❄️ 겨울', foliageHex: '#BCE0E8', sakuraHex: '#EAF6FF', particleHex: '#FFFFFF' }
+  { id: 'spring', label: '🌱 봄', foliageHex: '#8FB9A8', sakuraHex: '#F0BACB', particleHex: '#FFF5D6' },
+  { id: 'summer', label: '☀️ 여름', foliageHex: '#76AA99', sakuraHex: '#9CC8B6', particleHex: '#E8FFF2' },
+  { id: 'autumn', label: '🍁 가을', foliageHex: '#D8925A', sakuraHex: '#E6B46C', particleHex: '#FFE2B0' },
+  { id: 'winter', label: '❄️ 겨울', foliageHex: '#B6D4DE', sakuraHex: '#E8F2FA', particleHex: '#FFFFFF' }
 ];
 
 export const WEATHERS = [

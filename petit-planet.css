@@ -17,15 +17,33 @@ body.petit-planet-mode #game-viewport-wrapper {
 body.petit-planet-mode {
   margin: 0;
   padding: 0;
+  width: 100vw;
+  height: 100vh;
   overflow: hidden;
-  background: #DCEFFF url('./assets/ui/sky_pastel_day.png') center / cover no-repeat;
+  background: #0F141C;
+  display: flex;
+  justify-content: center;
+  align-items: center;
   font-family: 'TmoneyRoundWind', 'Jua', 'Pretendard Variable', sans-serif;
   color: #5E3A24;
   user-select: none;
 }
 
+#game-container {
+  position: relative;
+  width: min(100vw, calc(100vh * 16 / 9));
+  height: min(100vh, calc(100vw * 9 / 16));
+  max-width: 100vw;
+  max-height: 100vh;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: #BDD2EC;
+  box-shadow: 0 22px 68px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.08);
+  transform: none !important;
+}
+
 #petit-planet-canvas-wrap {
-  position: fixed;
+  position: absolute;
   inset: 0;
   z-index: 1;
   cursor: grab;
@@ -38,7 +56,7 @@ body.pp-maker-open #petit-planet-canvas-wrap {
 
 /* ==================== 1. 상단 & 하단 우드·크림 HUD ==================== */
 #pp-hud-root {
-  position: fixed;
+  position: absolute;
   inset: 0;
   z-index: 20;
   pointer-events: none;
@@ -223,7 +241,7 @@ body.pp-decorate-open .pp-top-bar { padding-right: 368px; }
 }
 
 #pp-interact-prompt {
-  position: fixed;
+  position: absolute;
   left: 50%;
   top: calc(50% + 26px);
   transform: translateX(-50%);
@@ -271,7 +289,7 @@ body.pp-decorate-open .pp-bottom-stack { padding-right: 368px; }
 
 /* 우측 쁘띠 플래닛 플로팅 퀵 허브 독 */
 #pp-right-dock {
-  position: fixed;
+  position: absolute;
   right: 16px;
   top: 50%;
   transform: translateY(-50%);
@@ -461,12 +479,12 @@ body.pp-decorate-open #pp-right-dock {
 
 /* ==================== 4. 우동호텔 스타일 우측 물결 카탈로그 드로어 ==================== */
 #pp-udon-drawer {
-  position: fixed;
+  position: absolute;
   top: 0;
   right: 0;
   bottom: 0;
-  width: 360px;
-  max-width: 90vw;
+  width: 356px;
+  max-width: 44%;
   z-index: 26;
   background: linear-gradient(180deg, #FFFDF9 0%, #FFF7E8 100%);
   box-shadow: -10px 0 28px rgba(92, 58, 28, 0.16);
@@ -612,7 +630,7 @@ body.pp-decorate-open #pp-udon-drawer { transform: translateX(0); }
 
 /* ==================== 5. StarPhone(스타폰) & 통합 모달 ==================== */
 .pp-modal-backdrop {
-  position: fixed;
+  position: absolute;
   inset: 0;
   z-index: 45;
   background: rgba(54, 34, 18, 0.44);
@@ -626,8 +644,8 @@ body.pp-decorate-open #pp-udon-drawer { transform: translateX(0); }
 
 .pp-modal-card {
   width: 100%;
-  max-width: 740px;
-  max-height: 87vh;
+  max-width: 720px;
+  max-height: 86%;
   overflow-y: auto;
   background: none;
   border-style: solid;
@@ -641,8 +659,8 @@ body.pp-decorate-open #pp-udon-drawer { transform: translateX(0); }
 /* 스타폰 스마트폰 베젤 카드 */
 .pp-phone-shell {
   width: 100%;
-  max-width: 492px;
-  max-height: 86vh;
+  max-width: 488px;
+  max-height: 86%;
   overflow-y: auto;
   background: none;
   border-style: solid;
@@ -775,7 +793,7 @@ body.pp-decorate-open #pp-udon-drawer { transform: translateX(0); }
 .pp-choice-btn img { width: 28px; height: 28px; object-fit: contain; border-radius: 50%; }
 
 #pp-toast-wrap {
-  position: fixed;
+  position: absolute;
   bottom: 86px;
   left: 50%;
   transform: translateX(-50%);
@@ -947,25 +965,14 @@ body.pp-decorate-open #pp-udon-drawer { transform: translateX(0); }
   cursor: pointer;
 }
 
-/* ==================== 쁘띠 플래닛 가로 전용 강제 회전 뷰포트 ==================== */
+/* ==================== 정방향 16:9 가로 와이드 뷰포트 & 2단계 인트로 스플래시 ==================== */
 #petit-planet-app {
-  position: fixed;
-  inset: 0;
-  width: 100vw;
-  height: 100vh;
+  position: relative;
+  width: 100%;
+  height: 100%;
   overflow: hidden;
   touch-action: none;
-}
-
-body.pp-force-landscape #petit-planet-app {
-  position: fixed !important;
-  top: 0 !important;
-  left: 100vw !important;
-  width: 100vh !important;
-  height: 100vw !important;
-  transform: rotate(90deg) !important;
-  transform-origin: top left !important;
-  overflow: hidden !important;
+  transform: none !important;
 }
 
 #petit-planet-canvas-wrap,
@@ -975,7 +982,227 @@ body.pp-force-landscape #petit-planet-app {
   inset: 0;
 }
 
-/* ==================== 미니멀 쁘띠 플래닛 가로 HUD ==================== */
+/* 2단계 인트로 전체 오버레이 */
+#pp-intro-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 120;
+  overflow: hidden;
+  transition: opacity 0.55s ease;
+}
+#pp-intro-overlay.fade-out {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* 1단계: 순백색(#FFFFFF) 바탕 스튜디오 심볼 로고 스플래시 (1.8초) */
+#pp-intro-white-splash {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  background-color: #FFFFFF;
+  opacity: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  transition: opacity 0.48s ease, visibility 0.48s ease;
+}
+#pp-intro-white-splash.hide {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.pp-logo-emblem-wrap {
+  animation: ppLogoReveal 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+@keyframes ppLogoReveal {
+  0% { opacity: 0; transform: translateY(14px) scale(0.92); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+.pp-studio-wordmark {
+  font-size: 24px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: #36524E;
+}
+.pp-studio-sub {
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 0.22em;
+  color: #7A9B95;
+  text-transform: uppercase;
+}
+
+/* 2단계: 메인 배경 타이틀 화면 + 로딩 프로그레스 바 + 새 게임/이어하기 버튼 */
+#pp-intro-title-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background:
+    linear-gradient(180deg, rgba(22, 36, 52, 0.22) 0%, rgba(22, 38, 54, 0.12) 48%, rgba(16, 28, 40, 0.62) 100%),
+    url('./assets/ui/bg_title_diorama.png.png') center / cover no-repeat,
+    linear-gradient(135deg, #A9CBE8 0%, #8FB9A8 55%, #3E635B 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6% 6% 5.5%;
+}
+.pp-title-hero-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 6px;
+}
+.pp-title-pill {
+  background: rgba(255, 252, 244, 0.88);
+  backdrop-filter: blur(8px);
+  border: 2px solid rgba(255, 232, 178, 0.95);
+  border-radius: 999px;
+  padding: 4px 16px;
+  font-size: 12px;
+  font-weight: 900;
+  color: #3D5E57;
+  box-shadow: 0 4px 14px rgba(18, 34, 42, 0.18);
+}
+.pp-title-main-heading {
+  margin: 4px 0 0;
+  font-size: clamp(26px, 4.2vw, 46px);
+  font-weight: 900;
+  color: #FFFDF7;
+  text-shadow: 0 4px 0 #35544E, 0 10px 26px rgba(14, 26, 36, 0.45);
+  letter-spacing: -0.01em;
+}
+.pp-title-tagline {
+  font-size: clamp(12px, 1.5vw, 15px);
+  font-weight: 800;
+  color: #F4F9FC;
+  text-shadow: 0 2px 8px rgba(14, 24, 36, 0.55);
+}
+
+.pp-title-bottom-dock {
+  width: min(460px, 88%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+.pp-loader-card {
+  width: 100%;
+  background: rgba(255, 252, 246, 0.92);
+  backdrop-filter: blur(10px);
+  border: 2.5px solid #E5D4B8;
+  border-radius: 20px;
+  padding: 11px 16px;
+  box-shadow: 0 10px 28px rgba(14, 24, 34, 0.28);
+}
+.pp-loader-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12.5px;
+  font-weight: 900;
+  color: #3E5A55;
+  margin-bottom: 7px;
+}
+.pp-loader-track {
+  width: 100%;
+  height: 12px;
+  border-radius: 999px;
+  background: #E4ECE9;
+  overflow: hidden;
+  border: 1.5px solid #C8D9D3;
+}
+.pp-loader-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #7AB89F 0%, #9BD4B8 55%, #F6C86E 100%);
+  transition: width 0.24s ease;
+}
+
+.pp-start-btn-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.pp-intro-cta {
+  border: none;
+  border-radius: 999px;
+  padding: 12px 26px;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 900;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.15s ease;
+}
+.pp-intro-cta:hover { transform: translateY(-2px) scale(1.03); }
+.pp-intro-cta:active { transform: translateY(2px) scale(0.98); }
+.pp-intro-cta.new-game {
+  background: linear-gradient(180deg, #9AD4B6 0%, #65A388 100%);
+  color: #FFFFFF;
+  border: 2.5px solid #F2FBF6;
+  box-shadow: 0 5px 0 #3E6E59, 0 10px 24px rgba(18, 40, 34, 0.35);
+}
+.pp-intro-cta.continue-game {
+  background: linear-gradient(180deg, #FFFDF7 0%, #F5E6C8 100%);
+  color: #4D3822;
+  border: 2.5px solid #FFFFFF;
+  box-shadow: 0 5px 0 #C2A06E, 0 10px 24px rgba(24, 18, 10, 0.28);
+}
+
+@media (max-width: 760px) {
+  #pp-hud-root {
+    padding: 6px 8px;
+  }
+  .pp-tl-cluster {
+    transform: scale(0.82);
+    transform-origin: top left;
+  }
+  .pp-tr-icons-row {
+    transform: scale(0.73);
+    transform-origin: top right;
+    gap: 4px;
+  }
+  .pp-bl-mini-bar {
+    transform: scale(0.82);
+    transform-origin: bottom left;
+    left: 8px;
+    bottom: 6px;
+  }
+  .pp-br-action-cluster {
+    transform: scale(0.80);
+    transform-origin: bottom right;
+    right: 8px;
+    bottom: 6px;
+  }
+  #pp-gather-stack-badge {
+    transform: translateY(-50%) scale(0.82);
+    transform-origin: right center;
+    right: 8px;
+  }
+  .pp-title-hero-box {
+    transform: scale(0.88);
+    transform-origin: top center;
+  }
+  .pp-title-bottom-dock {
+    transform: scale(0.88);
+    transform-origin: bottom center;
+    gap: 8px;
+  }
+}
 .pp-minimal-top {
   display: flex;
   align-items: flex-start;

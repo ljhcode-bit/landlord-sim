@@ -44,16 +44,75 @@ const gltfLoader = new GLTFLoader();
 const glbRegistry = new Map();
 let preloadPromise = null;
 
-function tuneGLBMaterials(rootObj) {
+export function applyVolumetricGradientAO(mat, opts = {}) {
+  if (!mat || mat.userData?.hasVolAO) return mat;
+  const minY = opts.minY ?? 0.0;
+  const maxY = Math.max(minY + 0.25, opts.maxY ?? 2.5);
+  const shadowColor = new THREE.Color(opts.shadowHex || '#274546');
+  const topTint = new THREE.Color(opts.topHex || '#E2F6EC');
+  const aoStrength = opts.aoStrength ?? 0.48;
+  const topBoost = opts.topBoost ?? 0.14;
+
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uAoMinY = { value: minY };
+    shader.uniforms.uAoMaxY = { value: maxY };
+    shader.uniforms.uAoShadowCol = { value: shadowColor };
+    shader.uniforms.uAoTopCol = { value: topTint };
+    shader.uniforms.uAoStrength = { value: aoStrength };
+    shader.uniforms.uAoTopBoost = { value: topBoost };
+
+    shader.vertexShader = `varying float vWorldY;\nvarying vec3 vWorldNormalAO;\n` + shader.vertexShader.replace(
+      '#include <worldpos_vertex>',
+      `#include <worldpos_vertex>
+       vec4 aoWp = vec4( transformed, 1.0 );
+       #ifdef USE_INSTANCING
+         aoWp = instanceMatrix * aoWp;
+       #endif
+       aoWp = modelMatrix * aoWp;
+       vWorldY = aoWp.y;
+       vWorldNormalAO = normalize( mat3( modelMatrix ) * objectNormal );`
+    );
+
+    shader.fragmentShader = `
+      uniform float uAoMinY;
+      uniform float uAoMaxY;
+      uniform vec3 uAoShadowCol;
+      uniform vec3 uAoTopCol;
+      uniform float uAoStrength;
+      uniform float uAoTopBoost;
+      varying float vWorldY;
+      varying vec3 vWorldNormalAO;
+    \n` + shader.fragmentShader.replace(
+      '#include <dithering_fragment>',
+      `float hNorm = clamp((vWorldY - uAoMinY) / max(0.15, uAoMaxY - uAoMinY), 0.0, 1.0);
+       float upFacing = clamp(vWorldNormalAO.y * 0.5 + 0.5, 0.0, 1.0);
+       float creviceAO = smoothstep(0.0, 0.55, hNorm) * mix(0.52, 1.0, upFacing);
+       gl_FragColor.rgb = mix(gl_FragColor.rgb * uAoShadowCol * 1.45, gl_FragColor.rgb, mix(1.0 - uAoStrength, 1.0, creviceAO));
+       float crownSun = smoothstep(0.58, 1.0, hNorm) * smoothstep(0.45, 0.95, upFacing);
+       gl_FragColor.rgb = mix(gl_FragColor.rgb, gl_FragColor.rgb * uAoTopCol * 1.18, crownSun * uAoTopBoost);
+       #include <dithering_fragment>`
+    );
+  };
+  mat.userData = { ...(mat.userData || {}), hasVolAO: true };
+  mat.customProgramCacheKey = () => `vol_ao_${minY.toFixed(1)}_${maxY.toFixed(1)}_${opts.shadowHex || 'd'}`;
+  mat.needsUpdate = true;
+  return mat;
+}
+
+function tuneGLBMaterials(rootObj, assetKey = '') {
+  const isFoliage = assetKey === 'tree' || assetKey === 'crop';
+  const maxY = assetKey === 'house' ? 4.4 : assetKey === 'tree' ? 3.6 : assetKey === 'player' ? 1.15 : 0.8;
+
   rootObj.traverse((node) => {
     if (!node.isMesh) return;
     node.castShadow = true;
     node.receiveShadow = true;
     node.frustumCulled = false;
 
-    const mats = Array.isArray(node.material) ? node.material : [node.material];
-    mats.forEach((mat) => {
-      if (!mat) return;
+    const rawMats = Array.isArray(node.material) ? node.material : [node.material];
+    const clonedMats = rawMats.map((origMat) => {
+      if (!origMat) return origMat;
+      const mat = origMat.clone();
       if (mat.map) {
         mat.map.colorSpace = THREE.SRGBColorSpace;
         mat.map.needsUpdate = true;
@@ -62,13 +121,25 @@ function tuneGLBMaterials(rootObj) {
         mat.emissiveMap.colorSpace = THREE.SRGBColorSpace;
       }
       if (typeof mat.metalness === 'number') {
-        mat.metalness = Math.min(mat.metalness, 0.16);
+        mat.metalness = Math.min(mat.metalness, 0.12);
       }
       if (typeof mat.roughness === 'number') {
-        mat.roughness = Math.max(mat.roughness, 0.46);
+        mat.roughness = isFoliage ? 0.72 : Math.max(mat.roughness, 0.52);
       }
-      mat.needsUpdate = true;
+      if (typeof mat.envMapIntensity === 'number') {
+        mat.envMapIntensity = 0.65;
+      }
+      applyVolumetricGradientAO(mat, {
+        minY: 0.0,
+        maxY,
+        shadowHex: isFoliage ? '#254742' : '#2B3B4E',
+        topHex: isFoliage ? '#CBEFD9' : '#FFF6E5',
+        aoStrength: isFoliage ? 0.54 : 0.42,
+        topBoost: isFoliage ? 0.24 : 0.12
+      });
+      return mat;
     });
+    node.material = Array.isArray(node.material) ? clonedMats : clonedMats[0];
   });
 }
 
@@ -201,7 +272,7 @@ export function instantiateGLB(key, customRatioMultiplier = 1.0) {
     clonedScene = record.gltf.scene.clone(true);
   }
 
-  tuneGLBMaterials(clonedScene);
+  tuneGLBMaterials(clonedScene, key);
   const effectiveRatio = record.spec.goldenRatio * customRatioMultiplier;
   const { wrapper, height, size } = normalizeObjectToGoldenRatio(
     clonedScene,

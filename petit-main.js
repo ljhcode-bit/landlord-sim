@@ -1,5 +1,10 @@
 // 쁘띠 플래닛(Petit Planet): 3인칭 곡면 행성 · 원형 도구 링 · 채집·건축·인테리어 메인 엔진
 import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { SSAOPass } from 'three/addons/postprocessing/SSAOPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import {
   CRAFT_MATERIALS,
   PLANET_ORIGINS,
@@ -48,40 +53,45 @@ import {
   buildFirstPersonHands
 } from './petit-mesh-factory.js';
 import { createSystemsController } from './petit-systems.js';
-import { getSkyGradientTexture, getImageTexture } from './petit-textures.js';
+import { getSkyGradientTexture, getImageTexture, getStardustGlowTexture } from './petit-textures.js';
 import { preloadPetitGLBModels, getLoadedGLBStatus, PLAYER_UNIT_HEIGHT } from './petit-glb-loader.js';
 
-const SAVE_KEY = 'petit_planet_diorama_v9';
+const SAVE_KEY = 'petit_planet_diorama_v10';
+let introActive = true;
 
-// ==================== 모바일 가로(Landscape) 전용 뷰포트 & 회전 좌표 변환 ====================
+// ==================== 정방향(0°) 16:9 고정 비율 컨테이너 뷰포트 & 좌표 동기화 ====================
+function getGameContainerEl() {
+  return document.getElementById('game-container') || document.getElementById('petit-planet-app') || document.body;
+}
+
 function getLogicalViewport() {
-  const rawW = Math.max(1, window.innerWidth || 800);
-  const rawH = Math.max(1, window.innerHeight || 360);
-  const isPortrait = rawW < rawH;
+  const el = getGameContainerEl();
+  const rect = el ? el.getBoundingClientRect() : { left: 0, top: 0, width: window.innerWidth || 1280, height: window.innerHeight || 720 };
+  const width = Math.max(1, Math.round(rect.width || window.innerWidth || 1280));
+  const height = Math.max(1, Math.round(rect.height || window.innerHeight || 720));
   return {
-    width: isPortrait ? rawH : rawW,
-    height: isPortrait ? rawW : rawH,
-    rawW,
-    rawH,
-    isPortrait
+    left: rect.left || 0,
+    top: rect.top || 0,
+    width,
+    height,
+    rawW: width,
+    rawH: height,
+    isPortrait: false
   };
 }
 
 function mapClientToLogical(clientX, clientY) {
   const vp = getLogicalViewport();
-  if (!vp.isPortrait) return { x: clientX, y: clientY, width: vp.width, height: vp.height };
   return {
-    x: clientY,
-    y: vp.rawW - clientX,
+    x: clientX - vp.left,
+    y: clientY - vp.top,
     width: vp.width,
     height: vp.height
   };
 }
 
 function syncLandscapeLock() {
-  const vp = getLogicalViewport();
-  document.body.classList.toggle('pp-force-landscape', vp.isPortrait);
-  return vp;
+  return getLogicalViewport();
 }
 
 function createDefaultTerrain() {
@@ -120,125 +130,178 @@ function createDefaultTerrain() {
   return grid;
 }
 
-const state = {
-  hasPickedOrigin: false,
-  planetOrigin: 'meadow',
-  customEnv: { groundHex: '#9ED370', waterHex: '#7AD7F0', skyHex: '#D6F0FF', cliffHex: '#B68352' },
-  season: 'spring',
-  weather: 'clear',
-  lightingMode: 'day', // 'day' | 'sunset' | 'night'
-  currentZone: 'planet', // 'planet' | 'indoor'
-  coins: 4800,
-  lucaEnergy: 95,
-  lucaLevel: 1,
-  starDashBonusPop: 0,
-  stageId: 1,
-  unlockedStages: [1],
-  decorateMode: false,
-  planetMakerMode: false,
-  makerTool: 'raise', // 'raise'|'lower'|'water'|'waterfall'|'wood_path'|'stone_path'|'sakura_decal'|'star_decal'|'erase_decal'|'move_building'
-  movingBuildingId: null,
-  activeTool: 'hand', // 'hand'|'watering'|'rod'|'net'|'hammer'
-  selectedSeedId: 'star_berry',
-  selectedCategory: 'all',
-  selectedCatalogId: null,
-  previewRotY: 0,
-  birdEyeOverride: false,
-
-  terrain: createDefaultTerrain(),
-  buildings: [
-    { id: 'plaza_hq', gx: 6, gz: 4, rotY: 0 },
-    { id: 'player_house', gx: 3, gz: 4, rotY: 0.16 },
-    { id: 'general_shop', gx: 3, gz: 7, rotY: 0.12 },
-    { id: 'omni_gallery', gx: 11, gz: 4, rotY: -0.24 },
-    { id: 'neighbor_house_1', gx: 11, gz: 9, rotY: -0.26 },
-    { id: 'neighbor_house_2', gx: 2, gz: 2, rotY: 0.28 }
-  ],
-  invitedNeighbors: ['turtle_npc', 'poodle_npc', 'bunny_npc'],
-  neighborAffinity: { turtle_npc: 3, poodle_npc: 2, bunny_npc: 2 },
-  buildingLevels: { player_house: 1, general_shop: 1, omni_gallery: 1, neighbor_house_1: 1, plaza_hq: 1, neighbor_house_2: 1 },
-
-  // 남서쪽 피켓 울타리 전용 정원·텃밭 구역 (3×5 = 15칸 탐스러운 밭고랑 구획!)
-  cropPlots: [
-    { id: 'p0', x: -8.9, z: 6.45, cropId: 'honey_carrot', stage: 2, growTimer: 0, watered: true, fertilized: true, quality: 3 },
-    { id: 'p1', x: -7.7, z: 6.45, cropId: 'honey_carrot', stage: 2, growTimer: 0, watered: true, fertilized: false, quality: 2 },
-    { id: 'p2', x: -6.5, z: 6.45, cropId: 'star_berry', stage: 2, growTimer: 0, watered: true, fertilized: true, quality: 3 },
-    { id: 'p3', x: -5.3, z: 6.45, cropId: 'cloud_wheat', stage: 2, growTimer: 0, watered: true, fertilized: false, quality: 2 },
-    { id: 'p4', x: -4.1, z: 6.45, cropId: 'honey_carrot', stage: 2, growTimer: 0, watered: true, fertilized: true, quality: 2 },
-    { id: 'p5', x: -8.9, z: 7.75, cropId: 'honey_pumpkin', stage: 2, growTimer: 0, watered: true, fertilized: false, quality: 2 },
-    { id: 'p6', x: -7.7, z: 7.75, cropId: 'honey_carrot', stage: 2, growTimer: 0, watered: true, fertilized: true, quality: 3 },
-    { id: 'p7', x: -6.5, z: 7.75, cropId: 'star_berry', stage: 2, growTimer: 0, watered: true, fertilized: false, quality: 2 },
-    { id: 'p8', x: -5.3, z: 7.75, cropId: 'honey_carrot', stage: 1, growTimer: 5, watered: true, fertilized: false, quality: 1 },
-    { id: 'p9', x: -4.1, z: 7.75, cropId: 'cloud_wheat', stage: 1, growTimer: 4, watered: true, fertilized: false, quality: 1 },
-    { id: 'p10', x: -8.9, z: 9.05, cropId: 'star_berry', stage: 1, growTimer: 5, watered: true, fertilized: false, quality: 1 },
-    { id: 'p11', x: -7.7, z: 9.05, cropId: 'honey_carrot', stage: 1, growTimer: 4, watered: false, fertilized: false, quality: 1 },
+function createDefaultCropPlots() {
+  return [
+    { id: 'p0', x: -8.9, z: 6.45, cropId: 'honey_carrot', stage: 2, growTimer: 0, watered: true, fertilized: false, quality: 2 },
+    { id: 'p1', x: -7.7, z: 6.45, cropId: 'star_berry', stage: 2, growTimer: 0, watered: true, fertilized: false, quality: 2 },
+    { id: 'p2', x: -6.5, z: 6.45, cropId: 'honey_carrot', stage: 1, growTimer: 3, watered: true, fertilized: false, quality: 1 },
+    { id: 'p3', x: -5.3, z: 6.45, cropId: 'cloud_wheat', stage: 1, growTimer: 3, watered: true, fertilized: false, quality: 1 },
+    { id: 'p4', x: -4.1, z: 6.45, cropId: null, stage: 0, growTimer: 0, watered: false, fertilized: false, quality: 1 },
+    { id: 'p5', x: -8.9, z: 7.75, cropId: 'star_berry', stage: 1, growTimer: 2, watered: false, fertilized: false, quality: 1 },
+    { id: 'p6', x: -7.7, z: 7.75, cropId: 'honey_carrot', stage: 1, growTimer: 2, watered: false, fertilized: false, quality: 1 },
+    { id: 'p7', x: -6.5, z: 7.75, cropId: null, stage: 0, growTimer: 0, watered: false, fertilized: false, quality: 1 },
+    { id: 'p8', x: -5.3, z: 7.75, cropId: null, stage: 0, growTimer: 0, watered: false, fertilized: false, quality: 1 },
+    { id: 'p9', x: -4.1, z: 7.75, cropId: null, stage: 0, growTimer: 0, watered: false, fertilized: false, quality: 1 },
+    { id: 'p10', x: -8.9, z: 9.05, cropId: null, stage: 0, growTimer: 0, watered: false, fertilized: false, quality: 1 },
+    { id: 'p11', x: -7.7, z: 9.05, cropId: null, stage: 0, growTimer: 0, watered: false, fertilized: false, quality: 1 },
     { id: 'p12', x: -6.5, z: 9.05, cropId: null, stage: 0, growTimer: 0, watered: false, fertilized: false, quality: 1 },
     { id: 'p13', x: -5.3, z: 9.05, cropId: null, stage: 0, growTimer: 0, watered: false, fertilized: false, quality: 1 },
     { id: 'p14', x: -4.1, z: 9.05, cropId: null, stage: 0, growTimer: 0, watered: false, fertilized: false, quality: 1 }
-  ],
+  ];
+}
 
-  gatherStats: { trees: 0, crops: 0, fish: 0, stack: 0 },
-  pinnedMissionId: 'gather_wood_crops',
-  claimedMissionIds: [],
-  builtNewCottage: false,
+function createInitialGameState() {
+  return {
+    hasPickedOrigin: false,
+    planetOrigin: 'meadow',
+    customEnv: { groundHex: '#8FB9A8', waterHex: '#5AA8C7', skyHex: '#BDD2EC', cliffHex: '#8C6F5D' },
+    season: 'spring',
+    weather: 'clear',
+    lightingMode: 'day',
+    currentZone: 'planet',
+    coins: 500,
+    lucaEnergy: 0,
+    lucaLevel: 1,
+    starDashBonusPop: 0,
+    stageId: 1,
+    unlockedStages: [1],
+    decorateMode: false,
+    planetMakerMode: false,
+    makerTool: 'raise',
+    movingBuildingId: null,
+    activeTool: 'hand',
+    selectedSeedId: 'star_berry',
+    selectedCategory: 'all',
+    selectedCatalogId: null,
+    previewRotY: 0,
+    birdEyeOverride: false,
 
-  inventory: {
-    clover: 2,
-    wood: 3,
-    herb_berry: 1,
-    lavender: 1,
-    pink_rose: 1,
-    cream_sand: 2,
-    terracotta: 2,
-    mint_quartz: 1,
-    star_ore: 1,
-    gold_flake: 0,
-    dew_drop: 2,
-    star_shell: 1,
-    silk_ribbon: 1,
-    drift_star: 1,
-    fertilizer: 3,
-    honey_carrot: 2,
-    star_berry: 2,
-    cloud_wheat: 2,
-    honey_pumpkin: 1
-  },
-  p2pMarket: {
-    myListings: [],
-    peerListings: [],
-    history: []
-  },
-  unlockedInspoIds: ['card_meteor_lamp'],
-  craftedFurnitureIds: [],
-  donatedIds: ['star_berry'],
+    terrain: createDefaultTerrain(),
+    buildings: [
+      { id: 'plaza_hq', gx: 6, gz: 4, rotY: 0 },
+      { id: 'player_house', gx: 3, gz: 4, rotY: 0.16 },
+      { id: 'general_shop', gx: 3, gz: 7, rotY: 0.12 },
+      { id: 'omni_gallery', gx: 11, gz: 4, rotY: -0.24 },
+      { id: 'neighbor_house_1', gx: 11, gz: 9, rotY: -0.26 },
+      { id: 'neighbor_house_2', gx: 2, gz: 2, rotY: 0.28 }
+    ],
+    invitedNeighbors: ['turtle_npc', 'poodle_npc', 'bunny_npc'],
+    neighborAffinity: { turtle_npc: 1, poodle_npc: 1, bunny_npc: 1 },
+    buildingLevels: { player_house: 1, general_shop: 1, omni_gallery: 1, neighbor_house_1: 1, plaza_hq: 1, neighbor_house_2: 1 },
 
-  planetPlaced: [...CURATED_BLUEPRINTS[1].items.map((it, i) => ({ uid: `out_${i}`, ...it, lightOn: true, blindOpen: true }))],
-  indoorPlaced: [...CURATED_BLUEPRINTS[0].items.map((it, i) => ({ uid: `in_${i}`, ...it, lightOn: true, blindOpen: true }))],
-  customBlueprints: [null, null, null],
+    cropPlots: createDefaultCropPlots(),
 
-  avatar: {
-    species: 'landlord',
-    hair: 'fluffy_wave',
-    hairColor: 'cocoa',
-    hairTipColor: 'butter',
-    eye: 'starry',
-    outfit: 'cardigan',
-    hat: 'sprout',
-    color: 'sage',
-    outfitAccentColor: 'butter'
+    gatherStats: { trees: 0, crops: 0, fish: 0, stack: 0 },
+    pinnedMissionId: 'gather_wood_crops',
+    claimedMissionIds: [],
+    builtNewCottage: false,
+
+    inventory: {
+      clover: 0,
+      wood: 0,
+      herb_berry: 0,
+      lavender: 0,
+      pink_rose: 0,
+      cream_sand: 0,
+      terracotta: 0,
+      mint_quartz: 0,
+      star_ore: 0,
+      gold_flake: 0,
+      dew_drop: 0,
+      star_shell: 0,
+      silk_ribbon: 0,
+      drift_star: 0,
+      fertilizer: 1,
+      honey_carrot: 0,
+      star_berry: 0,
+      cloud_wheat: 0,
+      honey_pumpkin: 0
+    },
+    p2pMarket: {
+      myListings: [],
+      peerListings: [],
+      history: []
+    },
+    unlockedInspoIds: ['card_meteor_lamp'],
+    craftedFurnitureIds: [],
+    donatedIds: [],
+
+    planetPlaced: [],
+    indoorPlaced: CURATED_BLUEPRINTS[0].items.slice(0, 3).map((it, i) => ({ uid: `in_${i}`, ...it, lightOn: true, blindOpen: true })),
+    customBlueprints: [null, null, null],
+
+    avatar: {
+      species: 'landlord',
+      hair: 'fluffy_wave',
+      hairColor: 'cocoa',
+      hairTipColor: 'butter',
+      eye: 'starry',
+      outfit: 'cardigan',
+      hat: 'sprout',
+      color: 'sage',
+      outfitAccentColor: 'butter'
+    }
+  };
+}
+
+const state = createInitialGameState();
+
+function hasSavedGameData() {
+  try {
+    return Boolean(localStorage.getItem(SAVE_KEY));
+  } catch (_) {
+    return false;
   }
-};
+}
 
 function loadState() {
   try {
     const raw = localStorage.getItem(SAVE_KEY);
-    if (!raw) return;
+    if (!raw) return false;
     const p = JSON.parse(raw);
-    Object.assign(state, p);
+    Object.assign(state, createInitialGameState(), p);
     if (!Array.isArray(state.terrain) || state.terrain.length !== GRID_N) state.terrain = createDefaultTerrain();
     if (!state.gatherStats) state.gatherStats = { trees: 0, crops: 0, fish: 0, stack: 0 };
     if (!state.claimedMissionIds) state.claimedMissionIds = [];
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
+function resetToNewGame() {
+  try {
+    localStorage.clear();
   } catch (_) {}
+  const fresh = createInitialGameState();
+  Object.keys(state).forEach((k) => { delete state[k]; });
+  Object.assign(state, fresh);
+  player.pos.set(-0.2, 0.2, 3.2);
+  player.savedPlanetPos.set(-0.2, 0.2, 3.2);
+  player.walkTarget = null;
+  player.velY = 0;
+  player.facingYaw = Math.PI;
+  camRig.mode = 'follow';
+  camRig.closeupTarget = null;
+  camRig.yaw = 0.08;
+  camRig.targetYaw = 0.08;
+  camRig.pitchDeg = 23.5;
+  camRig.targetPitchDeg = 23.5;
+  camRig.dist = 7.4;
+  camRig.targetDist = 7.4;
+  camRig.focus.set(-0.2, 0.95, 3.2);
+  passiveAcc = 0;
+
+  if (walkTargetRing) walkTargetRing.visible = false;
+  setGhostCatalogItem(null);
+  rebuildWorld();
+  refreshAvatarVisuals();
+  applyAtmosphere();
+  syncRadialWheelUI('hand');
+  renderCategoryTabs();
+  renderCatalogCards();
+  updateHUD();
+  saveState();
 }
 
 function saveState() {
@@ -252,7 +315,12 @@ function saveState() {
 }
 
 // ==================== Three.js 전역 런타임 ====================
-let scene, camera, renderer, hemiLight, sunLight, fillLight;
+let scene, camera, renderer, ambientLight, hemiLight, sunLight, fillLight;
+let composer = null;
+let ssaoPass = null;
+let bloomPass = null;
+let pmremGen = null;
+let envRenderTarget = null;
 let worldGroup = null;
 let planetRefs = null;
 let indoorRefs = null;
@@ -318,10 +386,10 @@ const camRig = {
   closeupTarget: null,
   yaw: 0.08,
   targetYaw: 0.08,
-  pitchDeg: 24.0,
-  targetPitchDeg: 24.0,
-  dist: 7.5,
-  targetDist: 7.5,
+  pitchDeg: 23.5,
+  targetPitchDeg: 23.5,
+  dist: 7.4,
+  targetDist: 7.4,
   zoom: 1.0,
   targetZoom: 1.0,
   focus: new THREE.Vector3(-0.2, 0.95, 3.2)
@@ -363,7 +431,7 @@ function getLucaCapCfg() {
 }
 
 // ==================== UI 마운트 (쁘띠 플래닛 미니멀 모바일 가로 HUD & 원형 도구 링) ====================
-function mountUI() {
+function mountUI(hasExistingSave = false) {
   document.body.classList.add('petit-planet-mode');
   document.title = '쁘띠 플래닛(Petit Planet): 별바다 & 우동 포레스트';
   syncLandscapeLock();
@@ -372,6 +440,78 @@ function mountUI() {
   root.id = 'petit-planet-app';
   root.innerHTML = `
     <div id="petit-planet-canvas-wrap"></div>
+
+    <!-- 2단계 공식 인트로 & 새 게임/이어하기 스플래시 -->
+    <section id="pp-intro-overlay" aria-label="게임 인트로 및 시작 화면">
+      <!-- 1단계: 순백색(#FFFFFF) 바탕 스튜디오 심볼 로고 (1.8초 페이드 인/아웃) -->
+      <div id="pp-intro-white-splash">
+        <div class="pp-logo-emblem-wrap">
+          <svg width="118" height="118" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <defs>
+              <radialGradient id="ppPlanetGrad" cx="38%" cy="30%" r="70%">
+                <stop offset="0%" stop-color="#CBEFD9" />
+                <stop offset="52%" stop-color="#8FB9A8" />
+                <stop offset="100%" stop-color="#3E635B" />
+              </radialGradient>
+              <linearGradient id="ppRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#FFE6A3" />
+                <stop offset="55%" stop-color="#F2B866" />
+                <stop offset="100%" stop-color="#A8D8FF" />
+              </linearGradient>
+              <filter id="ppSoftDrop" x="-15%" y="-15%" width="130%" height="135%">
+                <feDropShadow dx="0" dy="8" stdDeviation="7" flood-color="#2B3A4A" flood-opacity="0.18" />
+              </filter>
+            </defs>
+            <g filter="url(#ppSoftDrop)">
+              <ellipse cx="60" cy="66" rx="49" ry="15" transform="rotate(-16 60 66)" stroke="url(#ppRingGrad)" stroke-width="5.5" stroke-opacity="0.55" />
+              <circle cx="60" cy="64" r="31" fill="url(#ppPlanetGrad)" />
+              <path d="M35 72 C46 82, 74 82, 87 68 C82 84, 66 95, 50 93 C39 91, 33 82, 35 72 Z" fill="#2B4B45" opacity="0.45" />
+              <!-- 행성 위 아담한 코티지 & 새싹 -->
+              <rect x="51" y="25" width="18" height="14" rx="3" fill="#FFF7E8" stroke="#6E523E" stroke-width="2" />
+              <path d="M48 26 L60 15 L72 26 Z" fill="#E68A73" stroke="#6E523E" stroke-width="2" stroke-linejoin="round" />
+              <rect x="57.5" y="31" width="5" height="8" rx="2" fill="#8FB9A8" />
+              <path d="M77 35 C77 27, 86 24, 88 30 C84 35, 79 36, 77 35 Z" fill="#9EDAC2" stroke="#3E635B" stroke-width="1.8" />
+              <path d="M16 69 C28 79, 92 62, 104 49" stroke="url(#ppRingGrad)" stroke-width="5.5" stroke-linecap="round" />
+              <circle cx="95" cy="26" r="3.5" fill="#FFD970" />
+              <circle cx="26" cy="34" r="2.5" fill="#A8D8FF" />
+            </g>
+          </svg>
+          <div class="pp-studio-wordmark">PETIT PLANET</div>
+          <div class="pp-studio-sub">STARSEA &amp; UDON FOREST STUDIO</div>
+        </div>
+      </div>
+
+      <!-- 2단계: 메인 배경 아트워크 + 로딩 진행률 + 새 게임/이어하기 분리 버튼 -->
+      <div id="pp-intro-title-stage">
+        <div class="pp-title-hero-box">
+          <span class="pp-title-pill">🪐 16:9 REAL 3D DIORAMA LIFE SIM</span>
+          <h1 class="pp-title-main-heading">쁘띠 플래닛 : 별바다 포레스트</h1>
+          <div class="pp-title-tagline">햇살과 깊은 숲 그늘이 살아 숨 쉬는 나만의 작은 행성</div>
+        </div>
+
+        <div class="pp-title-bottom-dock">
+          <div id="pp-intro-loader-card" class="pp-loader-card">
+            <div class="pp-loader-row">
+              <span id="pp-intro-load-txt">월드 에셋 구성 중... 15%</span>
+              <span id="pp-intro-load-pct">15%</span>
+            </div>
+            <div class="pp-loader-track">
+              <div id="pp-intro-load-fill" class="pp-loader-fill" style="width: 15%;"></div>
+            </div>
+          </div>
+
+          <div id="pp-intro-btn-row" class="pp-start-btn-row hidden">
+            <button id="pp-btn-new-game" type="button" class="pp-intro-cta new-game">
+              <span>🌱</span><span>처음부터 시작 (새 게임)</span>
+            </button>
+            <button id="pp-btn-continue-game" type="button" class="pp-intro-cta continue-game ${hasExistingSave ? '' : 'hidden'}">
+              <span>▶️</span><span>이어서 하기</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <div id="pp-crosshair"></div>
 
     <!-- 노란색 동심원 타겟 마커 (⦿) -->
@@ -422,7 +562,7 @@ function mountUI() {
             <button id="pp-btn-open-avatar-chip" type="button" class="pp-mini-stat-badge" title="아바타 코디 & 보유 코인">
               <img id="pp-hud-avatar-img" src="./assets/ui/cut_char_landlord.png" alt="" style="border-radius:50%;" />
               <img src="./assets/ui/cut_coin_badge.png" alt="" />
-              <span id="pp-coin-val">4,800</span>
+              <span id="pp-coin-val">500</span>
             </button>
             <button id="pp-btn-mat-pill" type="button" class="pp-mini-stat-badge" title="루카 나무 & 보유 재료">
               <img src="./assets/ui/cut_luca_badge.png" alt="" />
@@ -657,50 +797,134 @@ function mountUI() {
       </div>
     </div>
   `;
-  document.body.appendChild(root);
+  const hostEl = document.getElementById('game-container') || document.body;
+  hostEl.appendChild(root);
 }
 
-// ==================== 3D 월드 초기화 (3인칭 백뷰 FOV 47 & 파스텔 민트/스카이 지평선 안개) ====================
+function buildStudioEnvironmentMap( targetRenderer ) {
+  if (pmremGen) pmremGen.dispose();
+  if (envRenderTarget) envRenderTarget.dispose();
+  pmremGen = new THREE.PMREMGenerator(targetRenderer);
+  pmremGen.compileEquirectangularShader();
+
+  const envScene = new THREE.Scene();
+  envScene.background = new THREE.Color('#BDD2EC');
+  const skyDome = new THREE.Mesh(
+    new THREE.SphereGeometry(40, 24, 16),
+    new THREE.MeshBasicMaterial({ map: getSkyGradientTexture('day', '#9EC0E6'), side: THREE.BackSide })
+  );
+  envScene.add(skyDome);
+
+  const sunDisc = new THREE.Mesh(
+    new THREE.SphereGeometry(3.2, 16, 16),
+    new THREE.MeshBasicMaterial({ color: 0xFFF6E5 })
+  );
+  sunDisc.position.set(18, 25, 14);
+  envScene.add(sunDisc);
+
+  const bounceFloor = new THREE.Mesh(
+    new THREE.CircleGeometry(36, 24),
+    new THREE.MeshBasicMaterial({ color: 0x3E635B, side: THREE.DoubleSide })
+  );
+  bounceFloor.rotation.x = -Math.PI / 2;
+  bounceFloor.position.y = -6;
+  envScene.add(bounceFloor);
+
+  envRenderTarget = pmremGen.fromScene(envScene, 0.035);
+  return envRenderTarget.texture;
+}
+
+function syncRendererViewportSize() {
+  if (!renderer || !camera) return;
+  const nextVp = syncLandscapeLock();
+  camera.aspect = nextVp.width / Math.max(1, nextVp.height);
+  camera.updateProjectionMatrix();
+  renderer.setSize(nextVp.width, nextVp.height);
+  if (composer) composer.setSize(nextVp.width, nextVp.height);
+  if (ssaoPass) ssaoPass.setSize(nextVp.width, nextVp.height);
+  if (bloomPass) bloomPass.resolution.set(nextVp.width, nextVp.height);
+}
+
+// ==================== 3D 월드 초기화 (3점 조명 · ACESFilmic · PMREM · FogExp2 #BDD2EC · 포스트프로세싱) ====================
 function initThree() {
   const wrap = document.getElementById('petit-planet-canvas-wrap');
   const vp = syncLandscapeLock();
   scene = new THREE.Scene();
-  scene.background = getImageTexture('./assets/ui/sky_pastel_day.png');
-  scene.fog = new THREE.FogExp2('#CFEFFF', 0.0112);
+  scene.background = getSkyGradientTexture('day', '#9EC0E6');
+  scene.fog = new THREE.FogExp2(0xBDD2EC, 0.022);
 
-  // 쁘띠 플래닛 3인칭 로우 백뷰 카메라 (PerspectiveCamera, FOV 48°, 거리 7.5m, 높이 3.8m, 24° 하향 각도!)
-  camera = new THREE.PerspectiveCamera(48, vp.width / vp.height, 0.25, 280);
+  // 쁘띠 플래닛 3인칭 로우 카메라 (FOV 46°, 피치 23.5° — 전경 풀잎·중경 마을·원경 안개 언덕의 깊이감 극대화!)
+  camera = new THREE.PerspectiveCamera(46, vp.width / Math.max(1, vp.height), 0.28, 220);
   scene.add(camera);
 
   renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  const gl = renderer.getContext();
+  const dbgExt = gl.getExtension('WEBGL_debug_renderer_info');
+  const glRendererName = dbgExt ? String(gl.getParameter(dbgExt.UNMASKED_RENDERER_WEBGL) || '') : '';
+  const isSwiftShader = /swiftshader|llvmpipe|software/i.test(glRendererName);
+
+  renderer.setPixelRatio(isSwiftShader ? 1 : Math.min(window.devicePixelRatio || 1, 2));
   renderer.setSize(vp.width, vp.height);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.18;
+  renderer.toneMappingExposure = 0.98;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   wrap.appendChild(renderer.domElement);
 
-  hemiLight = new THREE.HemisphereLight(0xE8F8FF, 0xF0B882, 1.12);
-  scene.add(hemiLight);
+  // PBR 재질 및 수면 반사를 위한 PMREM 환경맵 적용
+  scene.environment = buildStudioEnvironmentMap(renderer);
 
-  sunLight = new THREE.DirectionalLight(0xFFF3D4, 1.88);
-  sunLight.position.set(18, 28, 22);
+  // 0) 최소 환경광 (AmbientLight <= 0.25 로 대폭 낮춰 양지/음지 3D 입체 명암 대비 극대화!)
+  ambientLight = new THREE.AmbientLight(0xDCE8F8, 0.14);
+  scene.add(ambientLight);
+
+  // ① 주광 (Key Light — 따뜻한 햇살 #FFF6E5, 2048x2048 소프트 캐스트 섀도우)
+  sunLight = new THREE.DirectionalLight(0xFFF6E5, 2.35);
+  sunLight.position.set(25, 35, 20);
   sunLight.castShadow = true;
   sunLight.shadow.mapSize.set(2048, 2048);
-  sunLight.shadow.camera.left = -32;
-  sunLight.shadow.camera.right = 32;
-  sunLight.shadow.camera.top = 32;
-  sunLight.shadow.camera.bottom = -32;
-  sunLight.shadow.camera.near = 2;
-  sunLight.shadow.camera.far = 95;
-  sunLight.shadow.bias = -0.0005;
+  sunLight.shadow.camera.left = -22;
+  sunLight.shadow.camera.right = 22;
+  sunLight.shadow.camera.top = 22;
+  sunLight.shadow.camera.bottom = -22;
+  sunLight.shadow.camera.near = 6;
+  sunLight.shadow.camera.far = 90;
+  sunLight.shadow.bias = -0.00022;
+  sunLight.shadow.normalBias = 0.016;
   scene.add(sunLight);
 
-  fillLight = new THREE.DirectionalLight(0xFFDCE5, 0.38);
-  fillLight.position.set(-18, 15, -14);
+  // ② 그림자 보조광 (Cool Shadow Fill — 하늘 연푸른빛 #B8D4F5 / 지면 짙은 쿨 슬레이트 #2B3A4A)
+  hemiLight = new THREE.HemisphereLight(0xB8D4F5, 0x2B3A4A, 0.50);
+  scene.add(hemiLight);
+
+  // ③ 역광 / 림 라이트 (Rim / Back Light — 외곽선 실루엣 은은한 하늘색 하이라이트 #A8D8FF)
+  fillLight = new THREE.DirectionalLight(0xA8D8FF, 0.9);
+  fillLight.position.set(-20, 15, -25);
   scene.add(fillLight);
+
+  // EffectComposer 포스트프로세싱 (RenderPass + SSAOPass + 은은한 UnrealBloomPass + OutputPass)
+  try {
+    if (!isSwiftShader) {
+      composer = new EffectComposer(renderer);
+      const renderPass = new RenderPass(scene, camera);
+      composer.addPass(renderPass);
+
+      ssaoPass = new SSAOPass(scene, camera, vp.width, vp.height);
+      ssaoPass.kernelRadius = 0.48;
+      ssaoPass.minDistance = 0.0025;
+      ssaoPass.maxDistance = 0.068;
+      composer.addPass(ssaoPass);
+
+      bloomPass = new UnrealBloomPass(new THREE.Vector2(vp.width, vp.height), 0.14, 0.42, 0.91);
+      composer.addPass(bloomPass);
+
+      const outputPass = new OutputPass();
+      composer.addPass(outputPass);
+    }
+  } catch (_) {
+    composer = null;
+  }
 
   ghostRing = new THREE.Mesh(
     new THREE.RingGeometry(0.5, 0.65, 32),
@@ -723,27 +947,35 @@ function initThree() {
   refreshAvatarVisuals();
   applyAtmosphere();
 
-  window.addEventListener('resize', () => {
-    const nextVp = syncLandscapeLock();
-    camera.aspect = nextVp.width / nextVp.height;
-    camera.updateProjectionMatrix();
-    renderer.setSize(nextVp.width, nextVp.height);
-  });
+  window.addEventListener('resize', syncRendererViewportSize);
+  const containerEl = getGameContainerEl();
+  if (typeof ResizeObserver !== 'undefined' && containerEl) {
+    const ro = new ResizeObserver(() => syncRendererViewportSize());
+    ro.observe(containerEl);
+  }
 }
 
 function initWeatherParticles() {
-  const count = 130;
+  const count = 150;
   const pos = new Float32Array(count * 3);
   for (let i = 0; i < count; i++) {
-    pos[i * 3] = (Math.random() - 0.5) * 44;
-    pos[i * 3 + 1] = 0.5 + Math.random() * 14;
-    pos[i * 3 + 2] = (Math.random() - 0.5) * 44;
+    pos[i * 3] = (Math.random() - 0.5) * 38;
+    pos[i * 3 + 1] = 0.45 + Math.random() * 8.5;
+    pos[i * 3 + 2] = (Math.random() - 0.5) * 38;
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   weatherParticles = new THREE.Points(
     geo,
-    new THREE.PointsMaterial({ color: 0xFFF2AE, size: 0.16, transparent: true, opacity: 0.82 })
+    new THREE.PointsMaterial({
+      color: 0xFFF3B8,
+      map: getStardustGlowTexture(),
+      size: 0.34,
+      transparent: true,
+      opacity: 0.88,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending
+    })
   );
   scene.add(weatherParticles);
 }
@@ -830,17 +1062,17 @@ function rebuildWorld() {
       worldGroup.add(buildPlotMesh);
     }
 
-    // 2-C) 채집 가능한 활엽수·과일나무 9그루 (캐릭터 키의 2.8~3.5배, 3.5~4.1m, 밝은 민트 하이라이트 수관!)
+    // 2-C) 채집 가능한 활엽수·과일나무 9그루 (상단 소프트 세이지 민트 하이라이트 & 하단 딥 틸 그늘 대비!)
     const harvestTreeSpots = [
-      { id: 'tree_0', x: -5.4, z: -2.2, scale: 1.05, cMain: '#52BE4C', cHi: '#A8F5A4', cShadow: '#338A3C', fruitHex: '#FF6358' },
-      { id: 'tree_1', x: 5.6, z: -2.0, scale: 1.02, cMain: '#58C456', cHi: '#B2F6AE', cShadow: '#368E3E', fruitHex: '#FFA73B' },
-      { id: 'tree_2', x: -10.8, z: -6.8, scale: 1.08, cMain: '#FF90B2', cHi: '#FFD4E2', cShadow: '#D46288', fruitHex: '#FF4E70' },
-      { id: 'tree_3', x: 10.6, z: -6.4, scale: 1.04, cMain: '#4EBC48', cHi: '#A4F2A2', cShadow: '#2F8238', fruitHex: '#FF5644' },
-      { id: 'tree_4', x: -11.0, z: 1.4, scale: 0.98, cMain: '#5CC758', cHi: '#B8F6B2', cShadow: '#3A9040', fruitHex: '#FFD448' },
-      { id: 'tree_5', x: 10.8, z: 1.8, scale: 1.06, cMain: '#52BE54', cHi: '#A4F4B4', cShadow: '#348842', fruitHex: '#FF7D54' },
-      { id: 'tree_6', x: -4.2, z: 4.4, scale: 1.0, cMain: '#54C250', cHi: '#AEF6AA', cShadow: '#348A3C', fruitHex: '#FF625A' },
-      { id: 'tree_7', x: -8.6, z: -9.8, scale: 0.96, cMain: '#4AB878', cHi: '#A4F0C8', cShadow: '#2E7E52', fruitHex: '#FFE254' },
-      { id: 'tree_8', x: 8.6, z: -9.6, scale: 1.0, cMain: '#FF94B4', cHi: '#FFD6E6', cShadow: '#D46488', fruitHex: '#FF5A78' }
+      { id: 'tree_0', x: -5.4, z: -2.2, scale: 1.05, cMain: '#74B09B', cHi: '#C6EFE0', cShadow: '#2E554E', fruitHex: '#FF6358' },
+      { id: 'tree_1', x: 5.6, z: -2.0, scale: 1.02, cMain: '#7AB6A0', cHi: '#CCF2E2', cShadow: '#315A52', fruitHex: '#FFA73B' },
+      { id: 'tree_2', x: -10.8, z: -6.8, scale: 1.08, cMain: '#E89AB2', cHi: '#FFD9E6', cShadow: '#8A495E', fruitHex: '#FF4E70' },
+      { id: 'tree_3', x: 10.6, z: -6.4, scale: 1.04, cMain: '#6FA995', cHi: '#C2ECDC', cShadow: '#2B504A', fruitHex: '#FF5644' },
+      { id: 'tree_4', x: -11.0, z: 1.4, scale: 0.98, cMain: '#7FBBA4', cHi: '#D0F4E5', cShadow: '#345E56', fruitHex: '#FFD448' },
+      { id: 'tree_5', x: 10.8, z: 1.8, scale: 1.06, cMain: '#74B29D', cHi: '#C4EEDF', cShadow: '#2F5750', fruitHex: '#FF7D54' },
+      { id: 'tree_6', x: -4.2, z: 4.4, scale: 1.0, cMain: '#78B49F', cHi: '#C8F0E1', cShadow: '#305851', fruitHex: '#FF625A' },
+      { id: 'tree_7', x: -8.6, z: -9.8, scale: 0.96, cMain: '#68A493', cHi: '#BCEAD9', cShadow: '#284C46', fruitHex: '#FFE254' },
+      { id: 'tree_8', x: 8.6, z: -9.6, scale: 1.0, cMain: '#E89EB6', cHi: '#FFDBE8', cShadow: '#8C4C61', fruitHex: '#FF5A78' }
     ];
     for (const tc of harvestTreeSpots) {
       const tm = buildHarvestTreeMesh(tc.id, tc);
@@ -1009,51 +1241,72 @@ function mountPlacedEntry(entry) {
   return mesh;
 }
 
-// ==================== 조명 · 계절 · 날씨 연출 ====================
+// ==================== 3점 조명 · 대기 원근법(FogExp2) · 계절 · 날씨 연출 ====================
 function applyAtmosphere() {
   const btn = document.getElementById('pp-btn-lighting');
   const seasonCfg = getSeasonCfg();
   const wCfg = WEATHERS.find((w) => w.id === state.weather) || WEATHERS[0];
 
   if (state.lightingMode === 'day') {
-    scene.background = getImageTexture('./assets/ui/sky_pastel_day.png');
-    scene.fog.color.set('#CFEFFF');
-    hemiLight.color.set('#E8F8FF');
-    hemiLight.groundColor.set('#F5BA86');
-    hemiLight.intensity = state.weather === 'rain' ? 0.92 : 1.15;
-    sunLight.color.set('#FFF2CE');
-    sunLight.intensity = state.weather === 'rain' ? 1.05 : 2.02;
-    sunLight.position.set(19, 29, 21);
-    fillLight.color.set('#FFD8E6');
-    fillLight.intensity = 0.42;
+    scene.background = getSkyGradientTexture('day', state.customEnv?.skyHex || '#9EC0E6');
+    scene.fog.color.set('#BDD2EC');
+    scene.fog.density = state.currentZone === 'indoor' ? 0.006 : 0.022;
+    if (ambientLight) {
+      ambientLight.color.set('#DCE8F8');
+      ambientLight.intensity = state.currentZone === 'indoor' ? 0.22 : 0.14;
+    }
+    hemiLight.color.set('#B8D4F5');
+    hemiLight.groundColor.set('#2B3A4A');
+    hemiLight.intensity = state.weather === 'rain' ? 0.45 : 0.50;
+    sunLight.color.set('#FFF6E5');
+    sunLight.intensity = state.weather === 'rain' ? 1.25 : 2.35;
+    sunLight.position.set(25, 35, 20);
+    fillLight.color.set('#A8D8FF');
+    fillLight.intensity = 0.9;
+    fillLight.position.set(-20, 15, -25);
     if (btn) btn.textContent = '☀️ 낮';
   } else if (state.lightingMode === 'sunset') {
-    scene.background = getImageTexture('./assets/ui/sky_sunset_rose.png');
-    scene.fog.color.set('#FAD0CE');
-    hemiLight.color.set('#FFD6DE');
-    hemiLight.groundColor.set('#D98B6C');
-    hemiLight.intensity = 0.98;
-    sunLight.color.set('#FF9A72');
-    sunLight.intensity = 1.92;
-    sunLight.position.set(-22, 15, 20);
-    fillLight.color.set('#E0B8FF');
-    fillLight.intensity = 0.48;
+    scene.background = getSkyGradientTexture('sunset');
+    scene.fog.color.set('#E5BEBE');
+    scene.fog.density = state.currentZone === 'indoor' ? 0.006 : 0.021;
+    if (ambientLight) {
+      ambientLight.color.set('#F5D2CC');
+      ambientLight.intensity = 0.2;
+    }
+    hemiLight.color.set('#F2C2D4');
+    hemiLight.groundColor.set('#2F283E');
+    hemiLight.intensity = 0.52;
+    sunLight.color.set('#FFB076');
+    sunLight.intensity = 2.15;
+    sunLight.position.set(-24, 18, 20);
+    fillLight.color.set('#9CC4FF');
+    fillLight.intensity = 0.85;
+    fillLight.position.set(20, 14, -22);
     if (btn) btn.textContent = '🌅 노을';
   } else {
     scene.background = getSkyGradientTexture('night');
-    scene.fog.color.set('#223056');
-    hemiLight.intensity = 0.62;
-    sunLight.color.set('#A8C5FF');
-    sunLight.intensity = 0.68;
-    sunLight.position.set(12, 26, -16);
-    fillLight.intensity = 0.25;
+    scene.fog.color.set('#1C2942');
+    scene.fog.density = state.currentZone === 'indoor' ? 0.005 : 0.024;
+    if (ambientLight) {
+      ambientLight.color.set('#6E88B8');
+      ambientLight.intensity = 0.15;
+    }
+    hemiLight.color.set('#7CA2D6');
+    hemiLight.groundColor.set('#141E2B');
+    hemiLight.intensity = 0.44;
+    sunLight.color.set('#B4D0FF');
+    sunLight.intensity = 1.05;
+    sunLight.position.set(18, 28, -16);
+    fillLight.color.set('#7CE2D4');
+    fillLight.intensity = 0.65;
+    fillLight.position.set(-18, 12, 20);
     if (btn) btn.textContent = '🌙 밤';
   }
 
   if (weatherParticles) {
-    if (state.weather === 'rain') weatherParticles.material.color.set('#99DCFF');
-    else if (state.weather === 'meteor' || state.lightingMode === 'night') weatherParticles.material.color.set('#FFE875');
-    else weatherParticles.material.color.set(seasonCfg.particleHex);
+    if (state.weather === 'rain') weatherParticles.material.color.set('#A8E0FF');
+    else if (state.weather === 'meteor' || state.lightingMode === 'night') weatherParticles.material.color.set('#FFE98A');
+    else weatherParticles.material.color.set('#FFF5BE');
   }
 
   const swEl = document.getElementById('pp-season-weather-label');
@@ -1129,6 +1382,7 @@ function enterOrExitHouse(targetZone) {
   }
   setGhostCatalogItem(null);
   rebuildWorld();
+  applyAtmosphere();
 }
 
 // ==================== 주변 다중 칸 일괄 채집 · 일괄 물주기 (F키) ====================
@@ -3370,12 +3624,14 @@ function animate(now) {
   tickCropsAndCrossbreeding(dt);
   tickPrompt();
 
-  passiveAcc += dt;
-  if (passiveAcc >= 2.5) {
-    passiveAcc = 0;
-    const { inc } = computeDecorStats();
-    if (inc > 0) state.coins += Math.max(1, Math.round(inc * 0.06));
-    updateHUD();
+  if (!introActive) {
+    passiveAcc += dt;
+    if (passiveAcc >= 2.5) {
+      passiveAcc = 0;
+      const { inc } = computeDecorStats();
+      if (inc > 0) state.coins += Math.max(1, Math.round(inc * 0.06));
+      updateHUD();
+    }
   }
 
   if (avatarPreview && !document.getElementById('pp-modal-avatar')?.classList.contains('hidden')) {
@@ -3383,13 +3639,103 @@ function animate(now) {
     avatarPreview.renderer.render(avatarPreview.scene, avatarPreview.camera);
   }
 
-  renderer.render(scene, camera);
+  if (composer) {
+    composer.render();
+  } else {
+    renderer.render(scene, camera);
+  }
+}
+
+// ==================== 2단계 인트로 시퀀스 & 새 게임/이어하기 제어 ====================
+function setupTwoStageIntro() {
+  const overlay = document.getElementById('pp-intro-overlay');
+  const whiteSplash = document.getElementById('pp-intro-white-splash');
+  const loadTxt = document.getElementById('pp-intro-load-txt');
+  const loadPct = document.getElementById('pp-intro-load-pct');
+  const loadFill = document.getElementById('pp-intro-load-fill');
+  const loaderCard = document.getElementById('pp-intro-loader-card');
+  const btnRow = document.getElementById('pp-intro-btn-row');
+  const btnNew = document.getElementById('pp-btn-new-game');
+  const btnContinue = document.getElementById('pp-btn-continue-game');
+
+  if (!overlay) {
+    introActive = false;
+    return;
+  }
+
+  let pct = 18;
+  let glbDone = false;
+  const setProgress = (val, label) => {
+    pct = Math.max(pct, Math.min(100, Math.round(val)));
+    if (loadFill) loadFill.style.width = `${pct}%`;
+    if (loadPct) loadPct.textContent = `${pct}%`;
+    if (loadTxt) loadTxt.textContent = `${label} ${pct}%`;
+  };
+
+  // 첫 실제 페인트 직후부터 정확히 1.8초 동안 1단계 순백색 스튜디오 심볼 로고 노출 후 페이드 아웃
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      setTimeout(() => {
+        whiteSplash?.classList.add('hide');
+      }, 1800);
+    });
+  });
+
+  const progInterval = setInterval(() => {
+    if (glbDone) return;
+    if (pct < 88) setProgress(pct + 9, '월드 에셋 구성 중...');
+  }, 180);
+
+  const revealStartButtons = () => {
+    clearInterval(progInterval);
+    if (loadFill) loadFill.style.transition = 'none';
+    setProgress(100, '월드 에셋 구성 완료!');
+    const hasSave = hasSavedGameData();
+    btnContinue?.classList.toggle('hidden', !hasSave);
+    setTimeout(() => {
+      if (loaderCard) loaderCard.style.opacity = '0.94';
+      btnRow?.classList.remove('hidden');
+    }, 180);
+  };
+
+  preloadPetitGLBModels(() => {
+    glbDone = true;
+    rebuildWorld();
+    refreshAvatarVisuals();
+    revealStartButtons();
+  }).catch(() => {
+    glbDone = true;
+    revealStartButtons();
+  });
+
+  const dismissIntro = (welcomeMsg) => {
+    introActive = false;
+    overlay.classList.add('fade-out');
+    setTimeout(() => {
+      overlay.remove();
+    }, 580);
+    if (welcomeMsg) showToast(welcomeMsg);
+  };
+
+  btnNew?.addEventListener('click', () => {
+    resetToNewGame();
+    dismissIntro('🌱 새 행성에서 새로운 생활을 시작합니다! 주변 나무와 밭을 살펴보세요 ✨');
+  });
+
+  btnContinue?.addEventListener('click', () => {
+    loadState();
+    rebuildWorld();
+    refreshAvatarVisuals();
+    applyAtmosphere();
+    updateHUD();
+    dismissIntro('🪐 저장된 별바다 행성으로 돌아왔어요!');
+  });
 }
 
 // ==================== 부트스트랩 ====================
 function bootstrap() {
-  loadState();
-  mountUI();
+  const hadSave = loadState();
+  mountUI(hadSave);
 
   systems = createSystemsController({
     state,
@@ -3445,17 +3791,20 @@ function bootstrap() {
   updateHUD();
   renderCatalogCards();
 
-  // Meshy 3D GLB 에셋 5종 비동기 로드 완료 시 즉시 월드·캐릭터 핫스왑!
-  preloadPetitGLBModels(() => {
-    rebuildWorld();
-    refreshAvatarVisuals();
-  });
+  // 2단계 인트로(로고 스플래시 -> 메인 배경 로딩 -> 새 게임 / 이어하기) 구동
+  setupTwoStageIntro();
 
   window.__ppDebug = {
     player,
     state,
     camera,
     camRig,
+    scene,
+    renderer,
+    composer,
+    ssaoPass,
+    resetToNewGame,
+    getLogicalViewport,
     treeEntities,
     fishEntities,
     cropMeshes,
