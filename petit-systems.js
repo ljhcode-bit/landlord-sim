@@ -23,6 +23,8 @@ import {
   AVATAR_OUTFITS,
   AVATAR_HATS,
   AVATAR_COLORS,
+  RARE_MINERAL_EDITIONS,
+  RADIAL_TOOLS,
   PLANET_MISSIONS
 } from './petit-catalog.js';
 
@@ -398,11 +400,18 @@ export function createSystemsController(ctx) {
           const done = m.check(state);
           const claimed = state.claimedMissionIds.includes(m.id);
           const pinned = state.pinnedMissionId === m.id;
+          const unlockIcons = (m.unlocksTools || [])
+            .map((tid) => {
+              const t = RADIAL_TOOLS.find((x) => x.id === tid);
+              return t ? `${t.icon} ${t.name}` : tid;
+            })
+            .join(' · ');
           return `
             <div style="background:${pinned ? '#FFF8DF' : '#FFFDF8'}; border:2px solid ${pinned ? '#F3B43F' : '#E5CCA8'}; border-radius:16px; padding:10px 13px; display:flex; align-items:center; justify-content:space-between; gap:10px;">
               <div>
                 <div style="font-weight:900; font-size:13.5px; color:#5A3820;">${done ? '✅' : '⦿'} ${m.title}</div>
                 <div style="font-size:11.5px; color:#8A6444; margin-top:2px;">${m.desc} · <b>${m.progressText(state)}</b></div>
+                ${unlockIcons ? `<div style="font-size:11px; color:#3B6E5C; font-weight:900; margin-top:3px;">🔓 해금 도구: ${unlockIcons}</div>` : ''}
               </div>
               <div style="display:flex; gap:6px; shrink:0;">
                 <button class="pp-btn ${pinned ? 'pp-btn-butter' : ''}" data-pin-mission="${m.id}" style="padding:5px 9px; font-size:11.5px;">📌 ${pinned ? '추적중' : '고정'}</button>
@@ -599,7 +608,37 @@ export function createSystemsController(ctx) {
       `;
     } else {
       if (!state.buildingLevels) state.buildingLevels = {};
+      const curHouseEdition = RARE_MINERAL_EDITIONS.find((e) => e.editionId === state.cottageBuild?.infusedMineral);
       bodyHtml = `
+        <div style="background:linear-gradient(135deg,#F3F8FF,#FFF6E8); border:2px solid #C8D9EC; border-radius:18px; padding:12px 14px; margin-bottom:12px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+            <div>
+              <div style="font-size:14px; font-weight:900; color:#364E68;">💎 희귀 광물 유니크 건축 변이 (${curHouseEdition ? `현재: ${curHouseEdition.icon} ${curHouseEdition.editionName}` : '미적용'})</div>
+              <div style="font-size:11.5px; color:#5B7083; margin-top:2px;">⛏️ 보석 곡괭이로 채광한 희귀 광물을 주입하면 내 집과 실내 가구가 영롱한 유니크 에디션으로 진화합니다!</div>
+            </div>
+          </div>
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(195px, 1fr)); gap:8px; margin-top:9px;">
+            ${RARE_MINERAL_EDITIONS.map((ed) => {
+              const haveQty = state.inventory[ed.mineralId] || 0;
+              const isApplied = state.cottageBuild?.infusedMineral === ed.editionId;
+              return `
+                <div style="background:#FFFFFF; border:2px solid ${isApplied ? ed.badgeColor : '#DFD4C3'}; border-radius:14px; padding:9px 11px; display:flex; flex-direction:column; justify-content:space-between; gap:6px;">
+                  <div>
+                    <div style="font-size:12.5px; font-weight:900; color:#3B322C;">${ed.icon} 【${ed.editionName}】</div>
+                    <div style="font-size:10.5px; color:#6E6259; margin-top:2px; line-height:1.35;">${ed.desc}</div>
+                  </div>
+                  <div style="display:flex; justify-content:space-between; align-items:center; margin-top:2px;">
+                    <span style="font-size:11px; font-weight:800; color:${haveQty > 0 ? '#2E7D5B' : '#9E7B66'};">${ed.icon} 보유 ×${haveQty}</span>
+                    <button type="button" class="pp-btn ${isApplied ? '' : 'pp-btn-sage'}" data-infuse-house="${ed.mineralId}" style="padding:4px 10px; font-size:11px;" ${isApplied ? 'disabled' : ''}>
+                      ${isApplied ? '적용됨 ✨' : '내 집에 주입'}
+                    </button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+
         <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(305px, 1fr)); gap:10px;">
           ${PLANET_BUILDINGS.map((b) => {
             const lv = state.buildingLevels[b.id] || 1;
@@ -640,6 +679,14 @@ export function createSystemsController(ctx) {
 
     contentEl.querySelectorAll('[data-stab]').forEach((b) => b.addEventListener('click', () => {
       renderShopHub(titleEl, contentEl, b.dataset.stab);
+    }));
+
+    contentEl.querySelectorAll('[data-infuse-house]').forEach((b) => b.addEventListener('click', () => {
+      const minId = b.dataset.infuseHouse;
+      if (ctx.infuseHouseWithMineral) {
+        const ok = ctx.infuseHouseWithMineral(minId);
+        if (ok) renderShopHub(titleEl, contentEl, 'bldg');
+      }
     }));
 
     contentEl.querySelector('#pp-sell-mat-select')?.addEventListener('change', (e) => {

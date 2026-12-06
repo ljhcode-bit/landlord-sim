@@ -2,22 +2,60 @@
 
 export const CRAFT_MATERIALS = [
   // 식물 · 채집류
-  { id: 'clover', name: '네잎클로버', icon: '🍀', group: '식물', rarity: 'common', hex: '#57B847', bgHex: '#ECFBE6', basePrice: 18, source: '채집·수확' },
-  { id: 'wood', name: '원목가지', icon: '🪵', group: '식물', rarity: 'common', hex: '#A86E3B', bgHex: '#FBF0E4', basePrice: 22, source: '채집·채광' },
-  { id: 'herb_berry', name: '허브열매', icon: '🍒', group: '식물', rarity: 'common', hex: '#E85B6B', bgHex: '#FFF0F2', basePrice: 24, source: '채집·수확' },
+  { id: 'twig', name: '나뭇가지', icon: '🌿', group: '식물', rarity: 'common', hex: '#7D6043', bgHex: '#F7EFE4', basePrice: 12, source: '맨손 줍기' },
+  { id: 'clover', name: '네잎클로버', icon: '🍀', group: '식물', rarity: 'common', hex: '#5E9E7E', bgHex: '#EAF6F0', basePrice: 18, source: '채집·수확' },
+  { id: 'wood', name: '통나무원목', icon: '🪵', group: '식물', rarity: 'common', hex: '#9E683B', bgHex: '#FBF0E4', basePrice: 22, source: '도끼 벌목' },
+  { id: 'herb_berry', name: '허브열매', icon: '🍒', group: '식물', rarity: 'common', hex: '#E85B6B', bgHex: '#FFF0F2', basePrice: 24, source: '벌목·수확' },
   { id: 'lavender', name: '별라벤더', icon: '🪻', group: '식물', rarity: 'uncommon', hex: '#8E6CE8', bgHex: '#F3EEFF', basePrice: 36, source: '채집·포충망' },
   { id: 'pink_rose', name: '핑크장미', icon: '🌹', group: '식물', rarity: 'uncommon', hex: '#EB6B92', bgHex: '#FFEFF5', basePrice: 40, source: '채집·밭교배' },
   // 광석 · 흙류
-  { id: 'cream_sand', name: '크림사암', icon: '🏜️', group: '광물', rarity: 'common', hex: '#C9A26B', bgHex: '#FDF5E6', basePrice: 25, source: '채광' },
-  { id: 'terracotta', name: '테라코타점토', icon: '🧱', group: '광물', rarity: 'common', hex: '#D46E46', bgHex: '#FDEEE7', basePrice: 28, source: '채광·물주기' },
-  { id: 'mint_quartz', name: '민트쿼츠', icon: '🧪', group: '광물', rarity: 'uncommon', hex: '#38B89A', bgHex: '#E6FBF5', basePrice: 48, source: '채광' },
+  { id: 'cream_sand', name: '밀크티석재', icon: '🏜️', group: '광물', rarity: 'common', hex: '#C9A982', bgHex: '#FDF5E6', basePrice: 25, source: '곡괭이 채광' },
+  { id: 'terracotta', name: '테라코타점토', icon: '🧱', group: '광물', rarity: 'common', hex: '#D46E46', bgHex: '#FDEEE7', basePrice: 28, source: '삽 경작·채광' },
+  { id: 'mint_quartz', name: '민트쿼츠', icon: '🧪', group: '광물', rarity: 'uncommon', hex: '#38B89A', bgHex: '#E6FBF5', basePrice: 48, source: '곡괭이 채광' },
   { id: 'star_ore', name: '별광석', icon: '💎', group: '광물', rarity: 'rare', hex: '#8E63EB', bgHex: '#F2ECFF', basePrice: 76, source: '채광·항해' },
   { id: 'gold_flake', name: '골드조각', icon: '✨', group: '광물', rarity: 'rare', hex: '#D99B1E', bgHex: '#FFF8DF', basePrice: 88, source: '채광·희귀수확' },
+  // 3대 희귀 변이 광물 (보석 곡괭이 전용 채광 -> 건물·가구 유니크 진화!)
+  { id: 'star_crystal', name: '별빛 수정', icon: '🔮', group: '희귀광물', rarity: 'rare', hex: '#5AD8FF', bgHex: '#E6FAFF', basePrice: 145, source: '보석 곡괭이 채광' },
+  { id: 'moonstone', name: '문스톤 원석', icon: '🌙', group: '희귀광물', rarity: 'rare', hex: '#8FA2FF', bgHex: '#EEF0FF', basePrice: 160, source: '보석 곡괭이 채광' },
+  { id: 'sun_amber', name: '태양 호박석', icon: '☀️', group: '희귀광물', rarity: 'rare', hex: '#FFA726', bgHex: '#FFF5E0', basePrice: 185, source: '보석 곡괭이 채광' },
   // 수변 · 특수류
-  { id: 'dew_drop', name: '이슬방울', icon: '💧', group: '수변', rarity: 'common', hex: '#4AA8E8', bgHex: '#EAF6FF', basePrice: 20, source: '물주기·비' },
-  { id: 'star_shell', name: '별빛조개', icon: '🐚', group: '수변', rarity: 'uncommon', hex: '#E078A8', bgHex: '#FFF0F7', basePrice: 44, source: '낚시·해변' },
-  { id: 'silk_ribbon', name: '패브릭리본', icon: '🎀', group: '특수', rarity: 'uncommon', hex: '#E86FA0', bgHex: '#FFEFF6', basePrice: 46, source: '포충망·해변' },
+  { id: 'dew_drop', name: '이슬방울', icon: '💧', group: '수변', rarity: 'common', hex: '#4AA8E8', bgHex: '#EAF6FF', basePrice: 20, source: '물뿌리개·비' },
+  { id: 'star_shell', name: '별빛조개', icon: '🐚', group: '수변', rarity: 'uncommon', hex: '#E078A8', bgHex: '#FFF0F7', basePrice: 44, source: '낚싯대·해변' },
+  { id: 'silk_ribbon', name: '패브릭리본', icon: '🎀', group: '특수', rarity: 'uncommon', hex: '#E86FA0', bgHex: '#FFEFF6', basePrice: 46, source: '잠자리채·해변' },
   { id: 'drift_star', name: '표류별병', icon: '🍾', group: '특수', rarity: 'rare', hex: '#49A6D8', bgHex: '#E8F8FF', basePrice: 95, source: '해변·낚시' }
+];
+
+export const RARE_MINERAL_EDITIONS = [
+  {
+    mineralId: 'star_crystal',
+    editionId: 'crystal_prism',
+    icon: '🔮',
+    mineralName: '별빛 수정',
+    editionName: '크리스탈 프리즘 에디션',
+    badgeColor: '#56CCF2',
+    bonusMult: 1.5,
+    desc: '투명하게 빛을 투과·반사하는 크리스탈 유리 온실 지붕(transmission 0.9)과 영롱한 프리즘 가구로 진화합니다.'
+  },
+  {
+    mineralId: 'moonstone',
+    editionId: 'moon_starsea',
+    icon: '🌙',
+    mineralName: '문스톤 원석',
+    editionName: '몽환의 별바다 에디션',
+    badgeColor: '#8B9EFF',
+    bonusMult: 1.65,
+    desc: '오로라 진주빛 광택(iridescence) 지붕과 별가루 반딧불 오라가 상시 맴도는 달빛 발광 에디션으로 진화합니다.'
+  },
+  {
+    mineralId: 'sun_amber',
+    editionId: 'golden_atelier',
+    icon: '☀️',
+    mineralName: '태양 호박석',
+    editionName: '골든 아틀리에 에디션',
+    badgeColor: '#F5A623',
+    bonusMult: 2.0,
+    desc: '황금 프레임 장식과 따뜻한 호박석 창문 조명이 빛나는 럭셔리 원목·골드 에디션(평판·수익 보너스 2배!)으로 진화합니다.'
+  }
 ];
 
 export const PEER_TRADERS = [
@@ -31,10 +69,10 @@ export const PEER_TRADERS = [
 export const PLANET_ORIGINS = [
   {
     id: 'meadow',
-    name: '🌿 미스티 세이지 숲 행성',
-    desc: '부드러운 세이지 풀밭과 깊은 청록 그늘, 몽환적인 안개 수평선이 어우러진 행성',
-    groundHex: '#8FB9A8',
-    cliffHex: '#8C6F5D',
+    name: '🌿 세이지 민트 숲 행성',
+    desc: '차분한 세이지 민트 잔디와 밀크티 베이지 오솔길, 몽환적인 라벤더 안개 수평선이 어우러진 행성',
+    groundHex: '#74A892',
+    cliffHex: '#9C826B',
     waterHex: '#5AA8C7',
     skyDay: '#BDD2EC',
     fogDay: '#BDD2EC',
@@ -108,8 +146,8 @@ export const LUCA_ARBOR_LEVELS = [
 ];
 
 export const SEASONS = [
-  { id: 'spring', label: '🌱 봄', foliageHex: '#8FB9A8', sakuraHex: '#F0BACB', particleHex: '#FFF5D6' },
-  { id: 'summer', label: '☀️ 여름', foliageHex: '#76AA99', sakuraHex: '#9CC8B6', particleHex: '#E8FFF2' },
+  { id: 'spring', label: '🌱 봄', foliageHex: '#74A892', sakuraHex: '#EBB4C4', particleHex: '#FFF5D6' },
+  { id: 'summer', label: '☀️ 여름', foliageHex: '#689E8B', sakuraHex: '#9CC8B6', particleHex: '#E8FFF2' },
   { id: 'autumn', label: '🍁 가을', foliageHex: '#D8925A', sakuraHex: '#E6B46C', particleHex: '#FFE2B0' },
   { id: 'winter', label: '❄️ 겨울', foliageHex: '#B6D4DE', sakuraHex: '#E8F2FA', particleHex: '#FFFFFF' }
 ];
@@ -436,8 +474,11 @@ export const OMNI_GALLERY_CATALOG = [
   { id: 'bug_sakura_moth', group: '곤충', name: '사쿠라 나비', emoji: '🦋' },
   { id: 'bug_luca_firefly', group: '곤충', name: '루카 반딧불이', emoji: '✨' },
   { id: 'bug_honey_beetle', group: '곤충', name: '허니 사슴벌레', emoji: '🪲' },
-  // 별광석·표류별
+  // 별광석·표류별·3대 희귀 광물
   { id: 'star_ore', group: '별바다 광물', name: '별똥별 크리스탈 광석', emoji: '💎' },
+  { id: 'star_crystal', group: '별바다 광물', name: '별빛 수정', emoji: '🔮' },
+  { id: 'moonstone', group: '별바다 광물', name: '문스톤 원석', emoji: '🌙' },
+  { id: 'sun_amber', group: '별바다 광물', name: '태양 호박석', emoji: '☀️' },
   { id: 'drift_star', group: '별바다 광물', name: '표류별 유리병', emoji: '🍾' },
   // 요리
   { id: 'dish_cream_udon', group: '요리', name: '구름 크림 우동', emoji: '🍲' },
@@ -575,54 +616,184 @@ export const AVATAR_COLORS = [
   { id: 'midnight_star', name: '별밤 네이비', hex: '#586BA4', accent: '#FFE680' }
 ];
 
-// ==================== 8방향 원형 도구 링 (Radial Tool Wheel) ====================
-export const RADIAL_TOOLS = [
-  { id: 'hand', name: '맨손', sub: '수확·채집', icon: '✋', thumb: './assets/ui/cut_terr_farm_plot.png', key: '1', accent: '#FFCE54' },
-  { id: 'axe', name: '도끼', sub: '나무 채집', icon: '🪓', thumb: './assets/ui/cut_luca_tree.png', key: '2', accent: '#FF9F68' },
-  { id: 'shovel', name: '삽', sub: '밭 경작', icon: '🪏', thumb: './assets/ui/cut_flower_planter.png', key: '3', accent: '#A8D870' },
-  { id: 'rod', name: '낚싯대', sub: '해변 어류', icon: '🎣', thumb: './assets/ui/cut_voyage_btn.png', key: '4', accent: '#75CCF5' },
-  { id: 'net', name: '잠자리채', sub: '곤충 채집', icon: '🦋', thumb: './assets/ui/cut_item_sakura.png', key: '5', accent: '#B9A1FA' },
-  { id: 'pan', name: '프라이팬', sub: '요리', icon: '🍳', thumb: './assets/ui/cut_item_latte.png', key: '6', accent: '#FF8DA1' },
-  { id: 'slingshot', name: '새총', sub: '열매·풍선', icon: '🎯', thumb: './assets/ui/cut_money_cannon.png', key: '7', accent: '#F9C74F' },
-  { id: 'hammer', name: '건축 망치', sub: '집 짓기·인테리어', icon: '🔨', thumb: './assets/ui/cut_decor_btn.png', key: '8', accent: '#F4A261' }
+// ==================== STEP 6: 『쁘띠 플래닛』 풀 3D 정면 드레스업 & 투톤 염색 스튜디오 카탈로그 ====================
+export const DRESSUP_CATEGORIES = [
+  { id: 'hair', icon: '💇', label: '헤어스타일', camPreset: 'face' },
+  { id: 'face', icon: '👁️', label: '얼굴/렌즈', camPreset: 'face' },
+  { id: 'dress', icon: '👗', label: '원피스/한벌', camPreset: 'body' },
+  { id: 'top', icon: '👚', label: '상의', camPreset: 'upper' },
+  { id: 'bottom', icon: '👖', label: '하의', camPreset: 'lower' },
+  { id: 'socks', icon: '🧦', label: '양말/레깅스', camPreset: 'feet' },
+  { id: 'shoes', icon: '👟', label: '신발', camPreset: 'feet' },
+  { id: 'acc', icon: '👒', label: '모자/가방/장식', camPreset: 'full' }
 ];
 
-// ==================== 추적 임무 리스트 (Mission Tracker) ====================
+export const DRESSUP_PARTS = {
+  hair: [
+    { id: 'fluffy_bob', name: '몽글 세이지 보브', badge: 'NEW', baseC1: '#6E4C3B', baseC2: '#F3C98B' },
+    { id: 'star_twintail', name: '별빛 롱 트윈테일', badge: 'HOT', baseC1: '#5C435E', baseC2: '#FF9EC4' },
+    { id: 'cloud_wave', name: '구름 웨이브 롱', badge: '', baseC1: '#7B5B46', baseC2: '#FFE29A' },
+    { id: 'leaf_pixie', name: '새싹 요정 쇼트', badge: '', baseC1: '#5A7D6C', baseC2: '#BCEAD5' },
+    { id: 'braid_crown', name: '밀크티 왕관 땋음머리', badge: '', baseC1: '#9C7354', baseC2: '#FFF0D4' },
+    { id: 'ponytail_ribbon', name: '하이 포니테일', badge: '', baseC1: '#4C3D54', baseC2: '#9EC9FF' }
+  ],
+  face: [
+    { id: 'starry_lens', name: '초롱 별빛 렌즈', eyeShape: 'round', sparkle: 'star', baseC1: '#4A6FA5', baseC2: '#9EE8FF' },
+    { id: 'emerald_forest', name: '세이지 에메랄드 렌즈', eyeShape: 'round', sparkle: 'dew', baseC1: '#2E6F5E', baseC2: '#A8F0D4' },
+    { id: 'honey_amber', name: '태양 허니 앰버 렌즈', eyeShape: 'smile', sparkle: 'star', baseC1: '#8C5220', baseC2: '#FFE07D' },
+    { id: 'berry_heart', name: '베리 로즈 하트 렌즈', eyeShape: 'round', sparkle: 'heart', baseC1: '#9E3D64', baseC2: '#FFB5D0' },
+    { id: 'moon_violet', name: '문스톤 오로라 렌즈', eyeShape: 'cat', sparkle: 'moon', baseC1: '#52459E', baseC2: '#C8B6FF' },
+    { id: 'cocoa_gentle', name: '밀크코코아 순둥 렌즈', eyeShape: 'droopy', sparkle: 'dew', baseC1: '#4E3629', baseC2: '#D7A98C' }
+  ],
+  dress: [
+    { id: 'none', name: '상·하의 분리 착용', isNone: true, baseC1: '#E5DDD2', baseC2: '#FFFFFF' },
+    { id: 'apron_onepiece', name: '우동 포레스트 에이프런 원피스', baseC1: '#74A892', baseC2: '#FFF6E6' },
+    { id: 'sailor_dress', name: '별바다 세일러 마린 원피스', baseC1: '#5E82B8', baseC2: '#FFFDF8' },
+    { id: 'overall_jumper', name: '파머스 데님 멜빵 점퍼', baseC1: '#6E92B8', baseC2: '#FFE39E' },
+    { id: 'ribbon_ballgown', name: '로즈 벨벳 벌룬 드레스', baseC1: '#E68BA6', baseC2: '#FFF0F5' },
+    { id: 'atelier_coatdress', name: '밀크티 케이프 코트원피스', baseC1: '#C9A886', baseC2: '#FFF8EC' }
+  ],
+  top: [
+    { id: 'knit_cardigan', name: '크림 꽈배기 가디건', baseC1: '#74A892', baseC2: '#FFF4DE' },
+    { id: 'puff_blouse', name: '구름 퍼프소매 블라우스', baseC1: '#FFF8EE', baseC2: '#F6B8C8' },
+    { id: 'hoodie_crop', name: '별숲 포근 후드집업', baseC1: '#8CAEE0', baseC2: '#FFFDF8' },
+    { id: 'sailor_collar', name: '민트 세일러 카라 니트', baseC1: '#FFFDF8', baseC2: '#6CA896' },
+    { id: 'vest_shirt', name: '아가일 니트 베스트 셔츠', baseC1: '#B88C68', baseC2: '#FFF6E8' },
+    { id: 'star_capelet', name: '별빛 리본 숄 케이프', baseC1: '#9E8BE8', baseC2: '#FFE89E' }
+  ],
+  bottom: [
+    { id: 'pleated_skirt', name: '체크 플리츠 미니스커트', baseC1: '#5E786D', baseC2: '#DFCBB2' },
+    { id: 'pumpkin_shorts', name: '몽글 호박 벌룬 팬츠', baseC1: '#D9C0A3', baseC2: '#FFF7E8' },
+    { id: 'wide_cargo', name: '정원사 롤업 와이드팬츠', baseC1: '#6D859E', baseC2: '#DCE8F5' },
+    { id: ' tulle_skirt', idClean: 'tulle_skirt', name: '별가루 샤스커트', baseC1: '#F2B8CC', baseC2: '#FFF8FC' },
+    { id: 'denim_mini', name: '스티치 데님 스커트', baseC1: '#5E82AD', baseC2: '#BCE0FF' },
+    { id: 'linen_slacks', name: '밀크티 린넨 반바지', baseC1: '#BFA388', baseC2: '#F7EDE2' }
+  ],
+  socks: [
+    { id: 'knee_stripe', name: '투톤 스트라이프 니삭스', baseC1: '#FFFDF8', baseC2: '#74A892' },
+    { id: 'frill_ankle', name: '레이스 프릴 발목양말', baseC1: '#FFF8F2', baseC2: '#F5ACC0' },
+    { id: 'cozy_leggings', name: '포근 골지 레깅스', baseC1: '#524B5C', baseC2: '#8B7EA0' },
+    { id: 'star_tights', name: '별빛 시스루 타이즈', baseC1: '#3D4866', baseC2: '#9BB8FF' },
+    { id: 'loose_warmers', name: '루즈핏 레그워머', baseC1: '#EADBC8', baseC2: '#FFFDF9' },
+    { id: 'bare_legs', name: '맨다리 (미착용)', isNone: true, baseC1: '#FFE2CC', baseC2: '#FFE2CC' }
+  ],
+  shoes: [
+    { id: 'mary_jane', name: '클래식 버클 메리제인', baseC1: '#6E4534', baseC2: '#F5D492' },
+    { id: 'lace_boots', name: '탐험가 레이스업 워커부츠', baseC1: '#8A5D3E', baseC2: '#FFF3DF' },
+    { id: 'chunky_sneakers', name: '파스텔 청키 스니커즈', baseC1: '#FFFDF8', baseC2: '#74A892' },
+    { id: 'ribbon_flats', name: '발레코어 리본 플랫슈즈', baseC1: '#F29CB4', baseC2: '#FFF5F8' },
+    { id: 'rain_boots', name: '보슬비 개구리 레인부츠', baseC1: '#F2C95A', baseC2: '#FFF9E2' },
+    { id: 'penny_loafers', name: '골드체인 페니 로퍼', baseC1: '#3C3238', baseC2: '#F0C35A' }
+  ],
+  acc: [
+    { id: 'sprout_beret', name: '새싹 화가 베레모', slot: 'hat', baseC1: '#74A892', baseC2: '#FFF3C4' },
+    { id: 'straw_bonnet', name: '리본 밀짚 햇보닛', slot: 'hat', baseC1: '#E8CFA6', baseC2: '#F29BB2' },
+    { id: 'flower_crown', name: '세이지 들꽃 화관', slot: 'hat', baseC1: '#88C29E', baseC2: '#FFB2C8' },
+    { id: 'star_backpack', name: '별똥별 가죽 미니백팩', slot: 'bag', baseC1: '#B57B50', baseC2: '#FFE074' },
+    { id: 'fairy_wings', name: '프리즘 나비 요정날개', slot: 'back', baseC1: '#A8E6FF', baseC2: '#F8B8FF' },
+    { id: 'none', name: '장식 미착용', isNone: true, slot: 'none', baseC1: '#CCCCCC', baseC2: '#EEEEEE' }
+  ]
+};
+// 오타 방지 id 보정
+DRESSUP_PARTS.bottom[3].id = 'tulle_skirt';
+
+export const DRESSUP_PALETTE = [
+  { id: 'sage_mint', name: '세이지 민트', hex: '#74A892' },
+  { id: 'deep_teal', name: '포레스트 딥틸', hex: '#385A52' },
+  { id: 'milktea_beige', name: '밀크티 베이지', hex: '#D6BEA2' },
+  { id: 'warm_cream', name: '바닐라 크림', hex: '#FFF7E8' },
+  { id: 'cinnamon_cocoa', name: '시나몬 코코아', hex: '#7A503B' },
+  { id: 'espresso_dark', name: '다크 에스프레소', hex: '#3B2B28' },
+  { id: 'honey_butter', name: '허니 버터골드', hex: '#F6CF6E' },
+  { id: 'peach_coral', name: '피치 코랄', hex: '#F49D8A' },
+  { id: 'berry_pink', name: '딸기우유 핑크', hex: '#F299B8' },
+  { id: 'rose_burgundy', name: '로즈 버건디', hex: '#9E425E' },
+  { id: 'misty_sky', name: '미스티 스카이', hex: '#8EC5F0' },
+  { id: 'navy_marine', name: '별밤 네이비', hex: '#3E517A' },
+  { id: 'moon_lavender', name: '문스톤 라벤더', hex: '#B39EF2' },
+  { id: 'aurora_mint', name: '오로라 아쿠아', hex: '#7CE8D4' },
+  { id: 'pure_snow', name: '퓨어 화이트', hex: '#FFFFFF' },
+  { id: 'charcoal_ink', name: '차콜 잉크', hex: '#2B2E38' }
+];
+
+// ==================== STEP 3: 퀘스트 해금형 원형 도구 링 (Radial Tool Wheel) ====================
+export const RADIAL_TOOLS = [
+  { id: 'hand', name: '맨손', sub: '나뭇가지 줍기·수확', icon: '✋', key: '1', accent: '#FFCE54', unlockQuestId: null, unlockHint: '기본 보유' },
+  { id: 'axe', name: '3D 도끼', sub: '나무 벌목·통나무', icon: '🪓', key: '2', accent: '#FF9F68', unlockQuestId: 'quest_1_settle', unlockHint: '🔒 [퀘스트 1: 정착의 첫걸음] 클리어 시 해금' },
+  { id: 'hammer', name: '3D 건축 망치', sub: '4단계 집 공사·꾸미기', icon: '🔨', key: '3', accent: '#F4A261', unlockQuestId: 'quest_1_settle', unlockHint: '🔒 [퀘스트 1: 정착의 첫걸음] 클리어 시 해금' },
+  { id: 'shovel', name: '3D 삽', sub: '밭고랑 일구기', icon: '🚜', key: '4', accent: '#A8D870', unlockQuestId: 'quest_2_frame', unlockHint: '🔒 [퀘스트 2: 첫 내 집 착공] 클리어 시 해금' },
+  { id: 'seed_bag', name: '3D 씨앗 주머니', sub: '포물선 씨앗 파종', icon: '🌱', key: '5', accent: '#7ED992', unlockQuestId: 'quest_2_frame', unlockHint: '🔒 [퀘스트 2: 첫 내 집 착공] 클리어 시 해금' },
+  { id: 'watering', name: '3D 물뿌리개', sub: '밭 물주기·촉촉한 흙', icon: '💧', key: '6', accent: '#64C7FF', unlockQuestId: 'quest_2_frame', unlockHint: '🔒 [퀘스트 2: 첫 내 집 착공] 클리어 시 해금' },
+  { id: 'rod', name: '3D 낚싯대', sub: '해변 캐스팅·어류 포획', icon: '🎣', key: '7', accent: '#75CCF5', unlockQuestId: 'quest_3_harvest', unlockHint: '🔒 [퀘스트 3: 풍요로운 첫 수확] 클리어 시 해금' },
+  { id: 'net', name: '3D 잠자리채', sub: '나비·반딧불 채집', icon: '🦋', key: '8', accent: '#B9A1FA', unlockQuestId: 'quest_3_harvest', unlockHint: '🔒 [퀘스트 3: 풍요로운 첫 수확] 클리어 시 해금' },
+  { id: 'pickaxe', name: '3D 보석 곡괭이', sub: '3대 희귀 광물 채광', icon: '⛏️', key: '9', accent: '#D08BFF', unlockQuestId: 'quest_4_collector', unlockHint: '🔒 [퀘스트 4: 바다와 숲의 수집가] 클리어 시 해금' }
+];
+
+// ==================== STEP 3.2: 단계별 퀘스트 진행 및 도구 해금 로드맵 ====================
 export const PLANET_MISSIONS = [
   {
-    id: 'gather_wood_crops',
-    title: '숲과 밭에서 재료 모으기',
-    desc: '도끼로 나무 흔들기 또는 밭에서 작물 수확하기',
-    targetHint: 'tree',
-    check: (st) => ((st.gatherStats?.trees || 0) + (st.gatherStats?.crops || 0)) >= 2,
-    progressText: (st) => `채집 ${Math.min(2, (st.gatherStats?.trees || 0) + (st.gatherStats?.crops || 0))}/2`,
+    id: 'quest_1_settle',
+    stepNum: 1,
+    title: '퀘스트 1 · [정착의 첫걸음]',
+    desc: '✋ 맨손으로 바닥에 떨어진 나뭇가지 3개 채집하기',
+    targetHint: 'twig',
+    unlocksTools: ['axe', 'hammer'],
+    unlockBannerTitle: '🪓 3D 도끼 & 🔨 3D 건축 망치 해금!',
+    unlockBannerDesc: '이제 큰 나무를 베어 통나무를 얻고, 내 집 부지에서 4단계 건축 공사를 진행할 수 있어요!',
+    check: (st) => (st.gatherStats?.twigs || 0) >= 3,
+    progressText: (st) => `나뭇가지 ${Math.min(3, st.gatherStats?.twigs || 0)}/3`,
+    rewardCoins: 120
+  },
+  {
+    id: 'quest_2_frame',
+    stepNum: 2,
+    title: '퀘스트 2 · [첫 내 집 착공]',
+    desc: '🪓 도끼로 나무를 베고, 🔨 건축 망치로 집 공사 Stage 2(골조·비계 25%) 세우기',
+    targetHint: 'build_plot',
+    unlocksTools: ['shovel', 'seed_bag', 'watering'],
+    unlockBannerTitle: '🚜 삽 · 🌱 씨앗 주머니 · 💧 물뿌리개 해금!',
+    unlockBannerDesc: '농사 3종 도구가 열렸어요! 밭을 일구고 씨앗을 뿌려 싱그러운 작물을 키워보세요!',
+    check: (st) => (st.gatherStats?.trees || 0) >= 1 && ((st.cottageBuild?.progress || 0) >= 25 || !!st.builtNewCottage),
+    progressText: (st) => `벌목 ${Math.min(1, st.gatherStats?.trees || 0)}/1 · 집 골조 ${Math.min(25, Math.round(st.cottageBuild?.progress || 0))}/25%`,
     rewardCoins: 180
   },
   {
-    id: 'beach_fishing',
-    title: '해변 어류 수집하기',
-    desc: '해변가 물고기 그림자 또는 진주조개를 채집하기',
-    targetHint: 'fish',
-    check: (st) => (st.gatherStats?.fish || 0) >= 1,
-    progressText: (st) => `어류 ${Math.min(1, st.gatherStats?.fish || 0)}/1`,
-    rewardCoins: 200
+    id: 'quest_3_harvest',
+    stepNum: 3,
+    title: '퀘스트 3 · [풍요로운 첫 수확]',
+    desc: '🚜 삽 경작 ➔ 🌱 씨앗 심기 ➔ 💧 물주기 후 작물 3개 수확하기',
+    targetHint: 'crop',
+    unlocksTools: ['rod', 'net'],
+    unlockBannerTitle: '🎣 3D 낚싯대 & 🦋 3D 잠자리채 해금!',
+    unlockBannerDesc: '해변 물가에서 물고기를 낚고, 숲속 반딧불이와 나비를 채집할 수 있어요!',
+    check: (st) => (st.gatherStats?.crops || 0) >= 3,
+    progressText: (st) => `작물 수확 ${Math.min(3, st.gatherStats?.crops || 0)}/3`,
+    rewardCoins: 240
   },
   {
-    id: 'build_new_home',
-    title: '새 집 마련하기',
-    desc: '마을 빈 부지(또는 스타 코브)에서 아늑한 코티지 짓기',
-    targetHint: 'build_plot',
-    check: (st) => !!st.builtNewCottage,
-    progressText: (st) => (st.builtNewCottage ? '건축 완료!' : `목재 ${st.inventory?.wood || 0}/3 필요`),
+    id: 'quest_4_collector',
+    stepNum: 4,
+    title: '퀘스트 4 · [바다와 숲의 수집가]',
+    desc: '🎣 해변 물고기 2마리 낚시 & 🔨 집 완공(Stage 4 · 100%) 달성하기',
+    targetHint: 'fish',
+    unlocksTools: ['pickaxe'],
+    unlockBannerTitle: '⛏️ 3D 보석 곡괭이 해금!',
+    unlockBannerDesc: '광맥 바위를 채광해 🔮별빛 수정 · 🌙문스톤 · ☀️태양 호박석을 얻고 건물·가구를 유니크 등급으로 진화시키세요!',
+    check: (st) => (st.gatherStats?.fish || 0) >= 2 && !!st.builtNewCottage,
+    progressText: (st) => `낚시 ${Math.min(2, st.gatherStats?.fish || 0)}/2 · 집 완공 ${st.builtNewCottage ? '100%' : `${Math.round(st.cottageBuild?.progress || 0)}%`}`,
     rewardCoins: 350
   },
   {
-    id: 'return_home_decor',
-    title: '집으로 돌아가기',
-    desc: '내 집 안으로 들어가 인테리어 가구를 배치해 보기',
-    targetHint: 'house',
-    check: (st) => st.currentZone === 'indoor' || (st.indoorPlaced?.length || 0) >= 10,
-    progressText: (st) => (st.currentZone === 'indoor' ? '실내 도착!' : '내 집 입구로 이동'),
-    rewardCoins: 250
+    id: 'quest_5_mineral_master',
+    stepNum: 5,
+    title: '퀘스트 5 · [유니크 광물 건축가]',
+    desc: '⛏️ 보석 곡괭이로 희귀 광물을 캐서 내 집 또는 가구에 유니크 변이 주입하기',
+    targetHint: 'mineral_vein',
+    unlocksTools: [],
+    unlockBannerTitle: '💎 전설의 아틀리에 마스터 달성!',
+    unlockBannerDesc: '희귀 광물 변이로 행성이 영롱한 빛으로 가득 찼어요!',
+    check: (st) => Boolean(st.cottageBuild?.infusedMineral) || [...(st.indoorPlaced || []), ...(st.planetPlaced || [])].some((x) => Boolean(x.edition)),
+    progressText: (st) => (Boolean(st.cottageBuild?.infusedMineral) ? '유니크 변이 완료!' : `희귀 광물 채광 ${Math.min(1, st.gatherStats?.minerals || 0)}/1`),
+    rewardCoins: 500
   }
 ];

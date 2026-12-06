@@ -1,6 +1,7 @@
 // 쁘띠 플래닛(Petit Planet) — 3D 별바다 행성 지형 · 루카 나무 · 건물 · 가구 · 아바타 메쉬 팩토리
 import * as THREE from 'three';
 import { instantiateGLB, applyVolumetricGradientAO } from './petit-glb-loader.js';
+import { buildPetitPlanetStylizedAvatar, build3DToolMesh } from './petit-tools-avatar.js';
 import {
   getGrassTexture,
   getCloverGrassTexture,
@@ -13,6 +14,7 @@ import {
   getWaterCausticsTexture,
   getPastelCobbleTexture,
   getSoftShadowTexture,
+  getStardustGlowTexture,
   getCheckerTileTexture,
   getTerracottaTileTexture,
   getRepeatingImageTexture
@@ -167,58 +169,58 @@ export function buildPlanetTerrainMesh(terrainGrid, envColors, seasonCfg) {
   const waterfallMeshes = [];
   const staticColliders = [];
 
-  const baseGroundHex = envColors.groundHex || '#8FB9A8';
+  const baseGroundHex = envColors.groundHex || '#74A892';
   const grassCloverTex = getCloverGrassTexture(baseGroundHex, 1);
   const groundMat = new THREE.MeshStandardMaterial({
     map: grassCloverTex,
-    color: new THREE.Color('#D5E8DE'),
+    color: new THREE.Color('#D3E6DC'),
     roughness: 0.86,
     metalness: 0.02,
     envMapIntensity: 0.35
   });
   const grassRichMat = new THREE.MeshStandardMaterial({
     map: getGrassTexture(baseGroundHex, 1),
-    color: new THREE.Color('#DCEEE4'),
+    color: new THREE.Color('#DAEAE1'),
     roughness: 0.84,
     metalness: 0.02,
     envMapIntensity: 0.35
   });
   const grassShadedMat = new THREE.MeshStandardMaterial({
-    map: getGrassTexture('#3E635B', 1),
-    color: new THREE.Color('#A8C8BE'),
+    map: getGrassTexture('#385A52', 1),
+    color: new THREE.Color('#9EBDB4'),
     roughness: 0.88,
     metalness: 0.02,
     envMapIntensity: 0.28
   });
   const cliffMat = new THREE.MeshStandardMaterial({
-    map: getCliffStrataTexture(envColors.cliffHex || '#8C6F5D'),
+    map: getCliffStrataTexture(envColors.cliffHex || '#9C826B'),
     roughness: 0.78,
     metalness: 0.03
   });
   applyVolumetricGradientAO(cliffMat, {
     minY: -0.9,
     maxY: 1.8,
-    shadowHex: '#23323E',
-    topHex: '#FFF3DF',
+    shadowHex: '#263545',
+    topHex: '#FFF6E5',
     aoStrength: 0.48,
     topBoost: 0.08
   });
 
-  const sandMat = toonMat('#EED6B5', 0.82);
+  const sandMat = toonMat('#DFCBB2', 0.82);
   const waterCaustics = getWaterCausticsTexture(envColors.waterHex || '#5AA8C7');
   waterCaustics.repeat.set(2, 2);
   waterCaustics.wrapS = THREE.RepeatWrapping;
   waterCaustics.wrapT = THREE.RepeatWrapping;
 
   const waterMat = new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color('#66B8D6'),
+    color: new THREE.Color('#64B5D4'),
     map: waterCaustics,
-    roughness: 0.08,
+    roughness: 0.07,
     metalness: 0.06,
     clearcoat: 1.0,
-    clearcoatRoughness: 0.06,
-    reflectivity: 0.95,
-    envMapIntensity: 1.45,
+    clearcoatRoughness: 0.05,
+    reflectivity: 0.96,
+    envMapIntensity: 1.5,
     transparent: true,
     opacity: 0.91
   });
@@ -231,12 +233,12 @@ export function buildPlanetTerrainMesh(terrainGrid, envColors, seasonCfg) {
   const starSeaMat = new THREE.MeshPhysicalMaterial({
     color: new THREE.Color('#56A3C4'),
     map: seaTex,
-    roughness: 0.09,
+    roughness: 0.08,
     metalness: 0.08,
     clearcoat: 1.0,
-    clearcoatRoughness: 0.08,
-    reflectivity: 0.92,
-    envMapIntensity: 1.35
+    clearcoatRoughness: 0.06,
+    reflectivity: 0.95,
+    envMapIntensity: 1.5
   });
 
   // 완만한 곡면 별바다(Rolling Horizon Ocean Dome) — 수평선까지 시원하게 이어지는 파스텔 바다
@@ -663,24 +665,360 @@ export function buildPalmTreeMesh(scale = 1.0) {
   return g;
 }
 
-export function buildEmptyHousePlotMesh(plotId = 'new_cottage_plot') {
-  const g = new THREE.Group();
-  addContactShadow(g, 4.4, 3.8, 0.02);
-  const wood = toonMat('#B87B48', 0.72);
-  const rope = toonMat('#F5DFA8', 0.8);
-  const padMat = toonMat('#EED8B4', 0.85);
-  addPart(g, boxGeo, padMat, 0, 0.04, 0, 0, 0, 0, 3.8, 0.08, 3.2);
-  for (const [cx, cz] of [[-1.75, -1.45], [1.75, -1.45], [-1.75, 1.45], [1.75, 1.45]]) {
-    addPart(g, cylGeo, wood, cx, 0.36, cz, 0, 0, 0, 0.14, 0.72, 0.14);
+// ==================== STEP 5: 희귀 광물 변이(Unique Edition) 3D 비주얼 주입 헬퍼 ====================
+export function applyUniqueEditionMutation(targetGroup, editionId, isBuilding = false) {
+  if (!editionId) return targetGroup;
+  const s = isBuilding ? 1.0 : 0.48;
+
+  if (editionId === 'crystal_prism') {
+    // 🔮 크리스탈 프리즘 에디션: 투명 크리스탈 유리 온실 지붕(transmission: 0.9) & 프리즘 첨탑
+    const crystalGlass = new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color('#DDF8FF'),
+      transmission: 0.9,
+      ior: 1.52,
+      thickness: 0.65,
+      roughness: 0.04,
+      metalness: 0.02,
+      clearcoat: 1.0,
+      envMapIntensity: 1.85,
+      transparent: true,
+      opacity: 0.92
+    });
+    const prismFrame = new THREE.MeshStandardMaterial({
+      color: new THREE.Color('#B8F0FF'),
+      emissive: new THREE.Color('#42C6FF'),
+      emissiveIntensity: 0.28,
+      roughness: 0.16,
+      metalness: 0.55
+    });
+
+    if (isBuilding) {
+      // 온실 크리스탈 지붕 돔 & 프리즘 크리스탈 기둥
+      addPart(targetGroup, coneGeo, crystalGlass, 0, 3.85, 0, 0, Math.PI / 4, 0, 3.9, 1.55, 3.5);
+      addPart(targetGroup, octGeo, crystalGlass, 0, 4.82, 0, 0, 0.35, 0, 0.68, 1.05, 0.68);
+      for (const [px, pz] of [[-1.65, 1.35], [1.65, 1.35], [-1.65, -1.35], [1.65, -1.35]]) {
+        addPart(targetGroup, octGeo, prismFrame, px, 3.15, pz, 0, 0.2, 0, 0.36, 0.72, 0.36);
+      }
+      const pl = new THREE.PointLight(0x88ECFF, 1.45, 9, 1.6);
+      pl.position.set(0, 3.6, 0.6);
+      targetGroup.add(pl);
+    } else {
+      targetGroup.traverse((n) => {
+        if (n.isMesh && n.geometry !== shadowPlaneGeo) {
+          n.material = crystalGlass;
+        }
+      });
+      addPart(targetGroup, octGeo, prismFrame, 0, 1.05 * s * 2, 0, 0, 0.4, 0, 0.24, 0.42, 0.24);
+    }
+  } else if (editionId === 'moon_starsea') {
+    // 🌙 몽환의 별바다 에디션: 오로라 진주빛 광택(iridescence) 지붕 & 상시 맴도는 별가루 반딧불 오라
+    const moonIridescent = new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color('#CFD8FF'),
+      emissive: new THREE.Color('#5E6CE8'),
+      emissiveIntensity: 0.32,
+      roughness: 0.14,
+      metalness: 0.18,
+      clearcoat: 1.0,
+      iridescence: 1.0,
+      iridescenceIOR: 1.36,
+      envMapIntensity: 1.65
+    });
+
+    if (isBuilding) {
+      addPart(targetGroup, coneGeo, moonIridescent, 0, 3.82, 0, 0, Math.PI / 4, 0, 4.05, 1.48, 3.6);
+      addPart(targetGroup, torusGeoIfNeeded(), moonIridescent, 0, 4.55, 0, 0.35, 0.2, 0, 1.4, 1.4, 0.5);
+    } else {
+      targetGroup.traverse((n) => {
+        if (n.isMesh && n.geometry !== shadowPlaneGeo) {
+          n.material = moonIridescent;
+        }
+      });
+    }
+
+    // 상시 맴도는 별가루 반딧불 오라 (THREE.Points)
+    const count = isBuilding ? 36 : 18;
+    const positions = new Float32Array(count * 3);
+    const rad = isBuilding ? 2.6 : 0.95;
+    for (let i = 0; i < count; i++) {
+      const a = (i / count) * Math.PI * 2;
+      positions[i * 3] = Math.cos(a) * (rad * (0.75 + (i % 3) * 0.14));
+      positions[i * 3 + 1] = (isBuilding ? 0.8 : 0.25) + (i / count) * (isBuilding ? 3.4 : 1.1);
+      positions[i * 3 + 2] = Math.sin(a) * (rad * (0.75 + (i % 3) * 0.14));
+    }
+    const pGeo = new THREE.BufferGeometry();
+    pGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    const auraPts = new THREE.Points(
+      pGeo,
+      new THREE.PointsMaterial({
+        color: 0xC4D4FF,
+        map: getStardustGlowTexture(),
+        size: isBuilding ? 0.42 : 0.26,
+        transparent: true,
+        opacity: 0.95,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
+      })
+    );
+    targetGroup.add(auraPts);
+    targetGroup.userData.auraPoints = auraPts;
+  } else if (editionId === 'golden_atelier') {
+    // ☀️ 골든 아틀리에 에디션: 24K 황금 프레임 장식 & 따뜻한 호박석 창문 조명 (평판·수익 보너스 2배!)
+    const goldAtelier = new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color('#FFD464'),
+      emissive: new THREE.Color('#D98A1C'),
+      emissiveIntensity: 0.26,
+      metalness: 0.78,
+      roughness: 0.16,
+      clearcoat: 1.0,
+      envMapIntensity: 1.75
+    });
+    const amberGlow = new THREE.MeshStandardMaterial({
+      color: new THREE.Color('#FFE596'),
+      emissive: new THREE.Color('#FF9D1C'),
+      emissiveIntensity: 1.35,
+      roughness: 0.15
+    });
+
+    if (isBuilding) {
+      for (const [cx, cz] of [[-1.82, 1.48], [1.82, 1.48], [-1.82, -1.48], [1.82, -1.48]]) {
+        addPart(targetGroup, cylGeo, goldAtelier, cx, 1.65, cz, 0, 0, 0, 0.20, 3.1, 0.20);
+      }
+      addPart(targetGroup, boxGeo, goldAtelier, 0, 3.22, 0, 0, 0, 0, 3.95, 0.14, 3.35);
+      addPart(targetGroup, get3DStarGeo(), goldAtelier, 0, 4.68, 0, 0, 0, 0, 1.05, 1.05, 1.05);
+      for (const wx of [-1.05, 1.05]) {
+        addPart(targetGroup, boxGeo, amberGlow, wx, 1.45, 1.56, 0, 0, 0, 0.64, 0.76, 0.08);
+      }
+      const pl = new THREE.PointLight(0xFFB74D, 1.65, 11, 1.6);
+      pl.position.set(0, 2.2, 2.0);
+      targetGroup.add(pl);
+    } else {
+      let idx = 0;
+      targetGroup.traverse((n) => {
+        if (n.isMesh && n.geometry !== shadowPlaneGeo) {
+          n.material = idx % 3 === 0 ? goldAtelier : n.material;
+          idx++;
+        }
+      });
+      addPart(targetGroup, get3DStarGeo(), goldAtelier, 0, 1.15 * s * 2, 0, 0, 0, 0, 0.34, 0.34, 0.34);
+    }
   }
-  addPart(g, boxGeo, rope, 0, 0.56, -1.45, 0, 0, 0, 3.5, 0.05, 0.05);
-  addPart(g, boxGeo, rope, -1.75, 0.56, 0, 0, 0, 0, 0.05, 0.05, 2.9);
-  addPart(g, boxGeo, rope, 1.75, 0.56, 0, 0, 0, 0, 0.05, 0.05, 2.9);
-  // 중앙 건축 안내 표지판 + 반짝이 별
-  addPart(g, cylGeo, wood, 0, 0.55, 0.9, 0, 0, 0, 0.14, 1.1, 0.14);
-  addPart(g, boxGeo, toonMat('#FFF7E2', 0.7), 0, 1.05, 0.9, 0, 0, 0, 1.15, 0.65, 0.1);
-  addPart(g, get3DStarGeo(), toonMat('#FFD54F', 0.28, 0.2, 0xFFB830, 0.85), 0, 1.62, 0.9, 0, 0, 0, 0.52, 0.52, 0.52);
-  g.userData = { interactKind: 'build_plot', plotId };
+  targetGroup.userData.edition = editionId;
+  return targetGroup;
+}
+
+let cachedTorusGeo = null;
+function torusGeoIfNeeded() {
+  if (!cachedTorusGeo) cachedTorusGeo = new THREE.TorusGeometry(0.65, 0.07, 10, 28);
+  return cachedTorusGeo;
+}
+
+// ==================== STEP 4: 바로 지어지지 않는 '4단계 리얼 3D 건축 공정' 빌더 ====================
+export function buildHouseConstructionMesh(cottageBuild = {}, plotId = 'new_cottage_plot') {
+  const progress = Math.max(0, Math.min(100, Number(cottageBuild.progress) || 0));
+  const editionId = cottageBuild.infusedMineral || null;
+  const stage = progress >= 100 ? 4 : progress >= 60 ? 3 : progress >= 25 ? 2 : 1;
+
+  // Stage 4 (100% 완공): 비계 철거 & 완성된 house.glb (+ 유니크 광물 에디션 변이!)
+  if (stage === 4) {
+    const completed = buildPlanetBuildingMesh('new_cottage_home', editionId);
+    completed.userData.cottageStage = 4;
+    completed.userData.edition = editionId;
+    return completed;
+  }
+
+  const g = new THREE.Group();
+  addContactShadow(g, 4.6, 4.0, 0.02);
+
+  const woodTimber = toonMat('#B67B48', 0.7);
+  const woodDark = toonMat('#7E4E28', 0.76);
+  const ropeMat = toonMat('#F3DDA6', 0.8);
+  const padMat = toonMat('#DFCBB2', 0.86);
+  const scaffMetal = new THREE.MeshStandardMaterial({ color: '#9BAAB8', roughness: 0.38, metalness: 0.55 });
+  const tarpMat = new THREE.MeshStandardMaterial({
+    color: '#88BFA8',
+    roughness: 0.72,
+    transparent: true,
+    opacity: 0.42,
+    side: THREE.DoubleSide
+  });
+
+  // 바닥 석조 기초 패드
+  addPart(g, boxGeo, padMat, 0, 0.05, 0, 0, 0, 0, 3.9, 0.1, 3.3);
+
+  // Stage 1 (착공 0~24%): 나무 말뚝 + 로프 울타리 + 공사 안내 표지판 + 목재·석재 자재 더미
+  if (stage === 1) {
+    for (const [cx, cz] of [[-1.8, -1.5], [1.8, -1.5], [-1.8, 1.5], [1.8, 1.5]]) {
+      addPart(g, cylGeo, woodDark, cx, 0.38, cz, 0, 0, 0, 0.14, 0.76, 0.14);
+    }
+    addPart(g, boxGeo, ropeMat, 0, 0.58, -1.5, 0, 0, 0, 3.6, 0.045, 0.045);
+    addPart(g, boxGeo, ropeMat, -1.8, 0.58, 0, 0, 0, 0, 0.045, 0.045, 3.0);
+    addPart(g, boxGeo, ropeMat, 1.8, 0.58, 0, 0, 0, 0, 0.045, 0.045, 3.0);
+
+    // 통나무 & 벽돌 자재 더미
+    for (const [lx, ly, lz] of [[-0.95, 0.20, -0.45], [-0.95, 0.20, -0.18], [-0.95, 0.38, -0.32]]) {
+      addPart(g, cylGeo, woodTimber, lx, ly, lz, 0, 0, Math.PI / 2, 0.24, 1.15, 0.24);
+    }
+    for (const [bx, bz] of [[0.92, -0.55], [1.22, -0.48], [1.05, -0.25]]) {
+      addPart(g, boxGeo, toonMat('#D97E58', 0.78), bx, 0.18, bz, 0, 0.15, 0, 0.38, 0.18, 0.22);
+    }
+
+    // 공사 설계도 표지판
+    addPart(g, cylGeo, woodDark, 0, 0.58, 1.18, 0, 0, 0, 0.13, 1.12, 0.13);
+    addPart(g, boxGeo, toonMat('#FFF8EA', 0.7), 0, 1.06, 1.18, -0.08, 0, 0, 1.22, 0.68, 0.1);
+    addPart(g, boxGeo, toonMat('#5B8FC9', 0.65), 0, 1.06, 1.24, -0.08, 0, 0, 0.98, 0.48, 0.02);
+    addPart(g, get3DStarGeo(), toonMat('#FFD54F', 0.28, 0.2, 0xFFB830, 0.85), 0, 1.62, 1.18, 0, 0, 0, 0.48, 0.48, 0.48);
+  }
+
+  // Stage 2 (골조 & 비계 25~59%) 및 Stage 3 공통: 3D 목조 기둥 골조(Timber Frame) + 공사장 비계(Scaffolding)
+  if (stage >= 2) {
+    // 4모서리 + 중앙 목조 골조 기둥 & 상단 대들보 & 삼각 지붕 트러스
+    for (const [px, pz] of [[-1.55, -1.25], [1.55, -1.25], [-1.55, 1.25], [1.55, 1.25], [0, -1.25], [0, 1.25]]) {
+      addPart(g, boxGeo, woodTimber, px, 1.28, pz, 0, 0, 0, 0.18, 2.4, 0.18);
+    }
+    addPart(g, boxGeo, woodTimber, 0, 2.45, -1.25, 0, 0, 0, 3.3, 0.16, 0.18);
+    addPart(g, boxGeo, woodTimber, 0, 2.45, 1.25, 0, 0, 0, 3.3, 0.16, 0.18);
+    addPart(g, boxGeo, woodTimber, -1.55, 2.45, 0, 0, 0, 0, 0.18, 0.16, 2.68);
+    addPart(g, boxGeo, woodTimber, 1.55, 2.45, 0, 0, 0, 0, 0.18, 0.16, 2.68);
+
+    // 삼각 서까래 골조 3열
+    for (const rz of [-1.15, 0, 1.15]) {
+      addPart(g, boxGeo, woodDark, -0.84, 3.02, rz, 0, 0, 0.62, 2.05, 0.12, 0.12);
+      addPart(g, boxGeo, woodDark, 0.84, 3.02, rz, 0, 0, -0.62, 2.05, 0.12, 0.12);
+    }
+    addPart(g, boxGeo, woodDark, 0, 3.58, 0, 0, 0, 0, 0.14, 0.14, 2.75);
+
+    // 외곽 공사장 비계(Scaffolding) 파이프 + 작업 발판 + 사다리
+    for (const [sx, sz] of [[-1.95, -1.62], [1.95, -1.62], [-1.95, 1.62], [1.95, 1.62]]) {
+      addPart(g, cylGeo, scaffMetal, sx, 1.55, sz, 0, 0, 0, 0.07, 3.0, 0.07);
+    }
+    for (const py of [1.25, 2.35]) {
+      addPart(g, cylGeo, scaffMetal, 0, py, 1.62, 0, 0, Math.PI / 2, 0.055, 3.95, 0.055);
+      addPart(g, cylGeo, scaffMetal, 0, py, -1.62, 0, 0, Math.PI / 2, 0.055, 3.95, 0.055);
+      addPart(g, boxGeo, woodTimber, 0, py + 0.04, 1.48, 0, 0, 0, 3.7, 0.06, 0.34);
+    }
+    // 비계 사다리
+    for (let r = 0; r < 6; r++) {
+      addPart(g, cylGeo, woodDark, 1.62, 0.38 + r * 0.38, 1.66, 0, 0, Math.PI / 2, 0.04, 0.44, 0.04);
+    }
+  }
+
+  if (stage === 2) {
+    // Stage 2 전용: 좌·우·후면 반투명 공사 천막
+    addPart(g, boxGeo, tarpMat, -1.96, 1.45, 0, 0, 0, 0, 0.02, 2.35, 3.1);
+    addPart(g, boxGeo, tarpMat, 1.96, 1.45, 0, 0, 0, 0, 0.02, 2.35, 3.1);
+    addPart(g, boxGeo, tarpMat, 0, 1.45, -1.63, 0, 0, 0, 3.85, 2.35, 0.02);
+  }
+
+  // Stage 3 (외벽 & 지붕 조립 60~99%): 조립 중인 회반죽 벽체·창틀·반쯤 덮인 지붕 기와 + 공사 먼지 구름!
+  if (stage === 3) {
+    const stuccoMat = new THREE.MeshStandardMaterial({ map: getWallStuccoTexture('#FBF0DE'), roughness: 0.78 });
+    const shingleHalf = new THREE.MeshStandardMaterial({ map: getRoofShingleTexture('#E27D60', '#F8A98E', '#B3553C'), roughness: 0.65 });
+    addPart(g, boxGeo, stuccoMat, 0, 1.12, 0, 0, 0, 0, 3.05, 2.02, 2.42);
+    // 조립 중인 정면 창틀 & 문틀
+    addPart(g, boxGeo, woodDark, 0, 0.78, 1.24, 0, 0, 0, 0.76, 1.28, 0.12);
+    addPart(g, boxGeo, woodDark, -0.96, 1.18, 1.24, 0, 0, 0, 0.62, 0.66, 0.12);
+    addPart(g, boxGeo, woodDark, 0.96, 1.18, 1.24, 0, 0, 0, 0.62, 0.66, 0.12);
+    // 절반쯤 얹혀진 지붕 판넬
+    addPart(g, boxGeo, shingleHalf, -0.84, 3.05, 0, 0, 0, 0.62, 2.12, 0.14, 2.68);
+    addPart(g, boxGeo, shingleHalf, 0.84, 2.82, -0.45, 0, 0, -0.62, 1.35, 0.14, 1.65);
+
+    // 몽글몽글 피어오르는 3D 공사 먼지 구름 퍼프
+    const dustMat = new THREE.MeshStandardMaterial({ color: '#F5EFE6', roughness: 0.9, transparent: true, opacity: 0.68 });
+    const dustGroup = new THREE.Group();
+    for (const [dx, dy, dz, ds] of [[-1.55, 0.45, 1.45, 0.55], [1.48, 0.52, 1.42, 0.48], [0.25, 2.55, 1.35, 0.52]]) {
+      addPart(dustGroup, sphereGeo, dustMat, dx, dy, dz, 0, 0, 0, ds, ds * 0.8, ds);
+    }
+    g.add(dustGroup);
+    g.userData.dustGroup = dustGroup;
+  }
+
+  if (editionId) {
+    applyUniqueEditionMutation(g, editionId, true);
+  }
+
+  g.userData = {
+    ...g.userData,
+    interactKind: 'build_plot',
+    plotId,
+    cottageStage: stage,
+    progress,
+    edition: editionId
+  };
+  return g;
+}
+
+export function buildEmptyHousePlotMesh(plotId = 'new_cottage_plot') {
+  return buildHouseConstructionMesh({ stage: 1, progress: 0, infusedMineral: null }, plotId);
+}
+
+// ==================== STEP 3.2 & 3.3: 바닥 나뭇가지(맨손 채집) & 3대 희귀 광맥 바위(보석 곡괭이 채광) ====================
+export function buildTwigNodeMesh(nodeId) {
+  const g = new THREE.Group();
+  addContactShadow(g, 0.85, 0.65, 0.014);
+  const branchMat = toonMat('#8B5E3C', 0.78);
+  const leafSage = toonMat('#74A892', 0.68);
+  const flowerCream = toonMat('#FFF4BA', 0.55);
+
+  addPart(g, cylGeo, branchMat, 0, 0.08, 0, 0.12, 0.35, Math.PI / 2 - 0.08, 0.09, 0.72, 0.09);
+  addPart(g, cylGeo, branchMat, 0.12, 0.13, 0.08, 0.45, -0.3, 1.15, 0.055, 0.34, 0.055);
+  addPart(g, sphereGeo, leafSage, 0.24, 0.18, 0.14, 0, 0, 0.35, 0.18, 0.07, 0.11);
+  addPart(g, sphereGeo, leafSage, -0.22, 0.12, -0.08, 0, 0, -0.35, 0.16, 0.06, 0.10);
+  addPart(g, sphereGeo, flowerCream, 0.05, 0.15, -0.06, 0, 0, 0, 0.12, 0.09, 0.12);
+  g.userData = { interactKind: 'twig_spot', nodeId };
+  return g;
+}
+
+export function buildMineralVeinMesh(nodeId, mineralType = 'star_crystal') {
+  const g = new THREE.Group();
+  addContactShadow(g, 1.35, 1.35, 0.016);
+  const slateMat = toonMat('#4B5868', 0.82, 0.08);
+  const darkRock = toonMat('#333E4C', 0.86, 0.06);
+
+  addPart(g, cylGeo, darkRock, 0, 0.10, 0, 0, 0, 0, 1.15, 0.20, 1.15);
+  addPart(g, octGeo, slateMat, -0.18, 0.32, 0.08, 0.2, 0.4, 0.1, 0.76, 0.56, 0.72);
+  addPart(g, octGeo, darkRock, 0.22, 0.26, -0.14, -0.2, 0.2, -0.15, 0.58, 0.46, 0.58);
+
+  let gemMat;
+  if (mineralType === 'moonstone') {
+    gemMat = new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color('#B8C8FF'),
+      emissive: new THREE.Color('#5E72EB'),
+      emissiveIntensity: 0.48,
+      roughness: 0.10,
+      clearcoat: 1.0,
+      iridescence: 1.0,
+      envMapIntensity: 1.65
+    });
+  } else if (mineralType === 'sun_amber') {
+    gemMat = new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color('#FFC64C'),
+      emissive: new THREE.Color('#FF8F00'),
+      emissiveIntensity: 0.52,
+      roughness: 0.12,
+      metalness: 0.22,
+      clearcoat: 1.0,
+      envMapIntensity: 1.65
+    });
+  } else {
+    gemMat = new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color('#8CF0FF'),
+      emissive: new THREE.Color('#00B8D4'),
+      emissiveIntensity: 0.45,
+      transmission: 0.78,
+      transparent: true,
+      opacity: 0.92,
+      roughness: 0.06,
+      clearcoat: 1.0,
+      envMapIntensity: 1.75
+    });
+  }
+
+  addPart(g, coneGeo, gemMat, -0.04, 0.62, 0.02, 0.14, 0.2, 0.12, 0.34, 0.74, 0.32);
+  addPart(g, coneGeo, gemMat, 0.22, 0.48, 0.16, -0.22, 0.4, -0.28, 0.26, 0.56, 0.24);
+  addPart(g, coneGeo, gemMat, -0.24, 0.44, -0.12, 0.24, -0.3, 0.32, 0.24, 0.50, 0.22);
+
+  g.scale.setScalar(0.92);
+  g.userData = { interactKind: 'mineral_vein', nodeId, mineralType };
   return g;
 }
 
@@ -1399,28 +1737,20 @@ function addStorybookWindow(parent, x, y, z, flowerHex = '#FF6F61') {
   }
 }
 
-export function buildPlanetBuildingMesh(bId) {
+export function buildPlanetBuildingMesh(bId, editionId = null) {
   const g = new THREE.Group();
   const woodPlank = new THREE.MeshStandardMaterial({ map: getWoodPlankTexture('#C4824A', '#7A4620', 2, 1), roughness: 0.68 });
   const woodDark = toonMat('#6E4121', 0.74);
   const creamWall = new THREE.MeshStandardMaterial({ map: getWallStuccoTexture('#FFF6E2'), roughness: 0.76 });
-  const stoneBase = toonMat('#D9C6AC', 0.8);
-  const gold = toonMat('#FFE05D', 0.3, 0.25, 0xFFC738, 0.85);
-
-  const roofCoral = new THREE.MeshStandardMaterial({ map: getRoofShingleTexture('#E86448', '#FF987D', '#B33F28'), roughness: 0.64 });
-  const roofGold = new THREE.MeshStandardMaterial({ map: getRoofShingleTexture('#EEAB36', '#FFD970', '#B87818'), roughness: 0.64 });
-  const roofMint = new THREE.MeshStandardMaterial({ map: getRoofShingleTexture('#3DB898', '#7CE3C6', '#24826A'), roughness: 0.64 });
-  const roofViolet = new THREE.MeshStandardMaterial({ map: getRoofShingleTexture('#8B6CE0', '#B9A1FA', '#5D41AC'), roughness: 0.64 });
   const roofRose = new THREE.MeshStandardMaterial({ map: getRoofShingleTexture('#EC6E96', '#FFA4C0', '#B54268'), roughness: 0.64 });
-  const awningCoral = new THREE.MeshStandardMaterial({ map: getStripedAwningTexture('#F0644C', '#FFF9EB'), roughness: 0.66 });
-  const awningMint = new THREE.MeshStandardMaterial({ map: getStripedAwningTexture('#45BA95', '#FFF9EB'), roughness: 0.66 });
 
   if (bId === 'player_house' || bId === 'new_cottage_home') {
     const glbHouse = instantiateGLB('house', bId === 'new_cottage_home' ? 0.96 : 1.0);
     if (glbHouse) {
       addContactShadow(g, 4.5, 4.1, 0.02);
       g.add(glbHouse.wrapper);
-      g.userData = { buildingId: bId, interactKind: 'building', isGLB: true };
+      if (editionId) applyUniqueEditionMutation(g, editionId, true);
+      g.userData = { ...g.userData, buildingId: bId, interactKind: 'building', isGLB: true, edition: editionId };
       return g;
     }
   }
@@ -1447,27 +1777,49 @@ export function buildPlanetBuildingMesh(bId) {
     addStorybookWindow(g, 1.0, 1.52, 1.38, '#FFD24C');
   }
 
-  g.userData = { buildingId: bId, interactKind: 'building' };
+  if (editionId) applyUniqueEditionMutation(g, editionId, true);
+  g.userData = { ...g.userData, buildingId: bId, interactKind: 'building', edition: editionId };
   return g;
 }
 
-// ==================== 4. 생활 루프 필드 오브젝트 (황금비율 밭고랑·바위·풀덤불·해변 어류) ====================
+// ==================== 4. 생활 루프 필드 오브젝트 (삽 미개간 흙 -> 볼록한 밭고랑 -> 촉촉한 젖은 흙 반사) ====================
 export function buildCropPlotMesh(plot, cropCfg) {
   const g = new THREE.Group();
   addContactShadow(g, 1.65, 1.65, 0.014);
   const woodFrame = new THREE.MeshStandardMaterial({ map: getWoodPlankTexture('#CE8C4E', '#8F5828', 1, 1), roughness: 0.68 });
-  const soilHex = plot.watered ? '#5B3820' : '#8A5632';
-  const soilMat = toonMat(soilHex, 0.88);
+  const isTilled = plot.tilled !== false;
 
-  // 원목 틀 + 도톰한 3줄 흙 두둑(Furrows) + 고랑 사이 짙은 크레비스 AO 음영
   addPart(g, boxGeo, woodFrame, 0, 0.12, 0, 0, 0, 0, 1.42, 0.24, 1.42);
   for (const [cx, cz] of [[-0.64, -0.64], [0.64, -0.64], [-0.64, 0.64], [0.64, 0.64]]) {
     addPart(g, cylGeo, woodFrame, cx, 0.15, cz, 0, 0, 0, 0.19, 0.28, 0.19);
   }
-  const furrowCreviceMat = toonMat(plot.watered ? '#29170B' : '#452814', 0.94);
+
+  if (!isTilled) {
+    // 🚜 삽으로 일구기 전 평평한 미개간 휴경지 흙 + 잔돌·잡초
+    const rawDirtMat = toonMat('#A88B6E', 0.92);
+    addPart(g, boxGeo, rawDirtMat, 0, 0.18, 0, 0, 0, 0, 1.24, 0.13, 1.24);
+    addPart(g, sphereGeo, toonMat('#B8ABA0', 0.85), -0.28, 0.25, 0.22, 0, 0, 0, 0.18, 0.08, 0.15);
+    addPart(g, sphereGeo, toonMat('#74A892', 0.78), 0.32, 0.26, -0.18, 0, 0, 0.2, 0.16, 0.12, 0.12);
+    g.userData = { interactKind: 'crop_plot', plotId: plot.id, tilled: false };
+    return g;
+  }
+
+  // 💧 물뿌리개로 물을 주면 촉촉하고 어두운 젖은 흙(빛 반사 clearcoat 증가!)으로 변화
+  const soilMat = plot.watered
+    ? new THREE.MeshPhysicalMaterial({
+        color: new THREE.Color('#341E10'),
+        roughness: 0.22,
+        metalness: 0.04,
+        clearcoat: 0.88,
+        clearcoatRoughness: 0.16,
+        envMapIntensity: 1.45
+      })
+    : toonMat('#8C5C38', 0.88);
+
+  const furrowCreviceMat = toonMat(plot.watered ? '#1C0F07' : '#4A2C16', 0.94);
   addPart(g, boxGeo, furrowCreviceMat, 0, 0.195, 0, 0, 0, 0, 1.24, 0.14, 1.24);
   for (const rz of [-0.36, 0, 0.36]) {
-    addPart(g, cylGeo, soilMat, 0, 0.275, rz, 0, 0, Math.PI / 2, 0.26, 1.16, 0.19);
+    addPart(g, cylGeo, soilMat, 0, 0.278, rz, 0, 0, Math.PI / 2, 0.27, 1.16, 0.20);
   }
   for (const cz of [-0.18, 0.18]) {
     addPart(g, boxGeo, furrowCreviceMat, 0, 0.258, cz, 0, 0, 0, 1.15, 0.03, 0.09);
@@ -1604,7 +1956,7 @@ export function buildBugMesh(bugId, speciesId) {
 }
 
 // ==================== 5. 가구 & 소품 & 블라인드 & Inspo 메쉬 ====================
-export function buildFurnitureMesh(item) {
+export function buildFurnitureMesh(item, editionId = null) {
   const root = new THREE.Group();
   const lights = [];
   const woodWarm = toonMat('#B88252', 0.68);
@@ -1971,6 +2323,10 @@ export function buildFurnitureMesh(item) {
     root.scale.setScalar(miniScale);
   }
 
+  if (editionId) {
+    applyUniqueEditionMutation(root, editionId, Boolean(item.isHouseScale));
+  }
+
   root.userData.lights = lights;
   return root;
 }
@@ -2074,37 +2430,23 @@ export function buildIndoorRoomEnvironment(stageCfg) {
 
 // ==================== 7. 아바타 (player.glb 1.0 기준 정규화 + AnimationMixer + 폴백) & 8종 원형 도구 ====================
 export function buildAvatarMesh(avatarCfg, catalogs, worldScale = 1.0) {
-  const sp = catalogs.species.find((s) => s.id === avatarCfg.species) || catalogs.species[0];
-  const col = catalogs.colors.find((c) => c.id === avatarCfg.color) || catalogs.colors[0];
-  const outfitAccent = catalogs.colors.find((c) => c.id === (avatarCfg.outfitAccentColor || '')) || col;
-  const hairCol = catalogs.colors.find((c) => c.id === (avatarCfg.hairColor || avatarCfg.color)) || col;
-  const hairTipCol = catalogs.colors.find((c) => c.id === (avatarCfg.hairTipColor || '')) || hairCol;
-  const eyeCfg = (catalogs.eyes || []).find((e) => e.id === avatarCfg.eye) || { pupilHex: '#4E3629' };
+  const sp = (catalogs?.species || []).find((s) => s.id === avatarCfg?.species) || { id: 'landlord', bodyTint: '#FFE1C9' };
+
+  // 주인공(landlord) 또는 8부위 커스텀 캐릭터는 『쁘띠 플래닛』 정면 투톤 옴브레 3D 돌(Doll) 리깅 사용!
+  if (!avatarCfg?.species || sp.id === 'landlord') {
+    return buildPetitPlanetStylizedAvatar(avatarCfg, worldScale, true);
+  }
+
+  // 분재 거북이 타이쿤 등 동물 이웃 NPC 전용 3D 캐릭터 빌더
+  const col = (catalogs?.colors || []).find((c) => c.id === avatarCfg.color) || { hex: '#74A892', accent: '#FFF6D6' };
+  const outfitAccent = (catalogs?.colors || []).find((c) => c.id === (avatarCfg.outfitAccentColor || '')) || col;
+  const hairCol = (catalogs?.colors || []).find((c) => c.id === (avatarCfg.hairColor || avatarCfg.color)) || col;
+  const hairTipCol = (catalogs?.colors || []).find((c) => c.id === (avatarCfg.hairTipColor || '')) || hairCol;
+  const eyeCfg = (catalogs?.eyes || []).find((e) => e.id === avatarCfg.eye) || { pupilHex: '#4E3629' };
 
   const g = new THREE.Group();
   addContactShadow(g, 1.32, 1.32, 0.018);
-  addContactShadow(g, 0.74, 0.74, 0.021);
 
-  // 주인공(landlord) 선택 시 Meshy player.glb(키 1.0 기준 정규화 + 스켈레탈 애니메이션) 우선 적용!
-  if (sp.id === 'landlord') {
-    const glbPlayer = instantiateGLB('player', worldScale);
-    if (glbPlayer) {
-      g.add(glbPlayer.wrapper);
-      const armR = new THREE.Group();
-      armR.position.set(0.32 * worldScale, 0.58 * worldScale, 0.16 * worldScale);
-      const armL = new THREE.Group();
-      armL.position.set(-0.32 * worldScale, 0.58 * worldScale, 0.16 * worldScale);
-      const legL = new THREE.Group();
-      const legR = new THREE.Group();
-      g.add(armR, armL, legL, legR);
-      g.userData.rig = { legL, legR, armL, armR };
-      g.userData.glbPlayer = glbPlayer;
-      g.userData.isGLB = true;
-      return g;
-    }
-  }
-
-  // 분재 거북이 타이쿤 전용 3D 입체 캐릭터
   if (sp.id === 'turtle') {
     build3DBonsaiTurtle(g, 0.88);
     if (worldScale !== 1) g.scale.setScalar(worldScale);
@@ -2227,36 +2569,10 @@ export function buildAvatarMesh(avatarCfg, catalogs, worldScale = 1.0) {
 
 export function buildFirstPersonHands(avatarCfg, catalogs, activeTool = 'hand') {
   const root = new THREE.Group();
-  const woodMat = toonMat('#9E6B40', 0.65);
-  const metalMat = toonMat('#D9E4EC', 0.32, 0.45);
-  const toolGrp = new THREE.Group();
-
-  if (activeTool === 'axe') {
-    addPart(toolGrp, cylGeo, woodMat, 0, 0.14, 0.18, 0.55, 0, 0, 0.055, 0.78, 0.055);
-    addPart(toolGrp, boxGeo, metalMat, 0, 0.42, 0.42, 0.55, 0, 0, 0.08, 0.28, 0.32);
-    addPart(toolGrp, boxGeo, toonMat('#FF9B71', 0.5), 0, 0.42, 0.32, 0.55, 0, 0, 0.1, 0.18, 0.12);
-  } else if (activeTool === 'shovel' || activeTool === 'watering') {
-    addPart(toolGrp, cylGeo, woodMat, 0, 0.12, 0.16, 0.62, 0, 0, 0.05, 0.76, 0.05);
-    addPart(toolGrp, boxGeo, toonMat('#A5D6A7', 0.45), 0, 0.42, 0.42, 0.62, 0, 0, 0.26, 0.05, 0.32);
-  } else if (activeTool === 'rod') {
-    addPart(toolGrp, cylGeo, woodMat, 0, 0.24, 0.35, 0.85, 0, 0, 0.04, 1.25, 0.04);
-    addPart(toolGrp, sphereGeo, toonMat('#FF6B6B', 0.4), 0, 0.6, 0.88, 0, 0, 0, 0.12, 0.12, 0.12);
-  } else if (activeTool === 'net') {
-    addPart(toolGrp, cylGeo, woodMat, 0, 0.18, 0.24, 0.65, 0, 0, 0.045, 0.86, 0.045);
-    addPart(toolGrp, sphereGeo, toonMat('#FFFDF7', 0.75, 0, 0, 0, 0.72), 0, 0.48, 0.55, 0, 0, 0, 0.38, 0.38, 0.38);
-  } else if (activeTool === 'pan') {
-    addPart(toolGrp, cylGeo, toonMat('#5C4A42', 0.55), 0, 0.08, 0.16, 1.35, 0, 0, 0.06, 0.36, 0.06);
-    addPart(toolGrp, cylGeo, toonMat('#3E3B3F', 0.4, 0.35), 0, 0.12, 0.44, 0, 0, 0, 0.46, 0.1, 0.46);
-    addPart(toolGrp, sphereGeo, toonMat('#FFD54F', 0.45), 0, 0.18, 0.44, 0, 0, 0, 0.18, 0.08, 0.18);
-  } else if (activeTool === 'slingshot') {
-    addPart(toolGrp, cylGeo, woodMat, 0, 0.06, 0.16, 0.25, 0, 0, 0.055, 0.3, 0.055);
-    addPart(toolGrp, cylGeo, woodMat, -0.09, 0.24, 0.2, 0.25, 0, 0.38, 0.045, 0.26, 0.045);
-    addPart(toolGrp, cylGeo, woodMat, 0.09, 0.24, 0.2, 0.25, 0, -0.38, 0.045, 0.26, 0.045);
-    addPart(toolGrp, boxGeo, toonMat('#FF7A90', 0.5), 0, 0.3, 0.22, 0, 0, 0, 0.24, 0.04, 0.04);
-  } else if (activeTool === 'hammer' || activeTool === 'wand') {
-    addPart(toolGrp, cylGeo, woodMat, 0, 0.12, 0.16, 0.48, 0, 0, 0.055, 0.68, 0.055);
-    addPart(toolGrp, cylGeo, toonMat('#FFE478', 0.32, 0.2, 0xFFC94D, 0.45), 0, 0.38, 0.32, 0, 0, Math.PI / 2, 0.22, 0.42, 0.22);
+  if (activeTool && activeTool !== 'hand') {
+    const toolMesh = build3DToolMesh(activeTool);
+    root.add(toolMesh);
+    root.userData.toolMesh = toolMesh;
   }
-  root.add(toolGrp);
   return root;
 }
