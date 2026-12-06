@@ -1,0 +1,15 @@
+# Local secrets & Meshy API credentials (never commit!)
+.env
+.env.*
+*.env
+.meshy
+.meshy*
+meshy.json
+meshy.config.*
+*.secret
+*.key
+
+# Node / OS / Editor artifacts
+node_modules/
+.DS_Store
+Thumbs.db

@@ -577,14 +577,14 @@ export const AVATAR_COLORS = [
 
 // ==================== 8방향 원형 도구 링 (Radial Tool Wheel) ====================
 export const RADIAL_TOOLS = [
-  { id: 'hand', name: '맨손', sub: '채집·수확', icon: '✋', key: '1', accent: '#FFCE54' },
-  { id: 'axe', name: '도끼', sub: '나무 벌목', icon: '🪓', key: '2', accent: '#FF9F68' },
-  { id: 'shovel', name: '삽', sub: '밭 일구기', icon: '🪏', key: '3', accent: '#A8D870' },
-  { id: 'rod', name: '낚싯대', sub: '해변 어류', icon: '🎣', key: '4', accent: '#75CCF5' },
-  { id: 'net', name: '잠자리채', sub: '곤충 채집', icon: '🦋', key: '5', accent: '#B9A1FA' },
-  { id: 'pan', name: '요리 프라이팬', sub: '별빛 요리', icon: '🍳', key: '6', accent: '#FF8DA1' },
-  { id: 'slingshot', name: '새총', sub: '열매·풍선', icon: '🎯', key: '7', accent: '#F9C74F' },
-  { id: 'hammer', name: '건축 망치', sub: '건축·채광', icon: '🔨', key: '8', accent: '#F4A261' }
+  { id: 'hand', name: '맨손', sub: '수확·채집', icon: '✋', thumb: './assets/ui/cut_terr_farm_plot.png', key: '1', accent: '#FFCE54' },
+  { id: 'axe', name: '도끼', sub: '나무 채집', icon: '🪓', thumb: './assets/ui/cut_luca_tree.png', key: '2', accent: '#FF9F68' },
+  { id: 'shovel', name: '삽', sub: '밭 경작', icon: '🪏', thumb: './assets/ui/cut_flower_planter.png', key: '3', accent: '#A8D870' },
+  { id: 'rod', name: '낚싯대', sub: '해변 어류', icon: '🎣', thumb: './assets/ui/cut_voyage_btn.png', key: '4', accent: '#75CCF5' },
+  { id: 'net', name: '잠자리채', sub: '곤충 채집', icon: '🦋', thumb: './assets/ui/cut_item_sakura.png', key: '5', accent: '#B9A1FA' },
+  { id: 'pan', name: '프라이팬', sub: '요리', icon: '🍳', thumb: './assets/ui/cut_item_latte.png', key: '6', accent: '#FF8DA1' },
+  { id: 'slingshot', name: '새총', sub: '열매·풍선', icon: '🎯', thumb: './assets/ui/cut_money_cannon.png', key: '7', accent: '#F9C74F' },
+  { id: 'hammer', name: '건축 망치', sub: '집 짓기·인테리어', icon: '🔨', thumb: './assets/ui/cut_decor_btn.png', key: '8', accent: '#F4A261' }
 ];
 
 // ==================== 추적 임무 리스트 (Mission Tracker) ====================

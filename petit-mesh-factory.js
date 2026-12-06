@@ -1,5 +1,6 @@
 // 쁘띠 플래닛(Petit Planet) — 3D 별바다 행성 지형 · 루카 나무 · 건물 · 가구 · 아바타 메쉬 팩토리
 import * as THREE from 'three';
+import { instantiateGLB } from './petit-glb-loader.js';
 import {
   getGrassTexture,
   getCloverGrassTexture,
@@ -192,14 +193,42 @@ export function buildPlanetTerrainMesh(terrainGrid, envColors, seasonCfg) {
   oceanMesh.receiveShadow = true;
   root.add(oceanMesh);
 
-  // 해안선을 감싸는 반짝이는 흰색 파도 거품 링
+  // 해안선을 감싸는 반투명 입체 파도 크레스트 & 흰색 파도 거품 링 (실시간 밀물·썰물 애니메이션)
+  const waveMeshes = [];
   const shoreFoamRing = new THREE.Mesh(
-    new THREE.RingGeometry(14.8, 16.4, 48),
-    toonMat('#FFFFFF', 0.25, 0, 0xE6FAFF, 0.45, 0.72)
+    new THREE.RingGeometry(14.6, 16.3, 56),
+    toonMat('#FFFFFF', 0.22, 0, 0xE6FAFF, 0.48, 0.76)
   );
   shoreFoamRing.rotation.x = -Math.PI / 2;
-  shoreFoamRing.position.y = -1.16;
+  shoreFoamRing.position.y = -1.14;
   root.add(shoreFoamRing);
+  waveMeshes.push({ mesh: shoreFoamRing, baseScale: 1.0, baseY: -1.14, phase: 0 });
+
+  const waveCrestGeo = new THREE.TorusGeometry(15.3, 0.22, 10, 64);
+  const waveCrestMat = new THREE.MeshStandardMaterial({
+    color: new THREE.Color('#9BEBFF'),
+    emissive: new THREE.Color('#5CD6F5'),
+    emissiveIntensity: 0.32,
+    roughness: 0.15,
+    transparent: true,
+    opacity: 0.68
+  });
+  const waveCrest1 = new THREE.Mesh(waveCrestGeo, waveCrestMat);
+  waveCrest1.rotation.x = Math.PI / 2;
+  waveCrest1.scale.set(1, 1, 0.45);
+  waveCrest1.position.y = -1.10;
+  root.add(waveCrest1);
+  waveMeshes.push({ mesh: waveCrest1, baseScale: 1.0, baseY: -1.10, phase: 1.4 });
+
+  const waveCrest2 = new THREE.Mesh(
+    new THREE.TorusGeometry(16.8, 0.18, 10, 64),
+    toonMat('#E8FCFF', 0.2, 0, 0xB8F2FF, 0.4, 0.56)
+  );
+  waveCrest2.rotation.x = Math.PI / 2;
+  waveCrest2.scale.set(1, 1, 0.4);
+  waveCrest2.position.y = -1.18;
+  root.add(waveCrest2);
+  waveMeshes.push({ mesh: waveCrest2, baseScale: 1.0, baseY: -1.18, phase: 3.1 });
 
   // 멀리 수평선 너머 둥실 떠있는 파스텔 언덕·야자수 소섬(Rolling Horizon Backdrop)
   const horizonIslets = [
@@ -324,32 +353,32 @@ export function buildPlanetTerrainMesh(terrainGrid, envColors, seasonCfg) {
     staticColliders.push({ x: px, z: pz, r: 0.36, placeR: 0.7, kind: 'palm' });
   }
 
-  // 1) 남서쪽 전용 텃밭·정원 구역 (3x3 큼직한 밭고랑 구획)
+  // 1) 남서쪽 전용 텃밭·정원 구역 (3×5 = 15칸 밭고랑 구획)
   const farmCenter = { x: -6.5, z: 7.75 };
   const farmDomeY = getCurvedDomeOffset(farmCenter.x, farmCenter.z);
-  addPart(root, boxGeo, toonMat('#D9BA93', 0.82), farmCenter.x, farmDomeY + 0.135, farmCenter.z, 0, 0, 0, 5.4, 0.04, 4.1);
+  addPart(root, boxGeo, toonMat('#D9BA93', 0.82), farmCenter.x, farmDomeY + 0.135, farmCenter.z, 0, 0, 0, 6.6, 0.04, 4.25);
   const picketCream = toonMat('#FAF0E1', 0.72);
   const picketGold = toonMat('#EBC05B', 0.3, 0.32);
-  for (let i = 0; i < 10; i++) {
-    const fx = -9.1 + i * 0.58;
-    for (const fz of [5.65, 9.85]) {
+  for (let i = 0; i < 12; i++) {
+    const fx = -9.68 + i * 0.58;
+    for (const fz of [5.58, 9.92]) {
       const fy = getCurvedDomeOffset(fx, fz);
       addPart(root, boxGeo, picketCream, fx, fy + 0.3, fz, 0, 0, 0, 0.12, 0.42, 0.05);
       addPart(root, sphereGeo, picketGold, fx, fy + 0.42, fz + (fz > 7 ? 0.035 : -0.035), 0, 0, 0, 0.05, 0.05, 0.05);
     }
   }
-  addPart(root, boxGeo, picketCream, farmCenter.x, farmDomeY + 0.28, 5.65, 0, 0, 0, 5.2, 0.05, 0.04);
-  addPart(root, boxGeo, picketCream, farmCenter.x, farmDomeY + 0.28, 9.85, 0, 0, 0, 5.2, 0.05, 0.04);
+  addPart(root, boxGeo, picketCream, farmCenter.x, farmDomeY + 0.28, 5.58, 0, 0, 0, 6.45, 0.05, 0.04);
+  addPart(root, boxGeo, picketCream, farmCenter.x, farmDomeY + 0.28, 9.92, 0, 0, 0, 6.45, 0.05, 0.04);
   for (let j = 0; j < 7; j++) {
-    const fz = 5.98 + j * 0.62;
-    const fy = getCurvedDomeOffset(-9.15, fz);
-    addPart(root, boxGeo, picketCream, -9.15, fy + 0.3, fz, 0, 0, 0, 0.05, 0.42, 0.12);
+    const fz = 5.95 + j * 0.62;
+    const fy = getCurvedDomeOffset(-9.75, fz);
+    addPart(root, boxGeo, picketCream, -9.75, fy + 0.3, fz, 0, 0, 0, 0.05, 0.42, 0.12);
   }
-  addPart(root, boxGeo, picketCream, -9.15, farmDomeY + 0.28, farmCenter.z, 0, 0, 0, 0.04, 0.05, 4.15);
+  addPart(root, boxGeo, picketCream, -9.75, farmDomeY + 0.28, farmCenter.z, 0, 0, 0, 0.04, 0.05, 4.3);
   staticColliders.push(
-    { x: farmCenter.x, z: 5.65, rx: 2.65, rz: 0.15, placeRx: 2.7, placeRz: 0.22, kind: 'fence' },
-    { x: farmCenter.x, z: 9.85, rx: 2.65, rz: 0.15, placeRx: 2.7, placeRz: 0.22, kind: 'fence' },
-    { x: -9.15, z: farmCenter.z, rx: 0.15, rz: 2.1, placeRx: 0.22, placeRz: 2.15, kind: 'fence' }
+    { x: farmCenter.x, z: 5.58, rx: 3.25, rz: 0.15, placeRx: 3.3, placeRz: 0.22, kind: 'fence' },
+    { x: farmCenter.x, z: 9.92, rx: 3.25, rz: 0.15, placeRx: 3.3, placeRz: 0.22, kind: 'fence' },
+    { x: -9.75, z: farmCenter.z, rx: 0.15, rz: 2.15, placeRx: 0.22, placeRz: 2.2, kind: 'fence' }
   );
 
   // 2) 중앙 광장 파스텔 조약돌 원형 플라자 & 분수·가로등·화단·거북이·로드스터
@@ -429,19 +458,41 @@ export function buildPlanetTerrainMesh(terrainGrid, envColors, seasonCfg) {
   dockGrp.add(boat);
   root.add(dockGrp);
 
-  return { root, floorMeshes, waterfallMeshes, starSeaShip: boat, staticColliders, bridgeBox: { x: brPos.x, z: brPos.z, rx: 1.45, rz: 0.95, y: brY + 0.28 } };
+  return { root, floorMeshes, waterfallMeshes, waveMeshes, starSeaShip: boat, staticColliders, bridgeBox: { x: brPos.x, z: brPos.z, rx: 1.45, rz: 0.95, y: brY + 0.28 } };
 }
 
-// ==================== 1-B. 쁘띠 플래닛 황금비율 채집 나무 (캐릭터 키의 2.8~3.5배, 3.5~4.2m) & 야자수 ====================
+// ==================== 1-B. 쁘띠 플래닛 황금비율 채집 나무 (tree.glb 3.2배 정규화 + 폴백) ====================
 export function buildHarvestTreeMesh(treeId, cfg = {}) {
   const g = new THREE.Group();
-  const sc = cfg.scale || 1.0; // 캐릭터 키(~1.2m) 대비 3.6~4.1m 높이!
-  const cMain = cfg.cMain || '#5AC44E';
-  const cHi = cfg.cHi || '#A8F2A0'; // 윗부분 밝은 민트/하이라이트 색감
-  const cShadow = cfg.cShadow || '#399640';
+  const sc = cfg.scale || 1.0;
   const fruitHex = cfg.fruitHex || '#FF665A';
+  addContactShadow(g, 3.3 * sc, 3.3 * sc, 0.02);
 
-  addContactShadow(g, 3.4 * sc, 3.4 * sc, 0.02);
+  const glbTree = instantiateGLB('tree', sc);
+  if (glbTree) {
+    const canopyGroup = new THREE.Group();
+    canopyGroup.add(glbTree.wrapper);
+    const fruitMat = toonMat(fruitHex, 0.32, 0.08, 0xFFB074, 0.2);
+    const fruitMeshes = [];
+    const h = glbTree.height || 3.68;
+    for (const [fx, fy, fz] of [
+      [-0.65, h * 0.62, 0.68],
+      [0.64, h * 0.65, 0.62],
+      [0.05, h * 0.76, 0.78],
+      [-0.42, h * 0.72, -0.64],
+      [0.48, h * 0.66, -0.68]
+    ]) {
+      const fm = addPart(canopyGroup, sphereGeo, fruitMat, fx * sc, fy, fz * sc, 0, 0, 0, 0.28 * sc, 0.3 * sc, 0.28 * sc);
+      fruitMeshes.push(fm);
+    }
+    g.add(canopyGroup);
+    g.userData = { interactKind: 'tree_spot', treeId, canopyGroup, fruitMeshes, isGLB: true };
+    return g;
+  }
+
+  const cMain = cfg.cMain || '#5AC44E';
+  const cHi = cfg.cHi || '#A8F2A0';
+  const cShadow = cfg.cShadow || '#399640';
 
   const barkMat = new THREE.MeshStandardMaterial({ map: getWoodPlankTexture('#9A6035', '#683D1D', 1, 2), roughness: 0.78 });
   const folDark = toonMat(cShadow, 0.76);
@@ -1269,6 +1320,16 @@ export function buildPlanetBuildingMesh(bId) {
   const awningCoral = new THREE.MeshStandardMaterial({ map: getStripedAwningTexture('#F0644C', '#FFF9EB'), roughness: 0.66 });
   const awningMint = new THREE.MeshStandardMaterial({ map: getStripedAwningTexture('#45BA95', '#FFF9EB'), roughness: 0.66 });
 
+  if (bId === 'player_house' || bId === 'new_cottage_home') {
+    const glbHouse = instantiateGLB('house', bId === 'new_cottage_home' ? 0.96 : 1.0);
+    if (glbHouse) {
+      addContactShadow(g, 4.5, 4.1, 0.02);
+      g.add(glbHouse.wrapper);
+      g.userData = { buildingId: bId, interactKind: 'building', isGLB: true };
+      return g;
+    }
+  }
+
   if (bId === 'plaza_hq') {
     build3DRoyalHotel(g, 1.16);
   } else if (bId === 'general_shop') {
@@ -1335,24 +1396,30 @@ export function buildCropPlotMesh(plot, cropCfg) {
         addPart(g, sphereGeo, toonMat('#BEE59E', 0.7), ox, 0.56, oz, 0, 0, 0, 0.3, 0.3, 0.3);
       }
     } else {
-      // 캐릭터 키의 0.6~0.8배(~0.75~0.95m) 높이로 탐스럽고 반짝이게 자란 성숙 작물!
-      const fruitMat = toonMat(cropCfg.color, 0.38, 0.08, cropCfg.isHybrid ? 0xFFD56B : 0xFF9F45, cropCfg.isHybrid ? 0.65 : 0.18);
-      for (const [ox, oz] of [[-0.34, -0.28], [0.34, -0.28], [-0.34, 0.28], [0.34, 0.28]]) {
-        if (isCarrot) {
-          // 흙 위로 삐죽 솟은 통통한 주황 당근 + 풍성한 연두 잎사귀 다발
-          addPart(g, coneGeo, fruitMat, ox, 0.42, oz, Math.PI, 0, 0, 0.3, 0.44, 0.3);
-          addPart(g, sphereGeo, toonMat('#68C858', 0.7), ox, 0.68, oz, 0, 0, 0, 0.34, 0.38, 0.34);
-          addPart(g, sphereGeo, toonMat('#A2EC7E', 0.68), ox + 0.08, 0.78, oz, 0, 0, -0.25, 0.24, 0.32, 0.24);
-          addPart(g, sphereGeo, toonMat('#8AE26A', 0.68), ox - 0.08, 0.76, oz, 0, 0, 0.25, 0.24, 0.3, 0.24);
-        } else {
-          addPart(g, sphereGeo, toonMat('#6DC060', 0.74), ox, 0.46, oz, 0, 0, 0, 0.5, 0.42, 0.5);
-          addPart(g, sphereGeo, fruitMat, ox - 0.09, 0.62, oz + 0.12, 0, 0, 0, 0.28, 0.32, 0.28);
-          addPart(g, sphereGeo, fruitMat, ox + 0.1, 0.6, oz + 0.08, 0, 0, 0, 0.26, 0.3, 0.26);
-          addPart(g, sphereGeo, toonMat('#FFFDF7', 0.55), ox, 0.74, oz, 0, 0, 0, 0.18, 0.12, 0.18);
+      // 성숙 작물: Meshy crop.glb(캐릭터 키 0.6배 자동 정규화) 우선 마운트 + 수확 반짝이 별(✨)
+      const glbCrop = instantiateGLB('crop', 1.0);
+      if (glbCrop) {
+        glbCrop.wrapper.position.set(0, 0.20, 0);
+        g.add(glbCrop.wrapper);
+        g.userData.isGLB = true;
+      } else {
+        const fruitMat = toonMat(cropCfg.color, 0.38, 0.08, cropCfg.isHybrid ? 0xFFD56B : 0xFF9F45, cropCfg.isHybrid ? 0.65 : 0.18);
+        for (const [ox, oz] of [[-0.34, -0.28], [0.34, -0.28], [-0.34, 0.28], [0.34, 0.28]]) {
+          if (isCarrot) {
+            addPart(g, coneGeo, fruitMat, ox, 0.42, oz, Math.PI, 0, 0, 0.3, 0.44, 0.3);
+            addPart(g, sphereGeo, toonMat('#68C858', 0.7), ox, 0.68, oz, 0, 0, 0, 0.34, 0.38, 0.34);
+            addPart(g, sphereGeo, toonMat('#A2EC7E', 0.68), ox + 0.08, 0.78, oz, 0, 0, -0.25, 0.24, 0.32, 0.24);
+            addPart(g, sphereGeo, toonMat('#8AE26A', 0.68), ox - 0.08, 0.76, oz, 0, 0, 0.25, 0.24, 0.3, 0.24);
+          } else {
+            addPart(g, sphereGeo, toonMat('#6DC060', 0.74), ox, 0.46, oz, 0, 0, 0, 0.5, 0.42, 0.5);
+            addPart(g, sphereGeo, fruitMat, ox - 0.09, 0.62, oz + 0.12, 0, 0, 0, 0.28, 0.32, 0.28);
+            addPart(g, sphereGeo, fruitMat, ox + 0.1, 0.6, oz + 0.08, 0, 0, 0, 0.26, 0.3, 0.26);
+            addPart(g, sphereGeo, toonMat('#FFFDF7', 0.55), ox, 0.74, oz, 0, 0, 0, 0.18, 0.12, 0.18);
+          }
         }
       }
       // 다 자란 작물 위 반짝이는 수확 별(`✨`) 마커
-      addPart(g, get3DStarGeo(), toonMat('#FFE866', 0.2, 0.22, 0xFFC830, 1.05), 0, 0.96, 0, 0, 0, 0, 0.36, 0.36, 0.36);
+      addPart(g, get3DStarGeo(), toonMat('#FFE866', 0.2, 0.22, 0xFFC830, 1.05), 0, 0.98, 0, 0, 0, 0, 0.36, 0.36, 0.36);
     }
   }
   g.userData = { interactKind: 'crop_plot', plotId: plot.id };
@@ -1405,16 +1472,23 @@ export function buildForageNodeMesh(nodeId, variant = 'herb') {
 
 export function buildFishShadowMesh(fishId) {
   const g = new THREE.Group();
-  addPart(g, sphereGeo, toonMat('#1A5B82', 0.42, 0, 0x2B95C6, 0.25, 0.85), 0, 0.08, 0, 0, 0, 0, 0.36, 0.08, 0.72);
-  addPart(g, coneGeo, toonMat('#1A5B82', 0.42, 0, 0x2B95C6, 0.25, 0.85), 0, 0.08, -0.4, -Math.PI / 2, 0, 0, 0.32, 0.26, 0.08);
+  const glbFish = instantiateGLB('fish', 1.0);
+  if (glbFish) {
+    glbFish.wrapper.position.set(0, 0.16, 0);
+    g.add(glbFish.wrapper);
+    g.userData.isGLB = true;
+  } else {
+    addPart(g, sphereGeo, toonMat('#1A5B82', 0.42, 0, 0x2B95C6, 0.25, 0.85), 0, 0.08, 0, 0, 0, 0, 0.36, 0.08, 0.72);
+    addPart(g, coneGeo, toonMat('#1A5B82', 0.42, 0, 0x2B95C6, 0.25, 0.85), 0, 0.08, -0.4, -Math.PI / 2, 0, 0, 0.32, 0.26, 0.08);
+  }
   const ripple = new THREE.Mesh(
-    new THREE.RingGeometry(0.36, 0.46, 20),
-    toonMat('#FFFFFF', 0.2, 0, 0xCCFAFF, 0.55, 0.62)
+    new THREE.RingGeometry(0.36, 0.48, 24),
+    toonMat('#FFFFFF', 0.2, 0, 0xCCFAFF, 0.55, 0.68)
   );
   ripple.rotation.x = -Math.PI / 2;
   ripple.position.y = 0.09;
   g.add(ripple);
-  g.userData = { interactKind: 'fish_spot', fishId, ripple };
+  g.userData = { ...g.userData, interactKind: 'fish_spot', fishId, ripple };
   return g;
 }
 
@@ -1446,9 +1520,12 @@ export function buildFurnitureMesh(item) {
   const bulbMat = toonMat('#FFF5C0', 0.3, 0, 0xFFCF6B, 1.35);
 
   switch (item.id) {
-    case 'provence_villa_mini':
-      build3DProvenceVilla(root, 0.72);
+    case 'provence_villa_mini': {
+      const glbHouse = instantiateGLB('house', 0.82);
+      if (glbHouse) root.add(glbHouse.wrapper);
+      else build3DProvenceVilla(root, 0.72);
       break;
+    }
     case 'cutaway_cafe_mini':
       build3DCutawayCafe(root, 0.72, lights);
       break;
@@ -1822,6 +1899,19 @@ export function buildIndoorRoomEnvironment(stageCfg) {
   floor.userData.surfaceZone = 'floor';
   placementTargets.floors.push(floor);
 
+  // 인테리어 모드 전용 실내 3D 바닥 배치 그리드
+  const gridDivs = Math.max(8, Math.round(Math.max(W, D) * 2));
+  const floorGrid = new THREE.GridHelper(Math.max(W, D) - 0.3, gridDivs, 0x76B843, 0xD8BE98);
+  floorGrid.position.set(0, 0.068, 0);
+  if (Array.isArray(floorGrid.material)) {
+    floorGrid.material.forEach((m) => { m.transparent = true; m.opacity = 0.55; });
+  } else {
+    floorGrid.material.transparent = true;
+    floorGrid.material.opacity = 0.55;
+  }
+  floorGrid.visible = false;
+  envGroup.add(floorGrid);
+
   const backWall = addPart(envGroup, boxGeo, creamWallMat, 0, H / 2, -halfD, 0, 0, 0, W, H, 0.28);
   const leftWall = addPart(envGroup, boxGeo, creamWallMat, -halfW, H / 2, 0, 0, 0, 0, 0.28, H, D);
   placementTargets.walls.push(backWall, leftWall);
@@ -1880,11 +1970,11 @@ export function buildIndoorRoomEnvironment(stageCfg) {
     loftBounds = { minX: -halfW + 0.3, maxX: halfW - 0.3, minZ: -halfD + 0.3, maxZ: loftZ + loftDepth / 2 + 0.15, loftY };
   }
 
-  return { envGroup, placementTargets, walkColliders, stairZone, loftBounds, exitDoor };
+  return { envGroup, placementTargets, walkColliders, stairZone, loftBounds, exitDoor, floorGrid };
 }
 
-// ==================== 7. 아바타 (투톤 염색 헤어/의상 · 관절 리그) & 8종 원형 도구 ====================
-export function buildAvatarMesh(avatarCfg, catalogs, worldScale = 0.78) {
+// ==================== 7. 아바타 (player.glb 1.0 기준 정규화 + AnimationMixer + 폴백) & 8종 원형 도구 ====================
+export function buildAvatarMesh(avatarCfg, catalogs, worldScale = 1.0) {
   const sp = catalogs.species.find((s) => s.id === avatarCfg.species) || catalogs.species[0];
   const col = catalogs.colors.find((c) => c.id === avatarCfg.color) || catalogs.colors[0];
   const outfitAccent = catalogs.colors.find((c) => c.id === (avatarCfg.outfitAccentColor || '')) || col;
@@ -1893,7 +1983,26 @@ export function buildAvatarMesh(avatarCfg, catalogs, worldScale = 0.78) {
   const eyeCfg = (catalogs.eyes || []).find((e) => e.id === avatarCfg.eye) || { pupilHex: '#4E3629' };
 
   const g = new THREE.Group();
-  addContactShadow(g, 1.25, 1.25, 0.016);
+  addContactShadow(g, 1.18, 1.18, 0.016);
+
+  // 주인공(landlord) 선택 시 Meshy player.glb(키 1.0 기준 정규화 + 스켈레탈 애니메이션) 우선 적용!
+  if (sp.id === 'landlord') {
+    const glbPlayer = instantiateGLB('player', worldScale);
+    if (glbPlayer) {
+      g.add(glbPlayer.wrapper);
+      const armR = new THREE.Group();
+      armR.position.set(0.32 * worldScale, 0.58 * worldScale, 0.16 * worldScale);
+      const armL = new THREE.Group();
+      armL.position.set(-0.32 * worldScale, 0.58 * worldScale, 0.16 * worldScale);
+      const legL = new THREE.Group();
+      const legR = new THREE.Group();
+      g.add(armR, armL, legL, legR);
+      g.userData.rig = { legL, legR, armL, armR };
+      g.userData.glbPlayer = glbPlayer;
+      g.userData.isGLB = true;
+      return g;
+    }
+  }
 
   // 분재 거북이 타이쿤 전용 3D 입체 캐릭터
   if (sp.id === 'turtle') {
