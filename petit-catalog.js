@@ -268,14 +268,14 @@ export const PLANET_MISSIONS = [
   {
     id: 'quest_3_first_harvest',
     stepNum: 3,
-    title: '메인 임무 3 · [첫 농사와 수확]',
-    desc: '🚜 삽 경작 ➔ 🌱 씨앗 파종 ➔ 💧 물주기 후 다 자란 작물 3개 수확해 골드 벌기',
-    targetHint: 'crop',
+    title: '메인 임무 3 · [첫 농사와 출하 상자 판매]',
+    desc: '🚜 삽 경작 ➔ 🌱 파종 ➔ 💧 물주기 후 작물 3개 수확하여 오두막 옆 📦 3D 나무 출하 상자에 판매하기',
+    targetHint: 'shipping_box',
     unlocksTools: ['rod', 'hammer'],
     unlockBannerTitle: '🎣 3D 낚싯대 & 🔨 3D 건축 망치(꾸미기/지형변형) 해금!',
-    unlockBannerDesc: '남쪽 해변에서 3D 물고기를 낚고, [🔨 꾸미기]에서 자유 밭·거목 조경과 계단식 언덕·폭포 지형 변형을 즐겨보세요!',
-    check: (st) => (st.gatherStats?.crops || 0) >= 3,
-    progressText: (st) => `작물 수확 ${Math.min(3, st.gatherStats?.crops || 0)}/3`,
+    unlockBannerDesc: '남쪽 해변에서 3D 물고기를 낚고, [🔨 꾸미기] 슬림 글래스 독에서 자유 밭·거목 조경과 계단식 언덕·폭포 지형 변형을 즐겨보세요!',
+    check: (st) => (st.gatherStats?.crops || 0) >= 3 && (st.gatherStats?.shipped || 0) >= 1,
+    progressText: (st) => `수확 ${Math.min(3, st.gatherStats?.crops || 0)}/3 · 출하 판매 ${Math.min(1, st.gatherStats?.shipped || 0)}/1`,
     rewardCoins: 240
   },
   {

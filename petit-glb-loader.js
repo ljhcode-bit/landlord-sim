@@ -1,10 +1,10 @@
-// 쁘띠 플래닛(Petit Planet) — 100% 리얼 3D GLB 로더 · Box3 황금비율 정규화 · AnimationMixer 연동 모듈
+// 쁘띠 플래닛(Petit Planet) — 100% Meshy 리얼 3D GLB 로더 · 1.8m Box3 정밀 정규화 · PBR/서브서피스 셰이딩 · 스켈레탈 본 바인더
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 
-// 캐릭터 기본 키(1.0 기준 단위 = 1.15m) 대비 쁘띠 플래닛 황금 비율 정의
-export const PLAYER_UNIT_HEIGHT = 1.15;
+// STEP 0.3: 캐릭터 기준 키 1.8m 대비 실제 월드 스케일 정규화 (집 4.5배, 거목 3.8배, 출하 상자 0.9배)
+export const PLAYER_UNIT_HEIGHT = 1.8;
 
 export const GLB_ASSET_SPECS = {
   player: {
@@ -14,27 +14,51 @@ export const GLB_ASSET_SPECS = {
     fitMode: 'height',
     anchorBottom: true
   },
-  tree: {
-    url: './assets/models/tree.glb',
-    goldenRatio: 3.2,
+  player_tpose: {
+    url: './assets/models/player_tpose.glb',
+    goldenRatio: 1.0,
+    fitMode: 'height',
+    anchorBottom: true
+  },
+  coco: {
+    url: './assets/models/coco.glb',
+    goldenRatio: 0.92,
     fitMode: 'height',
     anchorBottom: true
   },
   house: {
     url: './assets/models/house.glb',
-    goldenRatio: 4.0,
+    goldenRatio: 4.5,
+    fitMode: 'height',
+    anchorBottom: true
+  },
+  tree: {
+    url: './assets/models/tree.glb',
+    goldenRatio: 3.8,
+    fitMode: 'height',
+    anchorBottom: true
+  },
+  world_tree: {
+    url: './assets/models/world_tree.glb',
+    goldenRatio: 5.2,
+    fitMode: 'height',
+    anchorBottom: true
+  },
+  shipping_box: {
+    url: './assets/models/shipping_box.glb',
+    goldenRatio: 0.9,
     fitMode: 'height',
     anchorBottom: true
   },
   crop: {
     url: './assets/models/crop.glb',
-    goldenRatio: 0.6,
+    goldenRatio: 0.52,
     fitMode: 'height',
     anchorBottom: true
   },
   fish: {
     url: './assets/models/fish.glb',
-    goldenRatio: 0.5,
+    goldenRatio: 0.45,
     fitMode: 'maxDim',
     anchorBottom: false
   }
@@ -44,24 +68,51 @@ const gltfLoader = new GLTFLoader();
 const glbRegistry = new Map();
 let preloadPromise = null;
 
+// 플라스틱/목탁 번들거림 방지 + 수직 접촉 AO + 캐릭터 따뜻한 서브서피스 음영 보정 셰이더
 export function applyVolumetricGradientAO(mat, opts = {}) {
   if (!mat || mat.userData?.hasVolAO) return mat;
   const minY = opts.minY ?? 0.0;
-  const maxY = Math.max(minY + 0.25, opts.maxY ?? 2.5);
-  const shadowColor = new THREE.Color(opts.shadowHex || '#274546');
-  const topTint = new THREE.Color(opts.topHex || '#E2F6EC');
-  const aoStrength = opts.aoStrength ?? 0.48;
-  const topBoost = opts.topBoost ?? 0.14;
+  const maxY = Math.max(minY + 0.25, opts.maxY ?? 3.0);
+  const shadowColor = new THREE.Color(opts.shadowHex || '#13361F');
+  const topTint = new THREE.Color(opts.topHex || '#FFF8EA');
+  const sssColor = new THREE.Color(opts.sssHex || '#FFD8C8');
+  const aoStrength = opts.aoStrength ?? 0.44;
+  const topBoost = opts.topBoost ?? 0.16;
+  const sssBoost = opts.sssBoost ?? 0.0;
+
+  mat.userData = {
+    ...(mat.userData || {}),
+    hasVolAO: true,
+    aoUniforms: {
+      uAoMinY: { value: minY },
+      uAoMaxY: { value: maxY },
+      uAoShadowCol: { value: shadowColor },
+      uAoTopCol: { value: topTint },
+      uSssCol: { value: sssColor },
+      uAoStrength: { value: aoStrength },
+      uAoTopBoost: { value: topBoost },
+      uSssBoost: { value: sssBoost },
+      uTintColA: { value: new THREE.Color(0xffffff) },
+      uTintColB: { value: new THREE.Color(0xffffff) },
+      uTintMix: { value: 0.0 }
+    }
+  };
 
   mat.onBeforeCompile = (shader) => {
-    shader.uniforms.uAoMinY = { value: minY };
-    shader.uniforms.uAoMaxY = { value: maxY };
-    shader.uniforms.uAoShadowCol = { value: shadowColor };
-    shader.uniforms.uAoTopCol = { value: topTint };
-    shader.uniforms.uAoStrength = { value: aoStrength };
-    shader.uniforms.uAoTopBoost = { value: topBoost };
+    const u = mat.userData.aoUniforms;
+    shader.uniforms.uAoMinY = u.uAoMinY;
+    shader.uniforms.uAoMaxY = u.uAoMaxY;
+    shader.uniforms.uAoShadowCol = u.uAoShadowCol;
+    shader.uniforms.uAoTopCol = u.uAoTopCol;
+    shader.uniforms.uSssCol = u.uSssCol;
+    shader.uniforms.uAoStrength = u.uAoStrength;
+    shader.uniforms.uAoTopBoost = u.uAoTopBoost;
+    shader.uniforms.uSssBoost = u.uSssBoost;
+    shader.uniforms.uTintColA = u.uTintColA;
+    shader.uniforms.uTintColB = u.uTintColB;
+    shader.uniforms.uTintMix = u.uTintMix;
 
-    shader.vertexShader = `varying float vWorldY;\nvarying vec3 vWorldNormalAO;\n` + shader.vertexShader.replace(
+    shader.vertexShader = `varying float vWorldY;\nvarying float vLocalY;\nvarying vec3 vWorldNormalAO;\n` + shader.vertexShader.replace(
       '#include <worldpos_vertex>',
       `#include <worldpos_vertex>
        vec4 aoWp = vec4( transformed, 1.0 );
@@ -70,6 +121,7 @@ export function applyVolumetricGradientAO(mat, opts = {}) {
        #endif
        aoWp = modelMatrix * aoWp;
        vWorldY = aoWp.y;
+       vLocalY = position.y;
        vWorldNormalAO = normalize( mat3( modelMatrix ) * objectNormal );`
     );
 
@@ -78,30 +130,49 @@ export function applyVolumetricGradientAO(mat, opts = {}) {
       uniform float uAoMaxY;
       uniform vec3 uAoShadowCol;
       uniform vec3 uAoTopCol;
+      uniform vec3 uSssCol;
       uniform float uAoStrength;
       uniform float uAoTopBoost;
+      uniform float uSssBoost;
+      uniform vec3 uTintColA;
+      uniform vec3 uTintColB;
+      uniform float uTintMix;
       varying float vWorldY;
+      varying float vLocalY;
       varying vec3 vWorldNormalAO;
     \n` + shader.fragmentShader.replace(
       '#include <dithering_fragment>',
-      `float hNorm = clamp((vWorldY - uAoMinY) / max(0.15, uAoMaxY - uAoMinY), 0.0, 1.0);
+      `float hNorm = clamp((vWorldY - uAoMinY) / max(0.20, uAoMaxY - uAoMinY), 0.0, 1.0);
        float upFacing = clamp(vWorldNormalAO.y * 0.5 + 0.5, 0.0, 1.0);
-       float creviceAO = smoothstep(0.0, 0.55, hNorm) * mix(0.52, 1.0, upFacing);
-       gl_FragColor.rgb = mix(gl_FragColor.rgb * uAoShadowCol * 1.45, gl_FragColor.rgb, mix(1.0 - uAoStrength, 1.0, creviceAO));
-       float crownSun = smoothstep(0.58, 1.0, hNorm) * smoothstep(0.45, 0.95, upFacing);
-       gl_FragColor.rgb = mix(gl_FragColor.rgb, gl_FragColor.rgb * uAoTopCol * 1.18, crownSun * uAoTopBoost);
+       if (uTintMix > 0.001) {
+         vec3 gradTint = mix(uTintColB, uTintColA, hNorm);
+         gl_FragColor.rgb = mix(gl_FragColor.rgb, gl_FragColor.rgb * gradTint * 1.25, uTintMix);
+       }
+       float creviceAO = smoothstep(0.0, 0.52, hNorm) * mix(0.55, 1.0, upFacing);
+       gl_FragColor.rgb = mix(gl_FragColor.rgb * uAoShadowCol * 1.48, gl_FragColor.rgb, mix(1.0 - uAoStrength, 1.0, creviceAO));
+       float crownSun = smoothstep(0.56, 1.0, hNorm) * smoothstep(0.45, 0.96, upFacing);
+       gl_FragColor.rgb = mix(gl_FragColor.rgb, gl_FragColor.rgb * uAoTopCol * 1.16, crownSun * uAoTopBoost);
+       if (uSssBoost > 0.001) {
+         float wrapSide = 1.0 - abs(vWorldNormalAO.y);
+         gl_FragColor.rgb += uSssCol * wrapSide * uSssBoost;
+       }
        #include <dithering_fragment>`
     );
   };
-  mat.userData = { ...(mat.userData || {}), hasVolAO: true };
-  mat.customProgramCacheKey = () => `vol_ao_${minY.toFixed(1)}_${maxY.toFixed(1)}_${opts.shadowHex || 'd'}`;
+
+  mat.customProgramCacheKey = () => 'petit_pbr_sss_ao_v5';
   mat.needsUpdate = true;
   return mat;
 }
 
 function tuneGLBMaterials(rootObj, assetKey = '') {
-  const isFoliage = assetKey === 'tree' || assetKey === 'crop';
-  const maxY = assetKey === 'house' ? 4.4 : assetKey === 'tree' ? 3.6 : assetKey === 'player' ? 1.15 : 0.8;
+  const isFoliage = assetKey === 'tree' || assetKey === 'world_tree' || assetKey === 'crop';
+  const isCharacter = assetKey === 'player' || assetKey === 'player_tpose' || assetKey === 'coco';
+  const maxY = assetKey === 'world_tree' ? 9.0
+    : assetKey === 'house' ? 7.8
+      : assetKey === 'tree' ? 6.6
+        : isCharacter ? 1.8
+          : 1.5;
 
   rootObj.traverse((node) => {
     if (!node.isMesh) return;
@@ -115,27 +186,33 @@ function tuneGLBMaterials(rootObj, assetKey = '') {
       const mat = origMat.clone();
       if (mat.map) {
         mat.map.colorSpace = THREE.SRGBColorSpace;
+        mat.map.anisotropy = 4;
         mat.map.needsUpdate = true;
       }
       if (mat.emissiveMap) {
         mat.emissiveMap.colorSpace = THREE.SRGBColorSpace;
       }
+      // STEP 0.3: 목탁·플라스틱 번들거림 방지 (거칠기 0.65 ~ 0.80, 부드러운 반사광 envMapIntensity 1.1)
       if (typeof mat.metalness === 'number') {
-        mat.metalness = Math.min(mat.metalness, 0.12);
+        mat.metalness = Math.min(mat.metalness, 0.10);
       }
       if (typeof mat.roughness === 'number') {
-        mat.roughness = isFoliage ? 0.72 : Math.max(mat.roughness, 0.52);
+        const targetRough = isFoliage ? 0.74 : isCharacter ? 0.68 : 0.72;
+        mat.roughness = THREE.MathUtils.clamp(Math.max(mat.roughness || targetRough, 0.65), 0.65, 0.80);
       }
-      if (typeof mat.envMapIntensity === 'number') {
-        mat.envMapIntensity = 0.65;
+      if ('envMapIntensity' in mat) {
+        mat.envMapIntensity = 1.1;
       }
+
       applyVolumetricGradientAO(mat, {
         minY: 0.0,
         maxY,
-        shadowHex: isFoliage ? '#13361F' : '#1E2D3D',
-        topHex: isFoliage ? '#AEEB7C' : '#FFF8EA',
-        aoStrength: isFoliage ? 0.62 : 0.46,
-        topBoost: isFoliage ? 0.30 : 0.14
+        shadowHex: isFoliage ? '#12351E' : isCharacter ? '#3E2E3A' : '#1E2D3B',
+        topHex: isFoliage ? '#B2F084' : '#FFF8EC',
+        sssHex: '#FFCFB8',
+        aoStrength: isFoliage ? 0.56 : isCharacter ? 0.28 : 0.42,
+        topBoost: isFoliage ? 0.26 : 0.14,
+        sssBoost: isCharacter ? 0.055 : 0.0
       });
       return mat;
     });
@@ -171,7 +248,6 @@ export function normalizeObjectToGoldenRatio(modelScene, goldenRatio = 1.0, fitM
   const normCenter = normBox.getCenter(new THREE.Vector3());
   const normSize = normBox.getSize(new THREE.Vector3());
 
-  // X·Z 중심 정렬 + 바닥(y = 0) 정확 안착 (어류는 수면 중심 정렬)
   modelScene.position.x -= normCenter.x;
   modelScene.position.z -= normCenter.z;
   if (anchorBottom) {
@@ -184,15 +260,32 @@ export function normalizeObjectToGoldenRatio(modelScene, goldenRatio = 1.0, fitM
   return { wrapper, height: normSize.y, size: normSize };
 }
 
-function findRightHandBone(rootObj) {
-  let hand = null;
+export function findRigBones(rootObj) {
+  const bones = {
+    hips: null,
+    spine: null,
+    head: null,
+    rightArm: null,
+    leftArm: null,
+    rightForeArm: null,
+    leftForeArm: null,
+    rightHand: null,
+    leftHand: null
+  };
   rootObj.traverse((n) => {
-    if (hand || !n.isBone) return;
-    if (/righthand|hand_r|hand\.r|r_hand|mixamorig.*righthand|arm_r|forearm_r/i.test(n.name || '')) {
-      hand = n;
-    }
+    if (!n.isBone) return;
+    const nm = (n.name || '').toLowerCase();
+    if (!bones.hips && /hips|pelvis|root/i.test(nm)) bones.hips = n;
+    if (!bones.spine && /spine02|spine2|chest|upperchest|spine1|spine/i.test(nm)) bones.spine = n;
+    if (!bones.head && /^head$|mixamorig.*head$/i.test(nm)) bones.head = n;
+    if (!bones.rightHand && /righthand|hand_r|hand\.r|r_hand/i.test(nm)) bones.rightHand = n;
+    if (!bones.leftHand && /lefthand|hand_l|hand\.l|l_hand/i.test(nm)) bones.leftHand = n;
+    if (!bones.rightForeArm && /rightforearm|forearm_r|lowerarm_r/i.test(nm)) bones.rightForeArm = n;
+    if (!bones.leftForeArm && /leftforearm|forearm_l|lowerarm_l/i.test(nm)) bones.leftForeArm = n;
+    if (!bones.rightArm && (/rightarm|upperarm_r|arm_r/i.test(nm) && !/fore/i.test(nm))) bones.rightArm = n;
+    if (!bones.leftArm && (/leftarm|upperarm_l|arm_l/i.test(nm) && !/fore/i.test(nm))) bones.leftArm = n;
   });
-  return hand;
+  return bones;
 }
 
 function loadSingleGLTF(url) {
@@ -201,8 +294,8 @@ function loadSingleGLTF(url) {
   });
 }
 
-export function preloadPetitGLBModels(onLoadedCallback = null) {
-  if (preloadPromise) return preloadPromise;
+export function preloadPetitGLBModels(onLoadedCallback = null, forceReload = false) {
+  if (preloadPromise && !forceReload) return preloadPromise;
 
   const cacheBust = `?v=${Date.now()}`;
   const entries = Object.entries(GLB_ASSET_SPECS);
@@ -217,7 +310,7 @@ export function preloadPetitGLBModels(onLoadedCallback = null) {
           if (runGltf?.animations?.length) {
             runGltf.animations.forEach((clip, idx) => {
               const c = clip.clone();
-              c.name = c.name || `run_${idx}`;
+              c.name = `run_${idx}_${c.name || 'clip'}`;
               extraClips.push(c);
             });
           }
@@ -281,7 +374,7 @@ export function instantiateGLB(key, customRatioMultiplier = 1.0) {
     record.spec.anchorBottom
   );
 
-  const handBone = hasSkinnedMesh ? findRightHandBone(clonedScene) : null;
+  const rigBones = hasSkinnedMesh ? findRigBones(clonedScene) : null;
   let mixer = null;
   let walkAction = null;
   let runAction = null;
@@ -293,13 +386,18 @@ export function instantiateGLB(key, customRatioMultiplier = 1.0) {
     if (walkClip) {
       walkAction = mixer.clipAction(walkClip);
       walkAction.play();
-      walkAction.paused = false;
       walkAction.setEffectiveWeight(1.0);
       walkAction.setEffectiveTimeScale(0.0);
     }
     if (runClip && runClip !== walkClip) {
       runAction = mixer.clipAction(runClip);
+      runAction.play();
+      runAction.setEffectiveWeight(0.0);
+      runAction.setEffectiveTimeScale(1.15);
     }
+    // 즉시 0.22초 워킹 프레임을 샘플링하여 기본 T-포즈 대신 팔을 자연스럽게 내린 대기 자세로 초기화!
+    mixer.setTime(0.22);
+    clonedScene.updateMatrixWorld(true);
   }
 
   return {
@@ -308,7 +406,8 @@ export function instantiateGLB(key, customRatioMultiplier = 1.0) {
     height,
     size,
     hasSkinnedMesh,
-    handBone,
+    rigBones,
+    handBone: rigBones?.rightHand || null,
     mixer,
     walkAction,
     runAction,

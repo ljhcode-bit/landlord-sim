@@ -1,4 +1,4 @@
-// 쁘띠 플래닛(Petit Planet) — 리얼 대자연 오픈필드 · 수평 눈높이 카메라 · 소원의 세계수 · 4탭 조경/지형변형 · 정밀 농사 메인 엔진
+// 쁘띠 플래닛(Petit Planet) — 100% Meshy 리얼 3D GLB · InstancedMesh 풀잎 · 코코 스토리 · 출하 상자 · 스마트 오토 스왑 메인 엔진
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -20,7 +20,6 @@ import {
   SPACE_STAGES,
   ITEM_CATEGORIES,
   FURNITURE_CATALOG,
-  SYNERGY_SETS,
   NEIGHBOR_VILLAGES,
   DRESSUP_CATEGORIES,
   DRESSUP_PARTS,
@@ -37,6 +36,8 @@ import {
   getCurvedDomeOffset,
   buildPlanetTerrainMesh,
   buildLushGiantTreeMesh,
+  buildCocoGuideMesh,
+  buildShippingBoxMesh,
   buildCustomWorldTreeMesh,
   buildCropPlotMesh,
   buildMintTargetGridFrame,
@@ -65,10 +66,11 @@ import { getSkyGradientTexture, getStardustGlowTexture } from './petit-textures.
 import { preloadPetitGLBModels, instantiateGLB, getLoadedGLBStatus, PLAYER_UNIT_HEIGHT } from './petit-glb-loader.js';
 import { createSystemsController } from './petit-systems.js';
 
-const SAVE_KEY = 'petit_planet_lush_nature_v12';
-const STARTER_CABIN_POS = { x: -11.5, z: -5.5 };
+const SAVE_KEY = 'petit_planet_meshy_glb_v13';
+const STARTER_CABIN_POS = { x: -12.8, z: -6.2 };
+const SHIPPING_BOX_POS = { x: -10.2, z: 0.4 };
+const COCO_GUIDE_POS = { x: 2.6, z: 2.1 };
 
-// ==================== 5배 확장 오픈필드 기본 자연 지형 생성기 (중앙 대초원 + 외곽 계단식 흙 절벽 + 남쪽 해변) ====================
 function createDefaultOpenFieldTerrain() {
   const grid = [];
   for (let gz = 0; gz < GRID_N; gz++) {
@@ -79,7 +81,6 @@ function createDefaultOpenFieldTerrain() {
       let waterfall = false;
       let decal = null;
 
-      // 북쪽·동쪽·서쪽 외곽 계단식 갈색 흙 절벽 언덕 (자연스럽게 걸어 올라갈 수 있는 1단/2단/3단 단차)
       if (gz <= 1) h = 3;
       else if (gz === 2) h = 2;
       else if (gz === 3 && (gx <= 8 || gx >= 14)) h = 1;
@@ -90,7 +91,6 @@ function createDefaultOpenFieldTerrain() {
       if (gx >= 22 && gz < 18) h = Math.max(h, 2);
       else if (gx === 21 && gz < 17) h = Math.max(h, 1);
 
-      // 북동쪽 절벽에서 초원 시냇물로 쏟아지는 천연 폭포 & 맑은 시냇물 + 나무 다리
       if (gx === 17 && gz === 2) {
         h = 2;
         waterfall = true;
@@ -101,14 +101,12 @@ function createDefaultOpenFieldTerrain() {
         if (gz === 10 || gz === 11) decal = 'wood_bridge';
       }
 
-      // 남쪽 탁 트인 코발트 바다 수변 (gz >= 21)
       if (gz >= 21) {
         h = 0;
         water = true;
       }
 
-      // 초라한 오두막 앞 ~ 중앙 소원 화단을 잇는 자연스러운 시골 오솔길 조금
-      if (!water && h === 0 && gz === 11 && gx >= 8 && gx <= 11) {
+      if (!water && h === 0 && gz === 11 && gx >= 7 && gx <= 11) {
         decal = 'dirt_path';
       }
 
@@ -120,32 +118,29 @@ function createDefaultOpenFieldTerrain() {
 }
 
 function createStarterCropPlots() {
-  // 오두막 남쪽 초원에 자리한 초기 2×2 농사 구획 (미경작 상태 포함하여 삽질 ➔ 파종 ➔ 물주기 즉시 체험 가능)
   return [
-    { id: 'p0', x: -9.2, z: 4.2, tilled: false, cropId: null, watered: false, stage: 0, growTimer: 0 },
-    { id: 'p1', x: -6.8, z: 4.2, tilled: false, cropId: null, watered: false, stage: 0, growTimer: 0 },
-    { id: 'p2', x: -9.2, z: 6.6, tilled: false, cropId: null, watered: false, stage: 0, growTimer: 0 },
-    { id: 'p3', x: -6.8, z: 6.6, tilled: false, cropId: null, watered: false, stage: 0, growTimer: 0 }
+    { id: 'p0', x: -10.0, z: 4.5, tilled: false, cropId: null, watered: false, stage: 0, growTimer: 0 },
+    { id: 'p1', x: -7.2, z: 4.5, tilled: false, cropId: null, watered: false, stage: 0, growTimer: 0 },
+    { id: 'p2', x: -10.0, z: 7.3, tilled: false, cropId: null, watered: false, stage: 0, growTimer: 0 },
+    { id: 'p3', x: -7.2, z: 7.3, tilled: false, cropId: null, watered: false, stage: 0, growTimer: 0 }
   ];
 }
 
 function createStarterTrees() {
-  // 66m×66m 드넓은 오픈필드 곳곳에 여유 있고 웅장하게 배치된 다층 거목 14그루
   return [
-    { id: 'tr_0', x: -16.5, z: -12.0, variant: 'oak' },
-    { id: 'tr_1', x: -6.2, z: -13.5, variant: 'oak' },
-    { id: 'tr_2', x: 5.8, z: -13.2, variant: 'fruit' },
-    { id: 'tr_3', x: 14.2, z: -12.5, variant: 'oak' },
-    { id: 'tr_4', x: -18.0, z: -1.5, variant: 'oak' },
-    { id: 'tr_5', x: -16.8, z: 8.5, variant: 'fruit' },
-    { id: 'tr_6', x: 8.8, z: -4.2, variant: 'oak' },
-    { id: 'tr_7', x: 18.5, z: -2.0, variant: 'oak' },
-    { id: 'tr_8', x: 9.5, z: 6.5, variant: 'fruit' },
-    { id: 'tr_9', x: 18.8, z: 8.2, variant: 'oak' },
-    { id: 'tr_10', x: -14.0, z: 15.2, variant: 'oak' },
-    { id: 'tr_11', x: 2.5, z: 14.8, variant: 'oak' },
-    { id: 'tr_12', x: 15.0, z: 15.0, variant: 'fruit' },
-    { id: 'tr_13', x: -4.8, z: -6.8, variant: 'flower_bush' }
+    { id: 'tr_0', x: -18.5, z: -13.5, variant: 'oak' },
+    { id: 'tr_1', x: -6.8, z: -15.0, variant: 'oak' },
+    { id: 'tr_2', x: 6.4, z: -14.8, variant: 'fruit' },
+    { id: 'tr_3', x: 15.8, z: -13.8, variant: 'oak' },
+    { id: 'tr_4', x: -19.5, z: -1.8, variant: 'oak' },
+    { id: 'tr_5', x: -18.2, z: 9.5, variant: 'fruit' },
+    { id: 'tr_6', x: 9.8, z: -4.8, variant: 'oak' },
+    { id: 'tr_7', x: 20.2, z: -2.2, variant: 'oak' },
+    { id: 'tr_8', x: 10.5, z: 7.2, variant: 'fruit' },
+    { id: 'tr_9', x: 20.5, z: 9.0, variant: 'oak' },
+    { id: 'tr_10', x: -15.5, z: 16.5, variant: 'oak' },
+    { id: 'tr_11', x: 3.2, z: 16.2, variant: 'oak' },
+    { id: 'tr_12', x: 16.5, z: 16.5, variant: 'fruit' }
   ];
 }
 
@@ -164,6 +159,7 @@ function createDefaultState() {
     unlockedQuestIds: [],
     claimedMissionIds: [],
     pinnedMissionId: 'quest_1_wish_seed',
+    prologueSeen: false,
     neighborVisitUnlocked: false,
     visitingVillageId: null,
     cheeredVillages: [],
@@ -180,14 +176,14 @@ function createDefaultState() {
     previewRotY: 0,
     birdEyeOverride: false,
     cottageBuild: {
-      stage: 0,       // 0: 초라한 시작 통나무 오두막, 1~3: 4단계 증축 공사 중, 4: 증축 완공!
+      stage: 0,
       progress: 0,
       upgraded: false,
       infusedMineral: null
     },
     builtNewCottage: false,
     worldTree: {
-      level: 0,       // 0: 중앙 빈 소원 화단 ➔ Lv.1~5 절차적 DNA 진화 세계수!
+      level: 0,
       exp: 0,
       waterCount: 0,
       dna: { forest: 0, sea: 0, mineral: 0, blossom: 0 }
@@ -197,6 +193,7 @@ function createDefaultState() {
       wildflowers: 0,
       trees: 0,
       crops: 0,
+      shipped: 0,
       fish: 0,
       minerals: 0,
       landscaped: 0
@@ -217,8 +214,9 @@ let backupHomeSnapshot = null;
 let systems = null;
 let introActive = true;
 let radialWheelOpen = false;
+let cocoCloseupActive = false;
+let manualToolHoldUntil = 0;
 
-// ==================== Three.js 씬 · 카메라 · 조명 · 렌더러 변수 ====================
 let scene = null;
 let camera = null;
 let renderer = null;
@@ -232,6 +230,9 @@ let planetRefs = null;
 let indoorRefs = null;
 let worldAvatarMesh = null;
 let worldTreeMesh = null;
+let cocoGuideMesh = null;
+let shippingBoxMesh = null;
+let shippingBoxBounce = 0;
 let cabinHouseMesh = null;
 let mintTargetFrame = null;
 let ghostGroup = null;
@@ -247,7 +248,6 @@ const poppingDrops = [];
 
 const raycaster = new THREE.Raycaster();
 const pointerNdc = new THREE.Vector2(0, 0);
-let usePointerRay = false;
 let currentSnapPose = null;
 let currentTargetInfo = null;
 let movingOriginBackup = null;
@@ -255,26 +255,25 @@ let movingOriginBackup = null;
 let toolUnlockStage = null;
 let dressupStudio = null;
 
-// STEP 1.3: 낮은 수평 3인칭 백뷰 카메라 리그 (높이 2.15m · 거리 5.8m · 부각 12°)
+// STEP 1.2: 평소 y=2.1m · 거리 6.0m · 피치 12° 낮은 수평 카메라 / 꾸미기·정밀농사 시 38° · 높이 7.5m 조감도 자동 전환!
 const camRig = {
   yaw: 0.0,
   targetYaw: 0.0,
   pitchDeg: 12.0,
   targetPitchDeg: 12.0,
-  dist: 5.8,
-  targetDist: 5.8,
-  focus: new THREE.Vector3(0, 1.05, 4.2)
+  dist: 6.0,
+  targetDist: 6.0,
+  focus: new THREE.Vector3(0, 1.0, 5.2)
 };
 
 const player = {
-  pos: new THREE.Vector3(0, 0, 4.6),
+  pos: new THREE.Vector3(0, 0, 5.2),
   velY: 0,
   onGround: true,
   facingYaw: Math.PI,
-  speed: 6.2,
+  speed: 6.8,
   bobPhase: 0,
   keys: { w: false, a: false, s: false, d: false },
-  walkTarget: null,
   draggingLook: false,
   dragPointerId: null,
   dragMovedPx: 0,
@@ -282,8 +281,7 @@ const player = {
   lastPointerY: 0,
   actionType: null,
   actionDuration: 0,
-  actionElapsed: 0,
-  emoteTimer: 0
+  actionElapsed: 0
 };
 
 const joystick = {
@@ -296,7 +294,6 @@ const joystick = {
   maxRadius: 42
 };
 
-// ==================== 유틸리티 & 뷰포트 좌표 보정 ====================
 function getLogicalViewport() {
   const gc = document.getElementById('game-container');
   if (!gc) return { width: window.innerWidth, height: window.innerHeight, left: 0, top: 0 };
@@ -366,7 +363,19 @@ function loadState() {
   }
 }
 
-function resetToNewGame() {
+function openCocoPrologueDialog() {
+  cocoCloseupActive = true;
+  document.getElementById('pp-coco-dialog')?.classList.remove('hidden');
+}
+
+function closeCocoPrologueDialog() {
+  cocoCloseupActive = false;
+  state.prologueSeen = true;
+  document.getElementById('pp-coco-dialog')?.classList.add('hidden');
+  saveState();
+}
+
+function resetToNewGame(triggerPrologue = true) {
   try {
     localStorage.clear();
   } catch (_) {}
@@ -375,21 +384,27 @@ function resetToNewGame() {
   Object.keys(state).forEach((k) => { delete state[k]; });
   Object.assign(state, fresh);
   closeModal('pp-modal-subapp');
-  player.pos.set(0, getTerrainHeightWorld(0, 4.6), 4.6);
-  player.facingYaw = Math.PI;
-  player.walkTarget = null;
-  camRig.yaw = 0;
-  camRig.targetYaw = 0;
+
+  player.pos.set(0.4, getTerrainHeightWorld(0.4, 5.2), 5.2);
+  player.facingYaw = Math.PI * 0.92;
+  camRig.yaw = 0.0;
+  camRig.targetYaw = 0.0;
   camRig.pitchDeg = 12.0;
   camRig.targetPitchDeg = 12.0;
-  camRig.dist = 5.8;
-  camRig.targetDist = 5.8;
+  camRig.dist = 6.0;
+  camRig.targetDist = 6.0;
+  manualToolHoldUntil = 0;
+
   syncRadialWheelUI('hand');
   rebuildWorld();
   refreshAvatarVisuals();
   applyAtmosphere();
   updateHUD();
   saveState();
+
+  if (triggerPrologue) {
+    openCocoPrologueDialog();
+  }
 }
 
 function isToolUnlocked(toolId) {
@@ -397,24 +412,20 @@ function isToolUnlocked(toolId) {
   return Array.isArray(state.unlockedTools) && state.unlockedTools.includes(toolId);
 }
 
-function getActiveTerrainGrid() {
-  return state.terrain;
-}
-
 function getTerrainHeightWorld(wx, wz) {
   if (state.currentZone === 'indoor') return 0;
   const g = worldToGrid(wx, wz);
   const dome = getCurvedDomeOffset(wx, wz);
   if (!g) return dome;
-  const cell = getActiveTerrainGrid()[g.gz]?.[g.gx];
+  const cell = state.terrain[g.gz]?.[g.gx];
   if (!cell) return dome;
   if (cell.water) {
-    return cell.decal === 'wood_bridge' ? dome + 0.14 : dome - 0.25;
+    return cell.decal === 'wood_bridge' ? dome + 0.14 : dome - 0.28;
   }
   return cell.h * ELEV_STEP + dome;
 }
 
-// ==================== UI 마운트 (2단계 인트로 + 레퍼런스 미니멀 HUD + 4탭 꾸미기 + 드레스업 스튜디오) ====================
+// ==================== STEP 6.3: 중복 없는 클린 가로 HUD & 코코 스토리 대화창 & 슬림 글래스 독 마운트 ====================
 function mountUI(hadSave) {
   const container = document.getElementById('game-container');
   if (!container) return;
@@ -435,10 +446,10 @@ function mountUI(hadSave) {
   container.innerHTML = `
     <div id="petit-planet-canvas-wrap"></div>
 
-    <!-- STEP 0.3: 2단계 인트로 (1단계 1.8초 순백 로고 -> 2단계 메인 배경 & 0원 새 게임) -->
+    <!-- STEP 1.3: 2단계 인트로 (1단계 흰 바탕 로고 -> 2단계 타이틀 & 0 골드 새 게임) -->
     <div id="pp-intro-overlay">
       <div id="pp-intro-white-splash">
-        <svg width="116" height="116" viewBox="0 0 120 120" fill="none" aria-label="Petit Planet Lush Studio Emblem">
+        <svg width="116" height="116" viewBox="0 0 120 120" fill="none" aria-label="Petit Planet Studio Logo">
           <circle cx="60" cy="64" r="42" fill="#E8F8EE" stroke="#2D7A47" stroke-width="4"/>
           <path d="M24 76 C42 66, 78 66, 96 76 C88 96, 32 96, 24 76 Z" fill="#2D7A47"/>
           <rect x="55" y="46" width="10" height="26" rx="4" fill="#6E4726"/>
@@ -451,43 +462,43 @@ function mountUI(hadSave) {
       </div>
 
       <div class="pp-intro-hero-box">
-        <div class="pp-intro-badge">🌿 LUSH NATURE OPEN-FIELD 3D LIFE SIM</div>
+        <div class="pp-intro-badge">🌿 100% REAL 3D GLB LUSH NATURE LIFE SIM</div>
         <h1 class="pp-intro-title">쁘띠 플래닛 : 소원의 세계수</h1>
-        <p class="pp-intro-sub">선명한 대초원과 계단식 절벽, 물이 고인 3D 다랑논, 나만의 재료로 자라나는 커스텀 세계수</p>
+        <p class="pp-intro-sub">리얼 3D 대자연 오픈필드 · 별지기 코코의 소원의 씨앗 · 물 고인 3D 밭고랑 & 자유 지형 변형</p>
 
         <div id="pp-intro-loader-card">
           <div class="pp-intro-load-row">
-            <span id="pp-intro-load-txt">리얼 3D 대자연 월드 준비 중...</span>
-            <span id="pp-intro-load-pct">25%</span>
+            <span id="pp-intro-load-txt">Meshy 3D GLB 에셋 로드 중...</span>
+            <span id="pp-intro-load-pct">20%</span>
           </div>
           <div class="pp-intro-bar-bg"><div id="pp-intro-load-fill"></div></div>
         </div>
 
         <div id="pp-intro-btn-row" class="hidden">
-          <button type="button" id="pp-btn-new-game" class="pp-intro-cta new-game">🌱 처음부터 시작 (0원 새 게임)</button>
+          <button type="button" id="pp-btn-new-game" class="pp-intro-cta new-game">🌱 처음부터 시작 (0 골드 새 게임)</button>
           ${hadSave ? `<button type="button" id="pp-btn-continue-game" class="pp-intro-cta continue-game">▶️ 이어서 하기</button>` : ''}
         </div>
       </div>
     </div>
 
-    <!-- STEP 7.3: 레퍼런스 스타일 미니멀 가로 HUD -->
+    <!-- STEP 6.3: 중복 없는 클린 가로 HUD -->
     <div id="pp-hud-root">
-      <!-- 좌상단: 골드/레벨 + 반투명 임무 가이드 -->
+      <!-- 좌상단: 골드/레벨 + 메인 퀘스트 가이드 -->
       <div class="pp-hud-top-left">
         <div class="pp-stat-row">
           <div class="pp-stat-pill">💰 <span id="pp-coin-val" class="gold-txt">0</span> G</div>
           <div class="pp-stat-pill">🌿 Lv.<span id="pp-lv-val">1</span></div>
-          <div class="pp-stat-pill" id="pp-tree-title-pill" style="cursor:pointer;" title="소원의 씨앗 정보 보기">🌱 <span id="pp-wt-short">빈 소원 화단</span></div>
+          <div class="pp-stat-pill" id="pp-tree-title-pill" style="cursor:pointer;" title="소원의 씨앗 DNA 연구소 열기">🌱 <span id="pp-wt-short">빈 소원 화단</span></div>
         </div>
-        <div id="pp-mission-tracker" class="pp-mission-guide pp-interactive" title="클릭하여 전체 임무 로드맵 보기">
+        <div id="pp-mission-tracker" class="pp-mission-guide pp-interactive" title="메인 퀘스트 로드맵 보기">
           <span class="pp-mission-dot">⦿</span>
           <span id="pp-mission-txt">메인 임무 1 · [소원의 씨앗 심기]</span>
         </div>
       </div>
 
-      <!-- 우상단: 이웃 마을 · 도감 · 가방 3종 아이콘 -->
+      <!-- 우상단: 이웃 마을 · 도감 · 가방 · 설정/리셋 (깔끔한 4종 구성) -->
       <div class="pp-hud-top-right">
-        <button type="button" id="pp-top-neighbors" class="pp-top-icon-btn" title="다른 사람 마을 구경가기">
+        <button type="button" id="pp-top-neighbors" class="pp-top-icon-btn" title="이웃 마을 구경가기">
           <span class="ico">🌐</span><span class="lbl">이웃 마을</span>
         </button>
         <button type="button" id="pp-top-gallery" class="pp-top-icon-btn" title="대자연 도감">
@@ -496,16 +507,33 @@ function mountUI(hadSave) {
         <button type="button" id="pp-top-bag" class="pp-top-icon-btn" title="채집·수확 가방">
           <span class="ico">🎒</span><span class="lbl" id="pp-bag-count-lbl">가방</span>
         </button>
+        <button type="button" id="pp-top-settings" class="pp-top-icon-btn" title="설정 및 0원 리셋">
+          <span class="ico">⚙️</span><span class="lbl">설정/리셋</span>
+        </button>
       </div>
 
-      <!-- 이웃 마을 방문 중 상단 배너 -->
+      <!-- 이웃 마을 방문 배너 -->
       <div id="pp-neighbor-visit-banner" class="hidden">
         <span id="pp-nv-label">🌊 카이의 다단 폭포 다랑논 마을 방문 중</span>
-        <button type="button" id="pp-btn-cheer-village" class="pp-btn pp-btn-butter" style="padding:4px 11px;font-size:11.5px;">❤️ 응원 하트 & DNA 레시피 힌트</button>
+        <button type="button" id="pp-btn-cheer-village" class="pp-btn pp-btn-butter" style="padding:4px 11px;font-size:11.5px;">❤️ 응원 하트 & DNA 레시피</button>
         <button type="button" id="pp-btn-return-home" class="pp-btn pp-btn-sage" style="padding:4px 11px;font-size:11.5px;">🏡 내 마을 복귀</button>
       </div>
 
-      <!-- 월드 오브젝트 타겟 마커 & 정밀 농사 플로팅 작물 정보 UI -->
+      <!-- STEP 2.1: 별지기 가이드 NPC '코코'(coco.glb) 프롤로그 내러티브 대화창 -->
+      <div id="pp-coco-dialog" class="hidden">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+          <span style="background:linear-gradient(135deg,#F59E0B,#EAB308);color:#0F172A;font-size:11.5px;font-weight:900;padding:3px 11px;border-radius:999px;">✨ 별지기 가이드 · 코코 (Coco)</span>
+          <span style="font-size:11px;color:#BAE6FD;">중앙 별빛 기둥이 언제든 길을 안내해요</span>
+        </div>
+        <p style="margin:0 0 10px;font-size:13px;line-height:1.58;font-weight:700;color:#F8FAFC;">
+          "여행자님, 잠든 초원 별에 오신 걸 환영해요! 중앙 화단에 <strong style="color:#86EFAC;">'소원의 씨앗'</strong>을 심고 이 별의 나무, 작물, 바다 물고기, 희귀 광물을 영양분으로 주세요. 어떤 재료를 먹이느냐에 따라 세상에 하나뿐인 여행자님만의 <strong style="color:#FDE047;">세계수</strong>로 자라나 별을 깨울 거예요!"
+        </p>
+        <div style="display:flex;justify-content:flex-end;gap:8px;">
+          <button type="button" id="pp-coco-start-btn" class="pp-btn pp-btn-sage" style="padding:7px 18px;font-size:12.5px;">🌱 소원의 씨앗 여정 시작하기</button>
+        </div>
+      </div>
+
+      <!-- 월드 타겟 마커 & 정밀 농사 플로팅 카드 -->
       <div id="pp-target-marker" class="hidden">
         <div class="pp-tm-ring"><div class="pp-tm-dot"></div></div>
         <div id="pp-interact-prompt">상호작용</div>
@@ -513,10 +541,10 @@ function mountUI(hadSave) {
 
       <div id="pp-crop-float-card" class="hidden">
         <div id="pp-crop-float-main">⏱ 1일 | <span class="mint-hl">벼 모종 / 작물</span> | 수확: 0/1</div>
-        <div id="pp-crop-float-sub" class="seed-row">현재 파종 씨앗: 🌾 벼 모종 (T 정밀 농사 모드)</div>
+        <div id="pp-crop-float-sub" class="seed-row">스마트 오토 스왑 · [T 정밀 농사 조감도]</div>
       </div>
 
-      <!-- 중앙 소원의 씨앗 근접 퀵 바 -->
+      <!-- 중앙 소원의 씨앗 근접 플로팅 바 -->
       <div id="pp-wish-quick-bar" class="hidden">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
           <strong id="pp-wq-title" style="font-size:13px;color:#86EFAC;">🌱 빈 소원 화단</strong>
@@ -528,11 +556,11 @@ function mountUI(hadSave) {
         </div>
       </div>
 
-      <!-- 오두막 4단계 증축 & 희귀 광물 변이 퀵 바 -->
+      <!-- 4단계 건축 & 광물 유니크 변이 바 -->
       <div id="pp-build-infuse-bar" class="hidden">
         <div style="display:flex;justify-content:space-between;align-items:center;">
-          <strong id="pp-bi-title" style="font-size:12.5px;color:#FDE047;">🏡 내 오두막 4단계 증축 공정</strong>
-          <span id="pp-bi-edition" style="font-size:11px;color:#93C5FD;">일반 통나무집</span>
+          <strong id="pp-bi-title" style="font-size:12.5px;color:#FDE047;">🏡 내 코티지 4단계 건축 공정</strong>
+          <span id="pp-bi-edition" style="font-size:11px;color:#93C5FD;">일반 동화 코티지</span>
         </div>
         <div style="height:8px;background:rgba(255,255,255,0.18);border-radius:999px;overflow:hidden;">
           <div id="pp-bi-fill" style="width:0%;height:100%;background:linear-gradient(90deg,#FACC15,#22C55E);"></div>
@@ -542,47 +570,52 @@ function mountUI(hadSave) {
           <button type="button" id="pp-bi-enter-btn" class="pp-btn pp-btn-sage" style="padding:4px 10px;font-size:11.5px;">🚪 실내 입장</button>
           <button type="button" class="pp-btn" data-quick-infuse="star_crystal" style="padding:4px 8px;font-size:11px;background:#E0F2FE;">🔮 크리스탈 온실</button>
           <button type="button" class="pp-btn" data-quick-infuse="moonstone" style="padding:4px 8px;font-size:11px;background:#EEF2FF;">🌙 오로라 달빛</button>
-          <button type="button" class="pp-btn" data-quick-infuse="sun_amber" style="padding:4px 8px;font-size:11px;background:#FEF3C7;">☀️ 골든 아틀리에</button>
+          <button type="button" class="pp-btn" data-quick-infuse="sun_amber" style="padding:4px 8px;font-size:11px;background:#FEF3C7;">☀️ 골든 로열</button>
         </div>
       </div>
 
-      <!-- 좌하단 플로팅 조이스틱 + 미니 아이콘 (코디 · 카메라 · 꾸미기 · [T 정밀 농사 모드]) -->
+      <!-- 좌하단: 이동 조이스틱 + [📷 포토] · [🧭 나침반/정밀농사] (중복 제거 클린 구성!) -->
       <div id="pp-joystick-zone">
         <div id="pp-joy-base"><div id="pp-joy-knob"></div></div>
       </div>
 
       <div id="pp-play-bottom-bar" class="pp-hud-bottom-left">
-        <button type="button" id="pp-btn-mini-wardrobe" class="pp-mini-pill-btn">👗 코디</button>
-        <button type="button" id="pp-btn-snap" class="pp-mini-pill-btn">📷 카메라</button>
-        <button type="button" id="pp-btn-decorate-open" class="pp-mini-pill-btn">🔨 꾸미기</button>
-        <button type="button" id="pp-btn-precision-farm" class="pp-mini-pill-btn">[T 정밀 농사 모드]</button>
+        <button type="button" id="pp-btn-snap" class="pp-mini-pill-btn" title="포토 조망 카메라 전환">📷 포토</button>
+        <button type="button" id="pp-btn-compass" class="pp-mini-pill-btn" title="중앙 별빛 기둥 방향 보기 & 정밀 농사(T)">🧭 나침반 · 정밀농사(T)</button>
         <button type="button" id="pp-btn-zone-toggle" class="pp-mini-pill-btn hidden">🌿 초원으로 나가기</button>
       </div>
 
-      <!-- 우하단: 원형 도구 슬롯(Tab) + 메인 액션 버튼 -->
-      <div class="pp-hud-bottom-right">
-        <button type="button" id="pp-btn-radial-toggle" class="pp-tool-ring-btn" title="원형 3D 도구 링 열기 (Tab)">
+      <!-- 우하단: [👗 코디] · [🔨 꾸미기] · [⬆️ 점프] + 스마트 액션/도구 링 (중복 없는 우하단 통합!) -->
+      <div id="pp-right-cluster" class="pp-hud-bottom-right">
+        <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end;margin-right:2px;">
+          <div style="display:flex;gap:6px;">
+            <button type="button" id="pp-btn-mini-wardrobe" class="pp-mini-pill-btn">👗 코디</button>
+            <button type="button" id="pp-btn-decorate-open" class="pp-mini-pill-btn">🔨 꾸미기</button>
+            <button type="button" id="pp-btn-jump" class="pp-mini-pill-btn">⬆️ 점프</button>
+          </div>
+        </div>
+        <button type="button" id="pp-btn-radial-toggle" class="pp-tool-ring-btn" title="8방향 도구 링 (Tab)">
           <span class="tab-badge">Tab</span>
           <img id="pp-slot-tool-thumb" alt="도구" />
           <span class="lbl">도구링</span>
         </button>
-        <button type="button" id="pp-main-action-btn" title="채집 / 농사 / 상호작용 (E)">
+        <button type="button" id="pp-main-action-btn" title="스마트 원클릭 액션 (E)">
           <img id="pp-main-action-thumb" alt="액션" />
           <span id="pp-main-action-label">맨손</span>
         </button>
       </div>
 
-      <!-- STEP 5: 4탭 [🔨 꾸미기] 독(Dock) -->
+      <!-- STEP 5: 화면을 가리지 않는 하단 슬림 글래스 독(Dock) -->
       <div id="pp-builder-dock" class="hidden">
         <div class="pp-bd-header">
           <div class="pp-bd-tabs" id="pp-bd-tabs"></div>
           <div style="display:flex;gap:6px;align-items:center;">
-            <button type="button" id="pp-bd-rot-btn" class="pp-btn" style="padding:5px 10px;font-size:11.5px;background:#E2E8F0;">🔄 90° 회전(R)</button>
-            <button type="button" id="pp-bd-expand-btn" class="pp-btn" style="padding:5px 10px;font-size:11.5px;background:#DBEAFE;">📐 실내 확장</button>
-            <button type="button" id="pp-bd-close-btn" class="pp-btn pp-btn-sage" style="padding:5px 13px;font-size:12px;">✔ 꾸미기 완료</button>
+            <button type="button" id="pp-bd-rot-btn" class="pp-btn" style="padding:4px 9px;font-size:11px;background:#E2E8F0;">🔄 90° 회전(R)</button>
+            <button type="button" id="pp-bd-expand-btn" class="pp-btn" style="padding:4px 9px;font-size:11px;background:#DBEAFE;">📐 실내 확장</button>
+            <button type="button" id="pp-bd-close-btn" class="pp-btn pp-btn-sage" style="padding:4px 12px;font-size:11.5px;">✔ 완료</button>
           </div>
         </div>
-        <div id="pp-bd-subbar" style="margin-bottom:6px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;"></div>
+        <div id="pp-bd-subbar" style="margin-bottom:4px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;"></div>
         <div class="pp-bd-cards" id="pp-bd-cards"></div>
       </div>
     </div>
@@ -590,7 +623,7 @@ function mountUI(hadSave) {
     <!-- 원형 3D 도구 링 오버레이 -->
     <div id="pp-radial-wheel-overlay">
       <div class="pp-radial-ring">${radialSlotsHtml}</div>
-      <div id="pp-radial-center-pill">✋ 맨손 · 나뭇가지·들꽃 채집 & 작물 수확</div>
+      <div id="pp-radial-center-pill">✋ 맨손 · 스마트 오토 스왑 지원</div>
     </div>
 
     <!-- [🎉 새 3D 도구 획득!] 회전 축하 모달 -->
@@ -601,12 +634,12 @@ function mountUI(hadSave) {
         </div>
         <canvas id="pp-tool-unlock-canvas" width="220" height="170"></canvas>
         <div id="pp-unlock-title" style="font-size:18px;font-weight:900;color:#0F172A;margin-bottom:5px;">💧 3D 물뿌리개 & 🪓 3D 도끼 해금!</div>
-        <div id="pp-unlock-desc" style="font-size:12.5px;color:#475569;margin-bottom:14px;">이제 캐릭터가 양손으로 큼직한 3D 도구를 쥐고 대자연을 가꿀 수 있어요!</div>
+        <div id="pp-unlock-desc" style="font-size:12.5px;color:#475569;margin-bottom:14px;">나무·밭·물가 앞에 다가가면 스마트 오토 스왑으로 자동 장착됩니다!</div>
         <button type="button" id="pp-btn-unlock-confirm" class="pp-btn pp-btn-sage" style="padding:10px 24px;font-size:14px;">✨ 양손에 장착하고 계속하기</button>
       </div>
     </div>
 
-    <!-- 공통 서브앱 모달 (세계수 DNA / 이웃 마을 / 도감 / 가방 / 임무) -->
+    <!-- 서브앱 모달 -->
     <div id="pp-modal-subapp" class="pp-modal-backdrop hidden">
       <div class="pp-modal-panel">
         <div class="pp-modal-head">
@@ -620,14 +653,14 @@ function mountUI(hadSave) {
     <div id="pp-modal-expand" class="pp-modal-backdrop hidden">
       <div class="pp-modal-panel">
         <div class="pp-modal-head">
-          <span>📐 통나무 하우스 실내 공간 확장</span>
+          <span>📐 하우스 실내 공간 확장</span>
           <button type="button" class="pp-btn" data-close-modal="pp-modal-expand">✕ 닫기</button>
         </div>
         <div id="pp-expand-body" class="pp-modal-body"></div>
       </div>
     </div>
 
-    <!-- STEP 7.1: 풀스크린 정면 3D 클로즈업 코디 & 투톤 염색 스튜디오 -->
+    <!-- STEP 6.1: 정면 3D 클로즈업 코디 스튜디오 (player.glb / player_tpose.glb 기반) -->
     <div id="pp-dressup-studio" class="hidden">
       <canvas id="pp-dressup-canvas"></canvas>
       <div class="pp-du-top-wrap">
@@ -663,16 +696,16 @@ function mountUI(hadSave) {
   `;
 }
 
-// ==================== STEP 1.1: Three.js 초기화 & 선명한 대자연 태양광·그림자·코발트 하늘 ====================
+// ==================== Three.js 초기화 & PBR 대자연 라이팅 ====================
 function initThree() {
   const wrap = document.getElementById('petit-planet-canvas-wrap');
   const vp = getLogicalViewport();
 
   scene = new THREE.Scene();
-  scene.fog = new THREE.FogExp2(0x88C8F2, 0.0065);
+  scene.fog = new THREE.FogExp2(0x88C8F2, 0.0058);
 
-  camera = new THREE.PerspectiveCamera(50, vp.width / Math.max(1, vp.height), 0.15, 360);
-  camera.position.set(0, 2.35, 10.4);
+  camera = new THREE.PerspectiveCamera(50, vp.width / Math.max(1, vp.height), 0.15, 380);
+  camera.position.set(0, 2.1, 11.2);
 
   renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   const glCtx = renderer.getContext();
@@ -684,39 +717,36 @@ function initThree() {
   renderer.setSize(vp.width, vp.height);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.06;
+  renderer.toneMappingExposure = 1.05;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   wrap.appendChild(renderer.domElement);
 
-  // PMREM 환경광 반사 맵 (수면·논밭 물기·보석 결정의 코발트 하늘 반사 극대화!)
   const pmrem = new THREE.PMREMGenerator(renderer);
   const envScene = new THREE.Scene();
-  envScene.add(new THREE.HemisphereLight(0x2575FC, 0x1E5631, 2.2));
+  envScene.add(new THREE.HemisphereLight(0x2575FC, 0x1E5631, 2.1));
   scene.environment = pmrem.fromScene(envScene).texture;
   pmrem.dispose();
 
-  // 코발트 스카이 돔 (별빛 & 적운 구름)
   skyDomeMesh = new THREE.Mesh(
-    new THREE.SphereGeometry(210, 32, 24),
+    new THREE.SphereGeometry(225, 32, 24),
     new THREE.MeshBasicMaterial({ map: getSkyGradientTexture('day', '#2575FC'), side: THREE.BackSide, fog: false })
   );
   scene.add(skyDomeMesh);
 
-  // 3점 대자연 조명: 낮은 Ambient + 강한 태양광(2.35) + 서늘한 하늘/초원 반사광 + 청량한 Rim Light
-  scene.add(new THREE.AmbientLight(0xFFFFFF, 0.18));
+  scene.add(new THREE.AmbientLight(0xFFFFFF, 0.20));
 
-  hemiLight = new THREE.HemisphereLight(0x6FB3F2, 0x163820, 0.62);
-  hemiLight.position.set(0, 45, 0);
+  hemiLight = new THREE.HemisphereLight(0x74B9FF, 0x183A22, 0.65);
+  hemiLight.position.set(0, 48, 0);
   scene.add(hemiLight);
 
-  sunLight = new THREE.DirectionalLight(0xFFF8E8, 2.35);
-  sunLight.position.set(28, 42, 24);
+  sunLight = new THREE.DirectionalLight(0xFFF8EA, 2.30);
+  sunLight.position.set(30, 46, 26);
   sunLight.castShadow = true;
   sunLight.shadow.mapSize.set(2048, 2048);
   sunLight.shadow.camera.near = 2;
-  sunLight.shadow.camera.far = 140;
-  const d = 40;
+  sunLight.shadow.camera.far = 150;
+  const d = 44;
   sunLight.shadow.camera.left = -d;
   sunLight.shadow.camera.right = d;
   sunLight.shadow.camera.top = d;
@@ -725,23 +755,22 @@ function initThree() {
   scene.add(sunLight);
 
   rimLight = new THREE.DirectionalLight(0x94D2FF, 0.85);
-  rimLight.position.set(-24, 18, -26);
+  rimLight.position.set(-26, 20, -28);
   scene.add(rimLight);
 
-  // 은은하게 부유하는 대초원 빛망울 입자
-  const pCnt = 110;
+  const pCnt = 120;
   const pArr = new Float32Array(pCnt * 3);
   for (let i = 0; i < pCnt; i++) {
-    pArr[i * 3] = (Math.random() - 0.5) * 62;
-    pArr[i * 3 + 1] = 0.8 + Math.random() * 8.5;
-    pArr[i * 3 + 2] = (Math.random() - 0.5) * 62;
+    pArr[i * 3] = (Math.random() - 0.5) * 68;
+    pArr[i * 3 + 1] = 0.8 + Math.random() * 9.5;
+    pArr[i * 3 + 2] = (Math.random() - 0.5) * 68;
   }
   const pGeo = new THREE.BufferGeometry();
   pGeo.setAttribute('position', new THREE.BufferAttribute(pArr, 3));
   stardustPoints = new THREE.Points(
     pGeo,
     new THREE.PointsMaterial({
-      size: 0.28,
+      size: 0.30,
       map: getStardustGlowTexture(),
       color: 0xFFFBEB,
       transparent: true,
@@ -752,25 +781,19 @@ function initThree() {
   );
   scene.add(stardustPoints);
 
-  // 정밀 농사 민트색 둥근 사각 타겟팅 그리드 프레임
-  mintTargetFrame = buildMintTargetGridFrame(2.28);
+  mintTargetFrame = buildMintTargetGridFrame(2.62);
   mintTargetFrame.visible = false;
   scene.add(mintTargetFrame);
 
   if (!isSwiftShader) {
     composer = new EffectComposer(renderer);
     composer.addPass(new RenderPass(scene, camera));
-    const bloom = new UnrealBloomPass(new THREE.Vector2(vp.width, vp.height), 0.16, 0.35, 0.90);
+    const bloom = new UnrealBloomPass(new THREE.Vector2(vp.width, vp.height), 0.15, 0.35, 0.90);
     composer.addPass(bloom);
     composer.addPass(new OutputPass());
   }
 
   window.addEventListener('resize', onResize);
-
-  // 리얼 3D GLB 에셋 프리로드 후 월드 자동 갱신
-  preloadPetitGLBModels(() => {
-    if (!state.visitingVillageId) rebuildWorld();
-  });
 
   rebuildWorld();
   refreshAvatarVisuals();
@@ -796,10 +819,10 @@ function applyAtmosphere() {
   const originCfg = PLANET_ORIGINS.find((o) => o.id === state.planetOrigin) || PLANET_ORIGINS[0];
   skyDomeMesh.material.map = getSkyGradientTexture('day', originCfg.skyDay || '#2575FC');
   skyDomeMesh.material.needsUpdate = true;
-  scene.fog = new THREE.FogExp2(new THREE.Color(originCfg.fogDay || '#88C4EE'), 0.0065);
+  scene.fog = new THREE.FogExp2(new THREE.Color(originCfg.fogDay || '#88C4EE'), 0.0058);
 }
 
-// ==================== 월드 빌드 (내 대초원 오픈필드 / 실내 / 이웃 마을 프리셋 완벽 지원) ====================
+// ==================== 월드 빌드 (100% Meshy GLB 오브젝트 배치) ====================
 function clearWorldEntities() {
   if (worldGroup) {
     scene.remove(worldGroup);
@@ -813,6 +836,8 @@ function clearWorldEntities() {
   planetRefs = null;
   indoorRefs = null;
   worldTreeMesh = null;
+  cocoGuideMesh = null;
+  shippingBoxMesh = null;
   cabinHouseMesh = null;
 }
 
@@ -850,16 +875,28 @@ function rebuildWorld() {
     }
   }
 
-  // 1) 24×24 오픈필드 지형 · 계단식 갈색 흙 절벽 · 시냇물 · 폭포 · 나무다리 생성
+  // 1) 대자연 지형 + InstancedMesh 수천 개 입체 3D 풀잎 & 들꽃 바람 셰이더
   planetRefs = buildPlanetTerrainMesh(state.terrain, envColors, seasonCfg);
   worldGroup.add(planetRefs.root);
 
-  // 2) 중앙 (0, 0) 『나만의 커스텀 소원의 씨앗 (세계수)』 또는 『빈 소원 화단』 배치
+  // 2) 중앙 소원의 세계수(world_tree.glb) + 48m 3D 별빛 기둥(Starlight Beacon)
   worldTreeMesh = buildCustomWorldTreeMesh(activeWt);
   worldTreeMesh.position.set(0, getTerrainHeightWorld(0, 0), 0);
   worldGroup.add(worldTreeMesh);
 
-  // 3) 서쪽 초원 『초라한 시작 오두막 1채』 (또는 4단계 증축 공사장 / 증축 완공 코티지!)
+  // 3) 중앙 화단 옆 별지기 가이드 NPC 코코(coco.glb)
+  cocoGuideMesh = buildCocoGuideMesh();
+  cocoGuideMesh.position.set(COCO_GUIDE_POS.x, getTerrainHeightWorld(COCO_GUIDE_POS.x, COCO_GUIDE_POS.z), COCO_GUIDE_POS.z);
+  cocoGuideMesh.rotation.y = -0.45;
+  worldGroup.add(cocoGuideMesh);
+
+  // 4) 오두막 & 밭 바로 옆 3D 나무 출하 상자(shipping_box.glb)
+  shippingBoxMesh = buildShippingBoxMesh();
+  shippingBoxMesh.position.set(SHIPPING_BOX_POS.x, getTerrainHeightWorld(SHIPPING_BOX_POS.x, SHIPPING_BOX_POS.z), SHIPPING_BOX_POS.z);
+  shippingBoxMesh.rotation.y = 0.55;
+  worldGroup.add(shippingBoxMesh);
+
+  // 5) 초기 오두막 / 4단계 증축 공사 / 완공 코티지(house.glb)
   const hx = STARTER_CABIN_POS.x;
   const hz = STARTER_CABIN_POS.z;
   const hy = getTerrainHeightWorld(hx, hz);
@@ -871,24 +908,22 @@ function rebuildWorld() {
     cabinHouseMesh = buildHumbleStarterCabinMesh(activeHouseEdition);
   }
   cabinHouseMesh.position.set(hx, hy, hz);
-  cabinHouseMesh.rotation.y = 0.25;
+  cabinHouseMesh.rotation.y = 0.22;
   worldGroup.add(cabinHouseMesh);
   planetRefs.buildingMeshes.push(cabinHouseMesh);
 
-  // 4) 물이 고인 리얼 3D 밭고랑 마운트
+  // 6) 물 고인 3D 밭고랑 + crop.glb
   for (const plot of state.cropPlots) {
     mountCropPlot(plot);
   }
 
-  // 5) 겹겹이 층진 풍성한 리얼 거목 마운트
+  // 7) 풍성한 대자연 거목(tree.glb)
   for (const tr of state.plantedTrees) {
     mountTreeEntity(tr, seasonCfg);
   }
 
-  // 6) 바닥 나뭇가지(twig_spot) · 야생 들꽃(wildflower_spot) · 절벽 희귀 광맥(mineral_vein) 스폰
-  const twigCoords = [
-    [-3.6, 2.8], [3.8, 2.4], [-2.5, -3.5], [4.6, -2.8], [-7.2, -0.8], [6.8, 3.2]
-  ];
+  // 8) 나뭇가지 · 들꽃 · 절벽 희귀 광맥 · 해변 물고기(fish.glb)
+  const twigCoords = [[-4.0, 3.2], [4.2, 2.8], [-2.8, -3.8], [5.0, -3.2], [-7.8, -1.0], [7.2, 3.6]];
   twigCoords.forEach(([tx, tz], i) => {
     const id = `twig_${i}`;
     const m = buildTwigNodeMesh(id);
@@ -898,9 +933,7 @@ function rebuildWorld() {
     resourceNodes.push({ id, kind: 'twig_spot', mesh: m, x: tx, z: tz });
   });
 
-  const flowerCoords = [
-    [-1.8, 5.8], [2.4, 5.4], [-5.2, 2.0], [5.4, -5.2], [1.8, -4.6]
-  ];
+  const flowerCoords = [[-2.0, 6.2], [2.8, 5.8], [-5.8, 2.2], [5.8, -5.6], [2.0, -5.0]];
   flowerCoords.forEach(([fx, fz], i) => {
     const id = `wflower_${i}`;
     const m = buildWildflowerNodeMesh(id);
@@ -909,14 +942,13 @@ function rebuildWorld() {
     resourceNodes.push({ id, kind: 'wildflower_spot', mesh: m, x: fx, z: fz });
   });
 
-  // 외곽 계단식 언덕 절벽 위·기슭의 3대 희귀 광맥 바위 (🔮별빛 수정 · 🌙문스톤 · ☀️태양 호박석)
   const veinSpecs = [
-    { x: -13.5, z: -16.5, type: 'star_crystal' },
-    { x: 0.0, z: -18.5, type: 'moonstone' },
-    { x: 13.5, z: -16.8, type: 'sun_amber' },
-    { x: -19.5, z: -6.0, type: 'star_crystal' },
-    { x: 20.5, z: -6.5, type: 'moonstone' },
-    { x: 19.5, z: 3.5, type: 'sun_amber' }
+    { x: -14.8, z: -18.0, type: 'star_crystal' },
+    { x: 0.0, z: -20.2, type: 'moonstone' },
+    { x: 14.8, z: -18.2, type: 'sun_amber' },
+    { x: -21.2, z: -6.5, type: 'star_crystal' },
+    { x: 22.0, z: -7.0, type: 'moonstone' },
+    { x: 21.0, z: 4.0, type: 'sun_amber' }
   ];
   veinSpecs.forEach((v, i) => {
     const id = `vein_${i}`;
@@ -926,20 +958,16 @@ function rebuildWorld() {
     resourceNodes.push({ id, kind: 'mineral_vein', mineralType: v.type, mesh: m, x: v.x, z: v.z });
   });
 
-  // 7) 남쪽 코발트 해변 수면의 3D 물고기 그림자 & 파문 스폰
-  const fishCoords = [
-    [-10.5, 22.8], [-4.2, 23.4], [1.5, 22.9], [7.8, 23.5], [14.2, 22.8]
-  ];
+  const fishCoords = [[-11.5, 25.0], [-4.8, 25.6], [1.8, 25.2], [8.5, 25.8], [15.5, 25.0]];
   fishCoords.forEach(([fx, fz], i) => {
     const id = `fish_${i}`;
     const m = buildFishShadowMesh(id);
-    const wy = getCurvedDomeOffset(fx, fz) - 0.16;
+    const wy = getCurvedDomeOffset(fx, fz) - 0.18;
     m.position.set(fx, wy, fz);
     worldGroup.add(m);
     fishEntities.push({ id, mesh: m, baseX: fx, baseZ: fz, baseY: wy, phase: i * 1.3 });
   });
 
-  // 8) 유저가 배치한 야외 건물·조형물·가구 마운트
   for (const it of state.planetPlaced) {
     mountPlacedEntry(it);
   }
@@ -1008,14 +1036,14 @@ function refreshAvatarVisuals() {
 
   if (dressupStudio?.scene) {
     if (dressupStudio.mesh) dressupStudio.scene.remove(dressupStudio.mesh);
-    dressupStudio.mesh = buildPetitPlanetStylizedAvatar(state.avatar, 1.0, false);
+    dressupStudio.mesh = buildPetitPlanetStylizedAvatar(state.avatar, 1.0, false, true);
     dressupStudio.mesh.rotation.y = dressupStudio.yaw || 0;
     dressupStudio.scene.add(dressupStudio.mesh);
   }
 }
 
-// ==================== 3D 파티클 이펙트 & 액션 트리거 ====================
-function triggerPlayerAction(type, duration = 0.75) {
+// ==================== 3D 파티클 (흙먼지 · 노란 씨앗 · 물줄기 · 금화 분수 · 스파크) ====================
+function triggerPlayerAction(type, duration = 0.78) {
   player.actionType = type;
   player.actionDuration = duration;
   player.actionElapsed = 0;
@@ -1024,16 +1052,34 @@ function triggerPlayerAction(type, duration = 0.75) {
 function spawnBurst(pos, hex = '#4ADE80') {
   for (let i = 0; i < 12; i++) {
     const m = new THREE.Mesh(
-      new THREE.SphereGeometry(0.065, 8, 8),
+      new THREE.SphereGeometry(0.07, 8, 8),
       new THREE.MeshBasicMaterial({ color: hex, transparent: true, opacity: 1 })
     );
-    m.position.set(pos.x, pos.y + 0.5, pos.z);
+    m.position.set(pos.x, pos.y + 0.6, pos.z);
     scene.add(m);
     fxParticles.push({
       mesh: m,
-      vel: new THREE.Vector3((Math.random() - 0.5) * 2.8, 1.4 + Math.random() * 1.8, (Math.random() - 0.5) * 2.8),
+      vel: new THREE.Vector3((Math.random() - 0.5) * 3.0, 1.6 + Math.random() * 1.8, (Math.random() - 0.5) * 3.0),
       gravity: 5.5,
-      life: 0.75
+      life: 0.78
+    });
+  }
+}
+
+function spawnGoldCoinParticles(pos) {
+  const coinGeo = new THREE.CylinderGeometry(0.11, 0.11, 0.035, 14);
+  const coinMat = new THREE.MeshStandardMaterial({ color: '#FACC15', emissive: '#CA8A04', emissiveIntensity: 0.45, roughness: 0.22, metalness: 0.85 });
+  for (let i = 0; i < 18; i++) {
+    const m = new THREE.Mesh(coinGeo, coinMat);
+    m.position.set(pos.x, pos.y + 1.1, pos.z);
+    m.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, 0);
+    scene.add(m);
+    fxParticles.push({
+      mesh: m,
+      vel: new THREE.Vector3((Math.random() - 0.5) * 3.6, 3.2 + Math.random() * 2.2, (Math.random() - 0.5) * 3.6),
+      gravity: 7.5,
+      spin: 9.0,
+      life: 1.05
     });
   }
 }
@@ -1041,14 +1087,14 @@ function spawnBurst(pos, hex = '#4ADE80') {
 function spawnSoilParticles(pos) {
   for (let i = 0; i < 14; i++) {
     const m = new THREE.Mesh(
-      new THREE.DodecahedronGeometry(0.08, 0),
+      new THREE.DodecahedronGeometry(0.085, 0),
       new THREE.MeshStandardMaterial({ color: i % 2 === 0 ? '#5C3A21' : '#8C6239', roughness: 0.9, transparent: true, opacity: 0.95 })
     );
-    m.position.set(pos.x + (Math.random() - 0.5) * 0.5, pos.y + 0.22, pos.z + (Math.random() - 0.5) * 0.5);
+    m.position.set(pos.x + (Math.random() - 0.5) * 0.6, pos.y + 0.25, pos.z + (Math.random() - 0.5) * 0.6);
     scene.add(m);
     fxParticles.push({
       mesh: m,
-      vel: new THREE.Vector3((Math.random() - 0.5) * 2.4, 1.8 + Math.random() * 1.5, (Math.random() - 0.5) * 2.4),
+      vel: new THREE.Vector3((Math.random() - 0.5) * 2.5, 1.9 + Math.random() * 1.5, (Math.random() - 0.5) * 2.5),
       gravity: 7.2,
       life: 0.85
     });
@@ -1058,16 +1104,16 @@ function spawnSoilParticles(pos) {
 function spawnSeedArcParticles(fromPos, toPos) {
   for (let i = 0; i < 10; i++) {
     const m = new THREE.Mesh(
-      new THREE.SphereGeometry(0.055, 8, 8),
+      new THREE.SphereGeometry(0.06, 8, 8),
       new THREE.MeshStandardMaterial({ color: '#FACC15', emissive: '#CA8A04', emissiveIntensity: 0.4, transparent: true, opacity: 1 })
     );
-    m.position.set(fromPos.x, fromPos.y + 0.75, fromPos.z);
+    m.position.set(fromPos.x, fromPos.y + 0.9, fromPos.z);
     scene.add(m);
     const dx = (toPos.x - fromPos.x) + (Math.random() - 0.5) * 0.6;
     const dz = (toPos.z - fromPos.z) + (Math.random() - 0.5) * 0.6;
     fxParticles.push({
       mesh: m,
-      vel: new THREE.Vector3(dx * 1.4, 2.3 + Math.random() * 0.8, dz * 1.4),
+      vel: new THREE.Vector3(dx * 1.4, 2.4 + Math.random() * 0.8, dz * 1.4),
       gravity: 6.8,
       life: 0.80
     });
@@ -1080,15 +1126,15 @@ function spawnWaterStreamParticles(fromPos, toPos) {
   dir.normalize();
   for (let i = 0; i < 18; i++) {
     const m = new THREE.Mesh(
-      new THREE.SphereGeometry(0.055, 8, 8),
+      new THREE.SphereGeometry(0.06, 8, 8),
       new THREE.MeshPhysicalMaterial({ color: '#60A5FA', emissive: '#2563EB', emissiveIntensity: 0.45, roughness: 0.06, clearcoat: 1.0, transparent: true, opacity: 0.92 })
     );
-    const sp = (i / 18) * 0.6;
-    m.position.set(fromPos.x + dir.x * (0.45 + sp), fromPos.y + 0.85 - sp * 0.3, fromPos.z + dir.z * (0.45 + sp));
+    const sp = (i / 18) * 0.65;
+    m.position.set(fromPos.x + dir.x * (0.5 + sp), fromPos.y + 1.0 - sp * 0.3, fromPos.z + dir.z * (0.5 + sp));
     scene.add(m);
     fxParticles.push({
       mesh: m,
-      vel: new THREE.Vector3(dir.x * 1.6 + (Math.random() - 0.5) * 0.8, -1.5 - Math.random(), dir.z * 1.6 + (Math.random() - 0.5) * 0.8),
+      vel: new THREE.Vector3(dir.x * 1.7 + (Math.random() - 0.5) * 0.8, -1.5 - Math.random(), dir.z * 1.7 + (Math.random() - 0.5) * 0.8),
       gravity: 4.5,
       life: 0.75
     });
@@ -1098,14 +1144,14 @@ function spawnWaterStreamParticles(fromPos, toPos) {
 function spawnSparkParticles(pos, hex = '#38BDF8') {
   for (let i = 0; i < 16; i++) {
     const m = new THREE.Mesh(
-      new THREE.OctahedronGeometry(0.07, 0),
+      new THREE.OctahedronGeometry(0.075, 0),
       new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? '#FEF08A' : hex, transparent: true, opacity: 1 })
     );
-    m.position.set(pos.x, pos.y + 0.55, pos.z);
+    m.position.set(pos.x, pos.y + 0.65, pos.z);
     scene.add(m);
     fxParticles.push({
       mesh: m,
-      vel: new THREE.Vector3((Math.random() - 0.5) * 3.5, 2.0 + Math.random() * 2.2, (Math.random() - 0.5) * 3.5),
+      vel: new THREE.Vector3((Math.random() - 0.5) * 3.6, 2.1 + Math.random() * 2.2, (Math.random() - 0.5) * 3.6),
       gravity: 6.5,
       life: 0.85
     });
@@ -1114,17 +1160,17 @@ function spawnSparkParticles(pos, hex = '#38BDF8') {
 
 function spawnWorldTreeNutrientParticles(hex = '#4ADE80') {
   const treeY = getTerrainHeightWorld(0, 0);
-  for (let i = 0; i < 22; i++) {
-    const a = (i / 22) * Math.PI * 2;
+  for (let i = 0; i < 24; i++) {
+    const a = (i / 24) * Math.PI * 2;
     const m = new THREE.Mesh(
-      new THREE.SphereGeometry(0.08, 8, 8),
+      new THREE.SphereGeometry(0.085, 8, 8),
       new THREE.MeshBasicMaterial({ color: hex, transparent: true, opacity: 1 })
     );
-    m.position.set(Math.cos(a) * 1.8, treeY + 0.4, Math.sin(a) * 1.8);
+    m.position.set(Math.cos(a) * 2.1, treeY + 0.5, Math.sin(a) * 2.1);
     scene.add(m);
     fxParticles.push({
       mesh: m,
-      vel: new THREE.Vector3(-Math.cos(a) * 1.8, 2.6 + Math.random() * 1.5, -Math.sin(a) * 1.8),
+      vel: new THREE.Vector3(-Math.cos(a) * 1.9, 2.8 + Math.random() * 1.5, -Math.sin(a) * 1.9),
       gravity: 0.5,
       life: 0.95
     });
@@ -1132,24 +1178,24 @@ function spawnWorldTreeNutrientParticles(hex = '#4ADE80') {
 }
 
 function spawnPoppingDrop(originPos, colorHex = '#8C5832', isLog = true) {
-  const geo = isLog ? new THREE.CylinderGeometry(0.11, 0.11, 0.44, 10) : new THREE.SphereGeometry(0.16, 10, 10);
-  const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.5 }));
+  const geo = isLog ? new THREE.CylinderGeometry(0.12, 0.12, 0.48, 10) : new THREE.SphereGeometry(0.17, 10, 10);
+  const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.55 }));
   m.castShadow = true;
-  m.position.set(originPos.x, originPos.y + 1.3, originPos.z);
+  m.position.set(originPos.x, originPos.y + 1.5, originPos.z);
   scene.add(m);
   const ang = Math.random() * Math.PI * 2;
-  const spd = 1.6 + Math.random() * 1.4;
+  const spd = 1.8 + Math.random() * 1.4;
   poppingDrops.push({
     mesh: m,
     vx: Math.cos(ang) * spd,
-    vy: 3.5 + Math.random() * 1.2,
+    vy: 3.6 + Math.random() * 1.2,
     vz: Math.sin(ang) * spd,
     age: 0,
     maxAge: 1.15
   });
 }
 
-// ==================== STEP 4: 메인 퀘스트 단계별 3D 도구 해금 & 축하 모달 ====================
+// ==================== 퀘스트 도구 해금 모달 ====================
 function ensureToolUnlockStage() {
   if (toolUnlockStage) return toolUnlockStage;
   const canvas = document.getElementById('pp-tool-unlock-canvas');
@@ -1157,7 +1203,7 @@ function ensureToolUnlockStage() {
 
   const sc = new THREE.Scene();
   const cam = new THREE.PerspectiveCamera(36, 220 / 170, 0.1, 20);
-  cam.position.set(0, 0.15, 2.35);
+  cam.position.set(0, 0.15, 2.65);
   cam.lookAt(0, 0, 0);
 
   const ren = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
@@ -1165,7 +1211,7 @@ function ensureToolUnlockStage() {
   ren.outputColorSpace = THREE.SRGBColorSpace;
   ren.toneMapping = THREE.ACESFilmicToneMapping;
 
-  sc.add(new THREE.AmbientLight(0xffffff, 0.48));
+  sc.add(new THREE.AmbientLight(0xffffff, 0.50));
   const kl = new THREE.DirectionalLight(0xFFF8EA, 2.3);
   kl.position.set(3, 5, 4);
   sc.add(kl);
@@ -1187,7 +1233,7 @@ function showToolUnlockCelebration(questCfg) {
   if (stg) {
     while (stg.holder.children.length) stg.holder.remove(stg.holder.children[0]);
     const tools = questCfg.unlocksTools;
-    const spacing = tools.length === 1 ? 0 : 0.65;
+    const spacing = tools.length === 1 ? 0 : 0.72;
     tools.forEach((tid, idx) => {
       const m = build3DToolMesh(tid);
       const box = new THREE.Box3().setFromObject(m);
@@ -1197,7 +1243,7 @@ function showToolUnlockCelebration(questCfg) {
       wrap.add(m);
       wrap.position.x = (idx - (tools.length - 1) * 0.5) * spacing;
       wrap.rotation.z = -0.25;
-      wrap.scale.setScalar(0.95);
+      wrap.scale.setScalar(0.85);
       stg.holder.add(wrap);
     });
     stg.equipToolId = tools[0];
@@ -1238,20 +1284,16 @@ function checkAndTriggerQuestUnlocks() {
   }
   if (anyUnlocked) {
     syncRadialWheelUI(state.activeTool);
-    refreshAvatarVisuals();
   }
   updateHUD();
   saveState();
 }
 
-// ==================== STEP 6: 4단계 리얼 3D 건축 공정 & 희귀 광물 유니크 변이 ====================
+// ==================== STEP 4.2: 4단계 건축 & 광물 변이 ====================
 function advanceCottageConstruction() {
-  if (state.visitingVillageId) {
-    showToast('이웃 마을 구경 중에는 건물을 공사할 수 없어요!');
-    return;
-  }
+  if (state.visitingVillageId) return;
   if (!isToolUnlocked('hammer')) {
-    showToast('🔒 집 증축 공사는 [메인 임무 3: 첫 농사와 수확] 클리어 시 해금되는 🔨 3D 건축 망치로 진행할 수 있어요!');
+    showToast('🔒 집 증축은 [메인 임무 3] 클리어 시 해금되는 🔨 3D 건축 망치로 진행할 수 있어요!');
     return;
   }
   if (state.cottageBuild.upgraded) {
@@ -1259,7 +1301,7 @@ function advanceCottageConstruction() {
     return;
   }
   if (state.cottageBuild.progress === 0 && (state.inventory.wood || 0) < 1) {
-    showToast('🪵 4단계 증축 착공을 위해 🪓 도끼로 거목을 베어 통나무 1개 이상을 준비해 주세요!');
+    showToast('🪵 4단계 착공을 위해 🪓 도끼로 거목을 베어 통나무 1개 이상을 준비해 주세요!');
     return;
   }
   selectQuickTool('hammer', true);
@@ -1280,8 +1322,8 @@ function advanceCottageConstruction() {
     state.cottageBuild.stage = 4;
     state.cottageBuild.upgraded = true;
     state.builtNewCottage = true;
-    spawnSparkParticles(sitePos, '#FACC15');
-    systems.grantNatureExp(50, '🏡 비계 철거 & 4단계 증축 완공! 멋진 3D 숲속 코티지가 완성되었어요!');
+    spawnGoldCoinParticles(sitePos);
+    systems.grantNatureExp(50, '🏡 비계 철거 & 완공 축포! 멋진 동화풍 코티지가 완성되었어요!');
   }
 
   rebuildWorld();
@@ -1295,7 +1337,7 @@ function infuseHouseWithMineral(mineralId) {
   const ed = RARE_MINERAL_EDITIONS.find((e) => e.mineralId === mineralId);
   if (!ed) return;
   if ((state.inventory[mineralId] || 0) < 1) {
-    showToast(`🔒 가방에 ${ed.icon}${ed.mineralName}이(가) 없어요! ⛏️ 3D 보석 곡괭이로 외곽 절벽 광맥을 채광해 보세요.`);
+    showToast(`🔒 가방에 ${ed.icon}${ed.mineralName}이(가) 없어요! ⛏️ 보석 곡괭이로 절벽 광맥을 채광해 보세요.`);
     return;
   }
   state.inventory[mineralId]--;
@@ -1303,7 +1345,7 @@ function infuseHouseWithMineral(mineralId) {
   const sitePos = new THREE.Vector3(STARTER_CABIN_POS.x, getTerrainHeightWorld(STARTER_CABIN_POS.x, STARTER_CABIN_POS.z), STARTER_CABIN_POS.z);
   spawnSparkParticles(sitePos, ed.badgeColor);
   rebuildWorld();
-  systems.grantNatureExp(45, `${ed.icon} 내 집이 【${ed.editionName}】으로 영롱하게 변이되었어요!`);
+  systems.grantNatureExp(45, `${ed.icon} 내 집이 【${ed.editionName}】으로 진화했어요!`);
   checkAndTriggerQuestUnlocks();
   updateHUD();
   saveState();
@@ -1311,22 +1353,21 @@ function infuseHouseWithMineral(mineralId) {
 
 function enterOrExitHouse(targetZone) {
   if (state.visitingVillageId && targetZone === 'indoor') {
-    showToast('이웃 마을에서는 야외 대초원과 세계수를 자유롭게 산책해 보세요!');
+    showToast('이웃 마을에서는 야외 대자연과 세계수를 구경해 보세요!');
     return;
   }
   state.currentZone = targetZone;
   if (targetZone === 'planet') {
-    player.pos.set(STARTER_CABIN_POS.x, getTerrainHeightWorld(STARTER_CABIN_POS.x, STARTER_CABIN_POS.z + 3.2), STARTER_CABIN_POS.z + 3.2);
+    player.pos.set(STARTER_CABIN_POS.x, getTerrainHeightWorld(STARTER_CABIN_POS.x, STARTER_CABIN_POS.z + 4.2), STARTER_CABIN_POS.z + 4.2);
   }
   rebuildWorld();
   updateHUD();
 }
 
-// ==================== STEP 7.2: 이웃 마을 워프 & 응원 하트 ====================
+// ==================== 이웃 마을 워프 ====================
 function buildNeighborVillageLayout(vil) {
   const grid = createDefaultOpenFieldTerrain();
   if (vil.id === 'waterfall_farm') {
-    // 다단 3단 폭포 + 넓은 다랑논 마을
     for (let gx = 6; gx <= 15; gx++) {
       grid[2][gx].h = 3;
       grid[3][gx].h = 2;
@@ -1370,15 +1411,17 @@ function warpToNeighborVillage(villageId) {
   state.visitingVillageId = vil.id;
   state.currentZone = 'planet';
   state.decorateMode = false;
+  cocoCloseupActive = false;
+  document.getElementById('pp-coco-dialog')?.classList.add('hidden');
   document.getElementById('pp-builder-dock')?.classList.add('hidden');
 
   state.terrain = buildNeighborVillageLayout(vil);
   if (vil.id === 'waterfall_farm') {
     state.cropPlots = [
-      { id: 'nv_p0', x: -6.5, z: 5.0, tilled: true, cropId: 'golden_rice', watered: true, stage: 2 },
-      { id: 'nv_p1', x: -4.1, z: 5.0, tilled: true, cropId: 'golden_rice', watered: true, stage: 2 },
-      { id: 'nv_p2', x: 4.1, z: 5.0, tilled: true, cropId: 'golden_rice', watered: true, stage: 2 },
-      { id: 'nv_p3', x: 6.5, z: 5.0, tilled: true, cropId: 'golden_rice', watered: true, stage: 2 }
+      { id: 'nv_p0', x: -7.2, z: 5.5, tilled: true, cropId: 'golden_rice', watered: true, stage: 2 },
+      { id: 'nv_p1', x: -4.4, z: 5.5, tilled: true, cropId: 'golden_rice', watered: true, stage: 2 },
+      { id: 'nv_p2', x: 4.4, z: 5.5, tilled: true, cropId: 'golden_rice', watered: true, stage: 2 },
+      { id: 'nv_p3', x: 7.2, z: 5.5, tilled: true, cropId: 'golden_rice', watered: true, stage: 2 }
     ];
     state.plantedTrees = createStarterTrees();
   } else if (vil.id === 'sakura_forest') {
@@ -1387,11 +1430,11 @@ function warpToNeighborVillage(villageId) {
     state.plantedTrees = createStarterTrees();
   }
 
-  player.pos.set(0, getTerrainHeightWorld(0, 6.2), 6.2);
+  player.pos.set(0, getTerrainHeightWorld(0, 7.5), 7.5);
   player.facingYaw = Math.PI;
   rebuildWorld();
   updateHUD();
-  showToast(`✈️ ${vil.ownerName}님의 『${vil.villageName}』에 도착했어요! 세계수를 구경해 보세요!`);
+  showToast(`✈️ ${vil.ownerName}님의 『${vil.villageName}』에 도착했어요!`);
 }
 
 function returnToMyVillage() {
@@ -1404,28 +1447,28 @@ function returnToMyVillage() {
     state.planetPlaced = backupHomeSnapshot.planetPlaced;
     backupHomeSnapshot = null;
   }
-  player.pos.set(0, getTerrainHeightWorld(0, 4.8), 4.8);
+  player.pos.set(0, getTerrainHeightWorld(0, 5.4), 5.4);
   player.facingYaw = Math.PI;
   rebuildWorld();
   updateHUD();
-  showToast('🏡 내 대초원 마을로 돌아왔어요!');
+  showToast('🏡 내 대초원으로 돌아왔어요!');
 }
 
-// ==================== 월드 상호작용 (맨손 · 도끼 · 물뿌리개 · 삽 · 씨앗 · 낚싯대 · 곡괭이 · 건축망치) ====================
+// ==================== STEP 3.3 & STEP 4.1: 채집 · 농사 · 출하 상자 상호작용 ====================
 function harvestTreeEntity(tree) {
   if (!tree || state.visitingVillageId) return;
   if (!isToolUnlocked('axe')) {
-    showToast('🔒 거목을 베려면 먼저 [메인 임무 1: 소원의 씨앗 심기]를 완료해 🪓 3D 도끼를 해금하세요!');
+    showToast('🔒 거목을 베려면 [메인 임무 1]을 완료해 🪓 3D 도끼를 해금하세요!');
     return;
   }
   selectQuickTool('axe', true);
   player.facingYaw = Math.atan2(tree.x - player.pos.x, tree.z - player.pos.z);
-  triggerPlayerAction('axe_chop', 0.76);
+  triggerPlayerAction('axe_chop', 0.78);
   tree.shakeTimer = 0.68;
   tree.shakeDir = Math.random() < 0.5 ? 1 : -1;
 
   const origin = new THREE.Vector3(tree.x, tree.baseY, tree.z);
-  spawnBurst(new THREE.Vector3(tree.x, tree.baseY + 2.4, tree.z), '#4ADE80');
+  spawnBurst(new THREE.Vector3(tree.x, tree.baseY + 2.8, tree.z), '#4ADE80');
   spawnPoppingDrop(origin, '#8C5832', true);
   spawnPoppingDrop(origin, '#6E4326', true);
 
@@ -1444,7 +1487,7 @@ function harvestTreeEntity(tree) {
 
   systems.addInv('wood', 2);
   state.gatherStats.trees = (state.gatherStats.trees || 0) + 1;
-  systems.grantNatureExp(15, '🪓 양손 도끼 스윙! 🪵 통나무+2 · 🌰 도토리/열매 획득!');
+  systems.grantNatureExp(15, '🪓 거목 벌목 성공! 🪵 통나무+2 · 🌰 도토리/열매 획득!');
   checkAndTriggerQuestUnlocks();
 }
 
@@ -1455,7 +1498,6 @@ function harvestSinglePlot(plot) {
 
   systems.addInv(cfg.id, 1);
   systems.addInv('clover', 1);
-  state.coins += cfg.baseSell;
   state.gatherStats.crops = (state.gatherStats.crops || 0) + 1;
 
   spawnBurst(new THREE.Vector3(plot.x, getTerrainHeightWorld(plot.x, plot.z) + 0.4, plot.z), '#FACC15');
@@ -1465,20 +1507,17 @@ function harvestSinglePlot(plot) {
   plot.growTimer = 0;
   mountCropPlot(plot);
 
-  systems.grantNatureExp(18, `🙌 수확 성공! ${cfg.matureName} 획득 & 💰 +${cfg.baseSell} G!`);
+  systems.grantNatureExp(18, `🙌 '${cfg.matureName}' 수확 완료! 오두막 옆 📦 출하 상자에 넣어 골드로 판매해 보세요!`);
   checkAndTriggerQuestUnlocks();
 }
 
 function collectResourceNode(node, idx) {
-  if (state.visitingVillageId) {
-    showToast('이웃 마을의 자연물은 보호되고 있어요!');
-    return;
-  }
+  if (state.visitingVillageId) return;
   player.facingYaw = Math.atan2(node.x - player.pos.x, node.z - player.pos.z);
 
   if (node.kind === 'mineral_vein') {
     if (!isToolUnlocked('pickaxe')) {
-      showToast('🔒 희귀 광맥은 [메인 임무 4: 바다의 선물과 마을 확장] 클리어 시 해금되는 ⛏️ 3D 보석 곡괭이로 채광할 수 있어요!');
+      showToast('🔒 희귀 광맥은 [메인 임무 4] 클리어 시 해금되는 ⛏️ 3D 보석 곡괭이로 캘 수 있어요!');
       return;
     }
     selectQuickTool('pickaxe', true);
@@ -1489,7 +1528,7 @@ function collectResourceNode(node, idx) {
     systems.addInv(ed.mineralId, 1);
     state.gatherStats.minerals = (state.gatherStats.minerals || 0) + 1;
     spawnSparkParticles(node.mesh.position, ed.badgeColor);
-    systems.grantNatureExp(24, `⛏️ 광맥 채광! ${ed.icon} ${ed.mineralName} +1 · 🪨 석재 +2 획득!`);
+    systems.grantNatureExp(24, `⛏️ 광맥 채광! ${ed.icon} ${ed.mineralName} +1 획득!`);
   } else if (node.kind === 'wildflower_spot') {
     selectQuickTool('hand', true);
     triggerPlayerAction('pickup_celebrate', 0.82);
@@ -1497,14 +1536,14 @@ function collectResourceNode(node, idx) {
     systems.addInv('clover', 1);
     state.gatherStats.wildflowers = (state.gatherStats.wildflowers || 0) + 1;
     spawnBurst(node.mesh.position, '#FACC15');
-    systems.grantNatureExp(10, '🌼 향기로운 야생 들꽃 +1 · 🍀 클로버 +1 채집!');
+    systems.grantNatureExp(10, '🌼 향기로운 들꽃 +1 채집!');
   } else {
     selectQuickTool('hand', true);
     triggerPlayerAction('pickup_celebrate', 0.82);
     systems.addInv('twig', 1);
     state.gatherStats.twigs = (state.gatherStats.twigs || 0) + 1;
     spawnBurst(node.mesh.position, '#4ADE80');
-    systems.grantNatureExp(10, '🌿 마른 나뭇가지 +1 채집!');
+    systems.grantNatureExp(10, '🌿 나뭇가지 +1 채집!');
   }
 
   worldGroup.remove(node.mesh);
@@ -1525,7 +1564,7 @@ function collectResourceNode(node, idx) {
   checkAndTriggerQuestUnlocks();
 }
 
-function getAimedObject(maxDist = 8.5) {
+function getAimedObject(maxDist = 9.5) {
   if (!worldGroup) return null;
   raycaster.setFromCamera(pointerNdc, camera);
   const hits = raycaster.intersectObjects(worldGroup.children, true);
@@ -1541,14 +1580,18 @@ function getAimedObject(maxDist = 8.5) {
 }
 
 function handleContextInteraction(explicitTarget = null) {
+  if (cocoCloseupActive) {
+    closeCocoPrologueDialog();
+    return;
+  }
   if (!explicitTarget) tickPrompt();
-  const target = explicitTarget || currentTargetInfo?.mesh || getAimedObject(7.5);
+  const target = explicitTarget || currentTargetInfo?.mesh || getAimedObject(8.5);
   if (!target) {
     if (state.activeTool === 'hammer' && isToolUnlocked('hammer')) {
       toggleBuilderMode(true);
     } else {
       triggerPlayerAction('pickup_celebrate', 0.55);
-      showToast('근처 나뭇가지·들꽃·거목·밭고랑·소원 화단 가까이 다가가 보세요!');
+      showToast('근처 나무·밭·출하 상자·소원 화단 가까이 다가가면 스마트 액션이 활성화돼요!');
     }
     return;
   }
@@ -1559,54 +1602,37 @@ function handleContextInteraction(explicitTarget = null) {
     const cat = FURNITURE_CATALOG.find((x) => x.id === target.userData.catalogId);
     if (!entry || !cat) return;
 
-    // 4단계 공사가 진행 중인 야외 건물이면 망치질로 공사 진행!
     if (cat.requires4StageBuild && (entry.buildProgress ?? 100) < 100) {
       selectQuickTool('hammer', true);
       triggerPlayerAction('hammer_build', 0.78);
       spawnSoilParticles(target.position);
       entry.buildProgress = Math.min(100, (entry.buildProgress || 25) + 25);
       mountPlacedEntry(entry);
-      showToast(entry.buildProgress >= 100 ? `🏡 '${cat.name}' 4단계 건축 완공!` : `🔨 '${cat.name}' 공사 진행 중 (${entry.buildProgress}%)`);
+      showToast(entry.buildProgress >= 100 ? `🏡 '${cat.name}' 4단계 건축 완공!` : `🔨 '${cat.name}' 공사 진행 (${entry.buildProgress}%)`);
       saveState();
       return;
     }
-
-    // 희귀 광물 변이 주입 선택 상태일 때
-    if (state.selectedInfuseMineral && (state.inventory[state.selectedInfuseMineral] || 0) >= 1) {
-      const ed = RARE_MINERAL_EDITIONS.find((e) => e.mineralId === state.selectedInfuseMineral);
-      if (ed && entry.edition !== ed.editionId) {
-        state.inventory[ed.mineralId]--;
-        entry.edition = ed.editionId;
-        spawnSparkParticles(target.position, ed.badgeColor);
-        mountPlacedEntry(entry);
-        showToast(`${ed.icon} '${cat.name}'이(가) 【${ed.editionName}】으로 변이되었어요!`);
-        updateHUD();
-        saveState();
-        return;
-      }
-    }
-
-    if (cat.interactType === 'enter_house') {
-      enterOrExitHouse('indoor');
-      return;
-    }
-    if (cat.interactType === 'wardrobe') {
-      openDressupStudio();
-      return;
-    }
-    if (cat.interactType === 'toggle_light' && target.userData.lights?.length) {
-      entry.lightOn = entry.lightOn === false;
-      target.userData.lights.forEach((l) => { l.visible = entry.lightOn; });
-      showToast(entry.lightOn ? `🏮 '${cat.name}' 불빛을 켰어요!` : `🌙 '${cat.name}' 불빛을 껐어요.`);
-      return;
-    }
+    if (cat.interactType === 'enter_house') { enterOrExitHouse('indoor'); return; }
+    if (cat.interactType === 'wardrobe') { openDressupStudio(); return; }
     spawnBurst(target.position, '#FDE047');
     showToast(`✨ ${cat.interactLabel}`);
     return;
   }
 
   const kind = target.userData.interactKind;
-  if (kind === 'wish_seed') {
+  if (kind === 'coco_guide') {
+    openCocoPrologueDialog();
+  } else if (kind === 'shipping_box') {
+    // STEP 4.1: 3D 나무 출하 상자(shipping_box.glb) 원클릭 즉시 판매 & 금화 분수 파티클!
+    player.facingYaw = Math.atan2(SHIPPING_BOX_POS.x - player.pos.x, SHIPPING_BOX_POS.z - player.pos.z);
+    triggerPlayerAction('pickup_celebrate', 0.72);
+    const res = systems.shipHarvestItems();
+    if (res.soldCount > 0) {
+      shippingBoxBounce = 0.65;
+      const boxPos = new THREE.Vector3(SHIPPING_BOX_POS.x, getTerrainHeightWorld(SHIPPING_BOX_POS.x, SHIPPING_BOX_POS.z), SHIPPING_BOX_POS.z);
+      spawnGoldCoinParticles(boxPos);
+    }
+  } else if (kind === 'wish_seed') {
     if ((state.worldTree?.level || 0) === 0 && !state.visitingVillageId) {
       triggerPlayerAction('seed_scatter', 0.85);
       if (!systems.plantWishSeedInBed()) {
@@ -1633,10 +1659,7 @@ function handleContextInteraction(explicitTarget = null) {
   } else if (kind === 'exit_house') {
     enterOrExitHouse('planet');
   } else if (kind === 'crop_plot') {
-    if (state.visitingVillageId) {
-      showToast('이웃 마을의 다랑논 작물이에요! 참 탐스럽게 자랐네요 🌾');
-      return;
-    }
+    if (state.visitingVillageId) return;
     const plot = state.cropPlots.find((p) => p.id === target.userData.plotId);
     if (!plot) return;
     const plotPos = new THREE.Vector3(plot.x, getTerrainHeightWorld(plot.x, plot.z), plot.z);
@@ -1644,7 +1667,7 @@ function handleContextInteraction(explicitTarget = null) {
 
     if (plot.tilled === false) {
       if (!isToolUnlocked('shovel')) {
-        showToast('🔒 밭을 일구려면 [메인 임무 2: 첫 영양분과 목재 채집]을 클리어해 🚜 3D 삽을 해금하세요!');
+        showToast('🔒 밭을 일구려면 [메인 임무 2]를 완료해 🚜 3D 삽을 해금하세요!');
         return;
       }
       selectQuickTool('shovel', true);
@@ -1653,19 +1676,13 @@ function handleContextInteraction(explicitTarget = null) {
       plot.tilled = true;
       systems.addInv('terracotta', 1);
       mountCropPlot(plot);
-      showToast('🚜 양손 삽질로 물이 촉촉하게 고인 리얼 3D 밭고랑을 만들었어요! 이제 🌱 씨앗을 심어보세요.');
+      showToast('🚜 양손 삽질로 물이 촉촉하게 고인 리얼 3D 밭고랑 생성! 이제 씨앗을 심어보세요.');
     } else if (!plot.cropId) {
       if (!isToolUnlocked('seed_bag')) {
-        showToast('🔒 씨앗을 심으려면 [메인 임무 2]를 클리어해 🌱 3D 씨앗 주머니를 해금하세요!');
+        showToast('🔒 씨앗 파종은 🌱 3D 씨앗 주머니 해금 후 가능해요!');
         return;
       }
       selectQuickTool('seed_bag', true);
-      const seedCfg = CROPS_CATALOG.find((c) => c.id === state.selectedSeedId) || CROPS_CATALOG[0];
-      if (seedCfg.seedCost > 0 && state.coins < seedCfg.seedCost) {
-        state.selectedSeedId = 'golden_rice';
-      } else if (seedCfg.seedCost > 0) {
-        state.coins -= seedCfg.seedCost;
-      }
       const chosenCfg = CROPS_CATALOG.find((c) => c.id === state.selectedSeedId) || CROPS_CATALOG[0];
       triggerPlayerAction('seed_scatter', 0.82);
       spawnSeedArcParticles(player.pos, plotPos);
@@ -1674,7 +1691,7 @@ function handleContextInteraction(explicitTarget = null) {
       plot.watered = false;
       plot.growTimer = 0;
       mountCropPlot(plot);
-      showToast(`🌱 포물선으로 '${chosenCfg.name}' 파종 완료! 💧 3D 물뿌리개로 물을 주세요.`);
+      showToast(`🌱 포물선 파종 완료! 💧 물뿌리개로 물을 주세요.`);
     } else if (plot.stage >= 2) {
       selectQuickTool('hand', true);
       harvestSinglePlot(plot);
@@ -1690,7 +1707,7 @@ function handleContextInteraction(explicitTarget = null) {
       plot.stage = 2;
       systems.addInv('dew_drop', 1);
       mountCropPlot(plot);
-      showToast('💧 시원한 물줄기로 밭고랑 수면이 반짝이며 3D 작물이 탐스럽게 익었어요! ✋ 맨손으로 수확하세요!');
+      showToast('💧 시원한 물줄기로 작물이 탐스럽게 익었어요! 원클릭으로 수확하세요!');
     }
     updateHUD();
     saveState();
@@ -1699,7 +1716,7 @@ function handleContextInteraction(explicitTarget = null) {
     if (idx !== -1) collectResourceNode(resourceNodes[idx], idx);
   } else if (kind === 'fish_spot') {
     if (!isToolUnlocked('rod')) {
-      showToast('🔒 물고기를 낚으려면 [메인 임무 3: 첫 농사와 수확]을 클리어해 🎣 3D 낚싯대를 해금하세요!');
+      showToast('🔒 물고기를 낚으려면 [메인 임무 3]을 클리어해 🎣 3D 낚싯대를 해금하세요!');
       return;
     }
     selectQuickTool('rod', true);
@@ -1711,43 +1728,43 @@ function handleContextInteraction(explicitTarget = null) {
     const names = { fish_cloud_carp: '은빛 강붕어', fish_star_koi: '비단 잉어', fish_udon_puffer: '통통 복어', fish_coral_clown: '산호 흰동가리' };
     systems.addInv(pick, 1);
     systems.addInv('star_shell', 1);
-    state.coins += 70;
     state.gatherStats.fish = (state.gatherStats.fish || 0) + 1;
 
     spawnWaterStreamParticles(target.position, player.pos);
-    const glbF = instantiateGLB('fish', 0.95);
+    const glbF = instantiateGLB('fish', 1.05);
     if (glbF) {
       const fDrop = glbF.wrapper;
-      fDrop.position.set(target.position.x, target.position.y + 0.4, target.position.z);
+      fDrop.position.set(target.position.x, target.position.y + 0.5, target.position.z);
       scene.add(fDrop);
       poppingDrops.push({
         mesh: fDrop,
         vx: (player.pos.x - target.position.x) * 0.85,
-        vy: 4.2,
+        vy: 4.4,
         vz: (player.pos.z - target.position.z) * 0.85,
         age: 0,
         maxAge: 1.05
       });
     }
-    systems.grantNatureExp(20, `🎣 챔질 성공! [${names[pick]}] 낚시 성공! (💰 +70 G · 🐚 +1)`);
+    systems.grantNatureExp(20, `🎣 챔질 성공! [${names[pick]}] 획득! 📦 출하 상자에 판매하거나 세계수에 투입해 보세요!`);
     checkAndTriggerQuestUnlocks();
   }
 }
 
-// ==================== STEP 5: 4탭 [🔨 꾸미기] 시스템 (조경 · 지형변형 · 산책로 · 건물/가구) ====================
+// ==================== STEP 5: 슬림 글래스 독 [🔨 꾸미기] ====================
 function toggleBuilderMode(forceVal) {
   if (state.visitingVillageId) {
-    showToast('이웃 마을 구경 중에는 지형이나 조경을 편집할 수 없어요!');
+    showToast('이웃 마을 구경 중에는 편집할 수 없어요!');
     return;
   }
   const next = typeof forceVal === 'boolean' ? forceVal : !state.decorateMode;
   if (next && !isToolUnlocked('hammer')) {
-    showToast('🔒 [🔨 꾸미기 & 지형 변형] 모드는 [메인 임무 3: 첫 농사와 수확] 클리어 시 해금됩니다!');
+    showToast('🔒 [🔨 꾸미기 & 지형 변형]은 [메인 임무 3] 클리어 시 해금됩니다!');
     return;
   }
   state.decorateMode = next;
   document.getElementById('pp-builder-dock')?.classList.toggle('hidden', !next);
   document.getElementById('pp-play-bottom-bar')?.classList.toggle('hidden', next);
+  document.getElementById('pp-right-cluster')?.classList.toggle('hidden', next);
   if (indoorRefs?.floorGrid) indoorRefs.floorGrid.visible = next;
 
   if (!next) {
@@ -1767,6 +1784,19 @@ function clearBuilderGhost() {
   currentSnapPose = null;
 }
 
+function tintGhostGroup(grp, hex) {
+  grp.traverse((ch) => {
+    if (ch.isMesh) {
+      ch.material = ch.material.clone();
+      ch.material.transparent = true;
+      ch.material.opacity = 0.62;
+      ch.material.emissive = new THREE.Color(hex);
+      ch.material.emissiveIntensity = 0.22;
+      ch.castShadow = false;
+    }
+  });
+}
+
 function refreshBuilderGhost() {
   clearBuilderGhost();
   if (!state.decorateMode) return;
@@ -1778,8 +1808,8 @@ function refreshBuilderGhost() {
     if (item.kind === 'farm_1x1') {
       g.add(buildCropPlotMesh({ id: 'ghost', tilled: true, watered: true, cropId: null }));
     } else if (item.kind === 'farm_3x3') {
-      for (const ox of [-2.35, 0, 2.35]) {
-        for (const oz of [-2.35, 0, 2.35]) {
+      for (const ox of [-2.6, 0, 2.6]) {
+        for (const oz of [-2.6, 0, 2.6]) {
           const p = buildCropPlotMesh({ id: 'ghost', tilled: true, watered: true, cropId: null });
           p.position.set(ox, 0, oz);
           g.add(p);
@@ -1800,19 +1830,6 @@ function refreshBuilderGhost() {
     ghostGroup = g;
     scene.add(ghostGroup);
   }
-}
-
-function tintGhostGroup(grp, hex) {
-  grp.traverse((ch) => {
-    if (ch.isMesh) {
-      ch.material = ch.material.clone();
-      ch.material.transparent = true;
-      ch.material.opacity = 0.62;
-      ch.material.emissive = new THREE.Color(hex);
-      ch.material.emissiveIntensity = 0.22;
-      ch.castShadow = false;
-    }
-  });
 }
 
 function renderBuilderDock() {
@@ -1838,12 +1855,11 @@ function renderBuilderDock() {
   subEl.innerHTML = '';
 
   if (state.builderTab === 'landscape') {
-    subEl.innerHTML = `<span style="font-size:11.5px;color:#A7F3D0;font-weight:800;">🌱 초원이나 계단식 언덕 위 원하는 땅을 클릭해 새로운 3D 논밭과 풍성한 거목을 자유롭게 심으세요!</span>`;
+    subEl.innerHTML = `<span style="font-size:11px;color:#A7F3D0;font-weight:800;">🌱 조감도에서 원하는 초원·언덕을 클릭해 3D 논밭과 대자연 거목을 배치하세요!</span>`;
     cardsEl.innerHTML = LANDSCAPE_CATALOG.map((it) => `
       <div class="pp-bd-card ${state.selectedLandscapeId === it.id ? 'selected' : ''}" data-land-id="${it.id}">
-        <div style="font-size:20px;">${it.icon} <strong style="font-size:12.5px;">${it.name}</strong></div>
-        <div style="font-size:10.5px;color:#475569;">${it.desc}</div>
-        <div style="font-size:11.5px;font-weight:900;color:#15803D;">💰 ${it.price} G</div>
+        <div style="font-size:13px;font-weight:900;">${it.icon} ${it.name}</div>
+        <div style="font-size:11px;font-weight:900;color:#15803D;">💰 ${it.price} G</div>
       </div>
     `).join('');
     cardsEl.querySelectorAll('[data-land-id]').forEach((c) => {
@@ -1854,12 +1870,11 @@ function renderBuilderDock() {
       });
     });
   } else if (state.builderTab === 'terraform') {
-    subEl.innerHTML = `<span style="font-size:11.5px;color:#BAE6FD;font-weight:800;">⛰️ 지형 타일을 클릭/드래그하여 갈색 흙 단면 언덕을 높이거나, 시냇물과 입체 폭포를 만드세요!</span>`;
+    subEl.innerHTML = `<span style="font-size:11px;color:#BAE6FD;font-weight:800;">⛰️ 클릭/드래그로 계단식 흙 절벽 언덕·시냇물·입체 폭포를 자유롭게 조각하세요!</span>`;
     cardsEl.innerHTML = TERRAFORM_TOOLS.map((t) => `
       <div class="pp-bd-card ${state.makerTool === t.id ? 'selected' : ''}" data-ttool="${t.id}">
-        <div style="font-size:20px;">${t.icon} <strong style="font-size:12.5px;">${t.name}</strong></div>
-        <div style="font-size:10.5px;color:#475569;">${t.desc}</div>
-        <div style="font-size:11px;font-weight:900;color:#0284C7;">무료 지형 조각</div>
+        <div style="font-size:13px;font-weight:900;">${t.icon} ${t.name}</div>
+        <div style="font-size:10.5px;color:#0284C7;font-weight:800;">무료 지형 변형</div>
       </div>
     `).join('');
     cardsEl.querySelectorAll('[data-ttool]').forEach((c) => {
@@ -1869,12 +1884,11 @@ function renderBuilderDock() {
       });
     });
   } else if (state.builderTab === 'trails') {
-    subEl.innerHTML = `<span style="font-size:11.5px;color:#FDE68A;font-weight:800;">🌸 초원 위에 자연 돌길·오솔길·데크를 깔고, 시냇물 위에 걸어서 건너는 나무 다리를 놓으세요!</span>`;
+    subEl.innerHTML = `<span style="font-size:11px;color:#FDE68A;font-weight:800;">🌸 돌길·데크·들꽃길 및 시냇물 위 나무 다리를 놓으세요!</span>`;
     cardsEl.innerHTML = TRAIL_TILES.map((t) => `
       <div class="pp-bd-card ${state.selectedTrailId === t.id ? 'selected' : ''}" data-trail="${t.id}">
-        <div style="font-size:20px;">${t.icon} <strong style="font-size:12.5px;">${t.name}</strong></div>
-        <div style="font-size:10.5px;color:#475569;">${t.desc}</div>
-        <div style="font-size:11.5px;font-weight:900;color:#B45309;">${t.cost > 0 ? `💰 ${t.cost} G` : '무료 복원'}</div>
+        <div style="font-size:13px;font-weight:900;">${t.icon} ${t.name}</div>
+        <div style="font-size:11px;font-weight:900;color:#B45309;">${t.cost > 0 ? `💰 ${t.cost} G` : '무료 복원'}</div>
       </div>
     `).join('');
     cardsEl.querySelectorAll('[data-trail]').forEach((c) => {
@@ -1885,10 +1899,10 @@ function renderBuilderDock() {
     });
   } else {
     subEl.innerHTML = ITEM_CATEGORIES.map((cat) => `
-      <button type="button" class="pp-btn ${state.selectedCategory === cat.id ? 'pp-btn-butter' : ''}" data-fcat="${cat.id}" style="padding:3px 9px;font-size:11px;">
+      <button type="button" class="pp-btn ${state.selectedCategory === cat.id ? 'pp-btn-butter' : ''}" data-fcat="${cat.id}" style="padding:2px 8px;font-size:10.5px;">
         ${cat.icon} ${cat.label}
       </button>
-    `).join('') + `<span style="font-size:11px;color:#CBD5E1;margin-left:6px;">우클릭(또는 X): 철거 · R: 90° 회전</span>`;
+    `).join('') + `<span style="font-size:10.5px;color:#CBD5E1;margin-left:6px;">우클릭(X): 철거 · R: 90° 회전</span>`;
 
     subEl.querySelectorAll('[data-fcat]').forEach((b) => {
       b.addEventListener('click', () => {
@@ -1900,11 +1914,10 @@ function renderBuilderDock() {
     const list = FURNITURE_CATALOG.filter((f) => state.selectedCategory === 'all' || f.category === state.selectedCategory);
     cardsEl.innerHTML = list.map((it) => `
       <div class="pp-bd-card ${state.selectedCatalogId === it.id ? 'selected' : ''}" data-furn-id="${it.id}">
-        <div style="font-size:18px;">${it.icon} <strong style="font-size:12px;">${it.name}</strong></div>
-        ${systems ? systems.renderMatChipsHtml(it.materials) : ''}
+        <div style="font-size:12.5px;font-weight:900;">${it.icon} ${it.name}</div>
         <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:900;color:#15803D;">
           <span>💰 ${it.price} G</span>
-          <span>${it.requires4StageBuild ? '🏗️4단계건축' : '즉시배치'}</span>
+          <span>${it.requires4StageBuild ? '🏗️4단계' : '즉시'}</span>
         </div>
       </div>
     `).join('');
@@ -1926,25 +1939,18 @@ function updateBuilderGhostSnap() {
     ? (indoorRefs?.placementTargets.floors || [])
     : (planetRefs?.floorMeshes || []);
   const hits = raycaster.intersectObjects(targets, false);
-  if (!hits.length) {
+  if (!hits.length || hits[0].object.userData?.isWater) {
     ghostGroup.visible = false;
     currentSnapPose = null;
     return;
   }
-  const hit = hits[0];
-  if (hit.object.userData?.isWater) {
-    ghostGroup.visible = false;
-    currentSnapPose = null;
-    return;
-  }
-  const px = Math.round(hit.point.x * 2) / 2;
-  const pz = Math.round(hit.point.z * 2) / 2;
+  const px = Math.round(hits[0].point.x * 2) / 2;
+  const pz = Math.round(hits[0].point.z * 2) / 2;
   const py = state.currentZone === 'planet' ? getTerrainHeightWorld(px, pz) : 0;
 
-  // 중앙 세계수 화단(반경 2.8m) 및 시작 오두막 보호 체크
   const blocked = state.currentZone === 'planet' && (
-    Math.hypot(px, pz) < 2.9 ||
-    Math.hypot(px - STARTER_CABIN_POS.x, pz - STARTER_CABIN_POS.z) < 3.4
+    Math.hypot(px, pz) < 3.4 ||
+    Math.hypot(px - STARTER_CABIN_POS.x, pz - STARTER_CABIN_POS.z) < 4.2
   );
 
   ghostGroup.visible = true;
@@ -1955,18 +1961,16 @@ function updateBuilderGhostSnap() {
 
 function executeBuilderClick() {
   if (!state.decorateMode) return;
-
   raycaster.setFromCamera(pointerNdc, camera);
 
-  // 탭 2 (지형 변형) & 탭 3 (산책로 & 나무 다리)
   if (state.currentZone === 'planet' && (state.builderTab === 'terraform' || state.builderTab === 'trails')) {
     const hits = raycaster.intersectObjects(planetRefs?.floorMeshes || [], false);
     if (!hits.length) return;
     const { gx, gz } = hits[0].object.userData;
     if (gx === undefined || gz === undefined) return;
     const wp = gridToWorld(gx, gz);
-    if (Math.hypot(wp.x, wp.z) < 3.2 || Math.hypot(wp.x - STARTER_CABIN_POS.x, wp.z - STARTER_CABIN_POS.z) < 3.8) {
-      showToast('🌱 중앙 소원 화단과 시작 오두막 바로 아래 지형은 보호됩니다!');
+    if (Math.hypot(wp.x, wp.z) < 3.6 || Math.hypot(wp.x - STARTER_CABIN_POS.x, wp.z - STARTER_CABIN_POS.z) < 4.4) {
+      showToast('🌱 중앙 소원 화단과 내 코티지 바로 아래 지형은 보호됩니다!');
       return;
     }
 
@@ -2020,16 +2024,12 @@ function executeBuilderClick() {
     }
   }
 
-  // 탭 1: 조경 (자유 밭 1×1, 3×3 & 거목/과실수/벚꽃나무/들꽃덤불 심기)
   if (state.builderTab === 'landscape' && state.currentZone === 'planet') {
-    if (!currentSnapPose || currentSnapPose.blocked) {
-      showToast('🚫 해당 위치에는 심거나 배치할 수 없어요!');
-      return;
-    }
+    if (!currentSnapPose || currentSnapPose.blocked) return;
     const item = LANDSCAPE_CATALOG.find((x) => x.id === state.selectedLandscapeId);
     if (!item) return;
     if (state.coins < item.price) {
-      showToast(`💰 골드가 부족해요! (${item.price} G 필요 — 작물 수확이나 낚시로 골드를 모아보세요)`);
+      showToast(`💰 골드가 부족해요! (${item.price} G 필요 — 📦 출하 상자에 수확물을 팔아보세요)`);
       return;
     }
     state.coins -= item.price;
@@ -2041,8 +2041,8 @@ function executeBuilderClick() {
       mountCropPlot(np);
     } else if (item.kind === 'farm_3x3') {
       let idx = 0;
-      for (const ox of [-2.35, 0, 2.35]) {
-        for (const oz of [-2.35, 0, 2.35]) {
+      for (const ox of [-2.6, 0, 2.6]) {
+        for (const oz of [-2.6, 0, 2.6]) {
           const np = { id: `plot_${Date.now()}_${idx++}`, x: px + ox, z: pz + oz, tilled: true, cropId: null, watered: false, stage: 0 };
           state.cropPlots.push(np);
           mountCropPlot(np);
@@ -2051,75 +2051,48 @@ function executeBuilderClick() {
     } else {
       const nt = { id: `utree_${Date.now()}`, x: px, z: pz, variant: item.variant || 'oak' };
       state.plantedTrees.push(nt);
-      mountTreeEntity(nt, SEASONS.find((s) => s.id === state.season) || SEASONS[0]);
+      mountTreeEntity(nt, SEASONS[0]);
     }
 
     state.gatherStats.landscaped = (state.gatherStats.landscaped || 0) + 1;
     spawnBurst(new THREE.Vector3(px, py, pz), '#4ADE80');
-    showToast(`🌱 '${item.name}' 조경 배치 완료!`);
+    showToast(`🌱 '${item.name}' 조경 완료!`);
     checkAndTriggerQuestUnlocks();
     updateHUD();
     saveState();
     return;
   }
 
-  // 탭 4: 건물 & 가구 배치 (클릭 시 기존 가구 이동 선택 또는 새 배치)
   if (state.builderTab === 'structures') {
-    const aimed = getAimedObject(30);
-    if (aimed?.userData?.placedUid && !movingOriginBackup) {
-      const arr = state.currentZone === 'indoor' ? state.indoorPlaced : state.planetPlaced;
-      const idx = arr.findIndex((x) => x.uid === aimed.userData.placedUid);
-      if (idx !== -1) {
-        movingOriginBackup = arr.splice(idx, 1)[0];
-        const oldM = placedMeshes.get(movingOriginBackup.uid);
-        if (oldM) worldGroup.remove(oldM);
-        placedMeshes.delete(movingOriginBackup.uid);
-        state.selectedCatalogId = movingOriginBackup.catalogId;
-        refreshBuilderGhost();
-        showToast('📦 이동할 새 위치를 클릭하세요!');
-        return;
-      }
-    }
-
-    if (!currentSnapPose || currentSnapPose.blocked) {
-      showToast('🚫 배치할 수 없는 위치예요!');
-      return;
-    }
+    if (!currentSnapPose || currentSnapPose.blocked) return;
     const cat = FURNITURE_CATALOG.find((x) => x.id === state.selectedCatalogId);
     if (!cat) return;
-
-    if (!movingOriginBackup) {
-      if (state.coins < cat.price) {
-        showToast(`💰 골드가 부족해요 (${cat.price} G 필요)`);
-        return;
-      }
-      if (cat.materials && !systems.hasMaterials(cat.materials)) {
-        showToast(systems.formatMissingToast(cat.materials));
-        return;
-      }
-      state.coins -= cat.price;
-      if (cat.materials) systems.consumeMaterials(cat.materials);
+    if (state.coins < cat.price) {
+      showToast(`💰 골드가 부족해요 (${cat.price} G 필요)`);
+      return;
     }
+    if (cat.materials && !systems.hasMaterials(cat.materials)) {
+      showToast(systems.formatMissingToast(cat.materials));
+      return;
+    }
+    state.coins -= cat.price;
+    if (cat.materials) systems.consumeMaterials(cat.materials);
 
     const entry = {
-      uid: movingOriginBackup?.uid || `furn_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+      uid: `furn_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
       catalogId: cat.id,
       pos: [...currentSnapPose.pos],
       rotY: currentSnapPose.rotY,
       lightOn: true,
-      edition: movingOriginBackup?.edition || null,
-      buildProgress: movingOriginBackup ? (movingOriginBackup.buildProgress ?? 100) : (cat.requires4StageBuild ? 25 : 100)
+      edition: null,
+      buildProgress: cat.requires4StageBuild ? 25 : 100
     };
-    movingOriginBackup = null;
-
     const arr = state.currentZone === 'indoor' ? state.indoorPlaced : state.planetPlaced;
     arr.push(entry);
     mountPlacedEntry(entry);
     state.gatherStats.landscaped = (state.gatherStats.landscaped || 0) + 1;
     spawnBurst(new THREE.Vector3(...entry.pos), '#FACC15');
-    showToast(cat.requires4StageBuild && entry.buildProgress < 100
-      ? `🏗️ '${cat.name}' Stage 1 착공! 가까이 가서 🔨 망치질로 완공해 보세요!`
-      : `✨ '${cat.name}' 배치 완료!`);
+    showToast(cat.requires4StageBuild ? `🏗️ '${cat.name}' Stage 1 착공!` : `✨ '${cat.name}' 배치 완료!`);
     checkAndTriggerQuestUnlocks();
     updateHUD();
     saveState();
@@ -2140,25 +2113,60 @@ function removeAimedPlacedItem() {
     if (cat) state.coins += Math.round(cat.price * 0.5);
     updateHUD();
     saveState();
-    showToast(`🧹 '${cat?.name || '오브젝트'}' 철거 완료 (50% 환급)`);
+    showToast(`🧹 철거 완료 (50% 환급)`);
   }
 }
 
-// ==================== 원형 도구 링 & 정밀 농사 플로팅 UI & HUD 업데이트 ====================
-function selectQuickTool(toolId, silent = false) {
+// ==================== STEP 3.2: 스마트 오토 스왑 UX & 원형 도구 링 ====================
+function selectQuickTool(toolId, silent = false, isManual = false) {
   if (!isToolUnlocked(toolId)) {
     const t = RADIAL_TOOLS.find((x) => x.id === toolId);
     if (!silent) showToast(t?.unlockHint || '🔒 퀘스트를 클리어하면 해금됩니다!');
     return false;
   }
-  state.activeTool = toolId;
-  syncRadialWheelUI(toolId);
-  refreshAvatarVisuals();
+  if (isManual) {
+    manualToolHoldUntil = performance.now() + 6000;
+  }
+  if (state.activeTool !== toolId) {
+    state.activeTool = toolId;
+    syncRadialWheelUI(toolId);
+  }
   if (!silent) {
     const t = RADIAL_TOOLS.find((x) => x.id === toolId);
-    if (t) showToast(`${t.icon} [${t.name}] 장착 완료!`);
+    if (t) showToast(`${t.icon} [${t.name}] 장착!`);
   }
   return true;
+}
+
+function autoSwapToolForTarget(bestTarget) {
+  if (!bestTarget || state.decorateMode || performance.now() < manualToolHoldUntil) return;
+  let desired = null;
+  const k = bestTarget.kind;
+
+  if (k === 'tree_spot' && isToolUnlocked('axe')) {
+    desired = 'axe';
+  } else if (k === 'crop_plot') {
+    const p = bestTarget.extra;
+    if (p) {
+      if (!p.tilled && isToolUnlocked('shovel')) desired = 'shovel';
+      else if (p.tilled && !p.cropId && isToolUnlocked('seed_bag')) desired = 'seed_bag';
+      else if (p.cropId && p.stage < 2 && isToolUnlocked('watering')) desired = 'watering';
+      else if (p.cropId && p.stage >= 2) desired = 'hand';
+    }
+  } else if (k === 'fish_spot' && isToolUnlocked('rod')) {
+    desired = 'rod';
+  } else if (k === 'mineral_vein' && isToolUnlocked('pickaxe')) {
+    desired = 'pickaxe';
+  } else if (k === 'build_plot' && isToolUnlocked('hammer')) {
+    desired = 'hammer';
+  } else if (k === 'twig_spot' || k === 'wildflower_spot' || k === 'shipping_box') {
+    desired = 'hand';
+  }
+
+  if (desired && desired !== state.activeTool && isToolUnlocked(desired)) {
+    state.activeTool = desired;
+    syncRadialWheelUI(desired);
+  }
 }
 
 function openRadialWheel() {
@@ -2237,10 +2245,10 @@ function updateHUD() {
     }
   }
 
-  document.getElementById('pp-btn-precision-farm')?.classList.toggle('active', Boolean(state.precisionFarmMode));
+  document.getElementById('pp-btn-compass')?.classList.toggle('active', Boolean(state.precisionFarmMode));
 }
 
-// ==================== STEP 2.2: 근접 타겟 감지 & 민트색 정밀 농사 그리드 + 플로팅 작물 정보 UI ====================
+// ==================== 근접 타겟 감지 + 스마트 오토 스왑 + 정밀 농사 플로팅 UI ====================
 function tickPrompt() {
   const marker = document.getElementById('pp-target-marker');
   const promptEl = document.getElementById('pp-interact-prompt');
@@ -2248,7 +2256,7 @@ function tickPrompt() {
   const wishBar = document.getElementById('pp-wish-quick-bar');
   const buildBar = document.getElementById('pp-build-infuse-bar');
 
-  if (state.decorateMode || introActive || dressupStudio?.open) {
+  if (state.decorateMode || introActive || dressupStudio?.open || cocoCloseupActive) {
     marker?.classList.add('hidden');
     cropCard?.classList.add('hidden');
     wishBar?.classList.add('hidden');
@@ -2259,7 +2267,7 @@ function tickPrompt() {
   }
 
   let best = null;
-  let bestDist = 4.2;
+  let bestDist = 4.6;
 
   const consider = (mesh, wx, wy, wz, label, kind, extra = null) => {
     const d = Math.hypot(player.pos.x - wx, player.pos.z - wz);
@@ -2270,22 +2278,23 @@ function tickPrompt() {
   };
 
   if (state.currentZone === 'planet') {
-    // 1) 중앙 소원의 씨앗 / 세계수 화단
     if (worldTreeMesh) {
       const wtLv = state.visitingVillageId ? 5 : (state.worldTree?.level || 0);
       const lbl = wtLv === 0 ? '🌱 빈 소원 화단에 씨앗 심기' : '🌳 소원의 세계수 관리 · 영양분 투입';
-      consider(worldTreeMesh, 0, getTerrainHeightWorld(0, 0) + 1.1, 0, lbl, 'wish_seed');
+      consider(worldTreeMesh, 0, getTerrainHeightWorld(0, 0) + 1.4, 0, lbl, 'wish_seed');
     }
-
-    // 2) 시작 오두막 / 4단계 증축 현장
+    if (cocoGuideMesh) {
+      consider(cocoGuideMesh, COCO_GUIDE_POS.x, getTerrainHeightWorld(COCO_GUIDE_POS.x, COCO_GUIDE_POS.z) + 1.6, COCO_GUIDE_POS.z, '✨ 별지기 코코와 대화하기', 'coco_guide');
+    }
+    if (shippingBoxMesh && !state.visitingVillageId) {
+      consider(shippingBoxMesh, SHIPPING_BOX_POS.x, getTerrainHeightWorld(SHIPPING_BOX_POS.x, SHIPPING_BOX_POS.z) + 1.4, SHIPPING_BOX_POS.z, '📦 출하 상자에 수확물 즉시 판매하기', 'shipping_box');
+    }
     if (cabinHouseMesh) {
       const lbl = (!state.cottageBuild.upgraded && state.activeTool === 'hammer' && isToolUnlocked('hammer'))
-        ? `🔨 오두막 증축 공사 (${state.cottageBuild.progress}%)`
-        : '🚪 오두막 실내로 들어가기';
-      consider(cabinHouseMesh, STARTER_CABIN_POS.x, getTerrainHeightWorld(STARTER_CABIN_POS.x, STARTER_CABIN_POS.z) + 1.5, STARTER_CABIN_POS.z + 1.5, lbl, 'building');
+        ? `🔨 코티지 4단계 증축 (${state.cottageBuild.progress}%)`
+        : '🚪 코티지 실내로 들어가기';
+      consider(cabinHouseMesh, STARTER_CABIN_POS.x, getTerrainHeightWorld(STARTER_CABIN_POS.x, STARTER_CABIN_POS.z) + 1.8, STARTER_CABIN_POS.z + 2.2, lbl, 'building');
     }
-
-    // 3) 논밭 구획
     for (const p of state.cropPlots) {
       const m = cropMeshes.get(p.id);
       if (!m) continue;
@@ -2297,15 +2306,11 @@ function tickPrompt() {
           : p.stage >= 2
             ? '✋ 다 자란 작물 수확하기!'
             : '💧 물뿌리개로 물주기';
-      consider(m, p.x, py + 0.45, p.z, lbl, 'crop_plot', p);
+      consider(m, p.x, py + 0.55, p.z, lbl, 'crop_plot', p);
     }
-
-    // 4) 거목
     for (const tr of treeEntities) {
-      consider(tr.mesh, tr.x, tr.baseY + 1.5, tr.z, '🪓 거목 벌목 · 통나무 채집', 'tree_spot');
+      consider(tr.mesh, tr.x, tr.baseY + 1.8, tr.z, '🪓 거목 벌목 · 통나무 채집', 'tree_spot');
     }
-
-    // 5) 바닥 나뭇가지 · 들꽃 · 절벽 광맥
     for (const n of resourceNodes) {
       const ny = getTerrainHeightWorld(n.x, n.z);
       const lbl = n.kind === 'mineral_vein'
@@ -2313,15 +2318,13 @@ function tickPrompt() {
         : n.kind === 'wildflower_spot'
           ? '🌼 야생 들꽃 채집하기'
           : '🌿 나뭇가지 줍기';
-      consider(n.mesh, n.x, ny + 0.5, n.z, lbl, n.kind);
+      consider(n.mesh, n.x, ny + 0.55, n.z, lbl, n.kind);
     }
-
-    // 6) 남쪽 해변 물고기
     for (const f of fishEntities) {
       const d = Math.hypot(player.pos.x - f.mesh.position.x, player.pos.z - f.mesh.position.z);
-      if (d < 5.5 && d < bestDist) {
+      if (d < 6.0 && d < bestDist) {
         bestDist = d;
-        best = { mesh: f.mesh, pos: f.mesh.position.clone().add(new THREE.Vector3(0, 0.4, 0)), label: '🎣 캐스팅 물고기 낚시', kind: 'fish_spot' };
+        best = { mesh: f.mesh, pos: f.mesh.position.clone().add(new THREE.Vector3(0, 0.5, 0)), label: '🎣 캐스팅 물고기 낚시', kind: 'fish_spot' };
       }
     }
   } else if (indoorRefs?.exitMat) {
@@ -2330,42 +2333,42 @@ function tickPrompt() {
   }
 
   currentTargetInfo = best;
+  // STEP 3.2: 해금된 도구 스마트 오토 스왑!
+  autoSwapToolForTarget(best);
+
   const vp = getLogicalViewport();
 
-  // 중앙 소원의 씨앗 근접 플로팅 바
   const distToWish = state.currentZone === 'planet' ? Math.hypot(player.pos.x, player.pos.z) : 999;
-  if (distToWish < 4.5 && !state.visitingVillageId) {
+  if (distToWish < 4.8 && !state.visitingVillageId) {
     const prof = computeWorldTreeProfile(state.worldTree);
     const wTitle = document.getElementById('pp-wq-title');
     const wExp = document.getElementById('pp-wq-exp');
     if (wTitle) wTitle.textContent = prof.level === 0 ? '🌱 중앙 빈 소원 화단' : `🌳 Lv.${prof.level} ${prof.customTitle}`;
-    if (wExp) wExp.textContent = prof.level === 0 ? `나뭇가지 ${Math.min(3, state.gatherStats.twigs)}/3 · 들꽃 ${Math.min(2, state.gatherStats.wildflowers)}/2` : `누적 EXP ${prof.exp} · DNA 총합 ${prof.totalDna}pt`;
+    if (wExp) wExp.textContent = prof.level === 0 ? `나뭇가지 ${Math.min(3, state.gatherStats.twigs)}/3 · 들꽃 ${Math.min(2, state.gatherStats.wildflowers)}/2` : `누적 EXP ${prof.exp} · DNA ${prof.totalDna}pt`;
     wishBar?.classList.remove('hidden');
   } else {
     wishBar?.classList.add('hidden');
   }
 
-  // 오두막 증축/광물 변이 근접 플로팅 바
   const distToCabin = state.currentZone === 'planet' ? Math.hypot(player.pos.x - STARTER_CABIN_POS.x, player.pos.z - STARTER_CABIN_POS.z) : 999;
-  if (distToCabin < 5.2 && distToWish >= 4.5 && !state.visitingVillageId && isToolUnlocked('hammer')) {
+  if (distToCabin < 6.2 && distToWish >= 4.8 && !state.visitingVillageId && isToolUnlocked('hammer')) {
     const fill = document.getElementById('pp-bi-fill');
     const title = document.getElementById('pp-bi-title');
     const edLbl = document.getElementById('pp-bi-edition');
     const prog = state.cottageBuild.upgraded ? 100 : (state.cottageBuild.progress || 0);
     if (fill) fill.style.width = `${prog}%`;
-    if (title) title.textContent = state.cottageBuild.upgraded ? '🏡 4단계 증축 코티지 (100% 완공)' : `🏗️ 내 오두막 4단계 증축 공정 (${prog}%)`;
+    if (title) title.textContent = state.cottageBuild.upgraded ? '🏡 동화풍 아늑한 코티지 (100% 완공)' : `🏗️ 내 코티지 4단계 건축 (${prog}%)`;
     const edObj = RARE_MINERAL_EDITIONS.find((e) => e.editionId === state.cottageBuild.infusedMineral);
-    if (edLbl) edLbl.textContent = edObj ? `${edObj.icon} ${edObj.editionName}` : '일반 통나무집';
+    if (edLbl) edLbl.textContent = edObj ? `${edObj.icon} ${edObj.editionName}` : '일반 동화 코티지';
     buildBar?.classList.remove('hidden');
   } else {
     buildBar?.classList.add('hidden');
   }
 
-  // 정밀 농사 민트색 타겟 프레임 & 플로팅 작물 카드 (⏱ 1일 | 벼 모종 / 작물 | 수확: 0/1)
   const isFarmTool = ['shovel', 'seed_bag', 'watering'].includes(state.activeTool);
   let focusPlot = best?.kind === 'crop_plot' ? best.extra : null;
   if (!focusPlot && (state.precisionFarmMode || isFarmTool) && state.currentZone === 'planet') {
-    let minPD = 5.2;
+    let minPD = 5.6;
     for (const p of state.cropPlots) {
       const pd = Math.hypot(player.pos.x - p.x, player.pos.z - p.z);
       if (pd < minPD) {
@@ -2380,7 +2383,7 @@ function tickPrompt() {
     mintTargetFrame.visible = true;
     mintTargetFrame.position.set(focusPlot.x, py, focusPlot.z);
 
-    const proj = new THREE.Vector3(focusPlot.x, py + 0.75, focusPlot.z).project(camera);
+    const proj = new THREE.Vector3(focusPlot.x, py + 0.85, focusPlot.z).project(camera);
     if (proj.z < 1 && cropCard) {
       const sx = (proj.x * 0.5 + 0.5) * vp.width;
       const sy = (-proj.y * 0.5 + 0.5) * vp.height;
@@ -2388,9 +2391,7 @@ function tickPrompt() {
       cropCard.style.top = `${Math.max(58, sy)}px`;
 
       const mainLine = document.getElementById('pp-crop-float-main');
-      const subLine = document.getElementById('pp-crop-float-sub');
       const cMeta = CROPS_CATALOG.find((c) => c.id === (focusPlot.cropId || state.selectedSeedId)) || CROPS_CATALOG[0];
-
       if (mainLine) {
         if (!focusPlot.tilled) {
           mainLine.innerHTML = `⏱ 대기 | <span class="mint-hl">미경작 자연토</span> | 수확: 0/1`;
@@ -2401,9 +2402,6 @@ function tickPrompt() {
         } else {
           mainLine.innerHTML = `⏱ ${cMeta.daysLabel} | <span class="mint-hl">${cMeta.name} / 작물</span> | 수확: 0/1`;
         }
-      }
-      if (subLine) {
-        subLine.textContent = `파종 선택: 🌾 ${cMeta.name} ${state.precisionFarmMode ? '· [정밀 농사 ON]' : '· [T키로 정밀 농사 토글]'}`;
       }
       cropCard.classList.remove('hidden');
     }
@@ -2428,14 +2426,14 @@ function tickPrompt() {
   marker.classList.remove('hidden');
 }
 
-// ==================== STEP 7.1: 정면 3D 클로즈업 코디 & 투톤 염색 스튜디오 ====================
+// ==================== STEP 6.1: 정면 3D 클로즈업 코디 스튜디오 (1.8m player.glb 맞춤 프레이밍!) ====================
 const STUDIO_CAM_PRESETS = {
-  face: { camY: 1.24, lookY: 1.18, dist: 2.15 },
-  upper: { camY: 1.00, lookY: 0.92, dist: 2.55 },
-  body: { camY: 0.90, lookY: 0.82, dist: 3.55 },
-  lower: { camY: 0.65, lookY: 0.55, dist: 2.65 },
-  feet: { camY: 0.45, lookY: 0.28, dist: 2.15 },
-  full: { camY: 0.90, lookY: 0.82, dist: 3.60 }
+  face: { camY: 1.48, lookY: 1.42, dist: 2.35 },
+  upper: { camY: 1.18, lookY: 1.10, dist: 2.85 },
+  body: { camY: 0.96, lookY: 0.88, dist: 3.95 },
+  lower: { camY: 0.72, lookY: 0.62, dist: 2.95 },
+  feet: { camY: 0.48, lookY: 0.30, dist: 2.35 },
+  full: { camY: 0.98, lookY: 0.90, dist: 4.05 }
 };
 
 function ensureDressupStudio() {
@@ -2446,8 +2444,8 @@ function ensureDressupStudio() {
   const vp = getLogicalViewport();
   const sc = new THREE.Scene();
   const cam = new THREE.PerspectiveCamera(34, vp.width / Math.max(1, vp.height), 0.1, 30);
-  cam.position.set(0, 1.24, 2.15);
-  cam.lookAt(0, 1.18, 0);
+  cam.position.set(0, 0.98, 4.05);
+  cam.lookAt(0, 0.90, 0);
 
   const ren = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
   ren.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -2456,22 +2454,22 @@ function ensureDressupStudio() {
   ren.toneMapping = THREE.ACESFilmicToneMapping;
   ren.toneMappingExposure = 1.05;
 
-  sc.add(new THREE.AmbientLight(0xFFFFFF, 0.46));
-  const key = new THREE.DirectionalLight(0xFFF8EA, 2.1);
-  key.position.set(2.2, 3.6, 3.8);
+  sc.add(new THREE.AmbientLight(0xFFFFFF, 0.48));
+  const key = new THREE.DirectionalLight(0xFFF8EA, 2.15);
+  key.position.set(2.4, 3.8, 4.0);
   sc.add(key);
-  sc.add(new THREE.HemisphereLight(0xE0F2FE, 0x1E4628, 0.72));
+  sc.add(new THREE.HemisphereLight(0xE0F2FE, 0x1E4628, 0.75));
   const rim = new THREE.DirectionalLight(0x93C5FD, 1.0);
-  rim.position.set(-2.5, 2.2, -2.8);
+  rim.position.set(-2.5, 2.4, -2.8);
   sc.add(rim);
 
   const podTop = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.68, 0.74, 0.08, 40),
-    new THREE.MeshStandardMaterial({ color: '#FFFFFF', roughness: 0.4 })
+    new THREE.CylinderGeometry(0.78, 0.84, 0.08, 40),
+    new THREE.MeshStandardMaterial({ color: '#FFFFFF', roughness: 0.45 })
   );
   podTop.position.y = -0.04;
   const podRim = new THREE.Mesh(
-    new THREE.TorusGeometry(0.70, 0.022, 12, 48),
+    new THREE.TorusGeometry(0.80, 0.024, 12, 48),
     new THREE.MeshStandardMaterial({ color: '#22C55E', roughness: 0.28, metalness: 0.45 })
   );
   podRim.rotation.x = Math.PI / 2;
@@ -2479,7 +2477,7 @@ function ensureDressupStudio() {
   sc.add(podTop, podRim);
 
   state.avatar = normalizeAvatarState(state.avatar);
-  const mesh = buildPetitPlanetStylizedAvatar(state.avatar, 1.0, false);
+  const mesh = buildPetitPlanetStylizedAvatar(state.avatar, 1.0, false, true);
   mesh.rotation.y = 0;
   sc.add(mesh);
 
@@ -2489,15 +2487,15 @@ function ensureDressupStudio() {
     camera: cam,
     renderer: ren,
     mesh,
-    activeCat: 'hair',
+    activeCat: 'acc',
     dyeSlot: 0,
     yaw: 0,
     targetYaw: 0,
     dragging: false,
     lastX: 0,
     waveTimer: 1.0,
-    camCur: { ...STUDIO_CAM_PRESETS.face },
-    camGoal: { ...STUDIO_CAM_PRESETS.face }
+    camCur: { ...STUDIO_CAM_PRESETS.full },
+    camGoal: { ...STUDIO_CAM_PRESETS.full }
   };
 
   canvas.addEventListener('pointerdown', (e) => {
@@ -2530,7 +2528,7 @@ function ensureDressupStudio() {
   });
   document.getElementById('pp-du-btn-done')?.addEventListener('click', () => {
     closeDressupStudio();
-    showToast('✨ 새로운 3D 아웃도어·투톤 코디가 적용되었어요!');
+    showToast('✨ 새로운 3D 코디가 내 캐릭터에 적용되었어요!');
   });
 
   return dressupStudio;
@@ -2616,6 +2614,8 @@ function renderDressupStudioUI() {
       swBtn.addEventListener('click', () => {
         if (!state.avatar.dyes[st.activeCat]) state.avatar.dyes[st.activeCat] = ['#2D7A47', '#FAF4E6'];
         state.avatar.dyes[st.activeCat][st.dyeSlot] = swBtn.dataset.duHex;
+        // 상의 염색에도 동기화해 GLB 투톤 틴트 즉시 반영!
+        state.avatar.dyes.top = [...state.avatar.dyes[st.activeCat]];
         refreshAvatarVisuals();
         renderDressupStudioUI();
         saveState();
@@ -2665,21 +2665,20 @@ function bindEvents() {
 
   window.addEventListener('keydown', (e) => {
     const k = e.key.toLowerCase();
-    if (k === 'w' || e.key === 'ArrowUp') { player.keys.w = true; player.walkTarget = null; }
-    if (k === 's' || e.key === 'ArrowDown') { player.keys.s = true; player.walkTarget = null; }
-    if (k === 'a' || e.key === 'ArrowLeft') { player.keys.a = true; player.walkTarget = null; }
-    if (k === 'd' || e.key === 'ArrowRight') { player.keys.d = true; player.walkTarget = null; }
-    if (e.code === 'Space' && player.onGround) { player.velY = 6.2; player.onGround = false; }
+    if (k === 'w' || e.key === 'ArrowUp') { player.keys.w = true; if (cocoCloseupActive) closeCocoPrologueDialog(); }
+    if (k === 's' || e.key === 'ArrowDown') { player.keys.s = true; if (cocoCloseupActive) closeCocoPrologueDialog(); }
+    if (k === 'a' || e.key === 'ArrowLeft') { player.keys.a = true; if (cocoCloseupActive) closeCocoPrologueDialog(); }
+    if (k === 'd' || e.key === 'ArrowRight') { player.keys.d = true; if (cocoCloseupActive) closeCocoPrologueDialog(); }
+    if (e.code === 'Space' && player.onGround) { player.velY = 6.8; player.onGround = false; }
     if (e.code === 'Tab') {
       e.preventDefault();
       if (radialWheelOpen) closeRadialWheel();
       else openRadialWheel();
     }
     if (k === 't') {
-      // [T 정밀 농사 모드] 토글 & 파종 씨앗 순환 지원
       state.precisionFarmMode = !state.precisionFarmMode;
       updateHUD();
-      showToast(state.precisionFarmMode ? '🎯 [T 정밀 농사 모드 ON] 민트색 그리드 타겟팅이 고정됩니다!' : '🎯 [정밀 농사 모드 해제]');
+      showToast(state.precisionFarmMode ? '🎯 [T 정밀 농사 조감도 ON] 카메라가 38° 상공으로 상승합니다!' : '🎯 [정밀 농사 해제] 눈높이 수평 뷰 복귀');
     }
     if (k === 'e' && !state.decorateMode) handleContextInteraction();
     if (k === 'r' && state.decorateMode) {
@@ -2688,12 +2687,13 @@ function bindEvents() {
     if (k === 'x' && state.decorateMode) removeAimedPlacedItem();
     if (k === 'escape') {
       closeRadialWheel();
+      if (cocoCloseupActive) closeCocoPrologueDialog();
       if (dressupStudio?.open) closeDressupStudio();
       if (state.decorateMode) toggleBuilderMode(false);
     }
 
     const numMap = { '1': 'hand', '2': 'watering', '3': 'axe', '4': 'shovel', '5': 'seed_bag', '6': 'rod', '7': 'hammer', '8': 'pickaxe' };
-    if (numMap[k]) selectQuickTool(numMap[k], false);
+    if (numMap[k]) selectQuickTool(numMap[k], false, true);
   });
 
   window.addEventListener('keyup', (e) => {
@@ -2704,7 +2704,6 @@ function bindEvents() {
     if (k === 'd' || e.key === 'ArrowRight') player.keys.d = false;
   });
 
-  // 플로팅 조이스틱
   const joyZone = document.getElementById('pp-joystick-zone');
   const joyKnob = document.getElementById('pp-joy-knob');
   const resetJoy = () => {
@@ -2716,6 +2715,7 @@ function bindEvents() {
   if (joyZone && joyKnob) {
     joyZone.addEventListener('pointerdown', (e) => {
       e.stopPropagation();
+      if (cocoCloseupActive) closeCocoPrologueDialog();
       const lp = mapClientToLogical(e.clientX, e.clientY);
       joystick.active = true;
       joystick.pointerId = e.pointerId;
@@ -2741,7 +2741,6 @@ function bindEvents() {
     joyZone.addEventListener('pointercancel', resetJoy);
   }
 
-  // 화면 드래그 360° 시점 회전 + 짧은 탭 클릭 상호작용/꾸미기 실행
   let isPointerDownOnCanvas = false;
   wrap.addEventListener('contextmenu', (e) => {
     e.preventDefault();
@@ -2754,7 +2753,6 @@ function bindEvents() {
     const lp = mapClientToLogical(e.clientX, e.clientY);
     pointerNdc.x = (lp.x / Math.max(1, lp.width)) * 2 - 1;
     pointerNdc.y = -(lp.y / Math.max(1, lp.height)) * 2 + 1;
-    usePointerRay = true;
 
     player.draggingLook = true;
     player.dragPointerId = e.pointerId;
@@ -2762,7 +2760,6 @@ function bindEvents() {
     player.lastPointerX = lp.x;
     player.lastPointerY = lp.y;
 
-    // 지형 변형 / 산책로 탭에서는 드래그 페인팅 지원!
     if (state.decorateMode && (state.builderTab === 'terraform' || state.builderTab === 'trails')) {
       executeBuilderClick();
     }
@@ -2772,7 +2769,6 @@ function bindEvents() {
     const lp = mapClientToLogical(e.clientX, e.clientY);
     pointerNdc.x = (lp.x / Math.max(1, lp.width)) * 2 - 1;
     pointerNdc.y = -(lp.y / Math.max(1, lp.height)) * 2 + 1;
-    usePointerRay = true;
 
     if (player.draggingLook && e.pointerId === player.dragPointerId) {
       const dx = lp.x - player.lastPointerX;
@@ -2799,7 +2795,7 @@ function bindEvents() {
             executeBuilderClick();
           }
         } else {
-          const aimed = getAimedObject(12);
+          const aimed = getAimedObject(14);
           if (aimed) handleContextInteraction(aimed);
         }
       }
@@ -2808,30 +2804,43 @@ function bindEvents() {
   });
 
   wrap.addEventListener('wheel', (e) => {
-    const delta = THREE.MathUtils.clamp(e.deltaY * 0.0035, -0.8, 0.8);
-    camRig.targetDist = THREE.MathUtils.clamp(camRig.targetDist + delta, 4.4, 9.5);
+    const delta = THREE.MathUtils.clamp(e.deltaY * 0.0035, -0.85, 0.85);
+    camRig.targetDist = THREE.MathUtils.clamp(camRig.targetDist + delta, 4.6, 10.5);
   }, { passive: true });
 
-  // HUD 버튼 바인딩
+  document.getElementById('pp-coco-start-btn')?.addEventListener('click', () => closeCocoPrologueDialog());
   document.getElementById('pp-mission-tracker')?.addEventListener('click', () => systems.openSubAppModal('missions'));
   document.getElementById('pp-tree-title-pill')?.addEventListener('click', () => systems.openSubAppModal('wish_tree'));
+
   document.getElementById('pp-top-neighbors')?.addEventListener('click', () => systems.openSubAppModal('neighbor_visit'));
   document.getElementById('pp-top-gallery')?.addEventListener('click', () => systems.openSubAppModal('gallery'));
   document.getElementById('pp-top-bag')?.addEventListener('click', () => systems.openSubAppModal('mat_bag'));
+  document.getElementById('pp-top-settings')?.addEventListener('click', () => systems.openSubAppModal('settings'));
 
-  document.getElementById('pp-btn-mini-wardrobe')?.addEventListener('click', () => openDressupStudio());
   document.getElementById('pp-btn-snap')?.addEventListener('click', () => {
     state.birdEyeOverride = !state.birdEyeOverride;
     document.getElementById('pp-btn-snap')?.classList.toggle('active', state.birdEyeOverride);
-    showToast(state.birdEyeOverride ? '📷 대초원 조망 와이드 카메라 전환!' : '📷 낮은 수평 눈높이 3인칭 카메라로 복귀!');
+    showToast(state.birdEyeOverride ? '📷 포토 와이드 뷰 전환!' : '📷 낮은 눈높이 수평 뷰 복귀!');
   });
-  document.getElementById('pp-btn-decorate-open')?.addEventListener('click', () => toggleBuilderMode(true));
-  document.getElementById('pp-btn-precision-farm')?.addEventListener('click', () => {
+  document.getElementById('pp-btn-compass')?.addEventListener('click', () => {
     state.precisionFarmMode = !state.precisionFarmMode;
+    // 나침반: 중앙 별빛 기둥(0, 0) 방향으로 시점 부드럽게 정렬!
+    camRig.targetYaw = Math.atan2(player.pos.x, player.pos.z);
     updateHUD();
-    showToast(state.precisionFarmMode ? '🎯 [T 정밀 농사 모드 ON] 민트색 밭고랑 타겟 프레임 활성화!' : '🎯 [정밀 농사 모드 해제]');
+    showToast(state.precisionFarmMode
+      ? '🧭 중앙 별빛 기둥 정렬 & [T 정밀 농사 조감도(38°) ON]!'
+      : '🧭 중앙 별빛 기둥 방향 정렬 (눈높이 수평 뷰 복귀)');
   });
   document.getElementById('pp-btn-zone-toggle')?.addEventListener('click', () => enterOrExitHouse('planet'));
+
+  document.getElementById('pp-btn-mini-wardrobe')?.addEventListener('click', () => openDressupStudio());
+  document.getElementById('pp-btn-decorate-open')?.addEventListener('click', () => toggleBuilderMode(true));
+  document.getElementById('pp-btn-jump')?.addEventListener('click', () => {
+    if (player.onGround) {
+      player.velY = 6.8;
+      player.onGround = false;
+    }
+  });
 
   document.getElementById('pp-bd-rot-btn')?.addEventListener('click', () => {
     state.previewRotY = ((state.previewRotY || 0) + Math.PI / 2) % (Math.PI * 2);
@@ -2854,7 +2863,7 @@ function bindEvents() {
     });
     slot.addEventListener('click', (e) => {
       e.stopPropagation();
-      if (selectQuickTool(slot.dataset.rtool, false)) closeRadialWheel();
+      if (selectQuickTool(slot.dataset.rtool, false, true)) closeRadialWheel();
     });
   });
 
@@ -2889,7 +2898,7 @@ function bindEvents() {
       updateHUD();
     }
     spawnBurst(player.pos, '#FB7185');
-    showToast(`❤️ 응원 보냄! (+80 G) ${vil.recipeHint}`);
+    showToast(`❤️ 응원 하트 전송! (+80 G) ${vil.recipeHint}`);
   });
   document.getElementById('pp-btn-return-home')?.addEventListener('click', () => returnToMyVillage());
 
@@ -2903,7 +2912,7 @@ function bindEvents() {
   });
 }
 
-// ==================== 메인 루프 (물리 이동 · 단차 등반 · 낮은 수평 눈높이 카메라 · 애니메이션) ====================
+// ==================== 메인 루프 (STEP 1.2 스마트 다이나믹 뷰 전환 & InstancedMesh 풀잎 바람 & GLB 애니메이션) ====================
 let lastTime = performance.now();
 
 function animate(now) {
@@ -2912,7 +2921,6 @@ function animate(now) {
   lastTime = now;
   const tSec = now * 0.001;
 
-  // 해금 모달 3D 도구 회전 렌더링 (배경 이중 렌더 스킵)
   if (toolUnlockStage && !document.getElementById('pp-tool-unlock-modal')?.classList.contains('hidden')) {
     toolUnlockStage.holder.children.forEach((ch, idx) => {
       ch.rotation.y += dt * 1.9;
@@ -2922,7 +2930,6 @@ function animate(now) {
     return;
   }
 
-  // 풀스크린 정면 3D 코디 스튜디오 렌더링
   if (dressupStudio?.open) {
     dressupStudio.yaw = THREE.MathUtils.lerp(dressupStudio.yaw, dressupStudio.targetYaw, 1 - Math.exp(-10 * dt));
     if (dressupStudio.waveTimer > 0) dressupStudio.waveTimer = Math.max(0, dressupStudio.waveTimer - dt);
@@ -2940,7 +2947,7 @@ function animate(now) {
     return;
   }
 
-  // 1) 캐릭터 이동 & 계단식 언덕 높이(y축) 자연 등반 동기화
+  // 1) 캐릭터 이동 & 지형 언덕 등반
   let ix = (player.keys.d ? 1 : 0) - (player.keys.a ? 1 : 0) + joystick.vecX;
   let iz = (player.keys.s ? 1 : 0) - (player.keys.w ? 1 : 0) + joystick.vecY;
   const mag = Math.hypot(ix, iz);
@@ -2955,8 +2962,8 @@ function animate(now) {
     const moveX = nx * cosY + nz * sinY;
     const moveZ = -nx * sinY + nz * cosY;
 
-    const nextX = THREE.MathUtils.clamp(player.pos.x + moveX * player.speed * dt, -30.5, 30.5);
-    const nextZ = THREE.MathUtils.clamp(player.pos.z + moveZ * player.speed * dt, -30.5, 29.0);
+    const nextX = THREE.MathUtils.clamp(player.pos.x + moveX * player.speed * dt, -33.5, 33.5);
+    const nextZ = THREE.MathUtils.clamp(player.pos.z + moveZ * player.speed * dt, -33.5, 31.5);
 
     let canStep = true;
     if (state.currentZone === 'planet') {
@@ -2965,18 +2972,10 @@ function animate(now) {
       if (nxtG) {
         const nxtCell = state.terrain[nxtG.gz]?.[nxtG.gx];
         const curCell = curG ? state.terrain[curG.gz]?.[curG.gx] : null;
-        // 깊은 물길(나무 다리 없음) 및 2단 이상 가파른 절벽 벽면 충돌 방지 (1단 계단식 언덕은 부드럽게 등반 허용!)
-        if (nxtCell?.water && nxtCell.decal !== 'wood_bridge' && nxtG.gz < 21) {
-          canStep = false;
-        }
-        if (curCell && nxtCell && !nxtCell.water && (nxtCell.h - (curCell.h || 0)) >= 2) {
-          canStep = false;
-        }
+        if (nxtCell?.water && nxtCell.decal !== 'wood_bridge' && nxtG.gz < 21) canStep = false;
+        if (curCell && nxtCell && !nxtCell.water && (nxtCell.h - (curCell.h || 0)) >= 2) canStep = false;
       }
-      // 오두막 본체 충돌 반경
-      if (Math.hypot(nextX - STARTER_CABIN_POS.x, nextZ - STARTER_CABIN_POS.z) < 2.15) {
-        canStep = false;
-      }
+      if (Math.hypot(nextX - STARTER_CABIN_POS.x, nextZ - STARTER_CABIN_POS.z) < 2.6) canStep = false;
     }
 
     if (canStep) {
@@ -2989,7 +2988,7 @@ function animate(now) {
 
   const groundY = getTerrainHeightWorld(player.pos.x, player.pos.z);
   if (!player.onGround) {
-    player.velY -= 16.0 * dt;
+    player.velY -= 17.5 * dt;
     player.pos.y += player.velY * dt;
     if (player.pos.y <= groundY) {
       player.pos.y = groundY;
@@ -3000,7 +2999,6 @@ function animate(now) {
     player.pos.y = THREE.MathUtils.lerp(player.pos.y, groundY, Math.min(1, dt * 16));
   }
 
-  // 액션 모션 타이머
   let actionProg = 0;
   if (player.actionType) {
     player.actionElapsed += dt;
@@ -3012,8 +3010,7 @@ function animate(now) {
   }
 
   if (worldAvatarMesh) {
-    const hopY = moving ? Math.abs(Math.sin(player.bobPhase)) * 0.06 : 0;
-    worldAvatarMesh.position.set(player.pos.x, player.pos.y + hopY, player.pos.z);
+    worldAvatarMesh.position.set(player.pos.x, player.pos.y, player.pos.z);
     const diff = Math.atan2(Math.sin(player.facingYaw - worldAvatarMesh.rotation.y), Math.cos(player.facingYaw - worldAvatarMesh.rotation.y));
     worldAvatarMesh.rotation.y += diff * Math.min(1, dt * 12);
 
@@ -3027,43 +3024,79 @@ function animate(now) {
     }, now);
   }
 
-  // ==================== STEP 1.3: 낮은 수평 눈높이 3인칭 카메라 (높이 2.15m · 거리 5.8m · 부각 12°) ====================
-  const isBird = state.decorateMode || state.birdEyeOverride;
-  const desiredPitch = isBird ? 44.0 : camRig.targetPitchDeg;
-  const desiredDist = isBird ? 18.5 : camRig.targetDist;
+  // ==================== STEP 1.2: 스마트 다이나믹 뷰 전환 (평소 12°·2.1m 수평뷰 ↔ 꾸미기·정밀농사 38°·7.5m 조감도 ↔ 코코 줌인) ====================
+  const isTacticalOverview = state.decorateMode || state.precisionFarmMode || state.birdEyeOverride;
+  let desiredPitch = camRig.targetPitchDeg;
+  let desiredDist = camRig.targetDist;
+  let targetFocus = new THREE.Vector3(player.pos.x, player.pos.y + 0.85, player.pos.z);
 
-  const smCam = 1 - Math.exp(-8.5 * dt);
+  if (cocoCloseupActive && state.currentZone === 'planet') {
+    // 프롤로그 코코 줌인 카메라: 중앙 화단과 가이드 코코(coco.glb)를 따뜻하게 클로즈업!
+    const cy = getTerrainHeightWorld(COCO_GUIDE_POS.x, COCO_GUIDE_POS.z);
+    desiredPitch = 11.5;
+    desiredDist = 4.6;
+    targetFocus.set((COCO_GUIDE_POS.x + 0) * 0.65, cy + 1.15, (COCO_GUIDE_POS.z + 0) * 0.65);
+  } else if (isTacticalOverview) {
+    // STEP 1.2: [🔨 꾸미기]나 [T 정밀 농사 모드] ON 시 각도 38°, 높이 7.5m 조감도로 부드럽게(lerp) 자동 상승!
+    // sin(38°) * 10.72 + 0.90 = 7.50m 정확 달성!
+    desiredPitch = 38.0;
+    desiredDist = 10.72;
+    targetFocus.set(player.pos.x, player.pos.y + 0.90, player.pos.z);
+  }
+
+  const smCam = 1 - Math.exp(-6.8 * dt);
   camRig.yaw = THREE.MathUtils.lerp(camRig.yaw, camRig.targetYaw, smCam);
   camRig.pitchDeg = THREE.MathUtils.lerp(camRig.pitchDeg, desiredPitch, smCam);
   camRig.dist = THREE.MathUtils.lerp(camRig.dist, desiredDist, smCam);
-
-  // dist=5.8m, pitch=12° 일 때 sin(12°)*5.8 = 1.20m ➔ focus.y = player.y + 0.98m 이면 정확히 카메라 높이 y = player.y + 2.18m 달성!
-  const targetFocus = new THREE.Vector3(player.pos.x, player.pos.y + (isBird ? 0.6 : 0.98), player.pos.z);
   camRig.focus.lerp(targetFocus, smCam);
 
   const pitchRad = THREE.MathUtils.degToRad(camRig.pitchDeg);
   const hDist = Math.cos(pitchRad) * camRig.dist;
   const vDist = Math.sin(pitchRad) * camRig.dist;
 
+  // 평소 dist=6.0m, pitch=12° 일 때 sin(12°)*6.0 + 0.85 = 정확히 y = player.y + 2.10m 달성!
   camera.position.set(
     camRig.focus.x + Math.sin(camRig.yaw) * hDist,
     camRig.focus.y + vDist,
     camRig.focus.z + Math.cos(camRig.yaw) * hDist
   );
-  // 캐릭터 어깨 너머로 드넓은 초원 지평선과 거목·코발트 하늘이 화면 상단에 시원하게 펼쳐지도록 시선 높이(1.18m) 조준!
   const aimPoint = camRig.focus.clone();
-  if (!isBird) aimPoint.y = player.pos.y + 1.18;
+  if (!isTacticalOverview && !cocoCloseupActive) {
+    aimPoint.y = player.pos.y + 1.32;
+  }
   camera.lookAt(aimPoint);
 
-  // 2) 자연물 환경 애니메이션 (거목 흔들림 · 풀잎 산들바람 · 세계수 DNA 유영 물고기/그네/보석 · 폭포 · 물고기)
+  // 2) InstancedMesh 수천 개 입체 3D 풀잎 바람 셰이더 업데이트 + 코코 & 출하 상자 애니메이션
+  if (planetRefs?.grassWindUniforms) {
+    planetRefs.grassWindUniforms.uWindTime.value = tSec;
+  }
+  if (cocoGuideMesh) {
+    const baseCy = getTerrainHeightWorld(COCO_GUIDE_POS.x, COCO_GUIDE_POS.z);
+    if (cocoGuideMesh.userData.cocoBody) {
+      cocoGuideMesh.userData.cocoBody.position.y = Math.sin(tSec * 2.2) * 0.08;
+    }
+    if (cocoGuideMesh.userData.auraPoints) {
+      cocoGuideMesh.userData.auraPoints.rotation.y += dt * 0.8;
+    }
+    cocoGuideMesh.position.y = baseCy;
+  }
+  if (shippingBoxMesh) {
+    if (shippingBoxBounce > 0) {
+      shippingBoxBounce = Math.max(0, shippingBoxBounce - dt);
+      const b = 1 + Math.sin(shippingBoxBounce * 22) * 0.18 * (shippingBoxBounce / 0.65);
+      shippingBoxMesh.scale.set(1 / Math.sqrt(b), b, 1 / Math.sqrt(b));
+    } else {
+      shippingBoxMesh.scale.set(1, 1, 1);
+    }
+  }
+
   for (const tr of treeEntities) {
     if (tr.shakeTimer > 0) {
       tr.shakeTimer = Math.max(0, tr.shakeTimer - dt);
       const decay = tr.shakeTimer / 0.68;
-      const sway = Math.sin(tr.shakeTimer * 36) * 0.13 * decay * tr.shakeDir;
-      tr.mesh.rotation.z = sway;
+      tr.mesh.rotation.z = Math.sin(tr.shakeTimer * 36) * 0.12 * decay * tr.shakeDir;
     } else {
-      tr.mesh.rotation.z = THREE.MathUtils.lerp(tr.mesh.rotation.z, Math.sin(tSec * 1.1 + tr.x) * 0.012, dt * 5);
+      tr.mesh.rotation.z = THREE.MathUtils.lerp(tr.mesh.rotation.z, Math.sin(tSec * 1.0 + tr.x) * 0.01, dt * 5);
     }
     if (tr.fruitCount < 3) {
       tr.respawnTimer += dt;
@@ -3075,51 +3108,22 @@ function animate(now) {
     }
   }
 
-  if (planetRefs?.grassBladeGroups) {
-    for (const gb of planetRefs.grassBladeGroups) {
-      gb.mesh.rotation.z = Math.sin(tSec * 2.2 + gb.phase) * 0.09;
-    }
-  }
-  if (planetRefs?.waterfallMeshes) {
-    planetRefs.waterfallMeshes.forEach((wm, idx) => {
-      wm.scale.y = 1 + Math.sin(tSec * 7 + idx) * 0.04;
-    });
-  }
-  if (planetRefs?.waveMeshes) {
-    planetRefs.waveMeshes.forEach((wv) => {
-      const s = wv.baseScale + Math.sin(tSec * 1.6 + wv.phase) * 0.03;
-      wv.mesh.scale.set(s, s, 1);
-    });
-  }
-
-  // 세계수 4대 DNA 실시간 애니메이션 (바다 물고기 유영 · 숲 그네 흔들림 · 광물 코어 회전 · 오라)
   if (worldTreeMesh?.userData) {
-    if (worldTreeMesh.userData.fishOrbit) {
-      worldTreeMesh.userData.fishOrbit.rotation.y += dt * 0.75;
-    }
-    if (worldTreeMesh.userData.swingPivot) {
-      worldTreeMesh.userData.swingPivot.rotation.x = Math.sin(tSec * 1.8) * 0.16;
-    }
-    if (worldTreeMesh.userData.floatingCrystal) {
-      worldTreeMesh.userData.floatingCrystal.rotation.y += dt * 1.2;
-      worldTreeMesh.userData.floatingCrystal.position.y += Math.sin(tSec * 2.5) * 0.003;
-    }
-    if (worldTreeMesh.userData.auraPoints) {
-      worldTreeMesh.userData.auraPoints.rotation.y += dt * 0.45;
-    }
+    if (worldTreeMesh.userData.fishOrbit) worldTreeMesh.userData.fishOrbit.rotation.y += dt * 0.72;
+    if (worldTreeMesh.userData.swingPivot) worldTreeMesh.userData.swingPivot.rotation.x = Math.sin(tSec * 1.8) * 0.16;
+    if (worldTreeMesh.userData.floatingCrystal) worldTreeMesh.userData.floatingCrystal.rotation.y += dt * 1.2;
+    if (worldTreeMesh.userData.auraPoints) worldTreeMesh.userData.auraPoints.rotation.y += dt * 0.45;
   }
   if (cabinHouseMesh?.userData?.dustGroup) {
     cabinHouseMesh.userData.dustGroup.rotation.y += dt * 0.6;
-    cabinHouseMesh.userData.dustGroup.position.y = Math.sin(tSec * 2.8) * 0.12;
   }
 
   for (const f of fishEntities) {
-    f.mesh.position.x = f.baseX + Math.sin(tSec * 1.1 + f.phase) * 1.2;
-    f.mesh.position.z = f.baseZ + Math.cos(tSec * 0.9 + f.phase) * 0.8;
+    f.mesh.position.x = f.baseX + Math.sin(tSec * 1.1 + f.phase) * 1.3;
+    f.mesh.position.z = f.baseZ + Math.cos(tSec * 0.9 + f.phase) * 0.9;
     f.mesh.rotation.y = Math.atan2(Math.cos(tSec * 1.1 + f.phase), -Math.sin(tSec * 0.9 + f.phase));
   }
 
-  // 물 준 작물 자연 성장 타이머
   for (const p of state.cropPlots) {
     if (p.cropId && p.watered && p.stage < 2) {
       p.growTimer = (p.growTimer || 0) + dt;
@@ -3130,11 +3134,10 @@ function animate(now) {
     }
   }
 
-  // 튀어나오는 채집 드롭 아이템 물리 & 파티클 업데이트
   for (let i = poppingDrops.length - 1; i >= 0; i--) {
     const d = poppingDrops[i];
     d.age += dt;
-    d.vy -= 9.5 * dt;
+    d.vy -= 9.8 * dt;
     d.mesh.position.x += d.vx * dt;
     d.mesh.position.y += d.vy * dt;
     d.mesh.position.z += d.vz * dt;
@@ -3155,6 +3158,7 @@ function animate(now) {
     p.life -= dt;
     p.vel.y -= (p.gravity || 5.0) * dt;
     p.mesh.position.addScaledVector(p.vel, dt);
+    if (p.spin) p.mesh.rotation.x += dt * p.spin;
     p.mesh.material.opacity = Math.max(0, Math.min(1, p.life * 1.3));
     if (p.life <= 0) {
       scene.remove(p.mesh);
@@ -3172,7 +3176,7 @@ function animate(now) {
   else renderer.render(scene, camera);
 }
 
-// ==================== STEP 0.3: 2단계 인트로 시퀀스 ====================
+// ==================== 2단계 인트로 & GLB 프리로드 연동 ====================
 function setupTwoStageIntro() {
   const overlay = document.getElementById('pp-intro-overlay');
   const whiteSplash = document.getElementById('pp-intro-white-splash');
@@ -3193,44 +3197,54 @@ function setupTwoStageIntro() {
     });
   });
 
-  let pct = 25;
-  const timer = setInterval(() => {
-    pct = Math.min(100, pct + 25);
+  let pct = 20;
+  const setPct = (v, txt) => {
+    pct = Math.max(pct, Math.min(100, Math.round(v)));
     if (loadFill) loadFill.style.width = `${pct}%`;
     if (loadPct) loadPct.textContent = `${pct}%`;
-    if (pct >= 100) {
-      clearInterval(timer);
-      if (loadTxt) loadTxt.textContent = '리얼 3D 대자연 오픈필드 준비 완료!';
-      setTimeout(() => {
-        loaderCard?.classList.add('hidden');
-        btnRow?.classList.remove('hidden');
-      }, 180);
-    }
-  }, 240);
+    if (txt && loadTxt) loadTxt.textContent = txt;
+  };
+
+  const progTimer = setInterval(() => {
+    if (pct < 85) setPct(pct + 15, 'Meshy 리얼 3D GLB 월드 구성 중...');
+  }, 250);
+
+  // 모든 8종 GLB 에셋이 실제로 로드 완료되면 100% 달성 & 즉시 3D 아바타/월드 갱신!
+  preloadPetitGLBModels(() => {
+    clearInterval(progTimer);
+    setPct(100, '리얼 3D GLB 에셋 100% 로드 완료!');
+    rebuildWorld();
+    refreshAvatarVisuals();
+    setTimeout(() => {
+      loaderCard?.classList.add('hidden');
+      btnRow?.classList.remove('hidden');
+    }, 150);
+  });
 
   const dismiss = (msg) => {
     introActive = false;
     overlay.classList.add('fade-out');
-    setTimeout(() => overlay.classList.add('hidden'), 460);
+    setTimeout(() => overlay.classList.add('hidden'), 450);
     if (msg) showToast(msg);
   };
 
   document.getElementById('pp-btn-new-game')?.addEventListener('click', () => {
-    resetToNewGame();
-    dismiss('🌱 0원 새 게임 시작! 초원의 나뭇가지와 들꽃을 모아 중앙 빈 소원 화단에 씨앗을 심어보세요!');
+    resetToNewGame(true);
+    dismiss('🌱 별지기 코코가 새로운 여행자님을 맞이합니다!');
   });
 
   document.getElementById('pp-btn-continue-game')?.addEventListener('click', () => {
     loadState();
+    cocoCloseupActive = false;
+    document.getElementById('pp-coco-dialog')?.classList.add('hidden');
     rebuildWorld();
     refreshAvatarVisuals();
     applyAtmosphere();
     updateHUD();
-    dismiss('🌿 저장된 내 대초원 월드로 돌아왔어요!');
+    dismiss('🌿 저장된 내 초원 별로 돌아왔어요!');
   });
 }
 
-// ==================== 부트스트랩 ====================
 function bootstrap() {
   const hadSave = loadState();
   mountUI(hadSave);
@@ -3247,12 +3261,13 @@ function bootstrap() {
     warpToNeighborVillage,
     returnToMyVillage,
     spawnWorldTreeNutrientParticles,
-    infuseHouseWithMineral
+    infuseHouseWithMineral,
+    resetToNewGame
   });
 
   initThree();
   bindEvents();
-  player.pos.set(0, getTerrainHeightWorld(0, 4.6), 4.6);
+  player.pos.set(0.4, getTerrainHeightWorld(0.4, 5.2), 5.2);
   syncRadialWheelUI(state.activeTool || 'hand');
   updateHUD();
   setupTwoStageIntro();
@@ -3269,7 +3284,11 @@ function bootstrap() {
     TILE_SIZE,
     ELEV_STEP,
     STARTER_CABIN_POS,
+    SHIPPING_BOX_POS,
+    COCO_GUIDE_POS,
+    PLAYER_UNIT_HEIGHT,
     resetToNewGame,
+    closeCocoPrologueDialog,
     getLogicalViewport,
     getTerrainHeightWorld,
     treeEntities,
@@ -3277,10 +3296,12 @@ function bootstrap() {
     cropMeshes,
     getResourceNodes: () => resourceNodes,
     getWorldTreeMesh: () => worldTreeMesh,
+    getCocoGuideMesh: () => cocoGuideMesh,
+    getShippingBoxMesh: () => shippingBoxMesh,
     getCabinHouseMesh: () => cabinHouseMesh,
     getWorldAvatarMesh: () => worldAvatarMesh,
+    getPlanetRefs: () => planetRefs,
     getLoadedGLBStatus,
-    PLAYER_UNIT_HEIGHT,
     openRadialWheel,
     closeRadialWheel,
     openDressupStudio,

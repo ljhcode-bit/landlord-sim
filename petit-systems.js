@@ -37,7 +37,8 @@ export function createSystemsController(ctx) {
     warpToNeighborVillage,
     returnToMyVillage,
     spawnWorldTreeNutrientParticles,
-    infuseHouseWithMineral
+    infuseHouseWithMineral,
+    resetToNewGame
   } = ctx;
 
   function getMatMeta(id) {
@@ -241,6 +242,49 @@ export function createSystemsController(ctx) {
     return true;
   }
 
+  // ==================== STEP 4.1: 3D 나무 출하 상자(shipping_box.glb) 원클릭 즉시 출하·판매 ====================
+  const SHIPPABLE_IDS = [
+    'golden_rice', 'honey_carrot', 'star_berry', 'honey_pumpkin',
+    'fish_cloud_carp', 'fish_star_koi', 'fish_udon_puffer', 'fish_coral_clown',
+    'herb_berry', 'acorn', 'clover'
+  ];
+
+  function shipHarvestItems() {
+    if (state.visitingVillageId) {
+      showToast('이웃 마을 구경 중에는 출하 상자를 이용할 수 없어요!');
+      return { soldCount: 0, totalGold: 0 };
+    }
+    let soldCount = 0;
+    let totalGold = 0;
+    const summary = [];
+
+    for (const id of SHIPPABLE_IDS) {
+      const qty = state.inventory[id] || 0;
+      if (qty > 0) {
+        const meta = getMatMeta(id);
+        const earn = meta.sellPrice * qty;
+        state.inventory[id] = 0;
+        soldCount += qty;
+        totalGold += earn;
+        summary.push(`${meta.icon}${meta.name}×${qty}`);
+      }
+    }
+
+    if (soldCount === 0) {
+      showToast('📦 출하할 수확 작물·물고기·열매가 가방에 없어요! 밭에서 수확하거나 낚시 후 넣어보세요.');
+      return { soldCount: 0, totalGold: 0 };
+    }
+
+    state.coins += totalGold;
+    state.gatherStats = state.gatherStats || {};
+    state.gatherStats.shipped = (state.gatherStats.shipped || 0) + soldCount;
+    grantNatureExp(16, `📦 출하 상자 판매 완료! ${summary.slice(0, 3).join(' · ')} ➔ 💰 +${totalGold} G 획득!`);
+    checkAndTriggerQuestUnlocks();
+    updateHUD();
+    saveState();
+    return { soldCount, totalGold };
+  }
+
   // ==================== 통합 서브 모달 렌더러 ====================
   function openSubAppModal(appKey) {
     const titleEl = document.getElementById('pp-subapp-title');
@@ -257,6 +301,8 @@ export function createSystemsController(ctx) {
       renderBagModal(titleEl, bodyEl);
     } else if (appKey === 'missions') {
       renderMissionsModal(titleEl, bodyEl);
+    } else if (appKey === 'settings') {
+      renderSettingsModal(titleEl, bodyEl);
     }
     openModal('pp-modal-subapp');
   }
@@ -595,6 +641,33 @@ export function createSystemsController(ctx) {
     });
   }
 
+  function renderSettingsModal(titleEl, bodyEl) {
+    titleEl.textContent = '⚙️ 환경 설정 & 처음부터 초기화';
+    bodyEl.innerHTML = `
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <div style="background:#F8FAFC;border:1.5px solid #CBD5E1;border-radius:14px;padding:12px 14px;">
+          <div style="font-size:13.5px;font-weight:900;color:#0F172A;">🎮 조작 및 카메라 안내</div>
+          <div style="font-size:12px;color:#475569;margin-top:6px;line-height:1.6;">
+            • 이동: <strong>W·A·S·D / 방향키</strong> 또는 좌하단 조이스틱<br/>
+            • 스마트 오토 스왑: 나무·밭·물가·광맥 앞에 다가가면 해금된 3D 도구가 <strong>자동 장착</strong>됩니다!<br/>
+            • 수동 도구 링: <strong>Tab</strong> · 정밀 농사 조감도: <strong>T</strong> · 점프: <strong>Space</strong>
+          </div>
+        </div>
+        <div style="background:#FEF2F2;border:1.5px solid #FECACA;border-radius:14px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;">
+          <div>
+            <div style="font-size:13.5px;font-weight:900;color:#991B1B;">🌱 처음부터 다시 시작 (0 골드 완전 리셋)</div>
+            <div style="font-size:11.5px;color:#7F1D1D;">저장 데이터를 비우고 0 골드 · 맨손 · 빈 소원 화단 초기 상태로 되돌립니다.</div>
+          </div>
+          <button type="button" id="pp-btn-hard-reset" class="pp-btn" style="background:#DC2626;color:#FFFFFF;white-space:nowrap;">초기화 실행</button>
+        </div>
+      </div>
+    `;
+    bodyEl.querySelector('#pp-btn-hard-reset')?.addEventListener('click', () => {
+      closeModal('pp-modal-subapp');
+      resetToNewGame?.();
+    });
+  }
+
   return {
     getMatMeta,
     addInv,
@@ -607,6 +680,7 @@ export function createSystemsController(ctx) {
     plantWishSeedInBed,
     waterWishTree,
     feedNutrientToWishTree,
+    shipHarvestItems,
     openSubAppModal,
     renderExpandModal
   };
