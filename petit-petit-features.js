@@ -418,9 +418,9 @@ export function createPetitFeaturesController(ctx) {
     openModal
   } = ctx;
 
-  // 상태 초기화 보장
+  // 상태 초기화 보장 (Lv.1 시작 시 루카 에너지 10 -> 첫 성장 1회 체험 후 채집·교배·피지컬 미션으로 자연스럽게 수급!)
   function ensureFeatureState() {
-    if (typeof state.lukaEnergy !== 'number') state.lukaEnergy = 25;
+    if (typeof state.lukaEnergy !== 'number') state.lukaEnergy = 10;
     if (!state.equippedOrbId) state.equippedOrbId = 'orb_star_kelp';
     if (!Array.isArray(state.completedPhysicalMissions)) state.completedPhysicalMissions = [];
     if (!Array.isArray(state.collectedDriftStars)) state.collectedDriftStars = [];
@@ -1154,12 +1154,15 @@ export function createPetitFeaturesController(ctx) {
   // ==================== PHASE 3.8: 🎵 1~7 도레미 칼림바 & 리듬 댄스 ====================
   const KALIMBA_FREQS = [523.25, 587.33, 659.25, 698.46, 783.99, 880.0, 987.77];
   const KALIMBA_TARGET = [1, 3, 5, 7, 5];
+  let sharedKalimbaAudioCtx = null;
 
   function playKalimbaNote(noteIdx) {
     try {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (AC) {
-        const ac = new AC();
+        if (!sharedKalimbaAudioCtx) sharedKalimbaAudioCtx = new AC();
+        if (sharedKalimbaAudioCtx.state === 'suspended') sharedKalimbaAudioCtx.resume().catch(() => {});
+        const ac = sharedKalimbaAudioCtx;
         const osc = ac.createOscillator();
         const gain = ac.createGain();
         osc.type = 'sine';
@@ -1702,7 +1705,12 @@ export function createPetitFeaturesController(ctx) {
       if (e >= growthCutscene.duration) {
         growthCutscene.active = false;
         document.getElementById('pp-growth-banner')?.classList.add('hidden');
-        if (growthCutscene.helixPoints) { scene.remove(growthCutscene.helixPoints); growthCutscene.helixPoints = null; }
+        if (growthCutscene.helixPoints) {
+          scene.remove(growthCutscene.helixPoints);
+          growthCutscene.helixPoints.geometry?.dispose?.();
+          growthCutscene.helixPoints.material?.dispose?.();
+          growthCutscene.helixPoints = null;
+        }
         camRig.targetYaw = growthCutscene.savedYaw;
         camRig.targetPitchDeg = growthCutscene.savedPitch;
         camRig.targetDist = growthCutscene.savedDist;

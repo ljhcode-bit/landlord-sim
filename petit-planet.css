@@ -4489,3 +4489,181 @@ img.pp-postage-3d-cv {
 #game-container.pp-field-hud-hidden #pp-autowalk-pill {
   display: none !important;
 }
+
+
+/* ==========================================================================
+   STEP 3 QA (v18): 전 해상도 모바일 가로(740×360 · 844×390 · 915×412) UI 일그러짐 · 잘림 · 겹침 0px 최종 보정
+   ========================================================================== */
+
+#pp-more-menu-drawer {
+  max-height: calc(100dvh - 64px) !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain;
+}
+
+.pp-jumbo-card,
+.pp-phone-app,
+.pp-bc-row,
+.pp-pm-row,
+.pp-tt-node,
+.pp-hub-tab,
+.pp-du-thumb-card {
+  flex-shrink: 0 !important;
+}
+
+.pp-top-medallion,
+#pp-btn-snap,
+#pp-btn-radial-toggle,
+#pp-main-action-btn,
+#pp-joystick-zone,
+#pp-joy-base,
+#pp-joy-knob {
+  aspect-ratio: 1 / 1;
+  flex-shrink: 0 !important;
+}
+
+@media (max-height: 450px) and (orientation: landscape), (max-width: 930px) and (max-height: 450px) {
+  /* 1) 360px~412px 저높이 모바일 가로: 좌상단 수첩 & 자동이동 캡슐 초슬림 보정 */
+  .pp-hud-top-left {
+    max-width: 184px !important;
+  }
+  #pp-mission-tracker,
+  .pp-hud-diary-card {
+    max-width: 180px !important;
+    width: 180px !important;
+  }
+  #pp-autowalk-pill {
+    top: max(6px, env(safe-area-inset-top)) !important;
+    font-size: 10.5px !important;
+    padding: 3px 10px !important;
+  }
+
+  /* 2) 방사형 9슬롯 도구 휠: 360px 높이에서 상하 잘림 0px */
+  #pp-radial-wheel-overlay .pp-radial-ring {
+    transform: scale(0.82) !important;
+  }
+  #pp-radial-center-pill {
+    font-size: 11px !important;
+    padding: 4px 10px !important;
+  }
+
+  /* 3) 산호 세계수 수직 타임라인 트리 창: 좌측 레벨 · 중앙 카드 · 하단 루카 구슬 · 우측 타임라인 0px 겹침 */
+  .pp-tt-top-left {
+    top: 8px !important;
+    left: 10px !important;
+    gap: 2px !important;
+  }
+  .pp-tt-big-lv {
+    font-size: clamp(20px, 6.2dvh, 28px) !important;
+  }
+  .pp-tt-stage-pill,
+  .pp-tt-luka-pill {
+    font-size: 10px !important;
+    padding: 2px 8px !important;
+  }
+  .pp-tt-close-btn {
+    top: 8px !important;
+    right: 10px !important;
+    padding: 4px 11px !important;
+    font-size: 11px !important;
+  }
+  .pp-tt-center-card {
+    top: 40% !important;
+    left: 44% !important;
+    transform: translate(-50%, -50%) !important;
+    width: min(215px, 34vw) !important;
+    max-height: 52dvh !important;
+    overflow-y: auto !important;
+    padding: 9px 11px !important;
+    gap: 4px !important;
+  }
+  .pp-tt-card-head { font-size: 12px !important; }
+  .pp-tt-card-desc,
+  .pp-tt-card-cost { font-size: 10px !important; }
+  .pp-tt-grow-btn {
+    padding: 6px 10px !important;
+    font-size: 11.5px !important;
+  }
+  .pp-tt-right-timeline {
+    top: 40px !important;
+    right: 10px !important;
+    bottom: 8px !important;
+    width: min(195px, 28vw) !important;
+    padding: 6px !important;
+  }
+  .pp-tt-node {
+    padding: 4px 6px !important;
+    gap: 5px !important;
+  }
+  .pp-tt-orb-dock {
+    left: 10px !important;
+    bottom: 8px !important;
+    max-width: min(440px, 66vw) !important;
+    padding: 6px 8px !important;
+  }
+  .pp-tt-orb-title { font-size: 9.5px !important; margin-bottom: 3px !important; }
+  .pp-tt-orb-btn { padding: 3px 7px !important; font-size: 9.5px !important; }
+
+  /* 4) 화원 교배 가이드 바: 좌/우 하단 버튼 및 중앙 1-2-3 바와 겹침 0px */
+  #pp-garden-guide-bar {
+    bottom: calc(max(8px, env(safe-area-inset-bottom)) + 52px) !important;
+    max-width: min(56vw, 410px) !important;
+    padding: 5px 10px !important;
+    gap: 4px !important;
+  }
+  .pp-gg-text { font-size: 10px !important; line-height: 1.25 !important; }
+  #pp-garden-seed-select,
+  #pp-btn-breed-codex { font-size: 10px !important; padding: 3px 8px !important; }
+
+  /* 5) 루미폰 12앱 런처 & 교배 도감 & 플래닛 메이커 & 서핑 HUD 360px 최적화 */
+  .pp-phone-shell {
+    width: min(92vw, 460px) !important;
+    max-height: 92dvh !important;
+  }
+  .pp-phone-notch { padding: 6px 14px !important; font-size: 12.5px !important; }
+  .pp-phone-body { padding: 8px 10px !important; }
+  .pp-phone-grid { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 6px !important; }
+  .pp-phone-app { padding: 6px 4px !important; }
+  .pp-phone-app .ico { font-size: 18px !important; }
+  .pp-phone-app .nm { font-size: 9.5px !important; }
+
+  .pp-bc-shell {
+    width: min(92vw, 480px) !important;
+    max-height: 90dvh !important;
+    padding: 10px 14px !important;
+  }
+  .pp-bc-row { padding: 6px 8px !important; }
+
+  #pp-planet-maker-dock {
+    padding: 6px 10px !important;
+    max-width: min(94vw, 620px) !important;
+  }
+  .pp-pm-head { font-size: 10.5px !important; margin-bottom: 4px !important; }
+  .pp-pm-btn { padding: 4px 9px !important; font-size: 10.5px !important; }
+
+  #pp-surfing-hud { padding: 8px 12px !important; }
+  .pp-surf-controls button { padding: 7px 12px !important; font-size: 11px !important; }
+
+  /* 6) 통합 가방 모달 3탭 & 카드 찌그러짐 방지 */
+  .pp-hub-top-tabs { margin-bottom: 6px !important; padding: 4px !important; }
+  .pp-hub-tab { padding: 6px 4px !important; font-size: 11px !important; }
+}
+
+@media (max-height: 380px) {
+  .pp-emblem-wrap,
+  .pp-compass-ring {
+    width: 44px !important;
+    height: 44px !important;
+  }
+  .pp-clam-emblem {
+    width: 32px !important;
+    height: 32px !important;
+  }
+  .pp-3d-slot-wrap {
+    height: 78px !important;
+  }
+}
+.pp-pm-head button {
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
+}

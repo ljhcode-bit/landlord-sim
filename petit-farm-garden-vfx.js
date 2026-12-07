@@ -16,6 +16,23 @@ const _cyl = new THREE.CylinderGeometry(0.5, 0.5, 1, 12);
 const _cone = new THREE.ConeGeometry(0.5, 1, 12);
 const _oct = new THREE.OctahedronGeometry(0.42, 0);
 const _petalGeo = new THREE.PlaneGeometry(0.24, 0.36);
+const SHARED_GEOS = new Set([_box, _sphere, _cyl, _cone, _oct, _petalGeo]);
+
+let sharedChimeAudioCtx = null;
+
+function disposeEphemeralObject3D(obj) {
+  if (!obj) return;
+  obj.traverse((n) => {
+    if (!n.isMesh) return;
+    if (n.geometry && !SHARED_GEOS.has(n.geometry)) {
+      n.geometry.dispose();
+    }
+    if (n.material) {
+      const mats = Array.isArray(n.material) ? n.material : [n.material];
+      mats.forEach((m) => m?.dispose?.());
+    }
+  });
+}
 
 function mStd(hex, rough = 0.55, metal = 0.06, emiHex = null, emiInt = 0, op = 1) {
   return new THREE.MeshStandardMaterial({
@@ -544,23 +561,23 @@ export function createFarmGardenAndNavController(ctx) {
 
     if (/생명수|거름대|정수|여과/.test(hint)) {
       const p = stations.find((s) => s.id === 'purifier') || stations[0];
-      return { x: p.pos.x, z: p.pos.z, label: '진주 샘물 거름대' };
+      return { x: p.pos.x, z: p.pos.z, label: '진주 샘물 거름대', stopDist: 2.6 };
     }
     if (/원수|바닷물/.test(hint)) {
       const n = findNearestNode('seawater_scoop');
-      return n ? { x: n.x, z: n.z, label: '해변 심해 원수' } : { x: 0, z: getOrganicShorelineZ(0) + 1.0, label: '해변 심해 원수' };
+      return n ? { x: n.x, z: n.z, label: '해변 심해 원수', stopDist: 2.2 } : { x: 0, z: getOrganicShorelineZ(0) + 1.0, label: '해변 심해 원수', stopDist: 2.2 };
     }
     if (/모래|조개/.test(hint)) {
       const n = findNearestNode('sand_spot');
-      return n ? { x: n.x, z: n.z, label: '진주 모래 조개' } : { x: 0, z: getOrganicShorelineZ(0) - 1.2, label: '진주 모래 해변' };
+      return n ? { x: n.x, z: n.z, label: '진주 모래 조개', stopDist: 1.9 } : { x: 0, z: getOrganicShorelineZ(0) - 1.2, label: '진주 모래 해변', stopDist: 2.0 };
     }
     if (/산호\s*가지/.test(hint)) {
       const n = findNearestNode('twig_spot');
-      if (n) return { x: n.x, z: n.z, label: '발광 산호 가지' };
+      if (n) return { x: n.x, z: n.z, label: '발광 산호 가지', stopDist: 1.9 };
     }
     if (/나무판|목공|작업대|묘목|제작/.test(hint)) {
       const wb = stations.find((s) => s.id === 'workbench') || stations[0];
-      return { x: wb.pos.x, z: wb.pos.z, label: '조개 목공 작업대' };
+      return { x: wb.pos.x, z: wb.pos.z, label: '조개 목공 작업대', stopDist: 2.6 };
     }
     if (/원목|나무/.test(hint) && trees.length > 0) {
       let bt = trees[0];
@@ -569,20 +586,20 @@ export function createFarmGardenAndNavController(ctx) {
         const d = Math.hypot(t.x - player.pos.x, t.z - player.pos.z);
         if (d < bd) { bd = d; bt = t; }
       }
-      return { x: bt.x, z: bt.z, label: '산호 나무' };
+      return { x: bt.x, z: bt.z, label: '산호 나무', stopDist: 2.4 };
     }
     if (/세계수|심기|새싹/.test(hint)) {
-      return { x: 0, z: 0, label: '중앙 산호 세계수' };
+      return { x: 0, z: 0, label: '중앙 산호 세계수', stopDist: 3.1 };
     }
     if (/밭|농사|수확|해초|딸기|옥수수|물주기/.test(hint)) {
       const firstPlot = state.cropPlots?.[0];
-      return firstPlot ? { x: firstPlot.x, z: firstPlot.z, label: '테라스 대농장 밭' } : { x: -19.6, z: 11.3, label: '테라스 대농장 밭' };
+      return firstPlot ? { x: firstPlot.x, z: firstPlot.z, label: '테라스 대농장 밭', stopDist: 1.9 } : { x: -19.6, z: 11.3, label: '테라스 대농장 밭', stopDist: 1.9 };
     }
     if (/화원|교배|꽃/.test(hint)) {
-      return { x: -8.4, z: 11.4, label: '아쿠아 산호꽃 화원' };
+      return { x: -8.4, z: 11.4, label: '아쿠아 산호꽃 화원', stopDist: 2.0 };
     }
     if (/상점|포포|구매|마스크/.test(hint)) {
-      return { x: shopPos.x, z: shopPos.z + 2.2, label: '포포의 조개상점' };
+      return { x: shopPos.x, z: shopPos.z + 2.8, label: '포포의 조개상점', stopDist: 2.8 };
     }
 
     // 힌트가 없으면 현재 활성 메인 퀘스트의 getNavTarget 활용!
@@ -596,13 +613,14 @@ export function createFarmGardenAndNavController(ctx) {
             ? getOrganicShorelineZ(nav.x) - 1.2
             : nav.z;
         const cleanLbl = String(nav.label || '임무 목표').replace(/^[^\p{L}\p{N}]+/u, '').trim() || '임무 목표';
-        return { x: nav.x, z: navZ, label: cleanLbl };
+        const isLarge = ['wish_seed', 'sea_shop', 'building', 'station_purifier', 'station_workbench', 'station_compost'].includes(nav.kind);
+        return { x: nav.x, z: navZ, label: cleanLbl, stopDist: isLarge ? 3.0 : 2.0 };
       }
     }
-    return { x: -19.6, z: 11.3, label: '테라스 대농장 밭' };
+    return { x: -19.6, z: 11.3, label: '테라스 대농장 밭', stopDist: 1.9 };
   }
 
-  function startAutoWalkTo(x, z, label = '목표 지점') {
+  function startAutoWalkTo(x, z, label = '목표 지점', stopDist = 2.4) {
     if (state.currentZone !== 'planet') {
       showToast('자동 이동은 아쿠아리아 마을 필드에서 사용할 수 있어요!');
       return;
@@ -611,6 +629,7 @@ export function createFarmGardenAndNavController(ctx) {
     autoNav.targetX = x;
     autoNav.targetZ = z;
     autoNav.label = label;
+    autoNav.stopDist = Math.max(1.85, Number(stopDist || 2.4));
     autoNav.stuckTimer = 0;
     autoNav.lastDist = Math.hypot(x - player.pos.x, z - player.pos.z);
     player.isAutoWalking = true;
@@ -657,7 +676,10 @@ export function createFarmGardenAndNavController(ctx) {
 
   function mountGardenSlot(slot) {
     const old = gardenSlotMeshes.get(slot.id);
-    if (old) gardenGroup.remove(old);
+    if (old) {
+      gardenGroup.remove(old);
+      disposeEphemeralObject3D(old);
+    }
     const mesh = buildAquaCoralFlowerSlotMesh(slot);
     mesh.position.set(slot.x, getTerrainHeightWorld(slot.x, slot.z), slot.z);
     gardenGroup.add(mesh);
@@ -665,7 +687,10 @@ export function createFarmGardenAndNavController(ctx) {
   }
 
   function rebuildPollinationBeams() {
-    for (const b of pollinationBeams) gardenGroup.remove(b);
+    for (const b of pollinationBeams) {
+      gardenGroup.remove(b);
+      disposeEphemeralObject3D(b);
+    }
     pollinationBeams = [];
 
     const slots = state.coralGardenSlots || [];
@@ -699,10 +724,12 @@ export function createFarmGardenAndNavController(ctx) {
     if (!slot) return false;
     const pos = new T.Vector3(slot.x, getTerrainHeightWorld(slot.x, slot.z) + 0.4, slot.z);
 
-    // 1) 돌연변이 희귀 산호 꽃잎 수확!
+    // 1) 돌연변이 희귀 산호 꽃잎 수확! (루카 에너지 연동 보상!)
     if (slot.mutantId) {
       const mut = MUTANT_CORAL_PETALS.find((m) => m.id === slot.mutantId) || MUTANT_CORAL_PETALS[0];
+      const lukaGain = mut.id === 'petal_queens_rainbow' ? 20 : 8;
       addInventoryItem(mut.id, 1);
+      state.lukaEnergy = (state.lukaEnergy || 0) + lukaGain;
       trigger3DHarvestVFX('petal', pos, { colorHex: mut.hex, emiHex: mut.emiHex });
       slot.mutantId = null;
       slot.stage = 0;
@@ -711,7 +738,7 @@ export function createFarmGardenAndNavController(ctx) {
       rebuildPollinationBeams();
       saveState();
       updateHUD();
-      showToast(`${mut.icon} 돌연변이 희귀 꽃잎 [${mut.name}] 수확!`);
+      showToast(`${mut.icon} 희귀 [${mut.name}] 수확! (+루카 ${lukaGain})`);
       return true;
     }
 
@@ -789,7 +816,9 @@ export function createFarmGardenAndNavController(ctx) {
     try {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return;
-      const ac = new AC();
+      if (!sharedChimeAudioCtx) sharedChimeAudioCtx = new AC();
+      if (sharedChimeAudioCtx.state === 'suspended') sharedChimeAudioCtx.resume().catch(() => {});
+      const ac = sharedChimeAudioCtx;
       [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
         const osc = ac.createOscillator();
         const g = ac.createGain();
@@ -969,7 +998,7 @@ export function createFarmGardenAndNavController(ctx) {
       const pillTxt = document.getElementById('pp-autowalk-txt');
       if (pillTxt) pillTxt.textContent = `🏃 자동 이동 중: ${autoNav.label} (${Math.max(1, Math.round(dist))}m)`;
 
-      if (dist <= 1.85) {
+      if (dist <= (autoNav.stopDist || 2.1)) {
         const arrivedLabel = autoNav.label;
         cancelAutoWalk(true);
         showToast(`✨ [${arrivedLabel}] 도착! 액션 버튼을 눌러보세요!`);
@@ -1085,6 +1114,7 @@ export function createFarmGardenAndNavController(ctx) {
       const p = it.age / it.maxAge;
       if (p >= 1) {
         scene.remove(it.mesh);
+        disposeEphemeralObject3D(it.mesh);
         activeVfxItems.splice(i, 1);
         continue;
       }

@@ -3183,7 +3183,9 @@ function completeHoldTensionFishingCatch() {
     });
   }
   const gradeTag = grade === 'legendary' ? '👑 전설 월척!' : grade === 'rare' ? '✨ 희귀 발광어!' : '🎣 포획 성공!';
-  systems.grantNatureExp(grade === 'legendary' ? 52 : grade === 'rare' ? 36 : 24, `${gradeTag} [${meta.name}] (+${meta.sellPrice} G 가치) 획득!`);
+  const fishLuka = grade === 'legendary' ? 12 : grade === 'rare' ? 5 : 2;
+  state.lukaEnergy = (state.lukaEnergy || 0) + fishLuka;
+  systems.grantNatureExp(grade === 'legendary' ? 52 : grade === 'rare' ? 36 : 24, `${gradeTag} [${meta.name}] (+${meta.sellPrice} G · 루카 +${fishLuka})`);
   petitFeatures?.triggerTrophyCloseup(`${gradeTag} [${meta.name}]을(를) 낚아 올렸어요!`, '✨ 바다 도감 해금!');
   checkAndTriggerQuestUnlocks();
 }
@@ -3208,7 +3210,8 @@ function harvestSinglePlot(plot) {
   plot.growTimer = 0;
   mountCropPlot(plot);
 
-  systems.grantNatureExp(26, `🌾 '${cfg.matureName}' 수확 완료! 요리·에센스로 가공하거나 📦 출하 상자에 납품하세요!`);
+  state.lukaEnergy = (state.lukaEnergy || 0) + 3;
+  systems.grantNatureExp(26, `🌾 '${cfg.matureName}' 수확 완료! (+루카 3 · 시세판 판매 가능!)`);
   checkAndTriggerQuestUnlocks();
 }
 
@@ -4155,7 +4158,7 @@ function updateHUD() {
         row.addEventListener('click', (e) => {
           e.stopPropagation();
           const tgt = farmGardenNav?.findActiveQuestTarget(row.dataset.stepAutowalk);
-          if (tgt) farmGardenNav.startAutoWalkTo(tgt.x, tgt.z, tgt.label);
+          if (tgt) farmGardenNav.startAutoWalkTo(tgt.x, tgt.z, tgt.label, tgt.stopDist);
         });
       });
     }
@@ -5452,7 +5455,7 @@ function bindEvents() {
     e.stopPropagation();
     alignCompassToMissingGoal();
     const tgt = farmGardenNav?.findActiveQuestTarget('');
-    if (tgt) farmGardenNav.startAutoWalkTo(tgt.x, tgt.z, tgt.label);
+    if (tgt) farmGardenNav.startAutoWalkTo(tgt.x, tgt.z, tgt.label, tgt.stopDist);
   });
   document.getElementById('pp-mission-tracker')?.addEventListener('click', () => {
     systems.openSubAppModal('missions');
