@@ -142,7 +142,7 @@ export function createSystemsController(ctx) {
     const nextLv = Math.min(30, 1 + Math.floor(state.natureExp / 75));
     if (nextLv > (state.playerLevel || 1)) {
       state.playerLevel = nextLv;
-      showToast(`🫧 Lv.${nextLv} 달성! ${toastMsg}`);
+      showToast(`💧 Lv.${nextLv} 달성! ${toastMsg}`);
     } else if (toastMsg) {
       showToast(toastMsg);
     }
@@ -396,7 +396,7 @@ export function createSystemsController(ctx) {
 
     spawnWorldTreeNutrientParticles?.('#48CAE4');
     rebuildWorld();
-    grantNatureExp(32, '🪸 진주 산호 씨앗 식재 완료! 이제 정제 생명수를 부어 새싹을 깨워보세요!');
+    grantNatureExp(32, '🌺 진주 산호 씨앗 식재 완료! 이제 정제 생명수를 부어 새싹을 깨워보세요!');
     checkAndTriggerQuestUnlocks();
     saveState();
     return true;
@@ -423,7 +423,7 @@ export function createSystemsController(ctx) {
     rebuildWorld();
     if (leveledUp) {
       onWorldTreeLevelUp?.(wt.level, prof);
-      grantNatureExp(50, `🪸 산호 세계수 진화! 【Lv.${wt.level} ${prof.customTitle}】 산소 방울 결계가 더욱 찬란해집니다!`);
+      grantNatureExp(50, `🌺 산호 세계수 진화! 【Lv.${wt.level} ${prof.customTitle}】 산소 방울 결계가 더욱 찬란해집니다!`);
     } else {
       grantNatureExp(18, `💧 정제 생명수 관수 완료! (남은 물: ${state.wateringCanCharges}/5)`);
     }
@@ -436,7 +436,7 @@ export function createSystemsController(ctx) {
     if (state.visitingVillageId) return false;
     const wt = ensureWorldTreeState();
     if (wt.level <= 0) {
-      showToast('🪸 먼저 중앙 제단에 산호 세계수 씨앗을 심어 주세요!');
+      showToast('🌺 먼저 중앙 제단에 산호 세계수 씨앗을 심어 주세요!');
       return false;
     }
     const meta = getMatMeta(itemId);
@@ -466,7 +466,7 @@ export function createSystemsController(ctx) {
     rebuildWorld();
     if (leveledUp) {
       onWorldTreeLevelUp?.(wt.level, prof);
-      grantNatureExp(58, `🪸 산호 세계수 대개화! 【Lv.${wt.level} ${prof.customTitle}】 달성!`);
+      grantNatureExp(58, `🌺 산호 세계수 대개화! 【Lv.${wt.level} ${prof.customTitle}】 달성!`);
     } else {
       grantNatureExp(20, `${meta.name} 공명 투입! (+${gainExp} EXP)`);
     }
@@ -551,9 +551,9 @@ export function createSystemsController(ctx) {
     openModal('pp-modal-subapp');
   }
 
-  // 🦦 포포의 대합조개 심해 마켓 (산소마스크 1·2단계 해금 + 수중 코디/정제수 구매)
+  // 🐚 포포의 대합조개 심해 마켓 (산소마스크 1·2단계 해금 + 수중 코디/정제수 구매)
   function renderPopoSeaShopModal(titleEl, bodyEl) {
-    titleEl.textContent = '🦦 포포의 진주 대합조개 마켓';
+    titleEl.textContent = '🐚 포포의 진주 대합조개 마켓';
 
     const cardsHtml = POPO_SEA_SHOP_ITEMS.map((item) => {
       let badgeTxt = `${item.price.toLocaleString()} G`;
@@ -616,7 +616,7 @@ export function createSystemsController(ctx) {
           }
           state.avatar.parts.acc = it.accId;
           refreshAvatarVisuals?.();
-          showToast(`🪼 [${it.name}] 구매 및 즉시 착용 완료!`);
+          showToast(`🎐 [${it.name}] 구매 및 즉시 착용 완료!`);
         } else if (it.kind === 'furniture') {
           if (!state.devMode) state.coins -= it.price;
           state.selectedCatalogId = it.furnId;
@@ -751,7 +751,7 @@ export function createSystemsController(ctx) {
       ? Math.min(100, Math.round((prof.exp / Math.max(1, nextStage.reqExp)) * 100))
       : 100;
 
-    titleEl.textContent = `🪸 ${prof.customTitle}`;
+    titleEl.textContent = `🌺 ${prof.customTitle}`;
 
     const dnaPillsHtml = Object.values(WORLD_TREE_DNA_SPECS).map((sp) => {
       const ratioPct = Math.round((prof.ratios[sp.id] || 0) * 100);
@@ -800,7 +800,7 @@ export function createSystemsController(ctx) {
         <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;align-items:center;">
           <div style="display:flex;gap:6px;flex-wrap:wrap;">${dnaPillsHtml}</div>
           ${prof.level === 0 ? `
-            <button type="button" id="pp-wt-btn-plant" class="pp-btn pp-btn-sage">🪸 산호 씨앗 심기</button>
+            <button type="button" id="pp-wt-btn-plant" class="pp-btn pp-btn-sage">🌺 산호 씨앗 심기</button>
           ` : `
             <button type="button" id="pp-wt-btn-water" class="pp-btn pp-btn-sage">💧 정제 생명수 주기 (${state.devMode ? 5 : (state.wateringCanCharges || 0)}/5)</button>
           `}
@@ -836,7 +836,7 @@ export function createSystemsController(ctx) {
     bodyEl.innerHTML = `
       ${state.visitingVillageId ? `
         <div class="pp-pearl-tab-row" style="justify-content:flex-end;">
-          <button type="button" id="pp-btn-return-home-modal" class="pp-btn pp-btn-sage">🪸 내 아쿠아리아로 복귀</button>
+          <button type="button" id="pp-btn-return-home-modal" class="pp-btn pp-btn-sage">🌺 내 아쿠아리아로 복귀</button>
         </div>
       ` : ''}
       <div class="pp-jumbo-grid">
@@ -1063,12 +1063,12 @@ export function createSystemsController(ctx) {
     const curGender = state.avatar?.gender === 'female' ? 'female' : 'male';
     bodyEl.innerHTML = `
       <div class="pp-pearl-tab-row" style="margin-bottom:16px;">
-        <button type="button" id="pp-set-male" class="pp-btn ${curGender === 'male' ? 'pp-btn-sage' : ''}">🧜‍♂️ 남자 주인공 '카이'</button>
-        <button type="button" id="pp-set-female" class="pp-btn ${curGender === 'female' ? 'pp-btn-sage' : ''}">🧜‍♀️ 여자 주인공 '마린'</button>
+        <button type="button" id="pp-set-male" class="pp-btn ${curGender === 'male' ? 'pp-btn-sage' : ''}">🌊 남자 주인공 '카이'</button>
+        <button type="button" id="pp-set-female" class="pp-btn ${curGender === 'female' ? 'pp-btn-sage' : ''}">🌺 여자 주인공 '마린'</button>
       </div>
       <div style="display:flex;justify-content:center;padding:12px;">
         <button type="button" id="pp-btn-hard-reset" class="pp-btn" style="background:#DC2626;color:#FFFFFF;padding:12px 26px;font-size:14px;border-radius:999px;">
-          🫧 처음부터 다시 시작 (완전 초기화)
+          💧 처음부터 다시 시작 (완전 초기화)
         </button>
       </div>
     `;

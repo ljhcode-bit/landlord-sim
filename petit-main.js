@@ -943,7 +943,7 @@ function openCocoPrologueDialog(customTitle = '', customLine = '') {
   const badgeEl = document.getElementById('pp-npc-dialog-badge');
   const lineEl = document.getElementById('pp-npc-dialog-line');
   if (badgeEl) {
-    badgeEl.textContent = customTitle || '🪸 초롱아귀 정령 가이드 · 코코 (Coco)';
+    badgeEl.textContent = customTitle || '🌺 초롱아귀 정령 가이드 · 코코 (Coco)';
   }
   if (lineEl) {
     lineEl.innerHTML = customLine || `"발광 심해 산호 왕국 <strong style="color:#0077B6;">아쿠아리아</strong>에 오신 걸 환영해요! 지금은 중앙 산호 세계수의 <strong>산소 방울 결계</strong> 안에서만 숨 쉴 수 있어요. 먼저 해류 물가에서 원수와 진주 모래·산호 가지를 모아 <strong style="color:#28857A;">진주 해수 정제기</strong>로 생명수를 만들고, Lv.3 달성 후 해달 상인 <strong>포포</strong>에게서 <strong style="color:#0096C7;">[🤿 산소마스크]</strong>를 해금해 수면 위 <strong>햇살 부유섬</strong>과 <strong>초심해 열수 해구</strong>로 원정을 떠나 보세요!"`;
@@ -1204,7 +1204,7 @@ function warpToExpeditionZone(targetZone) {
     spawnWaterTornadoVFX(player.pos);
     updateHUD();
     saveState();
-    showToast('🪸 중앙 산호 세계수 『아쿠아리아』 안전 결계로 복귀했습니다! (산소 100% 충전)');
+    showToast('🌺 중앙 산호 세계수 『아쿠아리아』 안전 결계로 복귀했습니다! (산소 100% 충전)');
     return;
   }
 
@@ -1269,7 +1269,7 @@ function mountUI(hadSave) {
       <div id="pp-intro-white-splash">
         <div class="pp-emblem-wrap">
           <div class="pp-compass-ring"></div>
-          <div class="pp-clam-emblem">🪸</div>
+          <div class="pp-clam-emblem">🌺</div>
         </div>
         <div style="font-size:18px;font-weight:900;color:#145369;letter-spacing:0.08em;">AQUARIA STUDIO</div>
       </div>
@@ -1279,7 +1279,7 @@ function mountUI(hadSave) {
           <div class="pp-compass-ring"></div>
           <div class="pp-clam-emblem">🐚</div>
         </div>
-        <div class="pp-intro-badge">🫧 BIOLUMINESCENT CORAL KINGDOM &amp; SKY-ISLAND EXPEDITION</div>
+        <div class="pp-intro-badge">💧 BIOLUMINESCENT CORAL KINGDOM &amp; SKY-ISLAND EXPEDITION</div>
         <h1 class="pp-intro-title">아쿠아리아 : 산호 세계수의 숨결</h1>
         <p class="pp-intro-sub">산소마스크 해금 · 햇살 부유섬 &amp; 초심해 열수 해구 원정 · 4대 전설 유니크 연금술</p>
 
@@ -1296,7 +1296,7 @@ function mountUI(hadSave) {
         </div>
 
         <div id="pp-intro-btn-row" class="hidden">
-          <button type="button" id="pp-btn-new-game" class="pp-intro-cta new-game">🫧 아쿠아리아 탐험 시작 (새 게임)</button>
+          <button type="button" id="pp-btn-new-game" class="pp-intro-cta new-game">💧 아쿠아리아 탐험 시작 (새 게임)</button>
           ${hadSave ? `<button type="button" id="pp-btn-continue-game" class="pp-intro-cta continue-game">▶️ 이어서 하기</button>` : ''}
         </div>
       </div>
@@ -1304,14 +1304,14 @@ function mountUI(hadSave) {
 
     <!-- 진주 자개 플로팅 HUD -->
     <div id="pp-hud-root">
-      <!-- 좌상단: 골드 · 레벨 · 실시간 산소 게이지(🫧 O₂ 100%) · 물뿌리개 · 산호 세계수 · [🛠️ DEV] -->
+      <!-- 좌상단: 골드 · 레벨 · 실시간 산소 게이지(💧 O₂ 100%) · 물뿌리개 · 산호 세계수 · [🛠️ DEV] -->
       <div class="pp-hud-top-left">
         <div class="pp-stat-row">
           <div class="pp-stat-pill">🪙 <span id="pp-coin-val" class="gold-txt">0</span> G</div>
-          <div class="pp-stat-pill">🪸 Lv.<span id="pp-lv-val">1</span></div>
-          <div class="pp-stat-pill hidden" id="pp-o2-ring-pill" title="실시간 산소 잔량 게이지">🫧 O₂ <span id="pp-o2-val">100%</span></div>
+          <div class="pp-stat-pill">🌺 Lv.<span id="pp-lv-val">1</span></div>
+          <div class="pp-stat-pill hidden" id="pp-o2-ring-pill" title="실시간 산소 잔량 게이지">💧 O₂ <span id="pp-o2-val">100%</span></div>
           <div class="pp-stat-pill empty" id="pp-water-gauge-pill" title="소라 물뿌리개 정제 생명수 잔량">💧 <span id="pp-water-val">0/5</span></div>
-          <div class="pp-stat-pill pp-interactive" id="pp-tree-title-pill" style="cursor:pointer;">🪸 <span id="pp-wt-short">빈 산호 제단</span></div>
+          <div class="pp-stat-pill pp-interactive" id="pp-tree-title-pill" style="cursor:pointer;">🌺 <span id="pp-wt-short">빈 산호 제단</span></div>
           <button type="button" id="pp-btn-dev-toggle" title="전 재료 99개 & 산소마스크 1·2단계 즉시 해금">🛠️ DEV: OFF</button>
         </div>
 
@@ -1330,7 +1330,7 @@ function mountUI(hadSave) {
       <!-- 우상단 메달리온: 포포 마켓 · 유니크 공방 · BGM · 이웃 왕국 · 3D 도감 · 가방 · 설정 -->
       <div class="pp-hud-top-right">
         <button type="button" id="pp-top-shop" class="pp-top-icon-btn pastel-peach" title="포포의 대합조개 마켓 & 산소마스크 (P)">
-          <div class="pp-top-medallion"><span class="kcap">P</span><span class="ico">🦦</span></div>
+          <div class="pp-top-medallion"><span class="kcap">P</span><span class="ico">🐚</span></div>
           <span class="lbl">포포 마켓</span>
         </button>
         <button type="button" id="pp-top-alchemy" class="pp-top-icon-btn pastel-sky" title="전설 유니크 연금술 공방 (K)">
@@ -1360,7 +1360,7 @@ function mountUI(hadSave) {
       </div>
 
       <!-- 캐릭터 머리 옆 플로팅 산소 배지 -->
-      <div id="pp-head-o2-badge" class="hidden">🫧 O₂ 100%</div>
+      <div id="pp-head-o2-badge" class="hidden">💧 O₂ 100%</div>
 
       <!-- STEP 5.1: 좌측 세로 『1(조개삽) - 2(해초 씨앗) - 3(소라 물뿌리개)』 원형 스텝 바 -->
       <div id="pp-farm-step-bar" class="hidden">
@@ -1378,8 +1378,8 @@ function mountUI(hadSave) {
         </button>
       </div>
 
-      <!-- STEP 5.2: 우측 [🪸 산호 나무 흔들기] 크림 알약 버튼 -->
-      <button type="button" id="pp-tree-shake-pill" class="hidden">🪸 산호 나무 흔들기</button>
+      <!-- STEP 5.2: 우측 [🌺 산호 나무 흔들기] 크림 알약 버튼 -->
+      <button type="button" id="pp-tree-shake-pill" class="hidden">🌺 산호 나무 흔들기</button>
 
       <!-- STEP 5.2: 심해 해류 홀드 텐션 낚시 HUD -->
       <div id="pp-fish-tension-hud" class="hidden">
@@ -1392,20 +1392,20 @@ function mountUI(hadSave) {
 
       <!-- 이웃 왕국 방문 배너 -->
       <div id="pp-neighbor-visit-banner" class="hidden">
-        <span id="pp-nv-label">🪸 이웃 심해 왕국 방문 중</span>
+        <span id="pp-nv-label">🌺 이웃 심해 왕국 방문 중</span>
         <button type="button" id="pp-btn-cheer-village" class="pp-btn pp-btn-butter" style="padding:4px 11px;font-size:11.5px;">💛 응원하기</button>
-        <button type="button" id="pp-btn-return-home" class="pp-btn pp-btn-sage" style="padding:4px 11px;font-size:11.5px;">🪸 내 아쿠아리아 복귀</button>
+        <button type="button" id="pp-btn-return-home" class="pp-btn pp-btn-sage" style="padding:4px 11px;font-size:11.5px;">🌺 내 아쿠아리아 복귀</button>
       </div>
 
       <!-- NPC & 코코 가이드 대화창 -->
       <div id="pp-coco-dialog" class="hidden">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
-          <span id="pp-npc-dialog-badge" style="background:linear-gradient(135deg,#90F1EF,#F4D35E);color:#143642;font-size:11.5px;font-weight:900;padding:3px 12px;border-radius:999px;">🪸 초롱아귀 정령 가이드 · 코코 (Coco)</span>
+          <span id="pp-npc-dialog-badge" style="background:linear-gradient(135deg,#90F1EF,#F4D35E);color:#143642;font-size:11.5px;font-weight:900;padding:3px 12px;border-radius:999px;">🌺 초롱아귀 정령 가이드 · 코코 (Coco)</span>
           <span style="font-size:11px;font-weight:800;color:#0077B6;">발밑 황금 화살표가 길을 안내해요</span>
         </div>
         <p id="pp-npc-dialog-line" style="margin:0 0 10px;font-size:13px;line-height:1.58;font-weight:700;color:#1D3557;"></p>
         <div style="display:flex;justify-content:flex-end;">
-          <button type="button" id="pp-coco-start-btn" class="pp-btn pp-btn-sage" style="padding:7px 18px;font-size:12.5px;">🫧 심해 탐험 계속하기</button>
+          <button type="button" id="pp-coco-start-btn" class="pp-btn pp-btn-sage" style="padding:7px 18px;font-size:12.5px;">💧 심해 탐험 계속하기</button>
         </div>
       </div>
 
@@ -1438,11 +1438,11 @@ function mountUI(hadSave) {
       <!-- 중앙 아쿠아 산호 세계수 퀵 바 -->
       <div id="pp-wish-quick-bar" class="hidden">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
-          <strong id="pp-wq-title" style="font-size:13px;color:#0077B6;">🪸 빈 산호 제단</strong>
+          <strong id="pp-wq-title" style="font-size:13px;color:#0077B6;">🌺 빈 산호 제단</strong>
           <span id="pp-wq-exp" style="font-size:11.5px;font-weight:800;color:#28857A;">💧 생명수 0/5</span>
         </div>
         <div style="display:flex;gap:7px;flex-wrap:wrap;">
-          <button type="button" id="pp-wq-water-btn" class="pp-btn pp-btn-sage" style="padding:5px 12px;font-size:12px;">🪸 산호 씨앗 심기 / 💧 정제 생명수 주기</button>
+          <button type="button" id="pp-wq-water-btn" class="pp-btn pp-btn-sage" style="padding:5px 12px;font-size:12px;">🌺 산호 씨앗 심기 / 💧 정제 생명수 주기</button>
           <button type="button" id="pp-wq-dna-btn" class="pp-btn pp-btn-butter" style="padding:5px 12px;font-size:12px;">🧪 공명 영양 투입</button>
         </div>
       </div>
@@ -1465,7 +1465,7 @@ function mountUI(hadSave) {
         </div>
       </div>
 
-      <!-- 좌하단: 조이스틱 + [📷 포토] · [🧭 나침반/조감도] · [🪸 아쿠아리아 복귀] -->
+      <!-- 좌하단: 조이스틱 + [📷 포토] · [🧭 나침반/조감도] · [🌺 아쿠아리아 복귀] -->
       <div id="pp-joystick-zone">
         <div id="pp-joy-base"><div id="pp-joy-knob"></div></div>
       </div>
@@ -1473,13 +1473,13 @@ function mountUI(hadSave) {
       <div id="pp-play-bottom-bar" class="pp-hud-bottom-left">
         <button type="button" id="pp-btn-snap" class="pp-mini-pill-btn" title="포토 줌 카메라 (C)">📷 포토</button>
         <button type="button" id="pp-btn-compass" class="pp-mini-pill-btn" title="목표 방향 정렬 & 조감도(T)">🧭 나침반 · 조감도(T)</button>
-        <button type="button" id="pp-btn-zone-toggle" class="pp-mini-pill-btn hidden">🪸 아쿠아리아로 복귀</button>
+        <button type="button" id="pp-btn-zone-toggle" class="pp-mini-pill-btn hidden">🌺 아쿠아리아로 복귀</button>
       </div>
 
-      <!-- 우하단: [🧜 코디·마스크] · [🔨 꾸미기] + 도구링 + 메인 액션 -->
+      <!-- 우하단: [🌊 코디·마스크] · [🔨 꾸미기] + 도구링 + 메인 액션 -->
       <div id="pp-right-cluster" class="pp-hud-bottom-right">
         <div style="display:flex;gap:6px;align-items:center;margin-right:2px;">
-          <button type="button" id="pp-btn-mini-wardrobe" class="pp-mini-pill-btn">🧜 수중 코디</button>
+          <button type="button" id="pp-btn-mini-wardrobe" class="pp-mini-pill-btn">🌊 수중 코디</button>
           <button type="button" id="pp-btn-decorate-open" class="pp-mini-pill-btn">🔨 꾸미기</button>
         </div>
         <button type="button" id="pp-btn-radial-toggle" class="pp-tool-ring-btn" title="8방향 도구 링 (Tab)">
@@ -1552,7 +1552,7 @@ function mountUI(hadSave) {
       </div>
       <div class="pp-du-left-panel">
         <div style="display:flex;justify-content:space-between;align-items:center;">
-          <strong id="pp-du-cat-title" style="font-size:13px;color:#1D3557;">🧜 심해 한벌옷</strong>
+          <strong id="pp-du-cat-title" style="font-size:13px;color:#1D3557;">🌊 심해 한벌옷</strong>
           <span style="font-size:10.5px;color:#0077B6;">360° 회전</span>
         </div>
         <div id="pp-du-thumb-grid" class="pp-du-thumb-grid"></div>
@@ -1570,7 +1570,7 @@ function mountUI(hadSave) {
         </div>
       </div>
       <div class="pp-du-bottom-bar">
-        <button type="button" id="pp-du-btn-gender" class="pp-du-ctrl-pill">🧜‍♂️ 남 / 🧜‍♀️ 여 전환</button>
+        <button type="button" id="pp-du-btn-gender" class="pp-du-ctrl-pill">🌊 남 / 🌺 여 전환</button>
         <button type="button" id="pp-du-btn-mask" class="pp-du-ctrl-pill active">🤿 산소마스크 착용 ON</button>
         <button type="button" id="pp-du-btn-sprint" class="pp-du-ctrl-pill">🏃 해류 질주 물리 확인</button>
         <button type="button" id="pp-du-btn-current" class="pp-du-ctrl-pill active">🌊 수중 해류 ON</button>
@@ -1770,7 +1770,7 @@ function rebuildWorld() {
     for (const it of state.indoorPlaced) mountPlacedEntry(it);
     player.pos.set(0, 0, stg.depth * 0.3);
     if (zoneToggleBtn) {
-      zoneToggleBtn.textContent = '🪸 심해 왕국으로 나가기';
+      zoneToggleBtn.textContent = '🌺 심해 왕국으로 나가기';
       zoneToggleBtn.classList.remove('hidden');
     }
     return;
@@ -1834,13 +1834,13 @@ function rebuildWorld() {
     }
 
     if (zoneToggleBtn) {
-      zoneToggleBtn.textContent = '🫧 상승 해류 타고 아쿠아리아 복귀';
+      zoneToggleBtn.textContent = '💧 상승 해류 타고 아쿠아리아 복귀';
       zoneToggleBtn.classList.remove('hidden');
     }
     return;
   }
 
-  // ==================== 🪸 메인 심해 산호 왕국 『아쿠아리아 (AQUARIA)』 ====================
+  // ==================== 🌺 메인 심해 산호 왕국 『아쿠아리아 (AQUARIA)』 ====================
   zoneToggleBtn?.classList.add('hidden');
 
   let activeWt = state.worldTree;
@@ -2665,7 +2665,7 @@ function advanceCottageConstruction() {
     return;
   }
   if (!state.devMode && state.cottageBuild.progress === 0 && (state.inventory.crafted_plank || 0) < 1 && (state.inventory.wood || 0) < 1) {
-    showToast('🪸 착공을 위해 해초 원목 또는 산호 판재 1개 이상을 준비해 주세요!');
+    showToast('🌺 착공을 위해 해초 원목 또는 산호 판재 1개 이상을 준비해 주세요!');
     return;
   }
   selectQuickTool('hammer', true);
@@ -2785,7 +2785,7 @@ function returnToMyVillage() {
   rebuildWorld();
   applyAtmosphere();
   updateHUD();
-  showToast('🪸 내 심해 산호 왕국 『아쿠아리아』로 돌아왔어요!');
+  showToast('🌺 내 심해 산호 왕국 『아쿠아리아』로 돌아왔어요!');
 }
 
 // ==================== STEP 5.2: 산호 나무 흔들기 부력 낙하 · 심해 해류 텐션 낚시 · 원정 채집 ====================
@@ -2810,7 +2810,7 @@ function harvestTreeEntity(tree, forceShakeOnly = false) {
       systems.grantNatureExp(14, '🍇 산호 나무를 흔들어 부력으로 내려온 [심해 소용돌이 열매] +1 수확!');
     } else {
       systems.addInv('twig', 1);
-      systems.grantNatureExp(9, '🪸 산호 나무를 흔들어 [발광 산호 가지] +1 획득!');
+      systems.grantNatureExp(9, '🌺 산호 나무를 흔들어 [발광 산호 가지] +1 획득!');
     }
     checkAndTriggerQuestUnlocks();
     return;
@@ -2999,7 +2999,7 @@ function collectResourceNode(node, idx) {
     systems.addInv('twig', 1);
     state.gatherStats.twigs = (state.gatherStats.twigs || 0) + 1;
     spawnBurst(node.mesh.position, '#FF8FA3', 14);
-    systems.grantNatureExp(12, '🪸 여과·세공용 [발광 산호 가지] +1 채집!');
+    systems.grantNatureExp(12, '🌺 여과·세공용 [발광 산호 가지] +1 채집!');
   }
 
   const respawnZone = state.currentZone;
@@ -3108,7 +3108,7 @@ function handleContextInteraction(explicitTarget = null) {
     if (npcCfg.isMerchant) {
       systems.openSubAppModal('sea_shop');
     } else {
-      openCocoPrologueDialog(`🫧 ${npcCfg.title} · ${npcCfg.name}`, `"${npcCfg.line}"`);
+      openCocoPrologueDialog(`💧 ${npcCfg.title} · ${npcCfg.name}`, `"${npcCfg.line}"`);
     }
   } else if (kind === 'coco_guide') {
     openCocoPrologueDialog();
@@ -3461,7 +3461,7 @@ function executeBuilderClick() {
       return;
     }
     if (Math.hypot(wp.x, wp.z) < 3.6 || Math.hypot(wp.x - STARTER_CABIN_POS.x, wp.z - STARTER_CABIN_POS.z) < 4.4 || Math.hypot(wp.x - SEA_SHOP_POS.x, wp.z - SEA_SHOP_POS.z) < 4.2) {
-      showToast('🪸 중앙 산호 제단 · 소라 하우스 · 포포 마켓 지형은 보호됩니다!');
+      showToast('🌺 중앙 산호 제단 · 소라 하우스 · 포포 마켓 지형은 보호됩니다!');
       return;
     }
 
@@ -3549,7 +3549,7 @@ function executeBuilderClick() {
 
     state.gatherStats.landscaped = (state.gatherStats.landscaped || 0) + 1;
     spawnBurst(new THREE.Vector3(px, py, pz), '#80FFDB', 16);
-    showToast(`🪸 '${item.name}' 젤리 배치 완료!`);
+    showToast(`🌺 '${item.name}' 젤리 배치 완료!`);
     checkAndTriggerQuestUnlocks();
     updateHUD();
     saveState();
@@ -3735,7 +3735,7 @@ function updateHUD() {
   setTxt('pp-coin-val', Math.floor(state.coins).toLocaleString('ko-KR'));
   setTxt('pp-lv-val', Math.max(state.playerLevel || 1, state.worldTree?.level || 1));
 
-  // 실시간 산소 게이지(🫧 O₂ 100%)
+  // 실시간 산소 게이지(💧 O₂ 100%)
   const o2Pill = document.getElementById('pp-o2-ring-pill');
   const hasMask = state.devMode || (state.oxygenMaskTier || 0) >= 1;
   if (o2Pill) {
@@ -3746,7 +3746,7 @@ function updateHUD() {
   }
 
   const zoneMap = {
-    planet: '🪸 심해 성소 · 아쿠아리아',
+    planet: '🌺 심해 성소 · 아쿠아리아',
     sky_island: '🏝️ 수면 위 · 햇살 부유섬',
     abyss_trench: '🌋 초심해 · 심연의 열수 해구',
     indoor: '🏰 소라 산호 아틀리에 실내'
@@ -3788,7 +3788,7 @@ function updateHUD() {
   if (nvBanner) {
     if (state.visitingVillageId) {
       const nv = NEIGHBOR_VILLAGES.find((v) => v.id === state.visitingVillageId);
-      setTxt('pp-nv-label', `🪸 ${nv?.ownerName}님의 『${nv?.villageName}』 방문 중`);
+      setTxt('pp-nv-label', `🌺 ${nv?.ownerName}님의 『${nv?.villageName}』 방문 중`);
       nvBanner.classList.remove('hidden');
     } else {
       nvBanner.classList.add('hidden');
@@ -3820,7 +3820,7 @@ function updateQuest3DNavigation(tSec) {
     const firstNode = resourceNodes[0];
     nav = firstNode
       ? { kind: 'mineral_vein', x: firstNode.x, z: firstNode.z, label: '🔮 초심해 전설 재료 채집' }
-      : { kind: 'return_aquaria', x: 0, z: -14.2, label: '🫧 아쿠아리아 복귀 해류' };
+      : { kind: 'return_aquaria', x: 0, z: -14.2, label: '💧 아쿠아리아 복귀 해류' };
   } else {
     const m = getActiveTrackedMission();
     if (m && !m.check(state) && typeof m.getNavTarget === 'function') {
@@ -3925,7 +3925,7 @@ function tickPrompt() {
       consider(n.mesh, n.x, getTerrainHeightWorld(n.x, n.z) + 0.8, n.z, `${meta.icon} ${meta.name} 채집`, 'mineral_vein', null, 4.8);
     }
   } else if (state.currentZone === 'abyss_trench' && abyssTrenchRefs?.retPortal) {
-    consider(abyssTrenchRefs.retPortal, 0, 1.4, -14.2, '🫧 상승 해류 타고 아쿠아리아 복귀', 'return_aquaria', null, 5.6);
+    consider(abyssTrenchRefs.retPortal, 0, 1.4, -14.2, '💧 상승 해류 타고 아쿠아리아 복귀', 'return_aquaria', null, 5.6);
     for (const n of resourceNodes) {
       const meta = systems.getMatMeta(n.mineralType);
       consider(n.mesh, n.x, 0.8, n.z, `${meta.icon} ${meta.name} 채집`, 'mineral_vein', null, 4.8);
@@ -3940,7 +3940,7 @@ function tickPrompt() {
     }
     if (worldTreeMesh) {
       const wtLv = state.visitingVillageId ? 5 : (state.worldTree?.level || 0);
-      const lbl = wtLv === 0 ? '🪸 산호 세계수 씨앗 심기' : '🪸 아쿠아 산호 세계수 · 공명 투입';
+      const lbl = wtLv === 0 ? '🌺 산호 세계수 씨앗 심기' : '🌺 아쿠아 산호 세계수 · 공명 투입';
       consider(worldTreeMesh, 0, getTerrainHeightWorld(0, 0) + 1.4, 0, lbl, 'wish_seed', null, 5.2);
     }
     if (!state.visitingVillageId) {
@@ -3952,10 +3952,10 @@ function tickPrompt() {
       }
     }
     if (seaShopMesh) {
-      consider(seaShopMesh, SEA_SHOP_POS.x, getTerrainHeightWorld(SEA_SHOP_POS.x, SEA_SHOP_POS.z) + 2.0, SEA_SHOP_POS.z + 1.8, '🦦 포포의 대합조개 마켓 & 산소마스크 해금', 'sea_shop', null, 5.5);
+      consider(seaShopMesh, SEA_SHOP_POS.x, getTerrainHeightWorld(SEA_SHOP_POS.x, SEA_SHOP_POS.z) + 2.0, SEA_SHOP_POS.z + 1.8, '🐚 포포의 대합조개 마켓 & 산소마스크 해금', 'sea_shop', null, 5.5);
     }
     for (const npc of npcEntities) {
-      const lbl = npc.cfg.isMerchant ? `🦦 ${npc.cfg.name} 심해 마켓 열기` : `🫧 ${npc.cfg.name}와 대화`;
+      const lbl = npc.cfg.isMerchant ? `🐚 ${npc.cfg.name} 심해 마켓 열기` : `💧 ${npc.cfg.name}와 대화`;
       consider(npc.mesh, npc.mesh.position.x, npc.mesh.position.y + 1.5, npc.mesh.position.z, lbl, npc.cfg.isMerchant ? 'sea_shop' : `npc_${npc.cfg.id}`);
     }
     if (shippingBoxMesh && !state.visitingVillageId) {
@@ -3990,7 +3990,7 @@ function tickPrompt() {
     for (const tr of treeEntities) {
       const treeLbl = isToolUnlocked('axe')
         ? '🪓 해초 거목 원목 · 열매 채집'
-        : '🪸 산호 나무 흔들기';
+        : '🌺 산호 나무 흔들기';
       consider(tr.mesh, tr.x, tr.baseY + 1.8, tr.z, treeLbl, 'tree_spot', tr);
     }
     for (const n of resourceNodes) {
@@ -4003,7 +4003,7 @@ function tickPrompt() {
             ? '⛏️ 산호 절벽 원석 채광'
             : n.kind === 'wildflower_spot'
               ? '🌸 유리 말미잘 꽃 채집'
-              : '🪸 발광 산호 가지 줍기';
+              : '🌺 발광 산호 가지 줍기';
       const maxRange = n.kind === 'seawater_scoop' ? 5.8 : 4.6;
       consider(n.mesh, n.x, ny + 0.55, n.z, lbl, n.kind, null, maxRange);
     }
@@ -4018,7 +4018,7 @@ function tickPrompt() {
     }
   } else if (indoorRefs?.exitMat) {
     const ep = indoorRefs.exitMat.position;
-    consider(indoorRefs.exitMat, ep.x, 0.8, ep.z, '🪸 심해 왕국으로 나가기', 'exit_house');
+    consider(indoorRefs.exitMat, ep.x, 0.8, ep.z, '🌺 심해 왕국으로 나가기', 'exit_house');
   }
 
   currentTargetInfo = best;
@@ -4031,7 +4031,7 @@ function tickPrompt() {
     setGroupRimHighlight(stm, best?.mesh === stm, '#90F1EF');
   }
 
-  // 산호 나무 접근 시 바닥 점선 물결 링 & 우측 [🪸 산호 나무 흔들기] 알약 버튼 표시!
+  // 산호 나무 접근 시 바닥 점선 물결 링 & 우측 [🌺 산호 나무 흔들기] 알약 버튼 표시!
   nearbyShakeTree = null;
   for (const tr of treeEntities) {
     const dTree = Math.hypot(player.pos.x - tr.x, player.pos.z - tr.z);
@@ -4052,7 +4052,7 @@ function tickPrompt() {
     const prof = computeWorldTreeProfile(state.worldTree);
     const wTitle = document.getElementById('pp-wq-title');
     const wExp = document.getElementById('pp-wq-exp');
-    if (wTitle) wTitle.textContent = prof.level === 0 ? '🪸 중앙 산호 제단' : `🪸 Lv.${prof.level} ${prof.customTitle}`;
+    if (wTitle) wTitle.textContent = prof.level === 0 ? '🌺 중앙 산호 제단' : `🌺 Lv.${prof.level} ${prof.customTitle}`;
     if (wExp) wExp.textContent = `💧 생명수 ${state.devMode ? 5 : (state.wateringCanCharges || 0)}/5 · EXP ${prof.exp}`;
     wishBar?.classList.remove('hidden');
   } else {
@@ -4248,7 +4248,7 @@ function ensureDressupStudio() {
     refreshAvatarVisuals();
     renderDressupStudioUI();
     saveState();
-    showToast(state.avatar.gender === 'female' ? '🧜‍♀️ 여자 주인공 【마린】 선택!' : '🧜‍♂️ 남자 주인공 【카이】 선택!');
+    showToast(state.avatar.gender === 'female' ? '🌺 여자 주인공 【마린】 선택!' : '🌊 남자 주인공 【카이】 선택!');
   });
 
   document.getElementById('pp-du-btn-mask')?.addEventListener('click', (e) => {
@@ -4287,7 +4287,7 @@ function ensureDressupStudio() {
       state.avatar.oxygenMaskTier = state.oxygenMaskTier || 0;
     }
     closeDressupStudio();
-    showToast('🫧 수중 해류 코디 & 산소마스크 피팅이 적용되었어요!');
+    showToast('💧 수중 해류 코디 & 산소마스크 피팅이 적용되었어요!');
   });
 
   return dressupStudio;
@@ -4474,7 +4474,7 @@ function bindEvents() {
     });
   });
 
-  // 우측 [🪸 산호 나무 흔들기] 크림 알약 버튼
+  // 우측 [🌺 산호 나무 흔들기] 크림 알약 버튼
   document.getElementById('pp-tree-shake-pill')?.addEventListener('click', () => {
     if (nearbyShakeTree) {
       harvestTreeEntity(nearbyShakeTree, true);
@@ -4928,7 +4928,7 @@ function animate(now) {
     if (state.oxygenPct <= 0 && (state.currentZone === 'sky_island' || state.currentZone === 'abyss_trench')) {
       state.oxygenPct = 100;
       warpToExpeditionZone('planet');
-      showToast('🫧 산소가 소진되어 긴급 물방울 귀환 장치가 아쿠아리아 성소로 구출했습니다!');
+      showToast('💧 산소가 소진되어 긴급 물방울 귀환 장치가 아쿠아리아 성소로 구출했습니다!');
     }
 
     const o2ValEl = document.getElementById('pp-o2-val');
@@ -4946,7 +4946,7 @@ function animate(now) {
         if (hp.z < 1) {
           headBadgeEl.style.left = `${(hp.x * 0.5 + 0.5) * vp.width}px`;
           headBadgeEl.style.top = `${(-hp.y * 0.5 + 0.5) * vp.height}px`;
-          headBadgeEl.textContent = `🫧 O₂ ${o2Int}%`;
+          headBadgeEl.textContent = `💧 O₂ ${o2Int}%`;
           headBadgeEl.classList.remove('hidden');
         } else {
           headBadgeEl.classList.add('hidden');
@@ -5378,7 +5378,7 @@ function setupTwoStageIntro() {
 
   document.getElementById('pp-btn-new-game')?.addEventListener('click', () => {
     resetToNewGame(true);
-    dismiss('🫧 발광 심해 산호 왕국 『아쿠아리아』에 오신 것을 환영해요!');
+    dismiss('💧 발광 심해 산호 왕국 『아쿠아리아』에 오신 것을 환영해요!');
   });
 
   document.getElementById('pp-btn-continue-game')?.addEventListener('click', () => {
@@ -5391,7 +5391,7 @@ function setupTwoStageIntro() {
     applyAtmosphere();
     ambientAudio.setZoneBiome(state.currentZone);
     updateHUD();
-    dismiss('🪸 저장된 내 심해 산호 왕국 『아쿠아리아』로 돌아왔어요!');
+    dismiss('🌺 저장된 내 심해 산호 왕국 『아쿠아리아』로 돌아왔어요!');
   });
 }
 

@@ -146,7 +146,8 @@ function buildFluidUnderwaterCapeRig(c1Hex = '#0077B6', c2Hex = '#90E0EF', isRoy
     side: THREE.DoubleSide
   });
   const fluidClothMesh = new THREE.Mesh(clothGeo, clothMat);
-  fluidClothMesh.castShadow = true;
+  fluidClothMesh.castShadow = !glbCape;
+  fluidClothMesh.visible = !glbCape; // 리얼 3D 만타가오리 망토 .glb 로드 완료 시 사각 폴백 평면 숨김!
   capePivot.add(fluidClothMesh);
 
   // 아틀란티스 로열 윙 세트일 때 황금 날개 깃털 & 머리 위 황금 왕관 추가!
@@ -599,7 +600,7 @@ export function applyAvatarJointAnimation(avatarMesh, animState = {}, nowMs = 0)
     sproutPivot.rotation.z = Math.sin(t * (effectiveMoving ? 9.0 : 2.6)) * (effectiveMoving ? 0.14 : 0.06);
   }
 
-  // 2) 『🪼 퐁퐁 발광 해파리 모자』 Squash & Stretch + 『🪸 아기 산호 모자』 용수철 통통 바운스!
+  // 2) 『🎐 퐁퐁 발광 해파리 모자』 Squash & Stretch + 『🌺 아기 산호 모자』 용수철 통통 바운스!
   const jellyPivot = rig.wardAttach?.userData?.jellyHatPivot;
   if (jellyPivot) {
     const freq = effectiveMoving ? 10.5 : (waterCurrentOn ? 3.2 : 1.2);
@@ -986,7 +987,7 @@ function ensureCategoryPartThumbs(catId) {
       for (const part of list) {
         const gKey = COSMETIC_GLB_KEY_MAP[part.id];
         if (!gKey || !isGLBReady(gKey)) {
-          partThumbDataUrls.set(`${catId}:${part.id}`, makeSvgBadgeDataUrl(part.isNone ? '✕' : '🪼', part.baseC2, part.baseC1));
+          partThumbDataUrls.set(`${catId}:${part.id}`, makeSvgBadgeDataUrl(part.isNone ? '✕' : '🎐', part.baseC2, part.baseC1));
           continue;
         }
         const inst = instantiateGLB(gKey, 1.0);
@@ -1014,9 +1015,9 @@ function ensureCategoryPartThumbs(catId) {
   if (catId !== 'acc') {
     generatedPartCats.add(catId);
   }
-  const catEmoji = { dress: '🧜', hair: '💇', face: '👁️', top: '🧥', bottom: '🩳', socks: '🧦', shoes: '👟', acc: '🪼' }[catId] || '✨';
+  const catEmoji = { dress: '🌊', hair: '💇', face: '👁️', top: '🧥', bottom: '🩳', socks: '🧦', shoes: '👟', acc: '🎐' }[catId] || '✨';
   for (const part of list) {
-    const emoji = part.isLegendaryUnique ? '🪽' : part.isAquaSignature ? '🫧' : (part.isNone ? '✕' : catEmoji);
+    const emoji = part.isLegendaryUnique ? '🪽' : part.isAquaSignature ? '💧' : (part.isNone ? '✕' : catEmoji);
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
       <defs>
         <linearGradient id="lg" x1="0%" y1="0%" x2="100%" y2="100%">

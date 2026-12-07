@@ -4,14 +4,14 @@ export const PLAYER_GENDERS = [
   {
     id: 'male',
     name: '카이 (Kai)',
-    badge: '🧜‍♂️ 남자 개척자',
+    badge: '🌊 남자 개척자',
     glbKey: 'player_male',
     sub: '실버·아쿠아 투톤 헤어 · 연금술 잠수 탐험가'
   },
   {
     id: 'female',
     name: '마린 (Marine)',
-    badge: '🧜‍♀️ 여자 개척자',
+    badge: '🌺 여자 개척자',
     glbKey: 'player_female',
     sub: '코랄핑크·시안 진주 헤어 · 심해 진주 연금술사'
   }
@@ -149,11 +149,11 @@ export const CRAFT_MATERIALS = [
   { id: 'pure_water', name: '정제 생명수', icon: '💧', glbKey: 'tool_watering_can', group: '정제 완제품', dna: 'sea', dnaPts: 24, rarity: 'uncommon', hex: '#48CAE4', bgHex: '#E6F8FC', basePrice: 48, isRefined: true },
 
   // 심해 산호 생태계 & 가공 완제품
-  { id: 'twig', name: '발광 산호 가지', icon: '🪸', glbKey: 'item_coral_branch', group: '산호·해초', dna: 'forest', dnaPts: 10, rarity: 'common', hex: '#FF8FA3', bgHex: '#FFF0F3', basePrice: 15, isRawOnly: true },
+  { id: 'twig', name: '발광 산호 가지', icon: '🌺', glbKey: 'item_coral_branch', group: '산호·해초', dna: 'forest', dnaPts: 10, rarity: 'common', hex: '#FF8FA3', bgHex: '#FFF0F3', basePrice: 15, isRawOnly: true },
   { id: 'wildflower', name: '유리 말미잘 꽃', icon: '🌸', glbKey: 'item_sea_flower', group: '산호·해초', dna: 'blossom', dnaPts: 12, rarity: 'common', hex: '#56CFE1', bgHex: '#E8FBF8', basePrice: 20, isRawOnly: true },
   { id: 'clover', name: '진주 해초 잎', icon: '🌿', glbKey: 'crop', group: '산호·해초', dna: 'blossom', dnaPts: 12, rarity: 'common', hex: '#38A395', bgHex: '#E6F7F5', basePrice: 20 },
   { id: 'wood', name: '해초 거목 원목', icon: '🪵', glbKey: 'kelp_tree', group: '산호·해초', dna: 'forest', dnaPts: 15, rarity: 'common', hex: '#2E8B7E', bgHex: '#E8F6F3', basePrice: 28, isRawOnly: true },
-  { id: 'acorn', name: '진주 씨앗방울', icon: '🫧', glbKey: 'crop', group: '산호·해초', dna: 'forest', dnaPts: 15, rarity: 'common', hex: '#64DFDF', bgHex: '#EBF9FB', basePrice: 25 },
+  { id: 'acorn', name: '진주 씨앗방울', icon: '💧', glbKey: 'crop', group: '산호·해초', dna: 'forest', dnaPts: 15, rarity: 'common', hex: '#64DFDF', bgHex: '#EBF9FB', basePrice: 25 },
   { id: 'herb_berry', name: '심해 소용돌이 열매', icon: '🍇', glbKey: 'fruit_abyss_swirl', group: '악마의 열매', dna: 'sea', dnaPts: 24, rarity: 'uncommon', hex: '#7209B7', bgHex: '#F3E8FF', basePrice: 55 },
   { id: 'crafted_plank', name: '산호 각목 판재', icon: '🪚', glbKey: 'station_workbench', group: '정제 완제품', dna: 'forest', dnaPts: 36, rarity: 'uncommon', hex: '#D4A373', bgHex: '#FCF2E6', basePrice: 72, isRefined: true },
   { id: 'forest_fertilizer', name: '산호 발광 영양제', icon: '✨', glbKey: 'station_compost', group: '정제 완제품', dna: 'blossom', dnaPts: 42, rarity: 'rare', hex: '#38A395', bgHex: '#E6FAF5', basePrice: 90, isRefined: true },
@@ -161,7 +161,7 @@ export const CRAFT_MATERIALS = [
   // 심해 어류 & 에센스
   { id: 'seaweed', name: '에메랄드 해조류', icon: '🌿', glbKey: 'kelp_tree', group: '바다·어류', dna: 'sea', dnaPts: 14, rarity: 'common', hex: '#38A395', bgHex: '#E6F7F5', basePrice: 24 },
   { id: 'star_shell', name: '무지개 진주조개', icon: '🐚', glbKey: 'shell_house', group: '바다·어류', dna: 'sea', dnaPts: 18, rarity: 'uncommon', hex: '#FF9F9B', bgHex: '#FFF1F0', basePrice: 45 },
-  { id: 'dew_drop', name: '산소 진주방울', icon: '🫧', glbKey: 'gear_oxygen_mask_mk1', group: '바다·어류', dna: 'sea', dnaPts: 16, rarity: 'common', hex: '#48CAE4', bgHex: '#EBF9FB', basePrice: 24 },
+  { id: 'dew_drop', name: '산소 진주방울', icon: '💧', glbKey: 'gear_oxygen_mask_mk1', group: '바다·어류', dna: 'sea', dnaPts: 16, rarity: 'common', hex: '#48CAE4', bgHex: '#EBF9FB', basePrice: 24 },
   { id: 'deep_sea_essence', name: '아쿠아 활력 에센스', icon: '🧪', glbKey: 'station_purifier', group: '정제 완제품', dna: 'sea', dnaPts: 58, rarity: 'rare', hex: '#0096C7', bgHex: '#E6F4FC', basePrice: 155, isRefined: true },
 
   // 기본 해저 광물 & 프리즘 코어
@@ -178,7 +178,7 @@ export const CRAFT_MATERIALS = [
 
   // ==================== STEP 1.2: 🏝️ 원정지 1 『햇살 부유섬 (Sky-Surface Island)』 전용 희귀 재료 3종 ====================
   { id: 'solar_amber_crystal', name: '태양 호박석 결정', icon: '☀️', glbKey: 'item_sun_amber', group: '육지 부유섬 희귀', dna: 'mineral', dnaPts: 95, rarity: 'epic', hex: '#FFB703', bgHex: '#FFF8DB', basePrice: 360, isRefined: true },
-  { id: 'windbird_golden_feather', name: '바람새의 황금 깃털', icon: '🪶', glbKey: 'item_sun_amber', group: '육지 부유섬 희귀', dna: 'blossom', dnaPts: 95, rarity: 'epic', hex: '#F4D35E', bgHex: '#FFFDF0', basePrice: 380, isRefined: true },
+  { id: 'windbird_golden_feather', name: '바람새의 황금 깃털', icon: '✨', glbKey: 'item_sun_amber', group: '육지 부유섬 희귀', dna: 'blossom', dnaPts: 95, rarity: 'epic', hex: '#F4D35E', bgHex: '#FFFDF0', basePrice: 380, isRefined: true },
   { id: 'solar_devil_fruit', name: '태양 불꽃 소용돌이 열매', icon: '🔥', glbKey: 'fruit_solar_devil', group: '육지 부유섬 희귀', dna: 'blossom', dnaPts: 110, rarity: 'legendary', hex: '#FB8500', bgHex: '#FFF1E0', basePrice: 440, isRefined: true },
 
   // ==================== STEP 1.2: 🌋 원정지 2 『심연의 열수 해구 (Abyssal Trench)』 전용 전설 재료 3종 ====================
@@ -492,7 +492,7 @@ export const RARE_MINERAL_EDITIONS = [
 export const PLANET_ORIGINS = [
   {
     id: 'aquaria',
-    name: '🪸 발광 심해 산호 왕국 · 아쿠아리아',
+    name: '🌺 발광 심해 산호 왕국 · 아쿠아리아',
     groundHex: '#38A395',
     cliffHex: '#D8C8B8',
     waterHex: '#48CAE4',
@@ -502,7 +502,7 @@ export const PLANET_ORIGINS = [
 ];
 
 export const SEASONS = [
-  { id: 'spring', label: '🫧 산호 개화기', foliageHex: '#2E8B7E', goldFoliageHex: '#F4D35E' }
+  { id: 'spring', label: '💧 산호 개화기', foliageHex: '#2E8B7E', goldFoliageHex: '#F4D35E' }
 ];
 
 // 중앙 『아쿠아 산호 세계수』(화려함 10, 일반 나무 대비 최대 2.8배 크기 + 나선 버블 고리!)
@@ -545,7 +545,7 @@ export const WORLD_TREE_DNA_SPECS = {
   },
   forest: {
     id: 'forest',
-    name: '🪸 에메랄드 산호',
+    name: '🌺 에메랄드 산호',
     shortLabel: '산호·해초',
     trunkHex: '#6E5A4F',
     leafBaseHex: '#38A395',
@@ -672,11 +672,11 @@ export const PLANET_MISSIONS = [
           return { kind: 'sand_spot', x: -5.8, z: 18.8, label: '🏖️ 진주 고운 모래' };
         }
         if ((st.inventory?.twig || 0) < 1) {
-          return { kind: 'twig_spot', x: -4.2, z: 4.0, label: '🪸 발광 산호 가지' };
+          return { kind: 'twig_spot', x: -4.2, z: 4.0, label: '🌺 발광 산호 가지' };
         }
         return { kind: 'station_purifier', x: -6.4, z: 1.6, label: '💧 진주 해수 정제기' };
       }
-      return { kind: 'wish_seed', x: 0.0, z: 0.0, label: '🪸 중앙 산호 세계수' };
+      return { kind: 'wish_seed', x: 0.0, z: 0.0, label: '🌺 중앙 산호 세계수' };
     }
   },
   {
@@ -705,7 +705,7 @@ export const PLANET_MISSIONS = [
         }
         return { kind: 'station_compost', x: 6.2, z: 1.4, label: '✨ 영양 조합대 숙성' };
       }
-      return { kind: 'wish_seed', x: 0.0, z: 0.0, label: '🪸 산호 세계수 영양 투입' };
+      return { kind: 'wish_seed', x: 0.0, z: 0.0, label: '🌺 산호 세계수 영양 투입' };
     }
   },
   {
@@ -730,7 +730,7 @@ export const PLANET_MISSIONS = [
       if ((st.gatherStats?.shipped || 0) < 1) {
         return { kind: 'shipping_box', x: -10.2, z: 0.4, label: '📦 진주 출하 상자 판매' };
       }
-      return { kind: 'wish_seed', x: 0.0, z: 0.0, label: '🪸 산호 세계수 Lv.3 달성' };
+      return { kind: 'wish_seed', x: 0.0, z: 0.0, label: '🌺 산호 세계수 Lv.3 달성' };
     }
   },
   {
@@ -747,7 +747,7 @@ export const PLANET_MISSIONS = [
     },
     getNavTarget: (st) => {
       if ((st.oxygenMaskTier || 0) < 1) {
-        return { kind: 'sea_shop', x: 11.4, z: -6.6, label: '🦦 해달 상인 포포 심해 마켓' };
+        return { kind: 'sea_shop', x: 11.4, z: -6.6, label: '🐚 해달 상인 포포 심해 마켓' };
       }
       return { kind: 'geyser_portal', x: 0.0, z: -20.8, label: '🌪️ 수면 상승 물기둥 게이저' };
     }
@@ -776,7 +776,7 @@ export const PLANET_MISSIONS = [
 ];
 
 export const BUILDER_TABS = [
-  { id: 'landscape', icon: '🪸', label: '산호 조경 · 해저밭' },
+  { id: 'landscape', icon: '🌺', label: '산호 조경 · 해저밭' },
   { id: 'terraform', icon: '⛰️', label: '산호 절벽 · 해류길' },
   { id: 'trails', icon: '🐚', label: '진주 산책로 · 다리' },
   { id: 'structures', icon: '🏰', label: '건물 · 유니크 조형물' }
@@ -785,7 +785,7 @@ export const BUILDER_TABS = [
 export const LANDSCAPE_CATALOG = [
   { id: 'plot_1x1', kind: 'farm_1x1', name: '해저 쿠션 밭 (1×1)', icon: '🌾', price: 60 },
   { id: 'plot_3x3', kind: 'farm_3x3', name: '해저 쿠션 밭 (3×3)', icon: '🚜', price: 220 },
-  { id: 'tree_giant_oak', kind: 'tree', variant: 'deep_green', name: '말미잘 해초 거목', icon: '🪸', price: 90 },
+  { id: 'tree_giant_oak', kind: 'tree', variant: 'deep_green', name: '말미잘 해초 거목', icon: '🌺', price: 90 },
   { id: 'tree_golden_ginkgo', kind: 'tree', variant: 'sunlit_gold', name: '황금 산호 해초목', icon: '✨', price: 120 },
   { id: 'bush_round_clump', kind: 'accent', variant: 'round_bush', name: '둥근 민트 해초수풀', icon: '🌿', price: 35 },
   { id: 'pot_monstera', kind: 'accent', variant: 'monstera_pot', name: '진주 말미잘 화분', icon: '🪴', price: 55 }
@@ -840,7 +840,7 @@ export const FURNITURE_CATALOG = [
   {
     id: 'stump_stool_set', name: '산호 그루터기 스툴', category: 'outdoor', mountType: 'outdoor', theme: 'sea',
     price: 45, materials: { wood: 1 }, size: [0.9, 0.55, 0.9],
-    icon: '🪸', interactLabel: '산호 스툴에 앉아 쉬기', interactType: 'sit'
+    icon: '🌺', interactLabel: '산호 스툴에 앉아 쉬기', interactType: 'sit'
   },
   {
     id: 'monstera_planter_item', name: '발광 말미잘 화분', category: 'clutter', mountType: 'outdoor', theme: 'sea', glbKey: 'item_sea_flower',
@@ -893,7 +893,7 @@ export const OMNI_GALLERY_CATALOG = [
   { id: 'gear_oxygen_mask_mk1', group: '산소 장비', name: '버블 테더 산소마스크', emoji: '🤿', glbKey: 'gear_oxygen_mask_mk1' },
   { id: 'gear_abyss_helmet_mk2', group: '산소 장비', name: '심해 프리즘 헬멧', emoji: '👑', glbKey: 'gear_abyss_helmet_mk2' },
   { id: 'solar_amber_crystal', group: '육지 부유섬', name: '태양 호박석 결정', emoji: '☀️', glbKey: 'item_sun_amber' },
-  { id: 'windbird_golden_feather', group: '육지 부유섬', name: '바람새의 황금 깃털', emoji: '🪶', glbKey: 'item_sun_amber' },
+  { id: 'windbird_golden_feather', group: '육지 부유섬', name: '바람새의 황금 깃털', emoji: '✨', glbKey: 'item_sun_amber' },
   { id: 'solar_devil_fruit', group: '육지 부유섬', name: '태양 불꽃 소용돌이 열매', emoji: '🔥', glbKey: 'fruit_solar_devil' },
   { id: 'kraken_black_pearl', group: '초심해 해구', name: '크라켄의 심연 흑진주', emoji: '🔮', glbKey: 'item_abyss_core' },
   { id: 'leviathan_glow_scale', group: '초심해 해구', name: '리바이어던 발광 비늘', emoji: '🐉', glbKey: 'item_abyss_core' },
@@ -912,7 +912,7 @@ export const NEIGHBOR_VILLAGES = [
   {
     id: 'pearl_lagoon',
     ownerName: '세이렌',
-    villageName: '🪸 진주빛 산호 라군 왕국',
+    villageName: '🌺 진주빛 산호 라군 왕국',
     badge: '청아한 산호 세계수',
     likes: 2420,
     groundHex: '#38A395',
@@ -949,8 +949,8 @@ export const NEIGHBOR_VILLAGES = [
 
 // ==================== STEP 6: 수중 해류 의상 · 해파리/산호 모자 · 만타가오리 & 아틀란티스 로열 윙 코스튬 ====================
 export const DRESSUP_CATEGORIES = [
-  { id: 'dress', icon: '🧜', label: '심해 한벌옷', camPreset: 'full' },
-  { id: 'acc', icon: '🪼', label: '해파리모자·망토', camPreset: 'full' },
+  { id: 'dress', icon: '🌊', label: '심해 한벌옷', camPreset: 'full' },
+  { id: 'acc', icon: '🎐', label: '해파리모자·망토', camPreset: 'full' },
   { id: 'hair', icon: '💇', label: '헤어', camPreset: 'face' },
   { id: 'face', icon: '👁️', label: '얼굴', camPreset: 'face' },
   { id: 'top', icon: '🧥', label: '상의', camPreset: 'upper' },
@@ -961,19 +961,19 @@ export const DRESSUP_CATEGORIES = [
 
 export const DRESSUP_PARTS = {
   dress: [
-    { id: 'aqua_alchemist', name: '🫧 아쿠아 진주 연금술사 세트', isAquaSignature: true, baseC1: '#38A395', baseC2: '#90F1EF' },
+    { id: 'aqua_alchemist', name: '💧 아쿠아 진주 연금술사 세트', isAquaSignature: true, baseC1: '#38A395', baseC2: '#90F1EF' },
     { id: 'atlantis_royal_wings', name: '🪽 아틀란티스 로열 윙 아머 & 크라운', isLegendaryUnique: true, baseC1: '#00B4D8', baseC2: '#FFD166' },
-    { id: 'sprout_healer', name: '🪸 산호 후드 & 별 스카프 세트', isSproutSignature: true, baseC1: '#48CAE4', baseC2: '#F4D35E' },
+    { id: 'sprout_healer', name: '🌺 산호 후드 & 별 스카프 세트', isSproutSignature: true, baseC1: '#48CAE4', baseC2: '#F4D35E' },
     { id: 'none', name: '개척자 조끼·튜닉 (기본)', isNone: true, baseC1: '#2B597A', baseC2: '#F7F5EE' },
     { id: 'apron_onepiece', name: '진주 조개 세일러 원피스', baseC1: '#48CAE4', baseC2: '#FFFDF8' },
     { id: 'atelier_coatdress', name: '산호 케이프 코트', baseC1: '#FF8FA3', baseC2: '#FFFBF5' }
   ],
   acc: [
-    { id: 'jellyfish_hood', name: '🪼 퐁퐁 발광 해파리 모자', slot: 'jelly_hat', glbKey: 'hat_jellyfish', baseC1: '#72EFDD', baseC2: '#FF9F9B' },
-    { id: 'coral_sprout_hat', name: '🪸 아기 산호 스프링 모자', slot: 'coral_hat', glbKey: 'hat_sprout_coral', baseC1: '#FF8FA3', baseC2: '#48CAE4' },
+    { id: 'jellyfish_hood', name: '🎐 퐁퐁 발광 해파리 모자', slot: 'jelly_hat', glbKey: 'hat_jellyfish', baseC1: '#72EFDD', baseC2: '#FF9F9B' },
+    { id: 'coral_sprout_hat', name: '🌺 아기 산호 스프링 모자', slot: 'coral_hat', glbKey: 'hat_sprout_coral', baseC1: '#FF8FA3', baseC2: '#48CAE4' },
     { id: 'manta_starlight_cape', name: '🌌 만타가오리 은하수 망토', slot: 'fluid_cape', glbKey: 'cape_manta_starlight', baseC1: '#0077B6', baseC2: '#90E0EF' },
     { id: 'atlantis_royal_cape', name: '🪽 아틀란티스 로열 윙 & 크라운', slot: 'royal_wings', glbKey: 'cape_manta_starlight', baseC1: '#FFD166', baseC2: '#48CAE4' },
-    { id: 'sprout_hood', name: '🫧 진주 산호 방울 후드 & 스카프', slot: 'sprout_hood', glbKey: null, baseC1: '#48CAE4', baseC2: '#F4D35E' },
+    { id: 'sprout_hood', name: '💧 진주 산호 방울 후드 & 스카프', slot: 'sprout_hood', glbKey: null, baseC1: '#48CAE4', baseC2: '#F4D35E' },
     { id: 'straw_bonnet', name: '3D 부유섬 밀짚 썬햇', slot: 'hat', glbKey: 'hat_straw', baseC1: '#E9C46A', baseC2: '#38A395' },
     { id: 'sprout_beret', name: '3D 항해사 베레모', slot: 'hat', glbKey: 'hat_beret', baseC1: '#2B597A', baseC2: '#F4D35E' },
     { id: 'flower_crown', name: '3D 산호 진주 화관', slot: 'hat', glbKey: 'hat_flower', baseC1: '#FF9F9B', baseC2: '#FFFDF5' },
