@@ -713,12 +713,40 @@ const activeTouchPoints = new Map();
 const joystick = {
   active: false,
   pointerId: null,
+  touchId: null,
   originX: 0,
   originY: 0,
   vecX: 0,
   vecY: 0,
-  maxRadius: 42
+  maxRadius: 46
 };
+
+function syncJoystickOverlayVisibility() {
+  const gc = document.getElementById('game-container');
+  if (!gc) return;
+  const subOpen = !document.getElementById('pp-modal-subapp')?.classList.contains('hidden');
+  const expOpen = !document.getElementById('pp-modal-expand')?.classList.contains('hidden');
+  const duOpen = Boolean(dressupStudio?.open) || !document.getElementById('pp-dressup-studio')?.classList.contains('hidden');
+  const unlockOpen = !document.getElementById('pp-tool-unlock-modal')?.classList.contains('hidden');
+  const anyBlockingModal = Boolean(introActive || subOpen || expOpen || duOpen || unlockOpen || radialWheelOpen);
+  gc.classList.toggle('pp-ui-modal-open', anyBlockingModal);
+}
+
+function unlockMovementOnPlayerInput() {
+  ambientAudio.startIfAllowed();
+  if (cocoCloseupActive) {
+    closeCocoPrologueDialog();
+  }
+  if (isCameraLocked || inActionCutscene || alchemyCloseupTimer > 0) {
+    resetCameraActionState();
+  }
+  if (!introActive) {
+    isWorldPaused = false;
+  }
+  if (document.activeElement && document.activeElement.tagName === 'BUTTON') {
+    document.activeElement.blur();
+  }
+}
 
 function shortestAngleDiff(fromAngle, toAngle) {
   return Math.atan2(Math.sin(toAngle - fromAngle), Math.cos(toAngle - fromAngle));
@@ -785,6 +813,7 @@ function closeAllExclusiveDrawers(exceptKey = '') {
     camRig.targetPitchDeg = DEFAULT_CAM_PITCH;
     camRig.fov = DEFAULT_CAM_FOV;
   }
+  syncJoystickOverlayVisibility();
 }
 
 function resetCameraActionState() {
@@ -1629,10 +1658,6 @@ function mountUI(hadSave) {
         </div>
       </div>
 
-      <div id="pp-joystick-zone">
-        <div id="pp-joy-base"><div id="pp-joy-knob"></div></div>
-      </div>
-
       <div id="pp-play-bottom-bar" class="pp-hud-bottom-left">
         <button type="button" id="pp-btn-snap" class="pp-mini-pill-btn" title="사진 찍기 (C)">${uiArtIcon('camera_snap', 17)}<span>사진기</span></button>
         <button type="button" id="pp-btn-compass" class="pp-mini-pill-btn" title="길 찾기 & 넓은 시선 (T)">${uiArtIcon('aqua_compass', 17)}<span>길 찾기</span></button>
@@ -1666,6 +1691,17 @@ function mountUI(hadSave) {
         </div>
         <div id="pp-bd-subbar" style="margin-bottom:4px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;"></div>
         <div class="pp-bd-cards" id="pp-bd-cards"></div>
+      </div>
+    </div>
+
+    <!-- STEP 1: 최상위 레이어(z-index: 9999, position: fixed) 가상 조이스틱 + 십자 D-Pad 보조 패드 -->
+    <div id="pp-joystick-zone" aria-label="캐릭터 이동 조이스틱">
+      <div id="pp-joy-base">
+        <span class="pp-joy-dpad-arrow up">▲</span>
+        <span class="pp-joy-dpad-arrow down">▼</span>
+        <span class="pp-joy-dpad-arrow left">◀</span>
+        <span class="pp-joy-dpad-arrow right">▶</span>
+        <div id="pp-joy-knob"></div>
       </div>
     </div>
 
@@ -4664,6 +4700,7 @@ function openDressupStudio() {
   st.camera.updateProjectionMatrix();
   st.renderer.setSize(vp.width, vp.height);
   el.classList.remove('hidden');
+  syncJoystickOverlayVisibility();
   refreshAvatarVisuals();
   renderDressupStudioUI();
 }
@@ -4671,6 +4708,7 @@ function openDressupStudio() {
 function closeDressupStudio() {
   document.getElementById('pp-dressup-studio')?.classList.add('hidden');
   if (dressupStudio) dressupStudio.open = false;
+  syncJoystickOverlayVisibility();
   resetCameraActionState();
   refreshAvatarVisuals();
   saveState();
@@ -4685,10 +4723,12 @@ function openModal(id) {
     closeAllExclusiveDrawers('subapp');
   }
   document.getElementById(id)?.classList.remove('hidden');
+  syncJoystickOverlayVisibility();
 }
 
 function closeModal(id) {
   document.getElementById(id)?.classList.add('hidden');
+  syncJoystickOverlayVisibility();
 }
 
 // ==================== 이벤트 바인딩 ====================
@@ -4738,15 +4778,33 @@ function bindEvents() {
     window.addEventListener('pointercancel', releaseFish);
   }
 
-  window.addEventListener('keydown', (e) => {
-    const k = e.key.toLowerCase();
-    if (e.key === 'Shift') player.keys.shift = true;
-    if (k === 'w' || e.key === 'ArrowUp') { player.keys.w = true; ambientAudio.startIfAllowed(); if (cocoCloseupActive) closeCocoPrologueDialog(); }
-    if (k === 's' || e.key === 'ArrowDown') { player.keys.s = true; ambientAudio.startIfAllowed(); if (cocoCloseupActive) closeCocoPrologueDialog(); }
-    if (k === 'a' || e.key === 'ArrowLeft') { player.keys.a = true; ambientAudio.startIfAllowed(); if (cocoCloseupActive) closeCocoPrologueDialog(); }
-    if (k === 'd' || e.key === 'ArrowRight') { player.keys.d = true; ambientAudio.startIfAllowed(); if (cocoCloseupActive) closeCocoPrologueDialog(); }
+  // ==================== STEP 2: PC 키보드 화살표 방향키(↑↓←→) & WASD & 한글 두벌식(ㅈㄴㅁㅇ) 전역 이중 매핑 ====================
+  const matchUpKey = (e) => e.code === 'ArrowUp' || e.code === 'KeyW' || e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W' || e.key === 'ㅈ' || e.key === 'ㅉ';
+  const matchDownKey = (e) => e.code === 'ArrowDown' || e.code === 'KeyS' || e.key === 'ArrowDown' || e.key === 's' || e.key === 'S' || e.key === 'ㄴ';
+  const matchLeftKey = (e) => e.code === 'ArrowLeft' || e.code === 'KeyA' || e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A' || e.key === 'ㅁ';
+  const matchRightKey = (e) => e.code === 'ArrowRight' || e.code === 'KeyD' || e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D' || e.key === 'ㅇ';
 
-    if ((e.code === 'Space' || k === 'e') && fishingMiniGame.active) {
+  window.addEventListener('keydown', (e) => {
+    const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+
+    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code) || ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+      e.preventDefault();
+    }
+
+    const k = (e.key || '').toLowerCase();
+    if (e.key === 'Shift' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') player.keys.shift = true;
+
+    let movedKey = false;
+    if (matchUpKey(e)) { player.keys.w = true; movedKey = true; }
+    if (matchDownKey(e)) { player.keys.s = true; movedKey = true; }
+    if (matchLeftKey(e)) { player.keys.a = true; movedKey = true; }
+    if (matchRightKey(e)) { player.keys.d = true; movedKey = true; }
+    if (movedKey) {
+      unlockMovementOnPlayerInput();
+    }
+
+    if ((e.code === 'Space' || e.code === 'KeyE' || k === 'e' || e.key === 'ㄷ') && fishingMiniGame.active) {
       e.preventDefault();
       fishingMiniGame.holding = true;
       return;
@@ -4756,30 +4814,31 @@ function bindEvents() {
       e.preventDefault();
       if (radialWheelOpen) closeRadialWheel();
       else openRadialWheel();
+      syncJoystickOverlayVisibility();
     }
-    if (k === 'p') systems.openSubAppModal('sea_shop');
-    if (k === 'k') systems.openSubAppModal('unique_alchemy');
-    if (k === 'm') {
+    if (e.code === 'KeyP' || k === 'p' || e.key === 'ㅔ') systems.openSubAppModal('sea_shop');
+    if (e.code === 'KeyK' || k === 'k' || e.key === 'ㅏ') systems.openSubAppModal('unique_alchemy');
+    if (e.code === 'KeyM' || k === 'm' || e.key === 'ㅡ') {
       const on = ambientAudio.toggle();
       updateHUD();
-      showToast(on ? '🎵 수중 하프·칼림바 리버브 BGM ON' : '🔇 BGM 일시정지');
+      showToast(on ? '바닷속 멜로디를 켰어요' : '멜로디를 잠시 멈추었어요');
     }
-    if (k === 'j') systems.openSubAppModal('missions');
-    if (k === 'b') systems.openSubAppModal('mat_bag');
-    if (k === 'l') systems.openSubAppModal('gallery');
-    if (k === 'c') togglePhotoMode();
-    if (k === 't') {
+    if (e.code === 'KeyJ' || k === 'j' || e.key === 'ㅓ') systems.openSubAppModal('missions');
+    if (e.code === 'KeyB' || k === 'b' || e.key === 'ㅠ') systems.openSubAppModal('mat_bag');
+    if (e.code === 'KeyL' || k === 'l' || e.key === 'ㅣ') systems.openSubAppModal('gallery');
+    if (e.code === 'KeyC' || k === 'c' || e.key === 'ㅊ') togglePhotoMode();
+    if (e.code === 'KeyT' || k === 't' || e.key === 'ㅅ') {
       if (photoMode.active) togglePhotoMode(false);
       state.precisionFarmMode = !state.precisionFarmMode;
       updateHUD();
-      showToast(state.precisionFarmMode ? '🎯 [T 조감도 ON] 38° 상공 뷰 전환!' : '🎯 [조감도 해제] 밀착 3인칭 뷰 복귀');
+      showToast(state.precisionFarmMode ? '넓은 하늘 시선으로 전환했어요!' : '따스한 가까이 시선으로 돌아왔어요');
     }
-    if (k === 'e' && !state.decorateMode) handleContextInteraction();
-    if (k === 'r' && state.decorateMode) {
+    if ((e.code === 'KeyE' || k === 'e' || e.key === 'ㄷ') && !state.decorateMode) handleContextInteraction();
+    if ((e.code === 'KeyR' || k === 'r' || e.key === 'ㄱ') && state.decorateMode) {
       state.previewRotY = ((state.previewRotY || 0) + Math.PI / 2) % (Math.PI * 2);
     }
-    if (k === 'x' && state.decorateMode) removeAimedPlacedItem();
-    if (k === 'escape') {
+    if ((e.code === 'KeyX' || k === 'x' || e.key === 'ㅌ') && state.decorateMode) removeAimedPlacedItem();
+    if (e.code === 'Escape' || k === 'escape') {
       if (fishingMiniGame.active) {
         fishingMiniGame.active = false;
         document.getElementById('pp-fish-tension-hud')?.classList.add('hidden');
@@ -4789,20 +4848,31 @@ function bindEvents() {
 
     const numMap = { '1': 'hand', '2': 'watering', '3': 'axe', '4': 'shovel', '5': 'seed_bag', '6': 'rod', '7': 'hammer', '8': 'pickaxe' };
     if (numMap[k]) selectQuickTool(numMap[k], false, true);
-  });
+  }, { capture: true });
 
   window.addEventListener('keyup', (e) => {
-    const k = e.key.toLowerCase();
-    if (e.key === 'Shift') player.keys.shift = false;
-    if (e.code === 'Space' || k === 'e') fishingMiniGame.holding = false;
-    if (k === 'w' || e.key === 'ArrowUp') player.keys.w = false;
-    if (k === 's' || e.key === 'ArrowDown') player.keys.s = false;
-    if (k === 'a' || e.key === 'ArrowLeft') player.keys.a = false;
-    if (k === 'd' || e.key === 'ArrowRight') player.keys.d = false;
+    const k = (e.key || '').toLowerCase();
+    if (e.key === 'Shift' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') player.keys.shift = false;
+    if (e.code === 'Space' || e.code === 'KeyE' || k === 'e' || e.key === 'ㄷ') fishingMiniGame.holding = false;
+    if (matchUpKey(e)) player.keys.w = false;
+    if (matchDownKey(e)) player.keys.s = false;
+    if (matchLeftKey(e)) player.keys.a = false;
+    if (matchRightKey(e)) player.keys.d = false;
+  }, { capture: true });
+
+  window.addEventListener('blur', () => {
+    player.keys.w = false;
+    player.keys.a = false;
+    player.keys.s = false;
+    player.keys.d = false;
+    player.keys.shift = false;
   });
 
+  // ==================== STEP 1: 모바일 가상 조이스틱 & D-Pad 통합 바인딩 (Touch + Pointer + Window 끝까지 추적) ====================
   const joyZone = document.getElementById('pp-joystick-zone');
+  const joyBase = document.getElementById('pp-joy-base');
   const joyKnob = document.getElementById('pp-joy-knob');
+
   const resetJoy = () => {
     joystick.active = false;
     joystick.pointerId = null;
@@ -4810,52 +4880,79 @@ function bindEvents() {
     joystick.vecX = 0;
     joystick.vecY = 0;
     if (joyKnob) joyKnob.style.transform = 'translate(0px, 0px)';
+    joyBase?.classList.remove('is-active');
   };
+
+  // 조이스틱 원 중심 기준 (dx, dy) 계산: 스틱 드래그와 상·하·좌·우(▲▼◀▶) D-Pad 가장자리 탭 모두 즉시 반응!
   const updateJoyFromClient = (clientX, clientY) => {
-    const lp = mapClientToLogical(clientX, clientY);
-    let dx = lp.x - joystick.originX;
-    let dy = lp.y - joystick.originY;
+    const refEl = joyBase || joyZone;
+    if (!refEl) return;
+    const rect = refEl.getBoundingClientRect();
+    const centerX = rect.left + rect.width * 0.5;
+    const centerY = rect.top + rect.height * 0.5;
+    let dx = clientX - centerX;
+    let dy = clientY - centerY;
     const dist = Math.hypot(dx, dy);
-    if (dist > joystick.maxRadius) {
-      dx = (dx / dist) * joystick.maxRadius;
-      dy = (dy / dist) * joystick.maxRadius;
+    const maxR = joystick.maxRadius || 46;
+
+    if (dist < 5) {
+      joystick.vecX = 0;
+      joystick.vecY = 0;
+      if (joyKnob) joyKnob.style.transform = 'translate(0px, 0px)';
+      return;
     }
-    if (joyKnob) joyKnob.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`;
-    joystick.vecX = dx / joystick.maxRadius;
-    joystick.vecY = dy / joystick.maxRadius;
+
+    // D-Pad 가장자리 가벼운 탭도 즉시 충분한 이동 속도가 나오도록 보정
+    const clampedDist = Math.min(dist, maxR);
+    const ux = dx / dist;
+    const uy = dy / dist;
+    const visualX = ux * clampedDist;
+    const visualY = uy * clampedDist;
+    if (joyKnob) {
+      joyKnob.style.transform = `translate(${visualX.toFixed(1)}px, ${visualY.toFixed(1)}px)`;
+    }
+
+    const normMag = Math.min(1.0, Math.max(0.45, dist / maxR));
+    joystick.vecX = ux * normMag;
+    joystick.vecY = uy * normMag;
   };
+
+  const isClientInsideJoyZone = (clientX, clientY) => {
+    if (!joyZone) return false;
+    const r = joyZone.getBoundingClientRect();
+    return r.width > 0 && clientX >= r.left - 8 && clientX <= r.right + 8 && clientY >= r.top - 8 && clientY <= r.bottom + 8;
+  };
+
   if (joyZone && joyKnob) {
-    // STEP 2.2: 양손 엄지 멀티터치 완벽 분리 — 조이스틱 전용 touch.identifier 추적
+    // 1) TouchEvent (모바일 PWA / iOS / Android 최우선 처리 + 배경 카메라 가로채기 100% 차단)
     joyZone.addEventListener('touchstart', (e) => {
-      e.preventDefault();
+      if (e.cancelable) e.preventDefault();
       e.stopPropagation();
-      ambientAudio.startIfAllowed();
-      if (cocoCloseupActive) closeCocoPrologueDialog();
-      if (joystick.touchId !== null) return;
+      unlockMovementOnPlayerInput();
       const t = e.changedTouches[0];
       if (!t) return;
-      const lp = mapClientToLogical(t.clientX, t.clientY);
       joystick.active = true;
       joystick.touchId = t.identifier;
-      joystick.originX = lp.x;
-      joystick.originY = lp.y;
+      joystick.pointerId = null;
+      joyBase?.classList.add('is-active');
+      updateJoyFromClient(t.clientX, t.clientY);
     }, { passive: false });
 
-    joyZone.addEventListener('touchmove', (e) => {
-      if (!joystick.active || joystick.touchId === null) return;
+    // 손가락이 조이스틱 원 밖으로 벗어나도 window 레벨에서 joystick.touchId를 끝까지 추적!
+    window.addEventListener('touchmove', (e) => {
+      if (!joystick.active || joystick.touchId === null || joystick.touchId === undefined) return;
       for (let i = 0; i < e.changedTouches.length; i++) {
         const t = e.changedTouches[i];
         if (t.identifier === joystick.touchId) {
-          e.preventDefault();
-          e.stopPropagation();
+          if (e.cancelable) e.preventDefault();
           updateJoyFromClient(t.clientX, t.clientY);
           break;
         }
       }
     }, { passive: false });
 
-    const endJoyTouch = (e) => {
-      if (joystick.touchId === null) return;
+    const endJoyTouchGlobal = (e) => {
+      if (joystick.touchId === null || joystick.touchId === undefined) return;
       for (let i = 0; i < e.changedTouches.length; i++) {
         if (e.changedTouches[i].identifier === joystick.touchId) {
           resetJoy();
@@ -4863,29 +4960,34 @@ function bindEvents() {
         }
       }
     };
-    joyZone.addEventListener('touchend', endJoyTouch, { passive: true });
-    joyZone.addEventListener('touchcancel', endJoyTouch, { passive: true });
+    window.addEventListener('touchend', endJoyTouchGlobal, { passive: true });
+    window.addEventListener('touchcancel', endJoyTouchGlobal, { passive: true });
 
-    // PC 마우스 호환 pointer 이벤트
+    // 2) PointerEvent 통합 지원 (PC 마우스 드래그 및 TouchEvent 미발생 하이브리드 웹뷰 완벽 호환)
     joyZone.addEventListener('pointerdown', (e) => {
-      if (e.pointerType === 'touch') return;
       e.stopPropagation();
-      ambientAudio.startIfAllowed();
-      if (cocoCloseupActive) closeCocoPrologueDialog();
-      const lp = mapClientToLogical(e.clientX, e.clientY);
+      if (joystick.touchId !== null && joystick.touchId !== undefined) return;
+      if (e.cancelable) e.preventDefault();
+      unlockMovementOnPlayerInput();
       joystick.active = true;
       joystick.pointerId = e.pointerId;
-      joystick.originX = lp.x;
-      joystick.originY = lp.y;
+      joyBase?.classList.add('is-active');
       joyZone.setPointerCapture?.(e.pointerId);
-    });
-    joyZone.addEventListener('pointermove', (e) => {
-      if (e.pointerType === 'touch') return;
-      if (!joystick.active || e.pointerId !== joystick.pointerId) return;
       updateJoyFromClient(e.clientX, e.clientY);
     });
-    joyZone.addEventListener('pointerup', (e) => { if (e.pointerType !== 'touch') resetJoy(); });
-    joyZone.addEventListener('pointercancel', (e) => { if (e.pointerType !== 'touch') resetJoy(); });
+
+    window.addEventListener('pointermove', (e) => {
+      if (!joystick.active || joystick.pointerId === null || e.pointerId !== joystick.pointerId) return;
+      updateJoyFromClient(e.clientX, e.clientY);
+    });
+
+    const endJoyPointerGlobal = (e) => {
+      if (joystick.pointerId !== null && e.pointerId === joystick.pointerId) {
+        resetJoy();
+      }
+    };
+    window.addEventListener('pointerup', endJoyPointerGlobal);
+    window.addEventListener('pointercancel', endJoyPointerGlobal);
   }
 
   let isPointerDownOnCanvas = false;
@@ -4895,7 +4997,7 @@ function bindEvents() {
     if (state.decorateMode) removeAimedPlacedItem();
   });
 
-  // STEP 2.2: 오른손 엄지 카메라 드래그 & 탭 상호작용 (왼손 조이스틱 touchId와 100% 독립 작동!)
+  // 오른손 엄지 카메라 드래그 & 탭 상호작용 (조이스틱 영역 및 joystick.touchId 철저히 제외!)
   wrap.addEventListener('touchstart', (e) => {
     ambientAudio.startIfAllowed();
     if (fishingMiniGame.active) {
@@ -4904,7 +5006,7 @@ function bindEvents() {
     }
     for (let i = 0; i < e.changedTouches.length; i++) {
       const t = e.changedTouches[i];
-      if (t.identifier === joystick.touchId) continue;
+      if (t.identifier === joystick.touchId || isClientInsideJoyZone(t.clientX, t.clientY)) continue;
       if (camTouchId === null) {
         camTouchId = t.identifier;
         isPointerDownOnCanvas = true;
@@ -4926,7 +5028,7 @@ function bindEvents() {
     if (camTouchId === null) return;
     for (let i = 0; i < e.changedTouches.length; i++) {
       const t = e.changedTouches[i];
-      if (t.identifier !== camTouchId) continue;
+      if (t.identifier !== camTouchId || t.identifier === joystick.touchId) continue;
       const lp = mapClientToLogical(t.clientX, t.clientY);
       pointerNdc.x = (lp.x / Math.max(1, lp.width)) * 2 - 1;
       pointerNdc.y = -(lp.y / Math.max(1, lp.height)) * 2 + 1;
@@ -4975,6 +5077,7 @@ function bindEvents() {
 
   wrap.addEventListener('pointerdown', (e) => {
     if (e.pointerType === 'touch' || e.button === 2) return;
+    if (e.pointerId === joystick.pointerId || isClientInsideJoyZone(e.clientX, e.clientY)) return;
     ambientAudio.startIfAllowed();
     if (fishingMiniGame.active) {
       fishingMiniGame.holding = true;
@@ -5930,8 +6033,17 @@ function setupTwoStageIntro() {
     ambientAudio.startIfAllowed();
     introActive = false;
     isWorldPaused = false;
+    resetCameraActionState();
     overlay.classList.add('fade-out');
-    setTimeout(() => overlay.classList.add('hidden'), 450);
+    syncJoystickOverlayVisibility();
+    if (document.activeElement && document.activeElement.tagName === 'BUTTON') {
+      document.activeElement.blur();
+    }
+    window.focus();
+    setTimeout(() => {
+      overlay.classList.add('hidden');
+      syncJoystickOverlayVisibility();
+    }, 450);
     if (msg) showToast(msg);
   };
 

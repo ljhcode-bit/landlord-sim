@@ -720,37 +720,75 @@ body.petit-planet-mode {
   text-shadow: 0 1.5px 4px rgba(8, 30, 44, 0.88);
 }
 
-/* 좌하단 조이스틱 & 버튼 */
+/* STEP 1.1 & 1.3: 최상위 레이어(z-index: 9999 · position: fixed) 130×130px 모바일 가상 조이스틱 & 십자 D-Pad 보조 패드 */
 #pp-joystick-zone {
-  position: absolute;
-  left: 12px;
-  bottom: 56px;
-  z-index: 22;
+  position: fixed;
+  left: max(14px, env(safe-area-inset-left));
+  bottom: calc(56px + env(safe-area-inset-bottom));
+  z-index: 9999;
   width: 146px;
   height: 146px;
-  pointer-events: auto;
-  touch-action: none;
+  pointer-events: auto !important;
+  touch-action: none !important;
+  user-select: none;
+  -webkit-user-select: none;
+}
+#pp-joystick-zone * {
+  touch-action: none !important;
+}
+#pp-intro-overlay:not(.hidden):not(.fade-out) ~ #pp-joystick-zone,
+#game-container.pp-ui-modal-open #pp-joystick-zone {
+  display: none !important;
 }
 #pp-joy-base {
   position: absolute;
-  left: 18px;
-  bottom: 14px;
-  width: 100px;
-  height: 100px;
+  left: 8px;
+  bottom: 8px;
+  width: 130px;
+  height: 130px;
   border-radius: 50%;
-  background: rgba(247, 245, 238, 0.26);
-  border: 2px solid rgba(255, 255, 255, 0.68);
+  background: radial-gradient(circle at 50% 50%, rgba(251, 246, 236, 0.22) 0%, rgba(251, 246, 236, 0.38) 100%);
+  border: 2.5px solid rgba(255, 253, 248, 0.78);
+  box-shadow: 0 8px 24px rgba(10, 38, 52, 0.24), inset 0 0 14px rgba(255, 255, 255, 0.28);
   backdrop-filter: blur(6px);
   display: flex;
   align-items: center;
   justify-content: center;
+  pointer-events: auto !important;
+  transition: border-color 0.12s ease, background 0.12s ease;
 }
+#pp-joy-base.is-active {
+  border-color: #FFD166;
+  background: radial-gradient(circle at 50% 50%, rgba(255, 248, 220, 0.34) 0%, rgba(144, 241, 239, 0.42) 100%);
+}
+.pp-joy-dpad-arrow {
+  position: absolute;
+  width: 34px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(255, 253, 248, 0.85);
+  font-family: 'Cafe24Ssurround', 'Jua', sans-serif;
+  font-size: 13px;
+  text-shadow: 0 1.5px 4px rgba(14, 42, 58, 0.65);
+  pointer-events: none;
+}
+.pp-joy-dpad-arrow.up { top: 2px; left: 50%; transform: translateX(-50%); }
+.pp-joy-dpad-arrow.down { bottom: 2px; left: 50%; transform: translateX(-50%); }
+.pp-joy-dpad-arrow.left { left: 2px; top: 50%; transform: translateY(-50%); }
+.pp-joy-dpad-arrow.right { right: 2px; top: 50%; transform: translateY(-50%); }
+
 #pp-joy-knob {
-  width: 42px;
-  height: 42px;
+  position: relative;
+  z-index: 2;
+  width: 50px;
+  height: 50px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #FFFDF8 0%, #90F1EF 100%);
-  box-shadow: 0 4px 12px rgba(10, 38, 52, 0.28);
+  background: radial-gradient(circle at 35% 30%, #FFFDF8 0%, #FFE8A3 48%, #90F1EF 100%);
+  border: 2.5px solid #FFFDF9;
+  box-shadow: 0 5px 14px rgba(10, 38, 52, 0.34);
+  pointer-events: none;
 }
 
 .pp-hud-bottom-left {

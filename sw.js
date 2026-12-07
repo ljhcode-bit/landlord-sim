@@ -1,5 +1,5 @@
-// sw.js — 아쿠아리아 모바일 풀스크린 PWA 고속 로딩 & 오프라인 캐시 서비스 워커
-const CACHE_NAME = 'aquaria-pwa-cache-v2';
+// sw.js — 아쿠아리아 모바일 풀스크린 PWA Network-First 즉시 갱신 서비스 워커 (aquaria-cache-v3)
+const CACHE_NAME = 'aquaria-cache-v3-20261207';
 const CORE_SHELL = [
   './',
   './index.html',
@@ -32,6 +32,12 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
+});
+
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
@@ -39,28 +45,24 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.pathname.startsWith('/api/')) return;
 
-  // 3D .glb 모델 및 아이콘/이미지는 캐시 우선 + 백그라운드 갱신으로 모바일 로딩 속도 극대화
-  const isHeavyStatic = /\.(glb|png|jpg|jpeg|webp|woff|woff2)$/i.test(url.pathname);
-  if (isHeavyStatic) {
+  // STEP 3: 모든 HTML / JS / CSS / Manifest는 무조건 Network-First(no-cache 재검증)로 최신 코드를 즉시 로드하고 오프라인일 때만 캐시 사용
+  const isCodeOrMarkup = url.pathname === '/' || /\.(html|js|mjs|css|json|webmanifest)$/i.test(url.pathname);
+  if (isCodeOrMarkup) {
     event.respondWith(
-      caches.open(CACHE_NAME).then(async (cache) => {
-        const cached = await cache.match(req);
-        if (cached) return cached;
-        try {
-          const fresh = await fetch(req);
-          if (fresh && fresh.status === 200) {
-            cache.put(req, fresh.clone());
+      fetch(req, { cache: 'no-cache' })
+        .then((res) => {
+          if (res && res.status === 200 && url.origin === self.location.origin) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
           }
-          return fresh;
-        } catch (err) {
-          return cached || Response.error();
-        }
-      })
+          return res;
+        })
+        .catch(() => caches.match(req, { ignoreSearch: true }))
     );
     return;
   }
 
-  // HTML / JS / CSS는 최신 코드 즉시 반영을 위해 Network-First + 오프라인 시 캐시 폴백
+  // 3D .glb 및 이미지/폰트도 Network-First 후 캐시 폴백으로 구버전 고착 방지 + 오프라인 지원
   event.respondWith(
     fetch(req)
       .then((res) => {
@@ -70,6 +72,6 @@ self.addEventListener('fetch', (event) => {
         }
         return res;
       })
-      .catch(() => caches.match(req))
+      .catch(() => caches.match(req, { ignoreSearch: true }))
   );
 });
