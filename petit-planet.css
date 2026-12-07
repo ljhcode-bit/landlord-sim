@@ -12,7 +12,7 @@ html, body {
   height: 100%;
   overflow: hidden;
   background: #071926;
-  font-family: 'Pretendard Variable', 'Pretendard', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: 'Pretendard Variable', 'Pretendard', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI Emoji', 'Apple Color Emoji', 'Noto Color Emoji', sans-serif;
   color: #2B333E;
 }
 
@@ -279,11 +279,11 @@ body.petit-planet-mode {
   color: #3A2E18;
 }
 
-/* ==================== 진주 자개 플로팅 HUD & 산소 잔량 게이지(🫧 O₂ 100%) ==================== */
+/* ==================== 진주 자개 플로팅 HUD & 산소 잔량 게이지(💧 O₂ 100%) ==================== */
 #pp-hud-root {
   position: absolute;
   inset: 0;
-  z-index: 20;
+  z-index: auto;
   pointer-events: none;
 }
 #pp-hud-root button,
@@ -296,10 +296,12 @@ body.petit-planet-mode {
   position: absolute;
   top: 12px;
   left: 16px;
+  z-index: 22;
   display: flex;
   flex-direction: column;
   gap: 8px;
   align-items: flex-start;
+  max-width: calc(100% - 430px);
 }
 .pp-stat-row {
   display: flex;
@@ -326,7 +328,7 @@ body.petit-planet-mode {
   color: #B4690E;
 }
 
-/* 둥근 아쿠아 링 형태의 실시간 산소 게이지 (🫧 O₂ 100%) */
+/* 둥근 아쿠아 링 형태의 실시간 산소 게이지 (💧 O₂ 100%) */
 #pp-o2-ring-pill {
   background: linear-gradient(135deg, rgba(224, 251, 252, 0.95), rgba(144, 241, 239, 0.88));
   border: 2px solid #FFFFFF;
@@ -589,14 +591,16 @@ body.petit-planet-mode {
   background: #FFFDF8;
 }
 
-/* 우상단 메달리온 */
+/* 우상단 메달리온 (드로어가 열린 상태에서도 원탭으로 다른 드로어로 즉시 전환 가능!) */
 .pp-hud-top-right {
   position: absolute;
   top: 12px;
   right: 16px;
+  z-index: 84;
   display: flex;
   gap: 10px;
   align-items: flex-start;
+  pointer-events: auto;
 }
 .pp-top-icon-btn {
   position: relative;
@@ -673,6 +677,7 @@ body.petit-planet-mode {
   position: absolute;
   left: 12px;
   bottom: 56px;
+  z-index: 22;
   width: 146px;
   height: 146px;
   pointer-events: auto;
@@ -704,6 +709,7 @@ body.petit-planet-mode {
   position: absolute;
   left: 16px;
   bottom: 12px;
+  z-index: 22;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -737,6 +743,7 @@ body.petit-planet-mode {
   position: absolute;
   right: 18px;
   bottom: 14px;
+  z-index: 22;
   display: flex;
   align-items: flex-end;
   gap: 11px;
@@ -1738,8 +1745,168 @@ canvas.pp-3d-card-canvas {
   display: none !important;
 }
 
+/* ==================== STEP 1.3 & STEP 2: 산소 20% 이하 아쿠아 경고 맥동 비네트 · 마일스톤 체크리스트 · 해류 역류 배지 ==================== */
+@keyframes ppLowO2Pulse {
+  0%, 100% {
+    box-shadow: inset 0 0 36px rgba(239, 71, 111, 0.35), inset 0 0 85px rgba(72, 202, 228, 0.42);
+    opacity: 0.62;
+  }
+  50% {
+    box-shadow: inset 0 0 68px rgba(239, 71, 111, 0.78), inset 0 0 130px rgba(0, 245, 212, 0.65);
+    opacity: 1.0;
+  }
+}
+
+#pp-low-o2-vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 16;
+  pointer-events: none;
+  border: 4px solid rgba(255, 114, 142, 0.75);
+  animation: ppLowO2Pulse 1.05s ease-in-out infinite;
+}
+
+#pp-o2-potion-btn {
+  border: 2px solid #FFFFFF;
+  background: linear-gradient(135deg, #00F5D4 0%, #0096C7 100%);
+  color: #FFFFFF;
+  border-radius: 999px;
+  padding: 4px 11px;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 900;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0, 150, 199, 0.38);
+}
+
+.pp-mission-prog-wrap {
+  width: min(320px, 46vw);
+  height: 6px;
+  background: rgba(10, 38, 52, 0.42);
+  border-radius: 999px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.48);
+  margin: 2px 0;
+}
+.pp-mission-prog-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #80FFDB, #48CAE4, #F4D35E);
+  border-radius: 999px;
+  transition: width 0.25s ease;
+}
+.pp-mission-sub-checklist {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: rgba(12, 42, 58, 0.46);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.36);
+  border-radius: 12px;
+  padding: 5px 10px;
+}
+.pp-ms-item {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #FFFDF8;
+  text-shadow: 0 1px 3px rgba(6, 22, 34, 0.85);
+}
+.pp-ms-item.done {
+  color: #80FFDB;
+  opacity: 0.88;
+}
+
+.pp-fish-surge-badge {
+  padding: 5px 16px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 900;
+  margin-bottom: 14px;
+  border: 2px solid #FFFFFF;
+  box-shadow: 0 6px 18px rgba(8, 32, 46, 0.32);
+}
+.pp-fish-surge-badge.calm {
+  background: linear-gradient(135deg, #80FFDB, #48CAE4);
+  color: #0B3142;
+}
+.pp-fish-surge-badge.surge {
+  background: linear-gradient(135deg, #FF8FA3, #EF476F);
+  color: #FFFFFF;
+}
+
+@media (max-width: 980px), (max-aspect-ratio: 4/3) {
+  #game-container {
+    aspect-ratio: auto !important;
+    width: 100vw !important;
+    height: 100dvh !important;
+    max-width: 100vw !important;
+    max-height: 100dvh !important;
+  }
+  .pp-hud-top-right {
+    top: 8px;
+    right: 8px;
+    gap: 5px;
+  }
+  .pp-top-icon-btn {
+    min-width: 38px;
+  }
+  .pp-top-medallion {
+    width: 36px;
+    height: 36px;
+    border-radius: 12px;
+  }
+  .pp-top-icon-btn .ico {
+    font-size: 16px;
+  }
+  .pp-top-icon-btn .lbl {
+    font-size: 8.5px;
+  }
+  .pp-hud-top-left {
+    top: 8px;
+    left: 10px;
+    gap: 5px;
+    max-width: calc(100% - 295px);
+  }
+  .pp-stat-pill,
+  #pp-btn-dev-toggle {
+    padding: 3px 9px;
+    font-size: 10.5px;
+  }
+}
+
 @media (max-width: 780px) {
   .pp-du-cat-btn span.pp-du-cat-lbl { display: none; }
   .pp-du-left-panel { width: 170px; left: 8px; padding: 8px; }
   .pp-du-right-panel { width: 158px; right: 8px; padding: 8px; }
+  .pp-top-icon-btn .lbl,
+  .pp-top-icon-btn .kcap {
+    display: none;
+  }
+  .pp-hud-top-left {
+    top: 52px;
+    left: 10px;
+    max-width: calc(100% - 20px);
+  }
+  .pp-mission-guide {
+    max-width: min(360px, 88vw);
+  }
+  .pp-hud-bottom-left {
+    left: 10px;
+    bottom: 10px;
+    gap: 5px;
+    flex-wrap: wrap;
+    max-width: 52%;
+  }
+  .pp-mini-pill-btn {
+    padding: 5px 10px;
+    font-size: 10.5px;
+  }
+  .pp-hud-bottom-right {
+    right: 10px;
+    bottom: 10px;
+    gap: 6px;
+  }
+  .pp-tool-ring-btn {
+    width: 48px;
+    height: 48px;
+  }
 }

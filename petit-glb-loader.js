@@ -963,6 +963,12 @@ export function bakeGLBTurntableFrames(glbKey, tintHex = null) {
   while (cardSubjectHolder.children.length) {
     cardSubjectHolder.remove(cardSubjectHolder.children[0]);
   }
+  inst.rawClone.traverse((n) => {
+    if (n.isMesh && tintHex && n.material) {
+      const mats = Array.isArray(n.material) ? n.material : [n.material];
+      mats.forEach((m) => m?.dispose?.());
+    }
+  });
 
   cardFramesCache.set(cacheKey, frames);
   return frames;
@@ -972,13 +978,22 @@ export function clear3DCardFramesCache() {
   cardFramesCache.clear();
 }
 
+export function disposeCardRenderTargetRig() {
+  if (cardRenderTarget) {
+    cardRenderTarget.dispose();
+    cardRenderTarget = null;
+  }
+  cardFramesCache.clear();
+}
+
+// STEP 3.4: 최초 1회 정적 스냅샷 캐싱 + 마우스 호버(또는 타이틀 선택 카드) 시에만 부드럽게 회전 렌더링해 60 FPS 완벽 유지!
 export function tickVisible3DCardCanvases(nowMs = 0) {
   if (typeof document === 'undefined') return;
   const canvases = document.querySelectorAll('canvas.pp-3d-card-canvas[data-glb-key]');
   if (!canvases.length) return;
 
   let bakedThisFrame = 0;
-  const angleIdx = Math.floor((nowMs * 0.0045) % 12);
+  const spinAngleIdx = Math.floor((nowMs * 0.0045) % 12);
 
   canvases.forEach((cv) => {
     const glbKey = cv.dataset.glbKey;
@@ -994,10 +1009,17 @@ export function tickVisible3DCardCanvases(nowMs = 0) {
     }
     if (!frames || !frames.length) return;
 
-    const frame = frames[angleIdx % frames.length];
-    if (cv.dataset.lastFrameIdx === String(angleIdx)) return;
-    cv.dataset.lastFrameIdx = String(angleIdx);
+    const parentCard = cv.closest('.pp-jumbo-card, .pp-gender-stage-card');
+    const isHovered = Boolean(parentCard && (parentCard.matches(':hover') || parentCard.classList.contains('selected')));
+    const targetIdx = isHovered ? (spinAngleIdx % frames.length) : 0;
 
+    if (cv.dataset.lastCacheKey === cacheKey && cv.dataset.lastFrameIdx === String(targetIdx)) {
+      return;
+    }
+    cv.dataset.lastCacheKey = cacheKey;
+    cv.dataset.lastFrameIdx = String(targetIdx);
+
+    const frame = frames[targetIdx];
     const ctx = cv.getContext('2d');
     if (ctx) {
       ctx.clearRect(0, 0, cv.width, cv.height);

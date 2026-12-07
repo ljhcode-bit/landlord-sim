@@ -11,7 +11,8 @@ const TOOL_GLB_KEY_MAP = {
   rod: 'tool_rod',
   pickaxe: 'tool_pickaxe',
   hammer: 'tool_hammer',
-  seed_bag: 'tool_seed_bag'
+  seed_bag: 'tool_seed_bag',
+  planter: 'item_sea_flower'
 };
 
 const COSMETIC_GLB_KEY_MAP = {
@@ -27,6 +28,44 @@ const COSMETIC_GLB_KEY_MAP = {
 
 export function isTwoHandedTool(toolId) {
   return ['axe', 'shovel', 'pickaxe', 'hammer', 'rod'].includes(toolId);
+}
+
+// STEP 3.1: 네트워크 지연 시에도 빈 손이 되지 않는 고디테일 프로시저럴 3D 도구 폴백 빌더
+function buildProceduralFallbackToolMesh(toolId) {
+  const g = new THREE.Group();
+  const woodMat = new THREE.MeshStandardMaterial({ color: '#8C6239', roughness: 0.65 });
+  const aquaMat = new THREE.MeshStandardMaterial({ color: '#48CAE4', roughness: 0.28, metalness: 0.25 });
+  const goldMat = new THREE.MeshStandardMaterial({ color: '#F4D35E', roughness: 0.30, metalness: 0.55 });
+  const coralMat = new THREE.MeshStandardMaterial({ color: '#FF8FA3', roughness: 0.45 });
+
+  if (toolId === 'watering') {
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.24, 16), aquaMat);
+    const spout = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.04, 0.22, 12), goldMat);
+    spout.position.set(0, 0.04, 0.16);
+    spout.rotation.x = Math.PI * 0.32;
+    g.add(body, spout);
+  } else if (toolId === 'seed_bag' || toolId === 'planter') {
+    const pouch = new THREE.Mesh(new THREE.SphereGeometry(0.13, 14, 12), coralMat);
+    pouch.scale.set(1.0, 1.15, 0.82);
+    const tie = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.018, 8, 16), goldMat);
+    tie.rotation.x = Math.PI / 2;
+    tie.position.y = 0.12;
+    g.add(pouch, tie);
+  } else if (toolId === 'rod') {
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.028, 0.92, 10), woodMat);
+    pole.position.y = 0.40;
+    const reel = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.04, 12), goldMat);
+    reel.rotation.z = Math.PI / 2;
+    reel.position.set(0.03, 0.10, 0.02);
+    g.add(pole, reel);
+  } else {
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.028, 0.62, 10), woodMat);
+    shaft.position.y = 0.24;
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.12, 0.08), toolId === 'pickaxe' ? aquaMat : goldMat);
+    head.position.set(0, 0.50, 0.04);
+    g.add(shaft, head);
+  }
+  return g;
 }
 
 export function build3DToolMesh(toolId) {
@@ -46,7 +85,7 @@ export function build3DToolMesh(toolId) {
       if (toolId === 'watering') {
         inst.wrapper.position.set(0, -h * 0.34, 0.08);
         inst.wrapper.rotation.set(0.08, Math.PI * 0.5, 0);
-      } else if (toolId === 'seed_bag') {
+      } else if (toolId === 'seed_bag' || toolId === 'planter') {
         inst.wrapper.position.set(0, -h * 0.20, 0.04);
       } else if (toolId === 'rod') {
         inst.wrapper.position.set(0, h * 0.36, 0.04);
@@ -55,8 +94,12 @@ export function build3DToolMesh(toolId) {
       }
       g.add(inst.wrapper);
       g.userData.isRealGLB = true;
+      return g;
     }
   }
+
+  g.add(buildProceduralFallbackToolMesh(toolId));
+  g.userData.isRealGLB = false;
   return g;
 }
 
@@ -554,13 +597,57 @@ export function buildPetitPlanetStylizedAvatar(rawAvatarCfg, worldScale = 1.0, w
     return root;
   }
 
+  // 비동기 GLB 스트리밍 전에도 투명 인간이 절대 되지 않는 고디테일 프로시저럴 3D 다이버 아바타 폴백!
+  const fallbackHeadSlice = {
+    headTopY: PLAYER_UNIT_HEIGHT,
+    faceCenterY: PLAYER_UNIT_HEIGHT * 0.735,
+    faceFrontZ: 0.145,
+    headWidth: 0.32,
+    backTorsoZ: -0.135,
+    shoulderY: PLAYER_UNIT_HEIGHT * 0.665
+  };
+  const procGroup = new THREE.Group();
+  const skinMat = new THREE.MeshStandardMaterial({ color: cfg.skinHex || '#FFE4CE', roughness: 0.58 });
+  const suitHex = cfg.dyes?.dress?.[0] || cfg.dyes?.top?.[0] || '#2B597A';
+  const hairHex = cfg.dyes?.hair?.[0] || (cfg.gender === 'female' ? '#FF8FA3' : '#C8E7F5');
+  const suitMat = new THREE.MeshStandardMaterial({ color: suitHex, roughness: 0.52 });
+  const hairMat = new THREE.MeshStandardMaterial({ color: hairHex, roughness: 0.48 });
+  const bootMat = new THREE.MeshStandardMaterial({ color: cfg.dyes?.shoes?.[0] || '#0096C7', roughness: 0.45 });
+
+  const headM = new THREE.Mesh(new THREE.SphereGeometry(0.18, 20, 16), skinMat);
+  headM.position.set(0, PLAYER_UNIT_HEIGHT * 0.76, 0);
+  const hairCap = new THREE.Mesh(new THREE.SphereGeometry(0.195, 20, 16, 0, Math.PI * 2, 0, Math.PI * 0.62), hairMat);
+  hairCap.position.set(0, PLAYER_UNIT_HEIGHT * 0.78, -0.01);
+  const torsoM = new THREE.Mesh(new THREE.CapsuleGeometry(0.14, 0.34, 8, 16), suitMat);
+  torsoM.position.set(0, PLAYER_UNIT_HEIGHT * 0.48, 0);
+  procGroup.add(headM, hairCap, torsoM);
+
+  for (const sx of [-0.075, 0.075]) {
+    const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.055, 0.28, 6, 12), skinMat);
+    leg.position.set(sx, 0.24, 0);
+    const boot = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 0.18), bootMat);
+    boot.position.set(sx, 0.06, 0.02);
+    procGroup.add(leg, boot);
+  }
+  for (const sx of [-0.19, 0.19]) {
+    const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.045, 0.26, 6, 12), suitMat);
+    arm.position.set(sx, PLAYER_UNIT_HEIGHT * 0.48, 0);
+    procGroup.add(arm);
+  }
+  bodyPivot.add(procGroup);
+
+  const wardAttach = buildWardrobeAttachments(cfg, fallbackHeadSlice);
+  bodyPivot.add(wardAttach);
+
   root.scale.setScalar(worldScale);
   root.userData.glbRig = {
     isGLB: false,
+    genderKey,
+    headSlice: fallbackHeadSlice,
     bodyPivot,
     glbInst: null,
     boneRest: {},
-    wardAttach: null,
+    wardAttach,
     toolCarrier,
     overheadPrizeSocket,
     capeLiftRad: 0.08,
@@ -600,7 +687,7 @@ export function applyAvatarJointAnimation(avatarMesh, animState = {}, nowMs = 0)
     sproutPivot.rotation.z = Math.sin(t * (effectiveMoving ? 9.0 : 2.6)) * (effectiveMoving ? 0.14 : 0.06);
   }
 
-  // 2) 『🎐 퐁퐁 발광 해파리 모자』 Squash & Stretch + 『🌺 아기 산호 모자』 용수철 통통 바운스!
+  // 2) 『🎐 퐁퐁 발광 해파리 모자』 Squash & Stretch + 『🌺 아기 산호 모자』 용수철 통통 바운스! (남/여 Head-Slice 1:1 밀착 높이 유지!)
   const jellyPivot = rig.wardAttach?.userData?.jellyHatPivot;
   if (jellyPivot) {
     const freq = effectiveMoving ? 10.5 : (waterCurrentOn ? 3.2 : 1.2);
@@ -608,14 +695,14 @@ export function applyAvatarJointAnimation(avatarMesh, animState = {}, nowMs = 0)
     const sY = 1.0 + Math.sin(t * freq) * amp;
     const sXZ = 1.0 / Math.sqrt(Math.max(0.65, sY));
     jellyPivot.scale.set(sXZ, sY, sXZ);
-    jellyPivot.position.y = (rig.headSlice?.headTopY || PLAYER_UNIT_HEIGHT) * 0.875 + Math.max(0, Math.sin(t * freq)) * (effectiveMoving ? 0.035 : 0.012);
+    jellyPivot.position.y = (rig.headSlice?.headTopY || PLAYER_UNIT_HEIGHT) * 0.745 + Math.max(0, Math.sin(t * freq)) * (effectiveMoving ? 0.032 : 0.010);
   }
 
   const coralSpring = rig.wardAttach?.userData?.coralSpringPivot;
   if (coralSpring) {
     const freq = effectiveMoving ? 13.0 : 3.6;
-    const bounce = Math.abs(Math.sin(t * freq)) * (effectiveMoving ? 0.055 : 0.014);
-    coralSpring.position.y = (rig.headSlice?.headTopY || PLAYER_UNIT_HEIGHT) * 0.885 + bounce;
+    const bounce = Math.abs(Math.sin(t * freq)) * (effectiveMoving ? 0.052 : 0.014);
+    coralSpring.position.y = (rig.headSlice?.headTopY || PLAYER_UNIT_HEIGHT) * 0.835 + bounce;
     coralSpring.rotation.z = Math.sin(t * freq * 0.5) * (effectiveMoving ? 0.14 : 0.04);
   }
 

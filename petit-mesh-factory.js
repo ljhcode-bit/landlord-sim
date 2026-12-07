@@ -834,10 +834,35 @@ export function buildPlanetTerrainMesh(terrainGrid) {
   };
 }
 
+// ==================== STEP 1.3: 원정지 긴급 호흡 거점 『💧 산소 간헐천 (Air Geyser)』 빌더 ====================
+export function buildOxygenAirGeyserMesh(id = 'air_geyser_0') {
+  const g = new THREE.Group();
+  g.userData = { interactKind: 'air_geyser', geyserId: id };
+
+  addPart(g, torusGeo, toonMat('#F7F5EE', 0.42, 0.15), 0, 0.10, 0, Math.PI / 2, 0, 0, 1.85, 1.85, 0.85);
+  const coreRing = new THREE.Mesh(
+    new THREE.RingGeometry(0.38, 0.82, 28),
+    new THREE.MeshBasicMaterial({ color: '#00F5D4', transparent: true, opacity: 0.85, side: THREE.DoubleSide })
+  );
+  coreRing.rotation.x = -Math.PI / 2;
+  coreRing.position.y = 0.08;
+  g.add(coreRing);
+
+  const plume = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.45, 0.25, 3.2, 18, 1, true),
+    new THREE.MeshBasicMaterial({ color: '#90F1EF', transparent: true, opacity: 0.42, side: THREE.DoubleSide, depthWrite: false })
+  );
+  plume.position.y = 1.65;
+  g.add(plume);
+  g.userData.plume = plume;
+  return g;
+}
+
 // ==================== STEP 1.2: 🏝️ 원정지 1 — 수면 위 『햇살 부유섬 (Sky-Surface Island)』 지형 빌더 ====================
 export function buildSkySurfaceIslandZoneMesh() {
   const root = new THREE.Group();
   const staticColliders = [];
+  const airGeysers = [];
 
   // 따사로운 에메랄드 바다 수면
   const seaMat = new THREE.MeshPhysicalMaterial({
@@ -891,6 +916,14 @@ export function buildSkySurfaceIslandZoneMesh() {
     staticColliders.push({ x: px, z: pz, r: 0.75 });
   }
 
+  // 부유섬 산소 간헐천 2곳
+  for (const [idx, [gx, gz]] of [[-4.2, 2.2], [4.6, -4.2]].entries()) {
+    const ag = buildOxygenAirGeyserMesh(`sky_air_${idx}`);
+    ag.position.set(gx, 0.05, gz);
+    root.add(ag);
+    airGeysers.push({ mesh: ag, x: gx, z: gz });
+  }
+
   // 아쿠아리아 복귀용 수면 하강 물기둥 포털 (x: 0, z: 13.8)
   const retPortal = new THREE.Group();
   retPortal.position.set(0, 0.05, 13.8);
@@ -905,13 +938,14 @@ export function buildSkySurfaceIslandZoneMesh() {
   retPortal.add(geyserPool);
   root.add(retPortal);
 
-  return { root, staticColliders, retPortal };
+  return { root, staticColliders, retPortal, airGeysers };
 }
 
 // ==================== STEP 1.2: 🌋 원정지 2 — 초심해 『심연의 열수 해구 (Abyssal Trench)』 지형 빌더 ====================
 export function buildAbyssalTrenchZoneMesh() {
   const root = new THREE.Group();
   const staticColliders = [];
+  const airGeysers = [];
 
   // 신비로운 다크 인디고·바이올렛 초심해 암반 바닥
   const trenchFloor = new THREE.Mesh(
@@ -942,6 +976,14 @@ export function buildAbyssalTrenchZoneMesh() {
     staticColliders.push({ x: vx, z: vz, r: 1.05 });
   }
 
+  // 초심해 생존용 산소 간헐천 2곳
+  for (const [idx, [gx, gz]] of [[-4.4, 1.8], [4.6, -2.2]].entries()) {
+    const ag = buildOxygenAirGeyserMesh(`abyss_air_${idx}`);
+    ag.position.set(gx, 0.04, gz);
+    root.add(ag);
+    airGeysers.push({ mesh: ag, x: gx, z: gz });
+  }
+
   // 아쿠아리아 복귀용 상승 해류 포털 (x: 0, z: -14.2)
   const retPortal = new THREE.Group();
   retPortal.position.set(0, 0.05, -14.2);
@@ -955,7 +997,7 @@ export function buildAbyssalTrenchZoneMesh() {
   retPortal.add(upStream);
   root.add(retPortal);
 
-  return { root, staticColliders, retPortal };
+  return { root, staticColliders, retPortal, airGeysers };
 }
 
 function buildTimberBridgeMesh(span = 3.0) {
@@ -992,6 +1034,9 @@ export function buildRefineryStationMesh(stationCfg) {
     glbSt.wrapper.position.y = 0.12;
     g.add(glbSt.wrapper);
     g.userData.stationBody = glbSt.wrapper;
+  } else {
+    addPart(g, cylGeo, toonMat(stationCfg.accentHex || '#48CAE4', 0.35), 0, 0.58, 0, 0, 0, 0, 1.15, 0.96, 1.15);
+    addPart(g, sphereGeo, toonMat('#FFFDF8', 0.25), 0, 1.12, 0, 0, 0, 0, 0.65, 0.45, 0.65);
   }
   return g;
 }
@@ -1007,6 +1052,9 @@ export function buildSeaShopMesh() {
   const glbShop = instantiateGLB('sea_shop', 1.0) || instantiateGLB('house', 0.82);
   if (glbShop) {
     g.add(glbShop.wrapper);
+  } else {
+    addPart(g, cylGeo, toonMat('#F7F5EE', 0.52), 0, 1.1, 0, 0, 0, 0, 4.2, 2.2, 3.8);
+    addPart(g, sphereGeo, toonMat('#FF9F9B', 0.45), 0, 2.3, 0, 0, 0, 0, 4.5, 1.8, 4.0);
   }
   return g;
 }
@@ -1024,6 +1072,13 @@ export function buildAbyssalNPCMesh(npcCfg) {
   if (glbNpc) {
     g.add(glbNpc.wrapper);
     g.userData.npcBody = glbNpc.wrapper;
+  } else {
+    const fallbackNpc = new THREE.Group();
+    const col = npcCfg.isMerchant ? '#9C734B' : (npcCfg.id === 'lulu' ? '#FF8FA3' : '#48CAE4');
+    addPart(fallbackNpc, sphereGeo, toonMat(col, 0.48), 0, 0.42, 0, 0, 0, 0, 0.56, 0.62, 0.56);
+    addPart(fallbackNpc, sphereGeo, toonMat('#FFFDF8', 0.42), 0, 0.86, 0, 0, 0, 0, 0.46, 0.44, 0.46);
+    g.add(fallbackNpc);
+    g.userData.npcBody = fallbackNpc;
   }
 
   const pCnt = 8;
@@ -1093,6 +1148,9 @@ export function buildLushGiantTreeMesh(treeId, variant = 'deep_green') {
   if (glbTree) {
     applyPeacefulNaturalTreeTone(glbTree, isGoldTree ? 'sunlit_gold' : 'deep_green');
     g.add(glbTree.wrapper);
+  } else {
+    addPart(g, cylGeo, toonMat('#7A6352', 0.78), 0, 1.35 * scaleVar, 0, 0, 0, 0, 0.56 * scaleVar, 2.7 * scaleVar, 0.56 * scaleVar);
+    addPart(g, sphereGeo, toonMat(isGoldTree ? '#F4D35E' : '#277A6E', 0.65), 0, 3.05 * scaleVar, 0, 0, 0, 0, 2.8 * scaleVar, 2.1 * scaleVar, 2.8 * scaleVar);
   }
 
   // 나무 바닥 점선 물결 원형 링 (가까이 다가가면 활성화!)
@@ -1148,6 +1206,9 @@ export function buildShippingBoxMesh() {
   if (glbBox) {
     g.add(glbBox.wrapper);
     g.userData.crateBody = glbBox.wrapper;
+  } else {
+    addPart(g, boxGeo, toonMat('#D4A373', 0.65), 0, 0.42, 0, 0, 0, 0, 1.15, 0.84, 0.92);
+    addPart(g, boxGeo, toonMat('#F7F5EE', 0.48), 0, 0.86, 0, 0, 0, 0, 1.22, 0.12, 0.98);
   }
   return g;
 }
@@ -1355,7 +1416,12 @@ export function buildHumbleStarterCabinMesh(editionId = null) {
   addContactShadow(g, 6.4, 6.0, 0.025);
 
   const glbH = instantiateGLB('shell_house', 0.82) || instantiateGLB('house', 0.72);
-  if (glbH) g.add(glbH.wrapper);
+  if (glbH) {
+    g.add(glbH.wrapper);
+  } else {
+    addPart(g, cylGeo, toonMat('#F7F5EE', 0.52), 0, 1.35, 0, 0, 0, 0, 4.4, 2.7, 4.0);
+    addPart(g, coneGeo, toonMat('#38A395', 0.45), 0, 3.25, 0, 0, 0, 0, 5.0, 1.9, 4.6);
+  }
   if (editionId) applyUniqueEditionMutation(g, editionId);
   return g;
 }
@@ -1370,7 +1436,12 @@ export function buildHouseConstructionMesh(cottageBuild = {}) {
   if (isCompleted) {
     addContactShadow(g, 8.6, 8.2, 0.025);
     const glbH = instantiateGLB('shell_house', 1.05) || instantiateGLB('house', 1.0);
-    if (glbH) g.add(glbH.wrapper);
+    if (glbH) {
+      g.add(glbH.wrapper);
+    } else {
+      addPart(g, cylGeo, toonMat('#F7F5EE', 0.52), 0, 1.65, 0, 0, 0, 0, 5.2, 3.3, 4.8);
+      addPart(g, coneGeo, toonMat('#38A395', 0.45), 0, 4.0, 0, 0, 0, 0, 6.0, 2.3, 5.4);
+    }
     if (editionId) applyUniqueEditionMutation(g, editionId);
     return g;
   }

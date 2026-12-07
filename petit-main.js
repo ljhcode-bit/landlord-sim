@@ -1,4 +1,4 @@
-// 아쿠아리아 (AQUARIA : 산호 세계수의 숨결) — 산소 방울 결계 & 산소마스크 원정(햇살 부유섬 · 초심해 해구) · 4대 전설 유니크 연금술 · 남/여 3D 캐릭터 · 1-2-3 해저 농사 & 해류 텐션 낚시 · 수중 하프/칼림바 리버브 BGM · 4단계 서브스테핑 강체 충돌 메인 엔진
+// 아쿠아리아 (AQUARIA : 산호 세계수의 숨결) — 하드코어 성취감 밸런싱 · 마일스톤 체크리스트 내비게이션 · 산소 간헐천 & 20% 저산소 맥동 경고 · 어종 등급별 반항 텐션 낚시 · 45~90초 탄성 리스폰 · 코너 끼임 방지 4x2 강체 물리 · 배타적 드로어 매니저 메인 엔진
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -82,6 +82,7 @@ import { getSkyGradientTexture, getStardustGlowTexture } from './petit-textures.
 import {
   preloadPetitGLBModels,
   instantiateGLB,
+  isGLBReady,
   getLoadedGLBStatus,
   PLAYER_UNIT_HEIGHT,
   attachSharedRendererFor3DCards,
@@ -89,7 +90,7 @@ import {
 } from './petit-glb-loader.js';
 import { createSystemsController, render3DPreviewSlotHtml } from './petit-systems.js';
 
-const SAVE_KEY = 'aquaria_coral_sanctuary_v18';
+const SAVE_KEY = 'aquaria_coral_sanctuary_v19';
 const STARTER_CABIN_POS = { x: -13.2, z: -6.4 };
 const SHIPPING_BOX_POS = { x: -10.2, z: 0.4 };
 const SEA_SHOP_POS = { x: 11.4, z: -6.6 };
@@ -97,7 +98,7 @@ const COCO_GUIDE_POS = { x: 2.8, z: 2.4 };
 const GEYSER_PORTAL_POS = { x: 0.0, z: -20.8 };
 const ABYSS_PORTAL_POS = { x: 18.2, z: 15.6 };
 
-// ==================== STEP 7: 수중 하프 · 칼림바 · 로즈 피아노 공간 리버브 BGM & 바이옴 적응형 앰비언스 ====================
+// ==================== 수중 하프 · 칼림바 · 로즈 피아노 리버브 BGM & 저산소 경고 사운드 엔진 ====================
 function createAquariaReverbAudioEngine() {
   let ctx = null;
   let masterGain = null;
@@ -113,7 +114,6 @@ function createAquariaReverbAudioEngine() {
   let stepIndex = 0;
   let activeBiome = 'aquaria';
 
-  // 70 BPM (수중 몽환 힐링 진행: Fmaj9 -> Cmaj7 -> Dm9 -> Bbmaj7)
   const STEP_MS = Math.round((60 / 70 / 2) * 1000);
   const CHORD_PROGRESSION = [
     { notes: [174.61, 220.00, 261.63, 329.63, 392.00], melody: [523.25, 659.25, 783.99, 880.00, 783.99, 659.25, 587.33, 523.25] },
@@ -192,7 +192,6 @@ function createAquariaReverbAudioEngine() {
     if (!ctx || !ambientFilter) return;
     const now = ctx.currentTime;
     if (activeBiome === 'sky_island') {
-      // 육지 부유섬 상륙 시 시원한 파도·바람 bandpass 로 자동 전환!
       ambientFilter.type = 'bandpass';
       ambientFilter.frequency.setTargetAtTime(680, now, 0.35);
       delayFeedback.gain.setTargetAtTime(0.22, now, 0.35);
@@ -325,6 +324,25 @@ function createAquariaReverbAudioEngine() {
     });
   }
 
+  function playLowOxygenAlertBeep() {
+    if (!enabled || !ctx || ctx.state !== 'running') return;
+    const now = ctx.currentTime + 0.01;
+    [880, 659.25].forEach((f, idx) => {
+      const t0 = now + idx * 0.14;
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(f, t0);
+      const env = ctx.createGain();
+      env.gain.setValueAtTime(0.0001, t0);
+      env.gain.linearRampToValueAtTime(0.045, t0 + 0.02);
+      env.gain.exponentialRampToValueAtTime(0.0005, t0 + 0.12);
+      osc.connect(env);
+      env.connect(masterGain);
+      osc.start(t0);
+      osc.stop(t0 + 0.13);
+    });
+  }
+
   function tickStep() {
     if (!ctx || !enabled || ctx.state !== 'running') return;
     const now = ctx.currentTime + 0.03;
@@ -394,13 +412,13 @@ function createAquariaReverbAudioEngine() {
     setZoneBiome,
     playSoftChime,
     playWhaleHorn,
+    playLowOxygenAlertBeep,
     isEnabled: () => enabled
   };
 }
 
 const ambientAudio = createAquariaReverbAudioEngine();
 
-// ==================== STEP 4.2: 세로 홈 샌드스톤 & 산호 입술 절벽 테라스 지형 (북쪽 게이저 & 남동쪽 해구 통로 개방!) ====================
 function createDefaultOpenFieldTerrain() {
   const grid = [];
   for (let gz = 0; gz < GRID_N; gz++) {
@@ -411,9 +429,7 @@ function createDefaultOpenFieldTerrain() {
       let waterfall = false;
       let decal = null;
 
-      // 북쪽 물기둥 게이저 통로(gx 10~13)는 평탄 개방!
       const inNorthGeyserCorridor = gx >= 10 && gx <= 13 && gz <= 5;
-      // 남동쪽 초심해 열수 해구 통로(gx >= 16, gz >= 14)도 평탄 개방!
       const inAbyssRampCorridor = gx >= 16 && gz >= 14;
 
       if (!inNorthGeyserCorridor && !inAbyssRampCorridor) {
@@ -472,6 +488,7 @@ function createStarterTrees() {
   ];
 }
 
+// ==================== STEP 1.1: 엄격한 초기 시작 조건 (0 G · Lv.1 · 인벤토리 0개 · 오직 '✋ 맨손'만 보유!) ====================
 function createDefaultState(gender = 'male') {
   return {
     devMode: false,
@@ -485,12 +502,12 @@ function createDefaultState(gender = 'male') {
     ownedCosmetics: ['jellyfish_hood'],
     craftedUniques: [],
     completedStarOrders: [],
-    currentZone: 'planet', // 'planet' (Aquaria) | 'sky_island' | 'abyss_trench' | 'indoor'
+    currentZone: 'planet',
     planetOrigin: 'aquaria',
     season: 'spring',
     stageId: 1,
     activeTool: 'hand',
-    unlockedTools: ['hand', 'watering'],
+    unlockedTools: ['hand'],
     unlockedQuestIds: [],
     claimedMissionIds: [],
     pinnedMissionId: 'quest_1_pure_water',
@@ -519,6 +536,7 @@ function createDefaultState(gender = 'male') {
       level: 0,
       exp: 0,
       waterCount: 0,
+      composite: { water: 0, crop: 0, plank_gem: 0, fish: 0 },
       dna: { forest: 0, sea: 0, mineral: 0, blossom: 0 }
     },
     gatherStats: {
@@ -564,6 +582,8 @@ let alchemyCloseupTimer = 0;
 let alchemyCloseupTarget = new THREE.Vector3();
 let goldenWhaleSummonTimer = 0;
 let barrierWarnCooldown = 0;
+let lowO2BeepCooldown = 0;
+let airGeyserToastCooldown = 0;
 let footBubbleCooldown = 0;
 let manualToolHoldUntil = 0;
 let lastManualLookAt = 0;
@@ -572,11 +592,15 @@ let isCameraLocked = false;
 let inActionCutscene = false;
 let actionSafetyTimer = null;
 
-// 심해 해류 텐션 낚시 상태
+// STEP 2.3: 어종 등급별 반항 패턴(Pull-back Tension) 심해 해류 낚시 상태
 const fishingMiniGame = {
   active: false,
   holding: false,
-  tension: 25,
+  tension: 24,
+  fishGrade: 'common', // 'common' | 'rare' | 'legendary'
+  fishId: 'fish_cloud_carp',
+  surgePhase: 0,
+  isSurging: false,
   targetFishMesh: null
 };
 
@@ -622,6 +646,8 @@ const stationMeshes = new Map();
 const cropMeshes = new Map();
 const placedMeshes = new Map();
 const jellyBouncePopList = [];
+const elasticRespawnList = [];
+const pendingRespawns = [];
 const treeEntities = [];
 const resourceNodes = [];
 const fishEntities = [];
@@ -638,7 +664,6 @@ let nearbyShakeTree = null;
 let toolUnlockStage = null;
 let dressupStudio = null;
 
-// ==================== STEP 4.1: 레퍼런스 95% 싱크로율 밀착 클로즈업 3인칭 카메라 (FOV 37°, 거리 4.3m, 각도 22°) ====================
 const DEFAULT_CAM_FOV = 37.0;
 const DEFAULT_CAM_DIST = 4.3;
 const DEFAULT_CAM_PITCH = 22.0;
@@ -716,7 +741,38 @@ function showToast(msg) {
   el.textContent = msg;
   el.classList.add('show');
   if (toastTimer) clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove('show'), 3100);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
+}
+
+// ==================== STEP 3.4: UI 드로어 중첩 완벽 차단 배타적 매니저 ====================
+function closeAllExclusiveDrawers(exceptKey = '') {
+  if (exceptKey !== 'subapp') document.getElementById('pp-modal-subapp')?.classList.add('hidden');
+  if (exceptKey !== 'expand') document.getElementById('pp-modal-expand')?.classList.add('hidden');
+  if (exceptKey !== 'radial' && radialWheelOpen) closeRadialWheel();
+  if (exceptKey !== 'coco' && cocoCloseupActive) {
+    cocoCloseupActive = false;
+    document.getElementById('pp-coco-dialog')?.classList.add('hidden');
+  }
+  if (exceptKey !== 'dressup' && dressupStudio?.open) {
+    document.getElementById('pp-dressup-studio')?.classList.add('hidden');
+    dressupStudio.open = false;
+  }
+  if (exceptKey !== 'builder' && state.decorateMode) {
+    state.decorateMode = false;
+    document.getElementById('pp-builder-dock')?.classList.add('hidden');
+    document.getElementById('pp-play-bottom-bar')?.classList.remove('hidden');
+    document.getElementById('pp-right-cluster')?.classList.remove('hidden');
+    if (indoorRefs?.floorGrid) indoorRefs.floorGrid.visible = false;
+    clearBuilderGhost();
+  }
+  if (exceptKey !== 'photo' && photoMode.active) {
+    photoMode.active = false;
+    document.getElementById('pp-btn-snap')?.classList.remove('active');
+    document.getElementById('pp-photo-mode-bar')?.classList.add('hidden');
+    camRig.targetDist = DEFAULT_CAM_DIST;
+    camRig.targetPitchDeg = DEFAULT_CAM_PITCH;
+    camRig.fov = DEFAULT_CAM_FOV;
+  }
 }
 
 function resetCameraActionState() {
@@ -770,9 +826,7 @@ function applyPhotoZoomPercent(pct) {
 function togglePhotoMode(forceVal) {
   const next = typeof forceVal === 'boolean' ? forceVal : !photoMode.active;
   cancelActionCameraTween();
-  if (next && state.decorateMode) {
-    toggleBuilderMode(false);
-  }
+  if (next) closeAllExclusiveDrawers('photo');
   photoMode.active = next;
   document.getElementById('pp-btn-snap')?.classList.toggle('active', next);
   document.getElementById('pp-photo-mode-bar')?.classList.toggle('hidden', !next);
@@ -794,7 +848,7 @@ function togglePhotoMode(forceVal) {
   updateHUD();
 }
 
-// ==================== STEP 3.2: [🛠️ DEV: OFF / ON] 원클릭 전 재료·산소마스크 1&2단계·유니크 즉시 해금 ====================
+// ==================== [🛠️ DEV: OFF / ON] 개발자 모드 토글 ====================
 function toggleDevMode(forceVal) {
   const next = typeof forceVal === 'boolean' ? forceVal : !state.devMode;
   if (next === state.devMode) return;
@@ -888,14 +942,19 @@ function toggleDevMode(forceVal) {
     syncRadialWheelUI(state.activeTool);
     updateHUD();
     saveState();
-    showToast('🛠️ [DEV: OFF] 원래의 성장 진행 상태로 복구되었어요!');
+    showToast('🛠️ [DEV: OFF] 일반 성장 밸런싱 모드로 복구되었어요!');
   }
 }
 
+// ==================== STEP 3.5: 세이브/로드(localStorage) & [🌱 새 해저 성소 개척하기] 완전 초기화 ====================
 function saveState() {
   if (state.visitingVillageId || state.devMode) return;
   try {
-    localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+    const payload = {
+      ...state,
+      savedPlayerPos: [player.pos.x, player.pos.y, player.pos.z]
+    };
+    localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
   } catch (_) {}
 }
 
@@ -913,6 +972,7 @@ function loadState() {
       worldTree: {
         ...def.worldTree,
         ...(parsed.worldTree || {}),
+        composite: { ...def.worldTree.composite, ...(parsed.worldTree?.composite || {}) },
         dna: { ...def.worldTree.dna, ...(parsed.worldTree?.dna || {}) }
       },
       gatherStats: { ...def.gatherStats, ...(parsed.gatherStats || {}) },
@@ -923,13 +983,16 @@ function loadState() {
       }),
       visitingVillageId: null
     };
-    if (!Array.isArray(merged.unlockedTools) || !merged.unlockedTools.includes('watering')) {
-      merged.unlockedTools = Array.from(new Set([...(merged.unlockedTools || ['hand']), 'hand', 'watering']));
+    if (!Array.isArray(merged.unlockedTools) || merged.unlockedTools.length === 0) {
+      merged.unlockedTools = ['hand'];
     }
     Object.keys(state).forEach((k) => { delete state[k]; });
     Object.assign(state, merged);
     if (!Array.isArray(state.terrain) || state.terrain.length !== GRID_N) {
       state.terrain = createDefaultOpenFieldTerrain();
+    }
+    if (Array.isArray(parsed.savedPlayerPos) && parsed.savedPlayerPos.length === 3) {
+      player.pos.set(parsed.savedPlayerPos[0], parsed.savedPlayerPos[1], parsed.savedPlayerPos[2]);
     }
     return true;
   } catch (_) {
@@ -938,7 +1001,7 @@ function loadState() {
 }
 
 function openCocoPrologueDialog(customTitle = '', customLine = '') {
-  if (photoMode.active) togglePhotoMode(false);
+  closeAllExclusiveDrawers('coco');
   cocoCloseupActive = true;
   const badgeEl = document.getElementById('pp-npc-dialog-badge');
   const lineEl = document.getElementById('pp-npc-dialog-line');
@@ -946,7 +1009,7 @@ function openCocoPrologueDialog(customTitle = '', customLine = '') {
     badgeEl.textContent = customTitle || '🌺 초롱아귀 정령 가이드 · 코코 (Coco)';
   }
   if (lineEl) {
-    lineEl.innerHTML = customLine || `"발광 심해 산호 왕국 <strong style="color:#0077B6;">아쿠아리아</strong>에 오신 걸 환영해요! 지금은 중앙 산호 세계수의 <strong>산소 방울 결계</strong> 안에서만 숨 쉴 수 있어요. 먼저 해류 물가에서 원수와 진주 모래·산호 가지를 모아 <strong style="color:#28857A;">진주 해수 정제기</strong>로 생명수를 만들고, Lv.3 달성 후 해달 상인 <strong>포포</strong>에게서 <strong style="color:#0096C7;">[🤿 산소마스크]</strong>를 해금해 수면 위 <strong>햇살 부유섬</strong>과 <strong>초심해 열수 해구</strong>로 원정을 떠나 보세요!"`;
+    lineEl.innerHTML = customLine || `"발광 심해 산호 왕국 <strong style="color:#0077B6;">아쿠아리아</strong>에 오신 걸 환영해요! 지금은 <strong style="color:#0096C7;">0 G · Lv.1 · 맨손</strong>으로 시작하며 중앙 세계수의 <strong>산소 방울 결계</strong> 안에서만 숨 쉴 수 있어요. 먼저 맨손으로 <strong>심해 원수×2·진주 모래·산호 가지</strong>를 모아 <strong style="color:#28857A;">진주 해수 정제기</strong>로 생명수를 여과하면 <strong>소라 물뿌리개</strong>가 해금된답니다!"`;
   }
   document.getElementById('pp-coco-dialog')?.classList.remove('hidden');
 }
@@ -963,19 +1026,20 @@ function resetToNewGame(triggerPrologue = true) {
   const chosenGender = state.avatar?.gender === 'female' ? 'female' : 'male';
   try {
     localStorage.removeItem(SAVE_KEY);
+    localStorage.removeItem('aquaria_coral_sanctuary_v18');
   } catch (_) {}
   devBackupSnapshot = null;
   backupHomeSnapshot = null;
-  photoMode.active = false;
+  pendingRespawns.length = 0;
+  elasticRespawnList.length = 0;
   fishingMiniGame.active = false;
   document.getElementById('pp-fish-tension-hud')?.classList.add('hidden');
-  document.getElementById('pp-photo-mode-bar')?.classList.add('hidden');
-  document.getElementById('pp-btn-snap')?.classList.remove('active');
+  document.getElementById('pp-low-o2-vignette')?.classList.add('hidden');
+  closeAllExclusiveDrawers();
 
   const fresh = createDefaultState(chosenGender);
   Object.keys(state).forEach((k) => { delete state[k]; });
   Object.assign(state, fresh);
-  closeModal('pp-modal-subapp');
 
   player.pos.set(0.4, getTerrainHeightWorld(0.4, 5.2), 5.2);
   player.facingYaw = Math.PI * 0.96;
@@ -993,6 +1057,7 @@ function resetToNewGame(triggerPrologue = true) {
   rebuildWorld();
   refreshAvatarVisuals();
   applyAtmosphere();
+  ambientAudio.setZoneBiome('aquaria');
   updateHUD();
   saveState();
 
@@ -1003,7 +1068,7 @@ function resetToNewGame(triggerPrologue = true) {
 
 function isToolUnlocked(toolId) {
   if (state.devMode) return true;
-  if (toolId === 'hand' || toolId === 'watering') return true;
+  if (toolId === 'hand') return true;
   return Array.isArray(state.unlockedTools) && state.unlockedTools.includes(toolId);
 }
 
@@ -1035,12 +1100,20 @@ function getTerrainHeightWorld(wx, wz) {
   return cell.h * ELEV_STEP + baseGround;
 }
 
-// ==================== STEP 1.1 & STEP 7: 산소 결계 차단 + 4단계 서브스테핑 원기둥 강체 물리 충돌 ====================
+// ==================== STEP 1.3 & STEP 3.2: 산소 결계 차단 + 코너 끼임(Corner Stuck) 방지 2회 이완 & 법선 탈출 강체 물리 ====================
 function showOxygenBarrierWarning() {
   const now = performance.now();
   if (now - barrierWarnCooldown < 2200) return;
   barrierWarnCooldown = now;
-  showToast('⚠️ 산소마스크 없이는 산소 결계 밖(육지/초심해)으로 나갈 수 없습니다! [해금 조건: Lv.3 + 메인 임무 3 달성 + 1,500 G]');
+  showToast('⚠️ 산소마스크 없이는 산소 결계 밖(육지/초심해)으로 나갈 수 없습니다! [조건: 세계수 Lv.3 + 임무 1~3 + 포포의뢰 3회 + 도면 4,500 G]');
+}
+
+function deductActionOxygen() {
+  if (state.devMode) return;
+  if (state.currentZone !== 'sky_island' && state.currentZone !== 'abyss_trench') return;
+  const tierSpec = OXYGEN_MASK_TIERS.find((t) => t.tier === (state.oxygenMaskTier || 1)) || OXYGEN_MASK_TIERS[0];
+  state.oxygenPct = Math.max(0, (state.oxygenPct ?? 100) - (tierSpec.actionOxygenCost ?? 3.0));
+  updateHUD();
 }
 
 function resolveRigidCollisions(candidateX, candidateZ) {
@@ -1059,24 +1132,7 @@ function resolveRigidCollisions(candidateX, candidateZ) {
     };
   }
 
-  const pushOutCircle = (ox, oz, obsR) => {
-    const minDist = playerR + obsR;
-    const dx = rx - ox;
-    const dz = rz - oz;
-    const dSq = dx * dx + dz * dz;
-    if (dSq < minDist * minDist) {
-      const d = Math.sqrt(dSq);
-      if (d < 0.0001) {
-        rz = oz + minDist;
-      } else {
-        const push = (minDist - d) / d;
-        rx += dx * push;
-        rz += dz * push;
-      }
-    }
-  };
-
-  // 원정지 1: 햇살 부유섬 경계 & 기둥/나무 콜라이더
+  const obstacles = [];
   if (state.currentZone === 'sky_island') {
     const distFromCenter = Math.hypot(rx, rz);
     if (distFromCenter > 22.8) {
@@ -1086,14 +1142,10 @@ function resolveRigidCollisions(candidateX, candidateZ) {
     }
     if (skyIslandRefs?.staticColliders) {
       for (const sc of skyIslandRefs.staticColliders) {
-        pushOutCircle(sc.x, sc.z, sc.r || 0.72);
+        obstacles.push({ x: sc.x, z: sc.z, r: sc.r || 0.72 });
       }
     }
-    return { x: rx, z: rz, blocked: false };
-  }
-
-  // 원정지 2: 초심해 열수 해구 경계 & 열수 분출구 콜라이더
-  if (state.currentZone === 'abyss_trench') {
+  } else if (state.currentZone === 'abyss_trench') {
     const distFromCenter = Math.hypot(rx, rz);
     if (distFromCenter > 24.5) {
       const s = 24.5 / distFromCenter;
@@ -1102,109 +1154,165 @@ function resolveRigidCollisions(candidateX, candidateZ) {
     }
     if (abyssTrenchRefs?.staticColliders) {
       for (const sc of abyssTrenchRefs.staticColliders) {
-        pushOutCircle(sc.x, sc.z, sc.r || 1.0);
+        obstacles.push({ x: sc.x, z: sc.z, r: sc.r || 1.0 });
       }
     }
-    return { x: rx, z: rz, blocked: false };
-  }
+  } else {
+    rx = THREE.MathUtils.clamp(rx, -32.0, 32.0);
+    rz = THREE.MathUtils.clamp(rz, -31.0, 29.0);
 
-  // 메인 심해 왕국 '아쿠아리아': 산소마스크 미착용 시 산소 방울 결계(반경 OXYGEN_BARRIER_RADIUS = 22.4m) 밖 진입 완벽 차단!
-  rx = THREE.MathUtils.clamp(rx, -32.0, 32.0);
-  rz = THREE.MathUtils.clamp(rz, -31.0, 29.0);
-
-  const hasOxygenMask = state.devMode || ((state.oxygenMaskTier || 0) >= 1 && state.avatar?.wearOxygenMask !== false);
-  const radFromTree = Math.hypot(rx, rz);
-  if (!hasOxygenMask && radFromTree > OXYGEN_BARRIER_RADIUS - 0.55) {
-    // 남쪽 얕은 채수 물가(z > 18, |x| < 12)는 결계 안쪽 해안선까지만 허용하고 외곽/포털 너머는 차단!
-    const clampR = OXYGEN_BARRIER_RADIUS - 0.55;
-    rx = (rx / radFromTree) * clampR;
-    rz = (rz / radFromTree) * clampR;
-    showOxygenBarrierWarning();
-  }
-
-  const maxWadeZ = getOrganicShorelineZ(rx) + 1.65;
-  if (rz > maxWadeZ) {
-    rz = maxWadeZ;
-  }
-
-  const curG = worldToGrid(player.pos.x, player.pos.z);
-  const nxtG = worldToGrid(rx, rz);
-  if (nxtG && rz < getOrganicShorelineZ(rx) - 0.5 && !(nxtG.gx >= 10 && nxtG.gx <= 13 && nxtG.gz <= 5)) {
-    const nxtCell = state.terrain[nxtG.gz]?.[nxtG.gx];
-    const curCell = curG ? state.terrain[curG.gz]?.[curG.gx] : null;
-    if (nxtCell?.water && nxtCell.decal !== 'wood_bridge') {
-      rx = player.pos.x;
-      rz = player.pos.z;
-    } else if (curCell && nxtCell && !nxtCell.water && (nxtCell.h - (curCell.h || 0)) >= 2) {
-      rx = player.pos.x;
-      rz = player.pos.z;
+    const hasOxygenMask = state.devMode || ((state.oxygenMaskTier || 0) >= 1 && state.avatar?.wearOxygenMask !== false);
+    const radFromTree = Math.hypot(rx, rz);
+    if (!hasOxygenMask && radFromTree > OXYGEN_BARRIER_RADIUS - 0.55) {
+      const clampR = OXYGEN_BARRIER_RADIUS - 0.55;
+      rx = (rx / radFromTree) * clampR;
+      rz = (rz / radFromTree) * clampR;
+      showOxygenBarrierWarning();
     }
-  }
 
-  // 모든 산호 나무·세계수·소라 하우스·포포 심해 마켓·정제 설비·NPC·배치 조형물 원기둥 강체 밀어내기!
-  const wtLv = state.visitingVillageId ? 5 : (state.worldTree?.level || 0);
-  pushOutCircle(0, 0, wtLv >= 3 ? 2.45 : 1.75);
-  pushOutCircle(STARTER_CABIN_POS.x, STARTER_CABIN_POS.z, 2.65);
-  pushOutCircle(SEA_SHOP_POS.x, SEA_SHOP_POS.z, 2.45);
-
-  for (const npc of npcEntities) {
-    pushOutCircle(npc.mesh.position.x, npc.mesh.position.z, 0.58);
-  }
-
-  if (!state.visitingVillageId) {
-    pushOutCircle(SHIPPING_BOX_POS.x, SHIPPING_BOX_POS.z, 0.92);
-    for (const stCfg of REFINERY_STATIONS) {
-      pushOutCircle(stCfg.pos.x, stCfg.pos.z, 1.12);
+    const maxWadeZ = getOrganicShorelineZ(rx) + 1.65;
+    if (rz > maxWadeZ) {
+      rz = maxWadeZ;
     }
-  }
 
-  for (const tr of treeEntities) {
-    pushOutCircle(tr.x, tr.z, 0.82);
-  }
+    const curG = worldToGrid(player.pos.x, player.pos.z);
+    const nxtG = worldToGrid(rx, rz);
+    if (nxtG && rz < getOrganicShorelineZ(rx) - 0.5 && !(nxtG.gx >= 10 && nxtG.gx <= 13 && nxtG.gz <= 5)) {
+      const nxtCell = state.terrain[nxtG.gz]?.[nxtG.gx];
+      const curCell = curG ? state.terrain[curG.gz]?.[curG.gx] : null;
+      const isBlockedStep = (nxtCell?.water && nxtCell.decal !== 'wood_bridge') ||
+        (curCell && nxtCell && !nxtCell.water && (nxtCell.h - (curCell.h || 0)) >= 2);
+      if (isBlockedStep) {
+        // 절벽 모서리 끼임(Corner Stuck) 방지 축 분리 슬라이딩!
+        const gOnlyX = worldToGrid(rx, player.pos.z);
+        const cellX = gOnlyX ? state.terrain[gOnlyX.gz]?.[gOnlyX.gx] : null;
+        const okX = cellX && !cellX.water && ((cellX.h - (curCell?.h || 0)) < 2);
 
-  if (planetRefs?.staticColliders) {
-    for (const sc of planetRefs.staticColliders) {
-      if (sc.kind === 'prop') {
-        pushOutCircle(sc.x, sc.z, sc.r || 0.45);
+        const gOnlyZ = worldToGrid(player.pos.x, rz);
+        const cellZ = gOnlyZ ? state.terrain[gOnlyZ.gz]?.[gOnlyZ.gx] : null;
+        const okZ = cellZ && !cellZ.water && ((cellZ.h - (curCell?.h || 0)) < 2);
+
+        if (okX && !okZ) {
+          rz = player.pos.z;
+        } else if (!okX && okZ) {
+          rx = player.pos.x;
+        } else {
+          rx = player.pos.x;
+          rz = player.pos.z;
+        }
       }
     }
+
+    const wtLv = state.visitingVillageId ? 5 : (state.worldTree?.level || 0);
+    obstacles.push({ x: 0, z: 0, r: wtLv >= 3 ? 2.45 : 1.75 });
+    obstacles.push({ x: STARTER_CABIN_POS.x, z: STARTER_CABIN_POS.z, r: 2.65 });
+    obstacles.push({ x: SEA_SHOP_POS.x, z: SEA_SHOP_POS.z, r: 2.45 });
+
+    for (const npc of npcEntities) {
+      obstacles.push({ x: npc.mesh.position.x, z: npc.mesh.position.z, r: 0.58 });
+    }
+    if (!state.visitingVillageId) {
+      obstacles.push({ x: SHIPPING_BOX_POS.x, z: SHIPPING_BOX_POS.z, r: 0.92 });
+      for (const stCfg of REFINERY_STATIONS) {
+        obstacles.push({ x: stCfg.pos.x, z: stCfg.pos.z, r: 1.12 });
+      }
+    }
+    for (const tr of treeEntities) {
+      obstacles.push({ x: tr.x, z: tr.z, r: 0.82 });
+    }
+    if (planetRefs?.staticColliders) {
+      for (const sc of planetRefs.staticColliders) {
+        if (sc.kind === 'prop') obstacles.push({ x: sc.x, z: sc.z, r: sc.r || 0.45 });
+      }
+    }
+    for (const placed of state.planetPlaced) {
+      const cat = FURNITURE_CATALOG.find((x) => x.id === placed.catalogId);
+      if (!cat) continue;
+      const sz = cat.size || [1.0, 1.0, 1.0];
+      const rad = cat.isHouseScale ? 2.25 : Math.min(1.35, Math.max(0.45, Math.min(sz[0], sz[2]) * 0.46));
+      obstacles.push({ x: placed.pos[0], z: placed.pos[2], r: rad });
+    }
   }
 
-  for (const placed of state.planetPlaced) {
-    const cat = FURNITURE_CATALOG.find((x) => x.id === placed.catalogId);
-    if (!cat) continue;
-    const sz = cat.size || [1.0, 1.0, 1.0];
-    const rad = cat.isHouseScale ? 2.25 : Math.min(1.35, Math.max(0.45, Math.min(sz[0], sz[2]) * 0.46));
-    pushOutCircle(placed.pos[0], placed.pos[2], rad);
+  // 2회 이완 패스 + 다중 충돌 시 합성 법선 벡터(Combined Escape Normal) 탈출 로직!
+  for (let pass = 0; pass < 2; pass++) {
+    let hitCount = 0;
+    let escNx = 0;
+    let escNz = 0;
+    for (const obs of obstacles) {
+      const minDist = playerR + obs.r;
+      const dx = rx - obs.x;
+      const dz = rz - obs.z;
+      const dSq = dx * dx + dz * dz;
+      if (dSq < minDist * minDist) {
+        hitCount++;
+        const d = Math.sqrt(dSq);
+        if (d < 0.0001) {
+          rz = obs.z + minDist;
+          escNz += 1;
+        } else {
+          const nx = dx / d;
+          const nz = dz / d;
+          const pen = minDist - d;
+          rx += nx * pen;
+          rz += nz * pen;
+          escNx += nx;
+          escNz += nz;
+        }
+      }
+    }
+    if (hitCount >= 2) {
+      const nLen = Math.hypot(escNx, escNz);
+      if (nLen > 0.001) {
+        rx += (escNx / nLen) * 0.04;
+        rz += (escNz / nLen) * 0.04;
+      }
+    }
+    if (hitCount === 0) break;
   }
 
   return { x: rx, z: rz, blocked: false };
 }
 
-// ==================== STEP 1.2: 원정 포털 이동 (북쪽 게이저 ➔ 🏝️ 햇살 부유섬 / 남동쪽 해구 ➔ 🌋 초심해 열수 해구) ====================
-function warpToExpeditionZone(targetZone) {
+// ==================== STEP 1.2 & STEP 3.2: 원정 포털 왕복 안전 착지 (정확한 지면 Y좌표 & 조명/스카이돔/BGM 즉시 동기화) ====================
+function warpToExpeditionZone(targetZone, isEmergencyRescue = false) {
   if (state.visitingVillageId) return;
+  closeAllExclusiveDrawers();
 
   if (targetZone === 'planet') {
     const fromZone = state.currentZone;
     state.currentZone = 'planet';
     state.oxygenPct = 100;
-    if (fromZone === 'sky_island') {
-      player.pos.set(0, getTerrainHeightWorld(0, -17.2), -17.2);
-      player.facingYaw = 0;
-    } else if (fromZone === 'abyss_trench') {
-      player.pos.set(15.2, getTerrainHeightWorld(15.2, 13.6), 13.6);
-      player.facingYaw = -Math.PI * 0.75;
-    } else {
-      player.pos.set(0, getTerrainHeightWorld(0, 5.2), 5.2);
+    document.getElementById('pp-low-o2-vignette')?.classList.add('hidden');
+
+    let landX = 0.0;
+    let landZ = 5.2;
+    let faceYaw = Math.PI;
+    if (!isEmergencyRescue && fromZone === 'sky_island') {
+      landX = 0.0;
+      landZ = -17.0;
+      faceYaw = 0;
+    } else if (!isEmergencyRescue && fromZone === 'abyss_trench') {
+      landX = 14.8;
+      landZ = 13.2;
+      faceYaw = -Math.PI * 0.75;
     }
+
+    const safePos = resolveRigidCollisions(landX, landZ);
+    const landY = getTerrainHeightWorld(safePos.x, safePos.z);
+    player.pos.set(safePos.x, landY, safePos.z);
+    player.facingYaw = faceYaw;
+    camRig.focus.set(safePos.x, landY + 0.92, safePos.z);
+
     rebuildWorld();
     applyAtmosphere();
     ambientAudio.setZoneBiome('aquaria');
     spawnWaterTornadoVFX(player.pos);
     updateHUD();
     saveState();
-    showToast('🌺 중앙 산호 세계수 『아쿠아리아』 안전 결계로 복귀했습니다! (산소 100% 충전)');
+    if (!isEmergencyRescue) {
+      showToast('🌺 중앙 산호 세계수 『아쿠아리아』 안전 결계로 복귀했습니다! (산소 100% 충전)');
+    }
     return;
   }
 
@@ -1215,8 +1323,14 @@ function warpToExpeditionZone(targetZone) {
   }
 
   state.currentZone = targetZone;
-  player.pos.set(0, getTerrainHeightWorld(0, 4.0), 4.0);
-  player.facingYaw = Math.PI;
+  const startX = 0.0;
+  const startZ = targetZone === 'sky_island' ? 8.5 : -8.5;
+  const safeStart = resolveRigidCollisions(startX, startZ);
+  const startY = getTerrainHeightWorld(safeStart.x, safeStart.z);
+  player.pos.set(safeStart.x, startY, safeStart.z);
+  player.facingYaw = targetZone === 'sky_island' ? Math.PI : 0;
+  camRig.focus.set(safeStart.x, startY + 0.92, safeStart.z);
+
   rebuildWorld();
   applyAtmosphere();
   ambientAudio.setZoneBiome(targetZone);
@@ -1225,16 +1339,31 @@ function warpToExpeditionZone(targetZone) {
   saveState();
 
   if (targetZone === 'sky_island') {
-    showToast('🏝️ 수면 상승 물기둥을 타고 『햇살 부유섬』에 상륙했습니다! 태양 호박석과 바람새 황금 깃털을 채집하세요!');
+    showToast('🏝️ 수면 상승 물기둥을 타고 『햇살 부유섬』에 상륙! 산소가 줄어드니 곳곳의 [산소 간헐천]을 활용하세요!');
   } else if (targetZone === 'abyss_trench') {
     const tierNote = (state.oxygenMaskTier >= 2 || state.devMode)
       ? '2단계 프리즘 헬멧 수압 보호 가동!'
-      : '주의: 1단계 마스크는 초심해에서 산소가 빠르게 소모됩니다!';
+      : '주의: 초심해에서는 산소가 빠르게 소모됩니다! [산소 간헐천]을 확인하세요!';
     showToast(`🌋 『심연의 열수 해구』 잠수 성공! (${tierNote})`);
   }
 }
 
-// ==================== STEP 3.1 & STEP 5: 회전 나침반 엠블럼 타이틀 · 남/여 3D 캐릭터 선택 · 산소 게이지 · 1-2-3 농사 · 해류 낚시 UI 마운트 ====================
+// ==================== STEP 2.2: 부족한 재료 위치로 발밑 방향 화살표 & 카메라 즉시 정렬 ====================
+function alignCompassToMissingGoal() {
+  const m = getActiveTrackedMission();
+  const nav = m?.getNavTarget?.(state);
+  if (nav) {
+    camRig.targetYaw = Math.atan2(player.pos.x - nav.x, player.pos.z - nav.z);
+    lastManualLookAt = performance.now();
+    showToast(`🧭 다음 목표 안내: 【${nav.label}】 방향으로 시선과 발밑 화살표를 정렬했어요!`);
+  } else {
+    camRig.targetYaw = Math.atan2(player.pos.x, player.pos.z);
+    showToast('🧭 중앙 아쿠아 산호 세계수 방향으로 정렬했어요!');
+  }
+  updateHUD();
+}
+
+// ==================== UI 마운트 ====================
 function mountUI(hadSave) {
   const container = document.getElementById('game-container');
   if (!container) return;
@@ -1264,7 +1393,10 @@ function mountUI(hadSave) {
   container.innerHTML = `
     <div id="petit-planet-canvas-wrap"></div>
 
-    <!-- STEP 3.1: 『아쿠아리아 (AQUARIA : 산호 세계수의 숨결)』 회전 샴페인 골드 나침반 & 남/여 3D 무대 선택 타이틀 -->
+    <!-- 산소 20% 이하 아쿠아·코랄 경고 맥동 비네트 -->
+    <div id="pp-low-o2-vignette" class="hidden"></div>
+
+    <!-- 타이틀 화면 -->
     <div id="pp-intro-overlay">
       <div id="pp-intro-white-splash">
         <div class="pp-emblem-wrap">
@@ -1281,7 +1413,7 @@ function mountUI(hadSave) {
         </div>
         <div class="pp-intro-badge">💧 BIOLUMINESCENT CORAL KINGDOM &amp; SKY-ISLAND EXPEDITION</div>
         <h1 class="pp-intro-title">아쿠아리아 : 산호 세계수의 숨결</h1>
-        <p class="pp-intro-sub">산소마스크 해금 · 햇살 부유섬 &amp; 초심해 열수 해구 원정 · 4대 전설 유니크 연금술</p>
+        <p class="pp-intro-sub">산소마스크 도면·제작 · 햇살 부유섬 &amp; 초심해 열수 해구 원정 · 4대 전설 유니크 연금술</p>
 
         <div class="pp-gender-stage-row" id="pp-title-gender-row">
           ${genderCardsHtml}
@@ -1296,7 +1428,7 @@ function mountUI(hadSave) {
         </div>
 
         <div id="pp-intro-btn-row" class="hidden">
-          <button type="button" id="pp-btn-new-game" class="pp-intro-cta new-game">💧 아쿠아리아 탐험 시작 (새 게임)</button>
+          <button type="button" id="pp-btn-new-game" class="pp-intro-cta new-game">🌱 새 해저 성소 개척하기</button>
           ${hadSave ? `<button type="button" id="pp-btn-continue-game" class="pp-intro-cta continue-game">▶️ 이어서 하기</button>` : ''}
         </div>
       </div>
@@ -1304,32 +1436,38 @@ function mountUI(hadSave) {
 
     <!-- 진주 자개 플로팅 HUD -->
     <div id="pp-hud-root">
-      <!-- 좌상단: 골드 · 레벨 · 실시간 산소 게이지(💧 O₂ 100%) · 물뿌리개 · 산호 세계수 · [🛠️ DEV] -->
       <div class="pp-hud-top-left">
         <div class="pp-stat-row">
-          <div class="pp-stat-pill">🪙 <span id="pp-coin-val" class="gold-txt">0</span> G</div>
+          <div class="pp-stat-pill">💰 <span id="pp-coin-val" class="gold-txt">0</span> G</div>
           <div class="pp-stat-pill">🌺 Lv.<span id="pp-lv-val">1</span></div>
           <div class="pp-stat-pill hidden" id="pp-o2-ring-pill" title="실시간 산소 잔량 게이지">💧 O₂ <span id="pp-o2-val">100%</span></div>
+          <button type="button" id="pp-o2-potion-btn" class="hidden" title="산소 리필 포션 즉시 사용 (+55% O₂)">💧 포션 ×<span id="pp-o2-potion-cnt">0</span></button>
           <div class="pp-stat-pill empty" id="pp-water-gauge-pill" title="소라 물뿌리개 정제 생명수 잔량">💧 <span id="pp-water-val">0/5</span></div>
           <div class="pp-stat-pill pp-interactive" id="pp-tree-title-pill" style="cursor:pointer;">🌺 <span id="pp-wt-short">빈 산호 제단</span></div>
           <button type="button" id="pp-btn-dev-toggle" title="전 재료 99개 & 산소마스크 1·2단계 즉시 해금">🛠️ DEV: OFF</button>
         </div>
 
-        <div id="pp-mission-tracker" class="pp-mission-guide pp-interactive" title="임무 & 스타 오더 열기 (J)">
+        <!-- STEP 2.2: 마일스톤 단계별 체크리스트(① · ② · ③) & 진행률(%) -->
+        <div id="pp-mission-tracker" class="pp-mission-guide pp-interactive" title="클릭 시 부족한 재료 방향으로 안내 (J: 전체 노트)">
           <div class="pp-mission-pin-bar">
             <span class="pp-mission-note-chip">🧭</span>
             <span style="font-size:11px;font-weight:900;color:#E0FBFC;" id="pp-zone-chip-lbl">심해 성소 · 아쿠아리아</span>
+            <span style="font-size:11px;font-weight:900;color:#F4D35E;" id="pp-mission-pct-lbl">0%</span>
+          </div>
+          <div class="pp-mission-prog-wrap">
+            <div class="pp-mission-prog-fill" id="pp-mission-prog-fill" style="width:0%;"></div>
           </div>
           <div class="pp-mission-float-lines">
-            <span id="pp-mission-txt">해수 정제 &amp; 산호 세계수 새싹 깨우기</span>
-            <span class="pp-mission-sub-hint"><span class="pp-mission-j-key">J</span> 임무 · ⭐ 스타 오더 보기</span>
+            <span id="pp-mission-txt">해수 여과 &amp; 진주 산호 새싹 깨우기</span>
+            <div class="pp-mission-sub-checklist" id="pp-mission-sub-list"></div>
+            <span class="pp-mission-sub-hint"><span class="pp-mission-j-key">J</span> 전체 마일스톤 &amp; ⭐ 스타 오더 열기 · 클릭 시 방향 안내</span>
           </div>
         </div>
       </div>
 
-      <!-- 우상단 메달리온: 포포 마켓 · 유니크 공방 · BGM · 이웃 왕국 · 3D 도감 · 가방 · 설정 -->
+      <!-- 우상단 메달리온 -->
       <div class="pp-hud-top-right">
-        <button type="button" id="pp-top-shop" class="pp-top-icon-btn pastel-peach" title="포포의 대합조개 마켓 & 산소마스크 (P)">
+        <button type="button" id="pp-top-shop" class="pp-top-icon-btn pastel-peach" title="포포의 대합조개 마켓 & 산소마스크 도면 (P)">
           <div class="pp-top-medallion"><span class="kcap">P</span><span class="ico">🐚</span></div>
           <span class="lbl">포포 마켓</span>
         </button>
@@ -1359,10 +1497,9 @@ function mountUI(hadSave) {
         </button>
       </div>
 
-      <!-- 캐릭터 머리 옆 플로팅 산소 배지 -->
       <div id="pp-head-o2-badge" class="hidden">💧 O₂ 100%</div>
 
-      <!-- STEP 5.1: 좌측 세로 『1(조개삽) - 2(해초 씨앗) - 3(소라 물뿌리개)』 원형 스텝 바 -->
+      <!-- 좌측 세로 1-2-3 농사 스텝 바 -->
       <div id="pp-farm-step-bar" class="hidden">
         <button type="button" class="pp-farm-step-node" data-farm-step="shovel" title="1단계: 조개 모종삽 경작">
           <span class="step-num">1</span>
@@ -1378,26 +1515,24 @@ function mountUI(hadSave) {
         </button>
       </div>
 
-      <!-- STEP 5.2: 우측 [🌺 산호 나무 흔들기] 크림 알약 버튼 -->
       <button type="button" id="pp-tree-shake-pill" class="hidden">🌺 산호 나무 흔들기</button>
 
-      <!-- STEP 5.2: 심해 해류 홀드 텐션 낚시 HUD -->
+      <!-- STEP 2.3: 어종 등급별 반항 패턴(Pull-back Tension) 해류 낚시 HUD -->
       <div id="pp-fish-tension-hud" class="hidden">
-        <div class="pp-fish-gold-banner">잘하셨어요! 꾹 길게 눌러서 심해어를 낚아 올려 보세요!</div>
+        <div class="pp-fish-gold-banner" id="pp-fish-grade-banner">잘하셨어요! 꾹 길게 눌러서 심해어를 낚아 올려 보세요!</div>
+        <div class="pp-fish-surge-badge calm" id="pp-fish-surge-badge">✨ 잔잔한 해류 타이밍! 지금 길게 당기세요!</div>
         <button type="button" class="pp-fish-tension-ring" id="pp-fish-reel-btn">
           <div class="pp-fish-tension-fill" id="pp-fish-tension-fill"></div>
-          <span class="pp-fish-tension-txt" id="pp-fish-tension-pct">💧 25%</span>
+          <span class="pp-fish-tension-txt" id="pp-fish-tension-pct">💧 24%</span>
         </button>
       </div>
 
-      <!-- 이웃 왕국 방문 배너 -->
       <div id="pp-neighbor-visit-banner" class="hidden">
         <span id="pp-nv-label">🌺 이웃 심해 왕국 방문 중</span>
         <button type="button" id="pp-btn-cheer-village" class="pp-btn pp-btn-butter" style="padding:4px 11px;font-size:11.5px;">💛 응원하기</button>
         <button type="button" id="pp-btn-return-home" class="pp-btn pp-btn-sage" style="padding:4px 11px;font-size:11.5px;">🌺 내 아쿠아리아 복귀</button>
       </div>
 
-      <!-- NPC & 코코 가이드 대화창 -->
       <div id="pp-coco-dialog" class="hidden">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
           <span id="pp-npc-dialog-badge" style="background:linear-gradient(135deg,#90F1EF,#F4D35E);color:#143642;font-size:11.5px;font-weight:900;padding:3px 12px;border-radius:999px;">🌺 초롱아귀 정령 가이드 · 코코 (Coco)</span>
@@ -1409,10 +1544,8 @@ function mountUI(hadSave) {
         </div>
       </div>
 
-      <!-- 목표 지점 바운스 거리 배지 -->
       <div id="pp-quest-beacon-tag" class="hidden">▼ 15m · 목표</div>
 
-      <!-- 월드 타겟 마커 & STEP 5.1 해초 농사 캡슐 카드 -->
       <div id="pp-target-marker" class="hidden">
         <div class="pp-tm-ring"><div class="pp-tm-dot"></div></div>
         <div id="pp-interact-prompt">상호작용</div>
@@ -1422,7 +1555,6 @@ function mountUI(hadSave) {
         <div id="pp-crop-float-main">⏱ 1일 | <span class="mint-hl">진주 해초 모종</span> · · · · · 수확: 1/1</div>
       </div>
 
-      <!-- 포토 모드 슬라이더 -->
       <div id="pp-photo-mode-bar" class="hidden">
         <span style="font-size:12.5px;font-weight:900;color:#0077B6;">📷 포토 줌</span>
         <button type="button" id="pp-photo-zoom-out" class="pp-photo-preset-btn" title="축소">🔍 -</button>
@@ -1435,19 +1567,17 @@ function mountUI(hadSave) {
         <button type="button" id="pp-photo-exit-btn" class="pp-btn pp-btn-sage" style="border-radius:999px;padding:5px 13px;font-size:11.5px;">✕ 닫기</button>
       </div>
 
-      <!-- 중앙 아쿠아 산호 세계수 퀵 바 -->
       <div id="pp-wish-quick-bar" class="hidden">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
           <strong id="pp-wq-title" style="font-size:13px;color:#0077B6;">🌺 빈 산호 제단</strong>
           <span id="pp-wq-exp" style="font-size:11.5px;font-weight:800;color:#28857A;">💧 생명수 0/5</span>
         </div>
         <div style="display:flex;gap:7px;flex-wrap:wrap;">
-          <button type="button" id="pp-wq-water-btn" class="pp-btn pp-btn-sage" style="padding:5px 12px;font-size:12px;">🌺 산호 씨앗 심기 / 💧 정제 생명수 주기</button>
-          <button type="button" id="pp-wq-dna-btn" class="pp-btn pp-btn-butter" style="padding:5px 12px;font-size:12px;">🧪 공명 영양 투입</button>
+          <button type="button" id="pp-wq-water-btn" class="pp-btn pp-btn-sage" style="padding:5px 12px;font-size:12px;">🌺 산호 씨앗 심기 / 💧 정제 생명수 급수</button>
+          <button type="button" id="pp-wq-dna-btn" class="pp-btn pp-btn-butter" style="padding:5px 12px;font-size:12px;">🧪 복합 재료 투입</button>
         </div>
       </div>
 
-      <!-- 소라 산호 하우스 & 2층 크리스탈 해저 궁전 증축 바 -->
       <div id="pp-build-infuse-bar" class="hidden">
         <div style="display:flex;justify-content:space-between;align-items:center;">
           <strong id="pp-bi-title" style="font-size:12.5px;color:#1D3557;">🐚 소라 산호 아틀리에</strong>
@@ -1465,7 +1595,6 @@ function mountUI(hadSave) {
         </div>
       </div>
 
-      <!-- 좌하단: 조이스틱 + [📷 포토] · [🧭 나침반/조감도] · [🌺 아쿠아리아 복귀] -->
       <div id="pp-joystick-zone">
         <div id="pp-joy-base"><div id="pp-joy-knob"></div></div>
       </div>
@@ -1476,7 +1605,6 @@ function mountUI(hadSave) {
         <button type="button" id="pp-btn-zone-toggle" class="pp-mini-pill-btn hidden">🌺 아쿠아리아로 복귀</button>
       </div>
 
-      <!-- 우하단: [🌊 코디·마스크] · [🔨 꾸미기] + 도구링 + 메인 액션 -->
       <div id="pp-right-cluster" class="pp-hud-bottom-right">
         <div style="display:flex;gap:6px;align-items:center;margin-right:2px;">
           <button type="button" id="pp-btn-mini-wardrobe" class="pp-mini-pill-btn">🌊 수중 코디</button>
@@ -1493,7 +1621,6 @@ function mountUI(hadSave) {
         </button>
       </div>
 
-      <!-- 진주 자개 [🔨 꾸미기] 독 -->
       <div id="pp-builder-dock" class="hidden">
         <div class="pp-bd-header">
           <div class="pp-bd-tabs" id="pp-bd-tabs"></div>
@@ -1508,13 +1635,11 @@ function mountUI(hadSave) {
       </div>
     </div>
 
-    <!-- 8방향 도구 링 -->
     <div id="pp-radial-wheel-overlay">
       <div class="pp-radial-ring">${radialSlotsHtml}</div>
       <div id="pp-radial-center-pill">✋ 맨손</div>
     </div>
 
-    <!-- STEP 1.1: 풀스크린 다크 블러 + 아쿠아 God-Ray 360° 3D 산소마스크 & 도구 해금 쇼케이스 -->
     <div id="pp-tool-unlock-modal" class="hidden">
       <div class="pp-godray-wheel"></div>
       <div class="pp-unlock-badge-top" id="pp-unlock-top-badge">✨ NEW GEAR UNLOCKED</div>
@@ -1523,7 +1648,6 @@ function mountUI(hadSave) {
       <button type="button" id="pp-btn-unlock-confirm">🤿 즉시 착용하기</button>
     </div>
 
-    <!-- 진주 자개 크림(#F7F5EE) 모눈종이 드로어 모달 -->
     <div id="pp-modal-subapp" class="pp-modal-backdrop hidden">
       <div class="pp-modal-panel">
         <div class="pp-modal-head">
@@ -1544,7 +1668,6 @@ function mountUI(hadSave) {
       </div>
     </div>
 
-    <!-- STEP 6: 수중 해류 의상·산소마스크 피팅룸 스튜디오 (4종 프리뷰 버튼 완비!) -->
     <div id="pp-dressup-studio" class="hidden">
       <canvas id="pp-dressup-canvas"></canvas>
       <div class="pp-du-top-wrap">
@@ -1582,7 +1705,7 @@ function mountUI(hadSave) {
   `;
 }
 
-// ==================== Three.js 초기화 (심해 수중 빛기둥 & WebGLRenderTarget 3D 카드 엔진 연결) ====================
+// ==================== Three.js 초기화 ====================
 function initThree() {
   const wrap = document.getElementById('petit-planet-canvas-wrap');
   const vp = getLogicalViewport();
@@ -1598,8 +1721,10 @@ function initThree() {
   const dbgExt = glCtx.getExtension('WEBGL_debug_renderer_info');
   const renStr = dbgExt ? String(glCtx.getParameter(dbgExt.UNMASKED_RENDERER_WEBGL) || '') : '';
   const isSwiftShader = /swiftshader|llvmpipe|software/i.test(renStr);
+  const initPR = isSwiftShader ? 1 : Math.min(window.devicePixelRatio || 1, 2);
 
-  renderer.setPixelRatio(isSwiftShader ? 1 : Math.min(window.devicePixelRatio || 1, 2));
+  renderer.userData = { isSwiftShader };
+  renderer.setPixelRatio(initPR);
   renderer.setSize(vp.width, vp.height);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -1608,7 +1733,6 @@ function initThree() {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   wrap.appendChild(renderer.domElement);
 
-  // 모든 드로어·타이틀 160x190 실시간 3D .glb 카드가 단일 렌더러 공유!
   attachSharedRendererFor3DCards(renderer);
 
   const pmrem = new THREE.PMREMGenerator(renderer);
@@ -1647,7 +1771,6 @@ function initThree() {
   rimLight.position.set(-24, 18, -26);
   scene.add(rimLight);
 
-  // 수중 은은한 부유 진주 물방울 입자 56개
   const pCnt = 56;
   const pArr = new Float32Array(pCnt * 3);
   for (let i = 0; i < pCnt; i++) {
@@ -1679,6 +1802,8 @@ function initThree() {
 
   if (!isSwiftShader) {
     composer = new EffectComposer(renderer);
+    composer.setPixelRatio(initPR);
+    composer.setSize(vp.width, vp.height);
     composer.addPass(new RenderPass(scene, camera));
     const bloom = new UnrealBloomPass(new THREE.Vector2(vp.width, vp.height), 0.16, 0.40, 0.88);
     composer.addPass(bloom);
@@ -1699,13 +1824,19 @@ function initThree() {
 function onResize() {
   if (!renderer || !camera) return;
   const vp = getLogicalViewport();
+  const pr = renderer.userData?.isSwiftShader ? 1 : Math.min(window.devicePixelRatio || 1, 2);
   camera.aspect = vp.width / Math.max(1, vp.height);
   camera.updateProjectionMatrix();
+  renderer.setPixelRatio(pr);
   renderer.setSize(vp.width, vp.height);
-  composer?.setSize(vp.width, vp.height);
+  if (composer) {
+    composer.setPixelRatio(pr);
+    composer.setSize(vp.width, vp.height);
+  }
   if (dressupStudio?.renderer) {
     dressupStudio.camera.aspect = vp.width / Math.max(1, vp.height);
     dressupStudio.camera.updateProjectionMatrix();
+    dressupStudio.renderer.setPixelRatio(pr);
     dressupStudio.renderer.setSize(vp.width, vp.height);
   }
 }
@@ -1735,7 +1866,7 @@ function applyAtmosphere() {
   skyDomeMesh.material.needsUpdate = true;
 }
 
-// ==================== 아쿠아리아 · 햇살 부유섬 · 초심해 열수 해구 · 실내 궁전 월드 빌더 ====================
+// ==================== 월드 빌더 ====================
 function rebuildWorld() {
   if (!scene) return;
   if (worldGroup) scene.remove(worldGroup);
@@ -1776,7 +1907,7 @@ function rebuildWorld() {
     return;
   }
 
-  // ==================== 🏝️ 원정지 1: 수면 위 『햇살 부유섬 (Sky-Surface Island)』 ====================
+  // 🏝️ 원정지 1: 햇살 부유섬
   if (state.currentZone === 'sky_island') {
     skyIslandRefs = buildSkySurfaceIslandZoneMesh();
     worldGroup.add(skyIslandRefs.root);
@@ -1790,6 +1921,7 @@ function rebuildWorld() {
       { id: 'sky_fruit_1', kind: 'mineral_vein', mineralType: 'solar_devil_fruit', x: -10.4, z: 0.6 }
     ];
     for (const sn of skyNodes) {
+      if (pendingRespawns.some((r) => r.zone === 'sky_island' && r.id === sn.id)) continue;
       const m = buildMineralVeinMesh(sn.id, sn.mineralType);
       m.position.set(sn.x, getTerrainHeightWorld(sn.x, sn.z), sn.z);
       worldGroup.add(m);
@@ -1803,7 +1935,7 @@ function rebuildWorld() {
     return;
   }
 
-  // ==================== 🌋 원정지 2: 초심해 『심연의 열수 해구 (Abyssal Trench)』 ====================
+  // 🌋 원정지 2: 초심해 열수 해구
   if (state.currentZone === 'abyss_trench') {
     abyssTrenchRefs = buildAbyssalTrenchZoneMesh();
     worldGroup.add(abyssTrenchRefs.root);
@@ -1817,13 +1949,13 @@ function rebuildWorld() {
       { id: 'abyss_magma_1', kind: 'mineral_vein', mineralType: 'abyss_magma_crystal', x: 0.0, z: -7.4 }
     ];
     for (const an of abyssNodes) {
+      if (pendingRespawns.some((r) => r.zone === 'abyss_trench' && r.id === an.id)) continue;
       const m = buildMineralVeinMesh(an.id, an.mineralType);
       m.position.set(an.x, 0, an.z);
       worldGroup.add(m);
       resourceNodes.push({ ...an, mesh: m });
     }
 
-    // 초심해 전용 발광 초롱심해어 어군
     for (const [idx, fx] of [-7.5, 0.0, 7.5].entries()) {
       const id = `abyss_fish_${idx}`;
       const fz = 11.2 + (idx % 2) * 1.4;
@@ -1840,7 +1972,7 @@ function rebuildWorld() {
     return;
   }
 
-  // ==================== 🌺 메인 심해 산호 왕국 『아쿠아리아 (AQUARIA)』 ====================
+  // 🌺 메인 심해 산호 왕국 아쿠아리아
   zoneToggleBtn?.classList.add('hidden');
 
   let activeWt = state.worldTree;
@@ -1856,28 +1988,23 @@ function rebuildWorld() {
     }
   }
 
-  // 1) 해초 벨벳 해저 바닥(Caustics) + 세로 홈 샌드스톤 & 오버행잉 산호 입술 절벽
   planetRefs = buildPlanetTerrainMesh(state.terrain);
   worldGroup.add(planetRefs.root);
 
-  // 2) 산소 방울 결계 돔 & 북쪽 물기둥 게이저(0, -20.8) & 남동쪽 초심해 열수 해구(18.2, 15.6)
   const oxyUnlocked = state.devMode || (state.oxygenMaskTier || 0) >= 1;
   oxygenPortalRig = buildOxygenBarrierAndPortals(oxyUnlocked);
   worldGroup.add(oxygenPortalRig);
 
-  // 3) 심해 스카이돔 유영 생물 (거대 대왕고래 · 소환 황금 대왕고래 · 만타가오리 · 발광 해파리 떼)
   skyCreaturesRig = buildUnderwaterSkyCreaturesRig();
   if (goldenWhaleSummonTimer > 0 && skyCreaturesRig.userData?.goldenWhale) {
     skyCreaturesRig.userData.goldenWhale.visible = true;
   }
   worldGroup.add(skyCreaturesRig);
 
-  // 4) 정중앙 단 1그루 주인공 『아쿠아 산호 세계수 (coral_world_tree.glb)』(화려함 10 · 2.8배 스케일)
   worldTreeMesh = buildCustomWorldTreeMesh(activeWt);
   worldTreeMesh.position.set(0, getTerrainHeightWorld(0, 0), 0);
   worldGroup.add(worldTreeMesh);
 
-  // 5) 3종 정제·연금술 설비 & 포포 대합조개 마켓 건물(sea_shop.glb)
   if (!state.visitingVillageId) {
     for (const stCfg of REFINERY_STATIONS) {
       const stm = buildRefineryStationMesh(stCfg);
@@ -1894,7 +2021,6 @@ function rebuildWorld() {
   seaShopMesh.rotation.y = -0.36;
   worldGroup.add(seaShopMesh);
 
-  // 6) 심해 전용 3D NPC 4종 (초롱아귀 코코 · 해달 상인 포포 · 아기 바다거북 토토 · 덤보문어 루루)
   for (const npcCfg of ABYSSAL_NPCS) {
     const nm = buildAbyssalNPCMesh(npcCfg);
     const ny = getTerrainHeightWorld(npcCfg.pos.x, npcCfg.pos.z);
@@ -1909,7 +2035,6 @@ function rebuildWorld() {
   shippingBoxMesh.rotation.y = 0.55;
   worldGroup.add(shippingBoxMesh);
 
-  // 7) 소라 산호 하우스(shell_house.glb) & 2층 크리스탈 해저 궁전 진화
   const hx = STARTER_CABIN_POS.x;
   const hz = STARTER_CABIN_POS.z;
   const hy = getTerrainHeightWorld(hx, hz);
@@ -1924,17 +2049,14 @@ function rebuildWorld() {
   cabinHouseMesh.rotation.y = 0.22;
   worldGroup.add(cabinHouseMesh);
 
-  // 8) 폭신한 해저 진흙 쿠션 밭
   for (const plot of state.cropPlots) {
     mountCropPlot(plot);
   }
 
-  // 9) 주변 해초·말미잘 나무(화려함 3) + 소용돌이 심해 열매(fruit_abyss_swirl.glb)
   state.plantedTrees.forEach((tr) => {
     mountTreeEntity(tr);
   });
 
-  // 10) 채집 포인트 & 심해어 실루엣 스폰
   const scoopXs = [-8.0, 0.0, 8.0];
   scoopXs.forEach((sx, i) => {
     const id = `scoop_${i}`;
@@ -1945,52 +2067,44 @@ function rebuildWorld() {
     resourceNodes.push({ id, kind: 'seawater_scoop', mesh: m, x: sx, z: sz, infinite: true });
   });
 
-  const sandXs = [-11.0, -5.8, -1.2, 5.4, 11.2];
-  sandXs.forEach((sx, i) => {
-    const id = `sand_${i}`;
-    const sz = getOrganicShorelineZ(sx) - 1.25;
-    const m = buildSandMoundMesh(id);
-    m.position.set(sx, getTerrainHeightWorld(sx, sz), sz);
+  const spawnOrSkipIfRespawning = (spec) => {
+    if (pendingRespawns.some((r) => r.zone === 'planet' && r.id === spec.id)) return;
+    const m = spec.kind === 'mineral_vein'
+      ? buildMineralVeinMesh(spec.id, spec.mineralType)
+      : spec.kind === 'sand_spot'
+        ? buildSandMoundMesh(spec.id)
+        : spec.kind === 'wildflower_spot'
+          ? buildWildflowerNodeMesh(spec.id)
+          : buildTwigNodeMesh(spec.id);
+    m.position.set(spec.x, getTerrainHeightWorld(spec.x, spec.z), spec.z);
+    if (spec.rotY) m.rotation.y = spec.rotY;
     worldGroup.add(m);
-    resourceNodes.push({ id, kind: 'sand_spot', mesh: m, x: sx, z: sz });
+    resourceNodes.push({ ...spec, mesh: m });
+  };
+
+  [-11.0, -5.8, -1.2, 5.4, 11.2].forEach((sx, i) => {
+    spawnOrSkipIfRespawning({ id: `sand_${i}`, kind: 'sand_spot', x: sx, z: getOrganicShorelineZ(sx) - 1.25 });
   });
 
-  const twigCoords = [[-4.2, 4.0], [4.4, 3.8], [-2.8, -3.6], [5.2, -3.4], [-7.8, 0.9]];
-  twigCoords.forEach(([tx, tz], i) => {
-    const id = `twig_${i}`;
-    const m = buildTwigNodeMesh(id);
-    m.position.set(tx, getTerrainHeightWorld(tx, tz), tz);
-    m.rotation.y = i * 1.1;
-    worldGroup.add(m);
-    resourceNodes.push({ id, kind: 'twig_spot', mesh: m, x: tx, z: tz });
+  [[-4.2, 4.0], [4.4, 3.8], [-2.8, -3.6], [5.2, -3.4], [-7.8, 0.9], [7.2, -1.2]].forEach(([tx, tz], i) => {
+    spawnOrSkipIfRespawning({ id: `twig_${i}`, kind: 'twig_spot', x: tx, z: tz, rotY: i * 1.1 });
   });
 
-  const flowerCoords = [[-3.8, -7.8], [4.4, -7.8], [8.8, -6.8], [3.4, 5.8], [-5.6, 5.6]];
-  flowerCoords.forEach(([fx, fz], i) => {
-    const id = `wflower_${i}`;
-    const m = buildWildflowerNodeMesh(id);
-    m.position.set(fx, getTerrainHeightWorld(fx, fz), fz);
-    worldGroup.add(m);
-    resourceNodes.push({ id, kind: 'wildflower_spot', mesh: m, x: fx, z: fz });
+  [[-3.8, -7.8], [4.4, -7.8], [8.8, -6.8], [3.4, 5.8], [-5.6, 5.6], [1.2, -5.8]].forEach(([fx, fz], i) => {
+    spawnOrSkipIfRespawning({ id: `wflower_${i}`, kind: 'wildflower_spot', x: fx, z: fz });
   });
 
-  const veinSpecs = [
+  [
     { x: -16.5, z: -15.8, type: 'raw_star_ore' },
     { x: -5.4, z: -16.8, type: 'raw_moonstone_ore' },
     { x: 15.8, z: -15.6, type: 'raw_amber_ore' },
     { x: -19.2, z: -5.5, type: 'raw_star_ore' },
     { x: 19.6, z: -5.8, type: 'raw_moonstone_ore' }
-  ];
-  veinSpecs.forEach((v, i) => {
-    const id = `vein_${i}`;
-    const m = buildMineralVeinMesh(id, v.type);
-    m.position.set(v.x, getTerrainHeightWorld(v.x, v.z), v.z);
-    worldGroup.add(m);
-    resourceNodes.push({ id, kind: 'mineral_vein', mineralType: v.type, mesh: m, x: v.x, z: v.z });
+  ].forEach((v, i) => {
+    spawnOrSkipIfRespawning({ id: `vein_${i}`, kind: 'mineral_vein', mineralType: v.type, x: v.x, z: v.z });
   });
 
-  const fishXs = [-11.5, -4.8, 2.2, 8.6, 14.2];
-  fishXs.forEach((fx, i) => {
+  [-11.5, -4.8, 2.2, 8.6, 14.2].forEach((fx, i) => {
     const id = `fish_${i}`;
     const fz = getOrganicShorelineZ(fx) + 4.8 + (i % 2) * 1.2;
     const wy = -0.30;
@@ -2098,7 +2212,7 @@ function refreshAvatarVisuals() {
   }
 }
 
-// ==================== STEP 1.3 & STEP 5: 3D 수중 파티클 · 부력 낙하 · 연금술 정면 클로즈업 컷신 ====================
+// ==================== 3D VFX ====================
 function triggerPlayerAction(type, duration = 0.82) {
   player.actionType = type;
   player.actionDuration = duration;
@@ -2139,7 +2253,7 @@ function spawnFootstepBubbleTrail(pos, isRoyalSet = false) {
   fxParticles.push({
     mesh: m,
     vel: new THREE.Vector3((Math.random() - 0.5) * 0.4, 0.95 + Math.random() * 0.65, (Math.random() - 0.5) * 0.4),
-    gravity: -0.35, // 수중 부력으로 위로 보글보글 상승!
+    gravity: -0.35,
     spin: isRoyalSet ? 5.0 : 0,
     life: 0.72
   });
@@ -2185,8 +2299,8 @@ function spawnVolumetricWaterPourVFX(fromPos, toPos) {
   const dropGeo = new THREE.SphereGeometry(0.05, 6, 6);
   const aquaCols = ['#90F1EF', '#48CAE4', '#E0FBFC', '#FFFFFF'];
 
-  for (let i = 0; i < 96; i++) {
-    const frac = i / 96;
+  for (let i = 0; i < 84; i++) {
+    const frac = i / 84;
     const spreadAng = (Math.random() - 0.5) * 0.82;
     const cosA = Math.cos(spreadAng);
     const sinA = Math.sin(spreadAng);
@@ -2224,8 +2338,8 @@ function spawnSeawaterScoopVFX(pos) {
   spawnShockwaveRing(pos, '#48CAE4', 0.3, 3.0, 0.85, 0.12);
   spawnShockwaveRing(pos, '#FFFFFF', 0.2, 2.1, 0.65, 0.15);
   const foamGeo = new THREE.SphereGeometry(0.07, 8, 8);
-  for (let i = 0; i < 32; i++) {
-    const a = (i / 32) * Math.PI * 2;
+  for (let i = 0; i < 28; i++) {
+    const a = (i / 28) * Math.PI * 2;
     const m = new THREE.Mesh(
       foamGeo,
       new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? '#90F1EF' : '#FFFFFF', transparent: true, opacity: 0.92 })
@@ -2242,20 +2356,19 @@ function spawnSeawaterScoopVFX(pos) {
   ambientAudio.playSoftChime(587.33);
 }
 
-// 작업대/정제기 가동 시 주인공 정면 클로즈업 + 망치질·융합 빛기둥 연출!
 function spawnStationRefineryVFX(stationId, accentHex = '#48CAE4') {
   const stm = stationMeshes.get(stationId);
   const basePos = stm ? stm.position.clone() : player.pos.clone();
-  selectQuickTool('hammer', true);
+  if (isToolUnlocked('hammer')) selectQuickTool('hammer', true);
   player.facingYaw = Math.atan2(basePos.x - player.pos.x, basePos.z - player.pos.z);
-  triggerPlayerAction('alchemy_forge', 1.15);
-  alchemyCloseupTimer = 1.25;
+  triggerPlayerAction('alchemy_forge', 1.10);
+  alchemyCloseupTimer = 1.15;
   alchemyCloseupTarget.copy(player.pos).lerp(basePos, 0.38);
 
   spawnShockwaveRing(basePos, accentHex, 0.4, 3.4, 0.92, 0.20);
   const orbGeo = new THREE.OctahedronGeometry(0.085, 0);
-  for (let i = 0; i < 42; i++) {
-    const frac = i / 42;
+  for (let i = 0; i < 36; i++) {
+    const frac = i / 36;
     const ang = frac * Math.PI * 5;
     const rad = 0.88 * (1 - frac * 0.45);
     const m = new THREE.Mesh(
@@ -2282,8 +2395,8 @@ function spawnStationRefineryVFX(stationId, accentHex = '#48CAE4') {
 function triggerUniqueAlchemyCutscene(recipe) {
   const stm = stationMeshes.get('workbench');
   const basePos = stm ? stm.position.clone() : player.pos.clone();
-  selectQuickTool('hammer', true);
-  player.facingYaw = camRig.yaw; // 카메라 정면을 바라보며 황금 연금술 세리머니!
+  if (isToolUnlocked('hammer')) selectQuickTool('hammer', true);
+  player.facingYaw = camRig.yaw;
   triggerPlayerAction('alchemy_forge', 1.75);
   alchemyCloseupTimer = 1.85;
   alchemyCloseupTarget.copy(player.pos);
@@ -2380,7 +2493,7 @@ function spawnCoralLeafAndBubbleStormVFX(treePos, isGoldTree = false) {
     ? ['#F4D35E', '#FFF3B0', '#FFB703', '#FFFFFF']
     : ['#38A395', '#80FFDB', '#FF9F9B', '#CAF0F8'];
 
-  for (let i = 0; i < 42; i++) {
+  for (let i = 0; i < 36; i++) {
     const bm = new THREE.Mesh(
       bubbleGeo,
       new THREE.MeshBasicMaterial({
@@ -2398,7 +2511,7 @@ function spawnCoralLeafAndBubbleStormVFX(treePos, isGoldTree = false) {
     fxParticles.push({
       mesh: bm,
       vel: new THREE.Vector3((Math.random() - 0.5) * 2.8, 0.8 + Math.random() * 1.4, (Math.random() - 0.5) * 2.8),
-      gravity: 1.4, // 수중 부력으로 천천히 흩날림!
+      gravity: 1.4,
       life: 1.15
     });
   }
@@ -2407,7 +2520,7 @@ function spawnCoralLeafAndBubbleStormVFX(treePos, isGoldTree = false) {
 function spawnCrystalMineShatterVFX(pos, hex = '#48CAE4') {
   spawnShockwaveRing(pos, hex, 0.35, 3.0, 0.75, 0.18);
   const shardGeo = new THREE.OctahedronGeometry(0.11, 0);
-  for (let i = 0; i < 30; i++) {
+  for (let i = 0; i < 28; i++) {
     const m = new THREE.Mesh(
       shardGeo,
       new THREE.MeshBasicMaterial({
@@ -2431,8 +2544,8 @@ function spawnCrystalMineShatterVFX(pos, hex = '#48CAE4') {
 function spawnWaterTornadoVFX(pos) {
   spawnShockwaveRing(pos, '#48CAE4', 0.4, 3.6, 0.92, 0.15);
   const dropGeo = new THREE.SphereGeometry(0.08, 8, 8);
-  for (let i = 0; i < 48; i++) {
-    const frac = i / 48;
+  for (let i = 0; i < 42; i++) {
+    const frac = i / 42;
     const ang = frac * Math.PI * 7;
     const rad = 0.22 + frac * 1.05;
     const m = new THREE.Mesh(
@@ -2476,7 +2589,6 @@ function spawnWorldTreeNutrientParticles(hex = '#80FFDB') {
   }
 }
 
-// STEP 5.2: 수중 부력(Buoyancy)을 받아 둥실둥실 천천히 내려와 바닥에서 통통 튀어 오르는 소용돌이 열매 드롭!
 function spawnBuoyantPoppingDrop(originPos, colorHex = '#7209B7', isLog = true) {
   let dropMesh;
   if (!isLog) {
@@ -2496,13 +2608,13 @@ function spawnBuoyantPoppingDrop(originPos, colorHex = '#7209B7', isLog = true) 
     vx: Math.cos(ang) * spd,
     vy: isLog ? 2.6 : 1.6,
     vz: Math.sin(ang) * spd,
-    gravity: isLog ? 4.8 : 2.5, // 수중 부력으로 천천히 포물선 낙하!
+    gravity: isLog ? 4.8 : 2.5,
     age: 0,
     maxAge: 1.45
   });
 }
 
-// ==================== STEP 1.1: 풀스크린 다크 블러 + 아쿠아 God-Ray 360° 산소마스크 / 도구 해금 쇼케이스 ====================
+// ==================== God-Ray 360° 산소마스크 / 도구 해금 쇼케이스 ====================
 function ensureToolUnlockStage() {
   if (toolUnlockStage) return toolUnlockStage;
   const canvas = document.getElementById('pp-tool-unlock-canvas');
@@ -2547,6 +2659,7 @@ function ensureToolUnlockStage() {
 }
 
 function showOxygenGearUnlockCelebration(gearCfg) {
+  closeAllExclusiveDrawers();
   const modal = document.getElementById('pp-tool-unlock-modal');
   const badgeEl = document.getElementById('pp-unlock-top-badge');
   const titleEl = document.getElementById('pp-unlock-title');
@@ -2557,7 +2670,7 @@ function showOxygenGearUnlockCelebration(gearCfg) {
   if (stg) {
     while (stg.holder.children.length) stg.holder.remove(stg.holder.children[0]);
     const inst = instantiateGLB(gearCfg.glbKey, 1.0);
-    const meshObj = inst ? inst.wrapper : new THREE.Mesh(new THREE.SphereGeometry(0.5, 24, 18), new THREE.MeshPhysicalMaterial({ color: '#48CAE4', transmission: 0.7, transparent: true }));
+    const meshObj = inst ? inst.wrapper : new THREE.Mesh(new THREE.SphereGeometry(0.5, 24, 18), new THREE.MeshStandardMaterial({ color: '#48CAE4', roughness: 0.2 }));
     const box = new THREE.Box3().setFromObject(meshObj);
     const center = box.getCenter(new THREE.Vector3());
     const size = box.getSize(new THREE.Vector3());
@@ -2580,6 +2693,7 @@ function showOxygenGearUnlockCelebration(gearCfg) {
 }
 
 function showToolUnlockCelebration(questCfg) {
+  closeAllExclusiveDrawers();
   const modal = document.getElementById('pp-tool-unlock-modal');
   const badgeEl = document.getElementById('pp-unlock-top-badge');
   const titleEl = document.getElementById('pp-unlock-title');
@@ -2653,7 +2767,7 @@ function checkAndTriggerQuestUnlocks() {
   saveState();
 }
 
-// ==================== 소라 하우스 증축 & 2층 크리스탈 해저 궁전 진화 ====================
+// ==================== 소라 하우스 증축 & 궁전 진화 ====================
 function advanceCottageConstruction() {
   if (state.visitingVillageId) return;
   if (!isToolUnlocked('hammer')) {
@@ -2664,8 +2778,8 @@ function advanceCottageConstruction() {
     enterOrExitHouse('indoor');
     return;
   }
-  if (!state.devMode && state.cottageBuild.progress === 0 && (state.inventory.crafted_plank || 0) < 1 && (state.inventory.wood || 0) < 1) {
-    showToast('🌺 착공을 위해 해초 원목 또는 산호 판재 1개 이상을 준비해 주세요!');
+  if (!state.devMode && (state.inventory.crafted_plank || 0) < 2) {
+    showToast('⚒️ 각 증축 단계마다 [발광 산호 각목 2개]가 필요해요! (작업대에서 제재)');
     return;
   }
   selectQuickTool('hammer', true);
@@ -2674,9 +2788,8 @@ function advanceCottageConstruction() {
   triggerPlayerAction('hammer_build', 0.80);
   spawnSoilParticles(sitePos);
 
-  if (!state.devMode && (state.cottageBuild.progress === 0 || state.cottageBuild.progress === 50)) {
-    if ((state.inventory.crafted_plank || 0) > 0) state.inventory.crafted_plank--;
-    else if ((state.inventory.wood || 0) > 0) state.inventory.wood--;
+  if (!state.devMode) {
+    state.inventory.crafted_plank = Math.max(0, (state.inventory.crafted_plank || 0) - 2);
   }
 
   state.cottageBuild.progress = Math.min(100, (state.cottageBuild.progress || 0) + 25);
@@ -2685,7 +2798,7 @@ function advanceCottageConstruction() {
     state.cottageBuild.upgraded = true;
     state.builtNewCottage = true;
     spawnGoldCoinParticles(sitePos);
-    systems.grantNatureExp(50, '🐚 완공 축포! 소라 산호 아틀리에가 완성되었어요!');
+    systems.grantNatureExp(65, '🐚 완공 축포! 소라 산호 아틀리에가 완성되었어요!');
   }
 
   rebuildWorld();
@@ -2700,7 +2813,7 @@ function infuseHouseWithMineral(mineralId) {
   const ed = RARE_MINERAL_EDITIONS.find((e) => e.mineralId === mineralId);
   if (!ed) return;
   if (!state.devMode && (state.inventory[mineralId] || 0) < 1) {
-    showToast(`🔮 먼저 [연금술 세공 작업대]에서 ${ed.icon}[${ed.mineralName}]을(를) 융합해 주세요!`);
+    showToast(`🔮 먼저 [연금술 세공 작업대]에서 ${ed.icon}[${ed.mineralName}]을(를) 세공해 주세요!`);
     return;
   }
   if (!state.devMode) state.inventory[mineralId]--;
@@ -2714,7 +2827,7 @@ function infuseHouseWithMineral(mineralId) {
   spawnCrystalMineShatterVFX(sitePos, ed.badgeColor);
   rebuildWorld();
   if (cabinHouseMesh) triggerJellyPlacementBounce(cabinHouseMesh, sitePos);
-  systems.grantNatureExp(55, `${ed.icon} 내 소라 하우스가 【${ed.editionName}】으로 진화했어요!`);
+  systems.grantNatureExp(65, `${ed.icon} 내 소라 하우스가 【${ed.editionName}】으로 진화했어요!`);
   checkAndTriggerQuestUnlocks();
   updateHUD();
   saveState();
@@ -2729,17 +2842,20 @@ function enterOrExitHouse(targetZone) {
     warpToExpeditionZone('planet');
     return;
   }
+  closeAllExclusiveDrawers();
   state.currentZone = targetZone;
   if (targetZone === 'planet') {
-    player.pos.set(STARTER_CABIN_POS.x, getTerrainHeightWorld(STARTER_CABIN_POS.x, STARTER_CABIN_POS.z + 4.2), STARTER_CABIN_POS.z + 4.2);
+    const sx = STARTER_CABIN_POS.x;
+    const sz = STARTER_CABIN_POS.z + 4.2;
+    player.pos.set(sx, getTerrainHeightWorld(sx, sz), sz);
   }
   rebuildWorld();
   applyAtmosphere();
   ambientAudio.setZoneBiome('aquaria');
   updateHUD();
+  saveState();
 }
 
-// ==================== 이웃 심해 왕국 워프 ====================
 function warpToNeighborVillage(villageId) {
   const vil = NEIGHBOR_VILLAGES.find((v) => v.id === villageId);
   if (!vil) return;
@@ -2753,12 +2869,9 @@ function warpToNeighborVillage(villageId) {
     }));
   }
 
+  closeAllExclusiveDrawers();
   state.visitingVillageId = vil.id;
   state.currentZone = 'planet';
-  state.decorateMode = false;
-  cancelActionCameraTween();
-  document.getElementById('pp-builder-dock')?.classList.add('hidden');
-
   state.terrain = createDefaultOpenFieldTerrain();
   state.plantedTrees = createStarterTrees();
 
@@ -2788,7 +2901,7 @@ function returnToMyVillage() {
   showToast('🌺 내 심해 산호 왕국 『아쿠아리아』로 돌아왔어요!');
 }
 
-// ==================== STEP 5.2: 산호 나무 흔들기 부력 낙하 · 심해 해류 텐션 낚시 · 원정 채집 ====================
+// ==================== STEP 2.1, 2.3 & STEP 5: 산호 나무 흔들기 · 어종 등급별 반항 텐션 낚시 · 45~90초 탄성 리스폰 채집 ====================
 function harvestTreeEntity(tree, forceShakeOnly = false) {
   if (!tree || state.visitingVillageId) return;
   const origin = new THREE.Vector3(tree.x, tree.baseY, tree.z);
@@ -2810,13 +2923,14 @@ function harvestTreeEntity(tree, forceShakeOnly = false) {
       systems.grantNatureExp(14, '🍇 산호 나무를 흔들어 부력으로 내려온 [심해 소용돌이 열매] +1 수확!');
     } else {
       systems.addInv('twig', 1);
-      systems.grantNatureExp(9, '🌺 산호 나무를 흔들어 [발광 산호 가지] +1 획득!');
+      systems.grantNatureExp(8, '🌺 산호 나무를 흔들어 [발광 산호 가지] +1 획득!');
     }
     checkAndTriggerQuestUnlocks();
     return;
   }
 
   selectQuickTool('axe', true);
+  deductActionOxygen();
   player.facingYaw = Math.atan2(tree.x - player.pos.x, tree.z - player.pos.z);
   triggerPlayerAction('axe_chop', 0.80);
   tree.shakeTimer = 0.75;
@@ -2838,7 +2952,7 @@ function harvestTreeEntity(tree, forceShakeOnly = false) {
 
   systems.addInv('wood', 2);
   state.gatherStats.trees = (state.gatherStats.trees || 0) + 1;
-  systems.grantNatureExp(18, '🪓 해초 거목 채집! 🪵 원목 +2 획득 (연금술 작업대에서 산호 판재로 가공하세요!)');
+  systems.grantNatureExp(18, '🪓 해초 거목 벌목! 🌳 원목 +2 획득 (작업대에서 산호 각목으로 제재하세요!)');
   checkAndTriggerQuestUnlocks();
 }
 
@@ -2847,37 +2961,65 @@ function startHoldTensionFishing(fishTargetMesh) {
     showToast('🔒 심해 해류 낚시는 [임무 2] 완료 시 해금되는 🎣 심해 낚싯대가 필요해요!');
     return;
   }
+  closeAllExclusiveDrawers();
   selectQuickTool('rod', true);
   player.facingYaw = Math.atan2(fishTargetMesh.position.x - player.pos.x, fishTargetMesh.position.z - player.pos.z);
+
+  // 어종 등급(일반 어종 / 희귀 발광어 / 전설 심해어) 롤링!
+  const isAbyss = state.currentZone === 'abyss_trench';
+  const r = Math.random();
+  let grade = 'common';
+  let fishId = 'fish_cloud_carp';
+  if (isAbyss) {
+    if (r < 0.52) { grade = 'legendary'; fishId = 'fish_abyss_lantern'; }
+    else if (r < 0.85) { grade = 'rare'; fishId = 'fish_star_koi'; }
+    else { grade = 'common'; fishId = 'fish_udon_puffer'; }
+  } else {
+    if (r < 0.14) { grade = 'legendary'; fishId = 'fish_abyss_lantern'; }
+    else if (r < 0.48) { grade = 'rare'; fishId = r < 0.31 ? 'fish_coral_clown' : 'fish_star_koi'; }
+    else { grade = 'common'; fishId = r < 0.74 ? 'fish_cloud_carp' : 'fish_udon_puffer'; }
+  }
+
   fishingMiniGame.active = true;
   fishingMiniGame.holding = false;
-  fishingMiniGame.tension = 32;
+  fishingMiniGame.tension = 24;
+  fishingMiniGame.fishGrade = grade;
+  fishingMiniGame.fishId = fishId;
+  fishingMiniGame.surgePhase = 0;
+  fishingMiniGame.isSurging = false;
   fishingMiniGame.targetFishMesh = fishTargetMesh;
+
+  const gradeBanner = document.getElementById('pp-fish-grade-banner');
+  if (gradeBanner) {
+    const gradeLabel = grade === 'legendary'
+      ? '👑 [전설 심해어 입질!] 역류 파동을 견디며 타이밍 맞춰 꾹 당기세요!'
+      : grade === 'rare'
+        ? '✨ [희귀 발광어 입질!] 반항 파동에 맞춰 꾹 길게 당겨 올리세요!'
+        : '🐟 [일반 어종 입질!] 잘하셨어요! 꾹 길게 눌러서 심해어를 낚아 올려 보세요!';
+    gradeBanner.textContent = gradeLabel;
+  }
+
   spawnShockwaveRing(fishTargetMesh.position, '#90F1EF', 0.25, 1.8, 0.65, 0.08);
   document.getElementById('pp-fish-tension-hud')?.classList.remove('hidden');
 }
 
 function completeHoldTensionFishingCatch() {
   const target = fishingMiniGame.targetFishMesh;
+  const pick = fishingMiniGame.fishId || 'fish_cloud_carp';
+  const grade = fishingMiniGame.fishGrade || 'common';
   fishingMiniGame.active = false;
   fishingMiniGame.holding = false;
   document.getElementById('pp-fish-tension-hud')?.classList.add('hidden');
   triggerPlayerAction('rod_fish', 0.95);
 
-  const isAbyss = state.currentZone === 'abyss_trench';
-  const pool = isAbyss
-    ? ['fish_abyss_lantern', 'fish_coral_clown', 'fish_star_koi']
-    : ['fish_cloud_carp', 'fish_star_koi', 'fish_udon_puffer', 'fish_coral_clown'];
-  const pick = pool[Math.floor(Math.random() * pool.length)];
   const meta = systems.getMatMeta(pick);
-
   systems.addInv(pick, 1);
   systems.addInv('seaweed', 1);
   state.gatherStats.fish = (state.gatherStats.fish || 0) + 1;
 
   const fxPos = target ? target.position.clone() : player.pos.clone();
   spawnWaterTornadoVFX(fxPos);
-  const glbF = instantiateGLB('fish', 1.2);
+  const glbF = instantiateGLB('fish', grade === 'legendary' ? 1.45 : 1.18);
   if (glbF) {
     const fDrop = glbF.wrapper;
     fDrop.position.set(fxPos.x, fxPos.y + 0.4, fxPos.z);
@@ -2892,7 +3034,8 @@ function completeHoldTensionFishingCatch() {
       maxAge: 1.05
     });
   }
-  systems.grantNatureExp(26, `🎣 해류 텐션 월척! [${meta.name}] 획득!`);
+  const gradeTag = grade === 'legendary' ? '👑 전설 월척!' : grade === 'rare' ? '✨ 희귀 발광어!' : '🎣 심해어 포획!';
+  systems.grantNatureExp(grade === 'legendary' ? 52 : grade === 'rare' ? 36 : 24, `${gradeTag} [${meta.name}] (+${meta.sellPrice} G 가치) 획득!`);
   checkAndTriggerQuestUnlocks();
 }
 
@@ -2915,13 +3058,16 @@ function harvestSinglePlot(plot) {
   plot.growTimer = 0;
   mountCropPlot(plot);
 
-  systems.grantNatureExp(22, `🌾 '${cfg.matureName}' 수확 완료! 📦 진주 출하 상자에 판매해 산소마스크 자금을 모아보세요!`);
+  systems.grantNatureExp(26, `🌾 '${cfg.matureName}' 수확 완료! 요리·에센스로 가공하거나 📦 출하 상자에 납품하세요!`);
   checkAndTriggerQuestUnlocks();
 }
 
+// 맨손 시작 상태에서도 언제나 해류 물가에서 원수를 뜰 수 있음!
 function scoopSeawaterAtBeach(targetPos) {
   if (state.visitingVillageId) return;
-  selectQuickTool('watering', true);
+  if (isToolUnlocked('watering')) selectQuickTool('watering', true);
+  else selectQuickTool('hand', true);
+
   player.facingYaw = Math.atan2(targetPos.x - player.pos.x, targetPos.z - player.pos.z);
   triggerPlayerAction('seawater_scoop', 0.88);
   spawnSeawaterScoopVFX(targetPos);
@@ -2929,7 +3075,7 @@ function scoopSeawaterAtBeach(targetPos) {
   systems.addInv('brine_water', 1);
   systems.addInv('seaweed', 1);
   state.gatherStats.brine = (state.gatherStats.brine || 0) + 1;
-  systems.grantNatureExp(14, '🌊 해류 물가에서 [심해 원수] 채수 완료! 진주 모래·산호 가지와 함께 해수 정제기에서 여과하세요!');
+  systems.grantNatureExp(12, '🌊 해류 물가에서 [심해 원수] +1 채수! (원수2 + 모래1 + 산호가지1 ➔ 해수 정제기 여과)');
   checkAndTriggerQuestUnlocks();
 }
 
@@ -2954,6 +3100,7 @@ function collectResourceNode(node, idx) {
       return;
     }
 
+    deductActionOxygen();
     if (isToolUnlocked('pickaxe')) {
       selectQuickTool('pickaxe', true);
       triggerPlayerAction('pickaxe_mine', 0.82);
@@ -2969,10 +3116,10 @@ function collectResourceNode(node, idx) {
 
     if (skyRares.includes(oreId)) {
       state.gatherStats.skyIslandGathered = (state.gatherStats.skyIslandGathered || 0) + 1;
-      systems.grantNatureExp(38, `🏝️ 햇살 부유섬 희귀 재료 ${meta.icon}[${meta.name}] 획득!`);
+      systems.grantNatureExp(42, `🏝️ 햇살 부유섬 희귀 재료 ${meta.icon}[${meta.name}] 획득! (산소 잔량 확인!)`);
     } else if (abyssRares.includes(oreId)) {
       state.gatherStats.abyssGathered = (state.gatherStats.abyssGathered || 0) + 1;
-      systems.grantNatureExp(46, `🌋 초심해 해구 전설 재료 ${meta.icon}[${meta.name}] 획득! 연금술 작업대에서 전설 유니크를 융합하세요!`);
+      systems.grantNatureExp(52, `🌋 초심해 해구 전설 재료 ${meta.icon}[${meta.name}] 획득!`);
     } else {
       systems.grantNatureExp(24, `⛏️ 채광 성공! ${meta.icon}[${meta.name}] 획득!`);
     }
@@ -2984,7 +3131,7 @@ function collectResourceNode(node, idx) {
     systems.addInv('star_shell', 1);
     state.gatherStats.sand = (state.gatherStats.sand || 0) + 1;
     spawnBurst(node.mesh.position, '#F4D35E', 14);
-    systems.grantNatureExp(12, '🏖️ 해류 모래사장에서 [진주 고운 모래] +1 채집!');
+    systems.grantNatureExp(10, '🏖️ 해변에서 [진주 고운 모래] & [무지개 진주조개] 채집!');
   } else if (node.kind === 'wildflower_spot') {
     selectQuickTool('hand', true);
     triggerPlayerAction('pickup_celebrate', 0.78);
@@ -2992,33 +3139,30 @@ function collectResourceNode(node, idx) {
     systems.addInv('clover', 1);
     state.gatherStats.wildflowers = (state.gatherStats.wildflowers || 0) + 1;
     spawnBurst(node.mesh.position, '#90F1EF', 14);
-    systems.grantNatureExp(12, '🌸 영롱한 [유리 말미잘 꽃] +1 채집!');
+    systems.grantNatureExp(10, '🌸 영롱한 [유리 말미잘 꽃] +1 채집!');
   } else {
     selectQuickTool('hand', true);
     triggerPlayerAction('pickup_celebrate', 0.78);
     systems.addInv('twig', 1);
     state.gatherStats.twigs = (state.gatherStats.twigs || 0) + 1;
     spawnBurst(node.mesh.position, '#FF8FA3', 14);
-    systems.grantNatureExp(12, '🌺 여과·세공용 [발광 산호 가지] +1 채집!');
+    systems.grantNatureExp(10, '🌺 여과·제재용 [발광 산호 가지] +1 채집!');
   }
 
+  // ==================== STEP 2.1: 45초 ~ 90초 스마트 자원 리스폰 큐 등록 (존 이동 시에도 유실 제로!) ====================
   const respawnZone = state.currentZone;
+  const isRareNode = node.kind === 'mineral_vein';
+  const delaySec = isRareNode ? (55 + Math.random() * 30) : (45 + Math.random() * 25);
+
   worldGroup.remove(node.mesh);
   const snap = { ...node, mesh: null };
   resourceNodes.splice(idx, 1);
-  setTimeout(() => {
-    if (state.currentZone !== respawnZone || !worldGroup || state.visitingVillageId) return;
-    const m = snap.kind === 'mineral_vein'
-      ? buildMineralVeinMesh(snap.id, snap.mineralType)
-      : snap.kind === 'sand_spot'
-        ? buildSandMoundMesh(snap.id)
-        : snap.kind === 'wildflower_spot'
-          ? buildWildflowerNodeMesh(snap.id)
-          : buildTwigNodeMesh(snap.id);
-    m.position.set(snap.x, getTerrainHeightWorld(snap.x, snap.z), snap.z);
-    worldGroup.add(m);
-    resourceNodes.push({ ...snap, mesh: m });
-  }, 11000);
+  pendingRespawns.push({
+    zone: respawnZone,
+    id: snap.id,
+    snap,
+    remainingSec: delaySec
+  });
 
   checkAndTriggerQuestUnlocks();
 }
@@ -3041,7 +3185,8 @@ function getAimedObject(maxDist = 11.5) {
 function handleContextInteraction(explicitTarget = null) {
   ambientAudio.startIfAllowed();
   if (fishingMiniGame.active) {
-    fishingMiniGame.tension = Math.min(100, fishingMiniGame.tension + 26);
+    fishingMiniGame.holding = true;
+    fishingMiniGame.tension = Math.min(100, fishingMiniGame.tension + (fishingMiniGame.isSurging ? 6 : 20));
     if (fishingMiniGame.tension >= 100) completeHoldTensionFishingCatch();
     return;
   }
@@ -3056,7 +3201,7 @@ function handleContextInteraction(explicitTarget = null) {
       toggleBuilderMode(true);
     } else {
       triggerPlayerAction('pickup_celebrate', 0.55);
-      showToast('🧭 발밑 아쿠아 나침반 화살표를 따라 목표 지점으로 유영해 보세요!');
+      alignCompassToMissingGoal();
     }
     return;
   }
@@ -3095,7 +3240,12 @@ function handleContextInteraction(explicitTarget = null) {
   }
 
   const kind = target.userData.interactKind;
-  if (kind === 'geyser_portal') {
+  if (kind === 'air_geyser') {
+    state.oxygenPct = Math.min(100, (state.oxygenPct ?? 100) + 65);
+    spawnWaterTornadoVFX(target.position);
+    updateHUD();
+    showToast(`💧 [산소 간헐천]에서 신선한 공기방울을 호흡했습니다! (산소 ${Math.round(state.oxygenPct)}%)`);
+  } else if (kind === 'geyser_portal') {
     warpToExpeditionZone('sky_island');
   } else if (kind === 'abyss_portal') {
     warpToExpeditionZone('abyss_trench');
@@ -3138,7 +3288,7 @@ function handleContextInteraction(explicitTarget = null) {
       } else {
         systems.openSubAppModal('wish_tree');
       }
-    } else if (state.activeTool === 'watering' && ((state.wateringCanCharges || 0) > 0 || (state.inventory.pure_water || 0) > 0 || state.devMode) && !state.visitingVillageId) {
+    } else if (isToolUnlocked('watering') && state.activeTool === 'watering' && ((state.wateringCanCharges || 0) > 0 || (state.inventory.pure_water || 0) > 0 || state.devMode) && !state.visitingVillageId) {
       if (systems.waterWishTree()) {
         triggerPlayerAction('water_pour', 0.92);
         spawnVolumetricWaterPourVFX(player.pos, wtPos);
@@ -3185,6 +3335,21 @@ function handleContextInteraction(explicitTarget = null) {
       }
       selectQuickTool('seed_bag', true);
       const chosenCfg = CROPS_CATALOG.find((c) => c.id === state.selectedSeedId) || CROPS_CATALOG[0];
+
+      // STEP 2.1 소프트락 방지: 0 G 이고 심어둔 다른 작물도 없을 때 해달 포포가 종잣돈 모종 1회 무상 지원!
+      const anyPlanted = state.cropPlots.some((cp) => Boolean(cp.cropId));
+      const hasHarvestInBag = CROPS_CATALOG.some((c) => (state.inventory[c.id] || 0) > 0);
+      if (!state.devMode && chosenCfg.seedCost > 0) {
+        if (state.coins >= chosenCfg.seedCost) {
+          state.coins -= chosenCfg.seedCost;
+        } else if (!anyPlanted && !hasHarvestInBag) {
+          showToast('🐚 골드가 부족해 해달 포포가 종잣돈 마련용 [진주 해초 모종]을 무상 지원해 주었어요!');
+        } else {
+          showToast(`💰 씨앗 비용 ${chosenCfg.seedCost} G가 필요해요! 해변 조개나 산호 열매를 채집해 판매해 보세요!`);
+          return;
+        }
+      }
+
       triggerPlayerAction('seed_scatter', 0.82);
       spawnSeedArcParticles(player.pos, plotPos);
       plot.cropId = chosenCfg.id;
@@ -3192,11 +3357,15 @@ function handleContextInteraction(explicitTarget = null) {
       plot.watered = false;
       plot.growTimer = 0;
       mountCropPlot(plot);
-      showToast('🌱 2단계 파종 완료! 이제 3단계 소라 물뿌리개로 [정제 생명수]를 부어 주세요!');
+      showToast(`🌱 2단계 [${chosenCfg.name}] 파종 완료! 3단계 소라 물뿌리개로 [정제된 생명수]를 부어 주세요!`);
     } else if (plot.stage >= 2) {
       selectQuickTool('hand', true);
       harvestSinglePlot(plot);
     } else {
+      if (!isToolUnlocked('watering')) {
+        showToast('💧 먼저 진주 해수 정제기에서 첫 생명수를 여과해 물뿌리개를 해금해 주세요!');
+        return;
+      }
       selectQuickTool('watering', true);
       if (!systems.consumePureWaterCharge()) {
         return;
@@ -3205,12 +3374,17 @@ function handleContextInteraction(explicitTarget = null) {
       spawnVolumetricWaterPourVFX(player.pos, plotPos);
       plot.watered = true;
       const hasSolarFountain = state.planetPlaced.some((x) => x.catalogId === 'unique_solar_fountain');
-      plot.stage = 2;
+      if (hasSolarFountain) {
+        plot.stage = 2;
+      } else {
+        plot.stage = 1;
+        plot.growTimer = 0;
+      }
       systems.addInv('dew_drop', 1);
       mountCropPlot(plot);
       showToast(hasSolarFountain
         ? `☀️ 태양광 오로라 분수대 축복(성장 2배!)으로 해초가 즉시 황금빛으로 만개했어요!`
-        : `💧 3단계 정제 생명수 관수로 진주 해초가 여물었어요! (남은 물: ${state.wateringCanCharges}/5)`);
+        : `💧 3단계 정제 생명수 관수 완료! 잠시 해류를 머금으면 황금 진주해초가 여뭅니다! (물뿌리개 ${state.wateringCanCharges}/5)`);
     }
     updateHUD();
     saveState();
@@ -3222,14 +3396,14 @@ function handleContextInteraction(explicitTarget = null) {
   }
 }
 
-// ==================== 진주 자개 [🔨 꾸미기] 독 & 1.0 ➔ 1.12 ➔ 1.0 젤리 팝 바운스 ====================
+// ==================== 꾸미기 독 ====================
 function toggleBuilderMode(forceVal) {
   if (state.visitingVillageId) {
     showToast('이웃 왕국 구경 중에는 편집할 수 없어요!');
     return;
   }
   if (state.currentZone === 'sky_island' || state.currentZone === 'abyss_trench') {
-    showToast('원정 구역에서는 채집과 낚시에 집중하고, 꾸미기는 내 아쿠아리아에서 진행해 보세요!');
+    showToast('원정 구역에서는 채집과 생존에 집중하고, 꾸미기는 내 아쿠아리아에서 진행해 보세요!');
     return;
   }
   const next = typeof forceVal === 'boolean' ? forceVal : !state.decorateMode;
@@ -3237,9 +3411,7 @@ function toggleBuilderMode(forceVal) {
     showToast('🔒 [🔨 꾸미기]는 [임무 3] 클리어 시 해금됩니다! (상단 🛠️ DEV: ON 으로 즉시 체험 가능)');
     return;
   }
-  if (next && photoMode.active) {
-    togglePhotoMode(false);
-  }
+  if (next) closeAllExclusiveDrawers('builder');
   state.decorateMode = next;
   document.getElementById('pp-builder-dock')?.classList.toggle('hidden', !next);
   document.getElementById('pp-play-bottom-bar')?.classList.toggle('hidden', next);
@@ -3338,7 +3510,7 @@ function renderBuilderDock() {
     cardsEl.innerHTML = LANDSCAPE_CATALOG.map((it) => `
       <div class="pp-bd-card ${state.selectedLandscapeId === it.id ? 'selected' : ''}" data-land-id="${it.id}">
         <div style="font-size:13px;font-weight:900;">${it.icon} ${it.name}</div>
-        <div style="font-size:11px;font-weight:900;color:#0077B6;">🪙 ${it.price} G</div>
+        <div style="font-size:11px;font-weight:900;color:#0077B6;">💰 ${it.price} G</div>
       </div>
     `).join('');
     cardsEl.querySelectorAll('[data-land-id]').forEach((c) => {
@@ -3365,7 +3537,7 @@ function renderBuilderDock() {
     cardsEl.innerHTML = TRAIL_TILES.map((t) => `
       <div class="pp-bd-card ${state.selectedTrailId === t.id ? 'selected' : ''}" data-trail="${t.id}">
         <div style="font-size:13px;font-weight:900;">${t.icon} ${t.name}</div>
-        <div style="font-size:11px;font-weight:900;color:#9C6828;">${t.cost > 0 ? `🪙 ${t.cost} G` : '복원'}</div>
+        <div style="font-size:11px;font-weight:900;color:#9C6828;">${t.cost > 0 ? `💰 ${t.cost} G` : '복원'}</div>
       </div>
     `).join('');
     cardsEl.querySelectorAll('[data-trail]').forEach((c) => {
@@ -3395,7 +3567,7 @@ function renderBuilderDock() {
         <div class="pp-bd-card ${state.selectedCatalogId === it.id ? 'selected' : ''}" data-furn-id="${it.id}">
           <div style="font-size:12.5px;font-weight:900;">${it.icon} ${it.name}</div>
           <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:900;color:${uniqueLocked ? '#B91C1C' : '#0077B6'};">
-            <span>${uniqueLocked ? '🔒연금술 필요' : `🪙 ${it.price} G`}</span>
+            <span>${uniqueLocked ? '🔒연금술 필요' : `💰 ${it.price} G`}</span>
             <span>${it.requires4StageBuild ? '🏗️4단계' : '젤리배치'}</span>
           </div>
         </div>
@@ -3520,7 +3692,7 @@ function executeBuilderClick() {
     const item = LANDSCAPE_CATALOG.find((x) => x.id === state.selectedLandscapeId);
     if (!item) return;
     if (!state.devMode && state.coins < item.price) {
-      showToast(`🪙 골드가 부족해요 (${item.price} G 필요)`);
+      showToast(`💰 골드가 부족해요 (${item.price} G 필요)`);
       return;
     }
     if (!state.devMode) state.coins -= item.price;
@@ -3565,7 +3737,7 @@ function executeBuilderClick() {
       return;
     }
     if (!state.devMode && state.coins < cat.price) {
-      showToast(`🪙 골드 부족 (${cat.price} G 필요)`);
+      showToast(`💰 골드 부족 (${cat.price} G 필요)`);
       return;
     }
     if (cat.materials && !systems.hasMaterials(cat.materials)) {
@@ -3586,7 +3758,7 @@ function executeBuilderClick() {
     };
     const arr = state.currentZone === 'indoor' ? state.indoorPlaced : state.planetPlaced;
     arr.push(entry);
-    mountPlacedEntry(entry, true); // 1.0 -> 1.12 -> 1.0 젤리 팝 바운스 & 버블 링!
+    mountPlacedEntry(entry, true);
     state.gatherStats.landscaped = (state.gatherStats.landscaped || 0) + 1;
     spawnBurst(new THREE.Vector3(...entry.pos), '#F4D35E', 16);
     showToast(cat.requires4StageBuild ? `🏗️ '${cat.name}' 착공!` : `✨ '${cat.name}' 젤리 팝 배치 완료!`);
@@ -3614,7 +3786,7 @@ function removeAimedPlacedItem() {
   }
 }
 
-// ==================== 스마트 오토 스왑 & 원형 도구 링 ====================
+// ==================== 도구 오토 스왑 & 원형 링 ====================
 function selectQuickTool(toolId, silent = false, isManual = false) {
   if (!isToolUnlocked(toolId)) {
     const t = RADIAL_TOOLS.find((x) => x.id === toolId);
@@ -3641,8 +3813,8 @@ function autoSwapToolForTarget(bestTarget) {
   const k = bestTarget.kind;
 
   if (k === 'seawater_scoop') {
-    desired = 'watering';
-  } else if (k === 'wish_seed' && (state.worldTree?.level || 0) >= 1 && ((state.wateringCanCharges || 0) > 0 || state.devMode)) {
+    desired = isToolUnlocked('watering') ? 'watering' : 'hand';
+  } else if (k === 'wish_seed' && (state.worldTree?.level || 0) >= 1 && isToolUnlocked('watering') && ((state.wateringCanCharges || 0) > 0 || state.devMode)) {
     desired = 'watering';
   } else if (k === 'tree_spot') {
     desired = isToolUnlocked('axe') ? 'axe' : 'hand';
@@ -3656,8 +3828,8 @@ function autoSwapToolForTarget(bestTarget) {
     }
   } else if (k === 'fish_spot' && isToolUnlocked('rod')) {
     desired = 'rod';
-  } else if (k === 'mineral_vein' && isToolUnlocked('pickaxe')) {
-    desired = 'pickaxe';
+  } else if (k === 'mineral_vein') {
+    desired = isToolUnlocked('pickaxe') ? 'pickaxe' : 'hand';
   } else if (k === 'build_plot' && isToolUnlocked('hammer')) {
     desired = 'hammer';
   } else if (['twig_spot', 'sand_spot', 'wildflower_spot', 'shipping_box'].includes(k)) {
@@ -3672,6 +3844,7 @@ function autoSwapToolForTarget(bestTarget) {
 
 function openRadialWheel() {
   if (state.decorateMode) return;
+  closeAllExclusiveDrawers('radial');
   radialWheelOpen = true;
   document.getElementById('pp-radial-wheel-overlay')?.classList.add('open');
   syncRadialWheelUI(state.activeTool);
@@ -3700,7 +3873,6 @@ function syncRadialWheelUI(toolId) {
     if (img && url) img.src = url;
   });
 
-  // 좌측 1-2-3 스텝 바 3D 도구 아이콘 동기화
   const f1 = document.getElementById('pp-fstep-img-shovel');
   const f2 = document.getElementById('pp-fstep-img-seed');
   const f3 = document.getElementById('pp-fstep-img-water');
@@ -3735,14 +3907,19 @@ function updateHUD() {
   setTxt('pp-coin-val', Math.floor(state.coins).toLocaleString('ko-KR'));
   setTxt('pp-lv-val', Math.max(state.playerLevel || 1, state.worldTree?.level || 1));
 
-  // 실시간 산소 게이지(💧 O₂ 100%)
   const o2Pill = document.getElementById('pp-o2-ring-pill');
+  const o2PotionBtn = document.getElementById('pp-o2-potion-btn');
   const hasMask = state.devMode || (state.oxygenMaskTier || 0) >= 1;
   if (o2Pill) {
     o2Pill.classList.toggle('hidden', !hasMask);
     const o2Int = Math.max(0, Math.min(100, Math.round(state.oxygenPct ?? 100)));
     setTxt('pp-o2-val', `${o2Int}%`);
-    o2Pill.classList.toggle('low-o2', o2Int <= 28);
+    o2Pill.classList.toggle('low-o2', o2Int <= 20);
+  }
+  if (o2PotionBtn) {
+    const pCnt = state.devMode ? 99 : (state.inventory.oxygen_refill_potion || 0);
+    setTxt('pp-o2-potion-cnt', pCnt);
+    o2PotionBtn.classList.toggle('hidden', !hasMask || (pCnt <= 0 && state.currentZone === 'planet'));
   }
 
   const zoneMap = {
@@ -3755,7 +3932,11 @@ function updateHUD() {
 
   const charges = state.devMode ? 5 : (state.wateringCanCharges || 0);
   setTxt('pp-water-val', `${charges}/5`);
-  document.getElementById('pp-water-gauge-pill')?.classList.toggle('empty', charges <= 0);
+  const waterPill = document.getElementById('pp-water-gauge-pill');
+  if (waterPill) {
+    waterPill.classList.toggle('hidden', !isToolUnlocked('watering'));
+    waterPill.classList.toggle('empty', charges <= 0);
+  }
 
   const devBtn = document.getElementById('pp-btn-dev-toggle');
   if (devBtn) {
@@ -3775,10 +3956,21 @@ function updateHUD() {
   const cleanTitle = String(prof.customTitle || '').replace(/^Lv\.\d+\s*/i, '');
   setTxt('pp-wt-short', prof.level === 0 ? '빈 산호 제단' : `Lv.${prof.level} ${cleanTitle}`);
 
+  // STEP 2.2: 마일스톤 체크리스트 & 진행률(%) 실시간 반영!
   const m = getActiveTrackedMission();
   if (m) {
     const done = m.check(state);
-    setTxt('pp-mission-txt', done ? `👑 모든 아쿠아리아 전설 원정 임무 달성!` : `· ${m.progressText(state)}`);
+    const steps = typeof m.getSubSteps === 'function' ? m.getSubSteps(state) : [];
+    const pct = done ? 100 : Math.round((steps.reduce((a, s) => a + Math.min(1, s.ratio || 0), 0) / Math.max(1, steps.length)) * 100);
+    setTxt('pp-mission-pct-lbl', `${pct}%`);
+    const fillEl = document.getElementById('pp-mission-prog-fill');
+    if (fillEl) fillEl.style.width = `${pct}%`;
+    setTxt('pp-mission-txt', done ? `👑 모든 아쿠아리아 마일스톤 완수!` : `[임무 ${m.stepNum}] ${m.title}`);
+
+    const subListEl = document.getElementById('pp-mission-sub-list');
+    if (subListEl) {
+      subListEl.innerHTML = steps.map((s) => `<span class="pp-ms-item ${s.done ? 'done' : ''}">${s.done ? '✔' : '·'} ${s.label}</span>`).join('');
+    }
   }
 
   const totalBag = systems ? systems.getTotalMaterialCount() : 0;
@@ -3799,7 +3991,7 @@ function updateHUD() {
   syncRadialWheelUI(state.activeTool);
 }
 
-// ==================== 퀘스트 3D 황금·아쿠아 내비게이션 실시간 갱신 ====================
+// ==================== 퀘스트 3D 내비게이션 ====================
 function updateQuest3DNavigation(tSec) {
   const tagEl = document.getElementById('pp-quest-beacon-tag');
   if (!questNavRig) return;
@@ -3812,15 +4004,25 @@ function updateQuest3DNavigation(tSec) {
 
   let nav = null;
   if (state.currentZone === 'sky_island') {
-    const firstNode = resourceNodes[0];
-    nav = firstNode
-      ? { kind: 'mineral_vein', x: firstNode.x, z: firstNode.z, label: '☀️ 부유섬 희귀 결정 채집' }
-      : { kind: 'return_aquaria', x: 0, z: 13.8, label: '🌪️ 아쿠아리아 복귀 게이저' };
+    if ((state.oxygenPct ?? 100) <= 30 && skyIslandRefs?.airGeysers?.[0]) {
+      const ag = skyIslandRefs.airGeysers[0];
+      nav = { kind: 'air_geyser', x: ag.x, z: ag.z, label: '💧 긴급! 산소 간헐천 호흡' };
+    } else {
+      const firstNode = resourceNodes[0];
+      nav = firstNode
+        ? { kind: 'mineral_vein', x: firstNode.x, z: firstNode.z, label: '☀️ 부유섬 희귀 결정 채집' }
+        : { kind: 'return_aquaria', x: 0, z: 13.8, label: '🌪️ 아쿠아리아 복귀 게이저' };
+    }
   } else if (state.currentZone === 'abyss_trench') {
-    const firstNode = resourceNodes[0];
-    nav = firstNode
-      ? { kind: 'mineral_vein', x: firstNode.x, z: firstNode.z, label: '🔮 초심해 전설 재료 채집' }
-      : { kind: 'return_aquaria', x: 0, z: -14.2, label: '💧 아쿠아리아 복귀 해류' };
+    if ((state.oxygenPct ?? 100) <= 30 && abyssTrenchRefs?.airGeysers?.[0]) {
+      const ag = abyssTrenchRefs.airGeysers[0];
+      nav = { kind: 'air_geyser', x: ag.x, z: ag.z, label: '💧 긴급! 산소 간헐천 호흡' };
+    } else {
+      const firstNode = resourceNodes[0];
+      nav = firstNode
+        ? { kind: 'mineral_vein', x: firstNode.x, z: firstNode.z, label: '🔮 초심해 전설 재료 채집' }
+        : { kind: 'return_aquaria', x: 0, z: -14.2, label: '💧 아쿠아리아 복귀 해류' };
+    }
   } else {
     const m = getActiveTrackedMission();
     if (m && !m.check(state) && typeof m.getNavTarget === 'function') {
@@ -3870,7 +4072,6 @@ function updateQuest3DNavigation(tSec) {
   }
 }
 
-// ==================== STEP 5: 건물 접근 아쿠아·골드 외곽선 림 라이트(Rim Highlight) ====================
 function setGroupRimHighlight(grp, active, rimHex = '#F4D35E') {
   if (!grp) return;
   grp.traverse((n) => {
@@ -3885,7 +4086,7 @@ function setGroupRimHighlight(grp, active, rimHex = '#F4D35E') {
   });
 }
 
-// ==================== 근접 타겟 감지 + 1-2-3 농사 스텝 바 + 산호 나무 흔들기 알약 + 림 하이라이트 ====================
+// ==================== 근접 프롬프트 ====================
 function tickPrompt() {
   const marker = document.getElementById('pp-target-marker');
   const promptEl = document.getElementById('pp-interact-prompt');
@@ -3920,18 +4121,24 @@ function tickPrompt() {
 
   if (state.currentZone === 'sky_island' && skyIslandRefs?.retPortal) {
     consider(skyIslandRefs.retPortal, 0, 1.4, 13.8, '🌪️ 물기둥 타고 아쿠아리아 복귀', 'return_aquaria', null, 5.6);
+    for (const ag of (skyIslandRefs.airGeysers || [])) {
+      consider(ag.mesh, ag.x, 1.2, ag.z, '💧 산소 간헐천 (O₂ +65% 호흡)', 'air_geyser', null, 4.6);
+    }
     for (const n of resourceNodes) {
       const meta = systems.getMatMeta(n.mineralType);
       consider(n.mesh, n.x, getTerrainHeightWorld(n.x, n.z) + 0.8, n.z, `${meta.icon} ${meta.name} 채집`, 'mineral_vein', null, 4.8);
     }
   } else if (state.currentZone === 'abyss_trench' && abyssTrenchRefs?.retPortal) {
     consider(abyssTrenchRefs.retPortal, 0, 1.4, -14.2, '💧 상승 해류 타고 아쿠아리아 복귀', 'return_aquaria', null, 5.6);
+    for (const ag of (abyssTrenchRefs.airGeysers || [])) {
+      consider(ag.mesh, ag.x, 1.2, ag.z, '💧 산소 간헐천 (O₂ +65% 호흡)', 'air_geyser', null, 4.6);
+    }
     for (const n of resourceNodes) {
       const meta = systems.getMatMeta(n.mineralType);
       consider(n.mesh, n.x, 0.8, n.z, `${meta.icon} ${meta.name} 채집`, 'mineral_vein', null, 4.8);
     }
     for (const f of fishEntities) {
-      consider(f.mesh, f.mesh.position.x, 0.6, f.mesh.position.z, '🎣 초심해 초롱심해어 텐션 낚시', 'fish_spot', null, 7.8);
+      consider(f.mesh, f.mesh.position.x, 0.6, f.mesh.position.z, '🎣 초심해 전설 어종 반항 텐션 낚시', 'fish_spot', null, 7.8);
     }
   } else if (state.currentZone === 'planet') {
     if (oxygenPortalRig?.userData) {
@@ -3940,7 +4147,7 @@ function tickPrompt() {
     }
     if (worldTreeMesh) {
       const wtLv = state.visitingVillageId ? 5 : (state.worldTree?.level || 0);
-      const lbl = wtLv === 0 ? '🌺 산호 세계수 씨앗 심기' : '🌺 아쿠아 산호 세계수 · 공명 투입';
+      const lbl = wtLv === 0 ? '🌺 산호 세계수 씨앗 심기' : '🌺 아쿠아 산호 세계수 · 복합 투입';
       consider(worldTreeMesh, 0, getTerrainHeightWorld(0, 0) + 1.4, 0, lbl, 'wish_seed', null, 5.2);
     }
     if (!state.visitingVillageId) {
@@ -3952,7 +4159,7 @@ function tickPrompt() {
       }
     }
     if (seaShopMesh) {
-      consider(seaShopMesh, SEA_SHOP_POS.x, getTerrainHeightWorld(SEA_SHOP_POS.x, SEA_SHOP_POS.z) + 2.0, SEA_SHOP_POS.z + 1.8, '🐚 포포의 대합조개 마켓 & 산소마스크 해금', 'sea_shop', null, 5.5);
+      consider(seaShopMesh, SEA_SHOP_POS.x, getTerrainHeightWorld(SEA_SHOP_POS.x, SEA_SHOP_POS.z) + 2.0, SEA_SHOP_POS.z + 1.8, '🐚 포포의 대합조개 마켓 & 산소마스크 도면', 'sea_shop', null, 5.5);
     }
     for (const npc of npcEntities) {
       const lbl = npc.cfg.isMerchant ? `🐚 ${npc.cfg.name} 심해 마켓 열기` : `💧 ${npc.cfg.name}와 대화`;
@@ -3981,10 +4188,10 @@ function tickPrompt() {
       const lbl = !p.tilled
         ? '1️⃣ 조개삽으로 쿠션 밭 일구기'
         : !p.cropId
-          ? '2️⃣ 진주 해초 모종 파종하기'
+          ? '2️⃣ 진주 해초 모종 파종하기 (15 G)'
           : p.stage >= 2
             ? '✋ 황금 진주해초 수확하기!'
-            : `3️⃣ 소라 물뿌리개 생명수 주기 (${state.devMode ? 5 : (state.wateringCanCharges || 0)}/5)`;
+            : (p.watered ? '🌱 해초가 해류를 머금고 자라는 중...' : `3️⃣ 소라 물뿌리개 생명수 관수 (${state.devMode ? 5 : (state.wateringCanCharges || 0)}/5)`);
       consider(m, p.x, py + 0.55, p.z, lbl, 'crop_plot', p);
     }
     for (const tr of treeEntities) {
@@ -3996,9 +4203,9 @@ function tickPrompt() {
     for (const n of resourceNodes) {
       const ny = n.kind === 'seawater_scoop' ? -0.15 : getTerrainHeightWorld(n.x, n.z);
       const lbl = n.kind === 'seawater_scoop'
-        ? '🌊 심해 원수 채수하기'
+        ? '🌊 심해 원수 맨손 채수'
         : n.kind === 'sand_spot'
-          ? '🏖️ 진주 고운 모래 채집'
+          ? '🏖️ 진주 모래 & 무지개 조개 채집'
           : n.kind === 'mineral_vein'
             ? '⛏️ 산호 절벽 원석 채광'
             : n.kind === 'wildflower_spot'
@@ -4012,7 +4219,7 @@ function tickPrompt() {
       if (d < 8.5 && d < bestDist + 2.5 && (!best || best.kind === 'seawater_scoop')) {
         if (isToolUnlocked('rod') || !best) {
           bestDist = Math.min(bestDist, d);
-          best = { mesh: f.mesh, pos: f.mesh.position.clone().add(new THREE.Vector3(0, 0.5, 0)), label: '🎣 심해 해류 텐션 낚시', kind: 'fish_spot' };
+          best = { mesh: f.mesh, pos: f.mesh.position.clone().add(new THREE.Vector3(0, 0.5, 0)), label: '🎣 심해 해류 반항 텐션 낚시', kind: 'fish_spot' };
         }
       }
     }
@@ -4024,14 +4231,12 @@ function tickPrompt() {
   currentTargetInfo = best;
   autoSwapToolForTarget(best);
 
-  // 건물 접근 시 부드러운 아쿠아·골드 림 라이트(Rim Highlight) 점등!
   setGroupRimHighlight(cabinHouseMesh, best?.mesh === cabinHouseMesh, '#F4D35E');
   setGroupRimHighlight(seaShopMesh, best?.mesh === seaShopMesh, '#48CAE4');
   for (const [, stm] of stationMeshes.entries()) {
     setGroupRimHighlight(stm, best?.mesh === stm, '#90F1EF');
   }
 
-  // 산호 나무 접근 시 바닥 점선 물결 링 & 우측 [🌺 산호 나무 흔들기] 알약 버튼 표시!
   nearbyShakeTree = null;
   for (const tr of treeEntities) {
     const dTree = Math.hypot(player.pos.x - tr.x, player.pos.z - tr.z);
@@ -4074,7 +4279,6 @@ function tickPrompt() {
     buildBar?.classList.add('hidden');
   }
 
-  // STEP 5.1: 밭 주변 접근 시 좌측 세로 『1 - 2 - 3』 원형 스텝 바 & 아쿠아 민트(#48CAE4) 테두리 & 캡슐 툴팁!
   const isFarmTool = ['shovel', 'seed_bag', 'watering'].includes(state.activeTool);
   let focusPlot = best?.kind === 'crop_plot' ? best.extra : null;
   if (!focusPlot && (state.precisionFarmMode || isFarmTool) && state.currentZone === 'planet') {
@@ -4093,7 +4297,6 @@ function tickPrompt() {
     mintTargetFrame.visible = true;
     mintTargetFrame.position.set(focusPlot.x, py, focusPlot.z);
 
-    // 1-2-3 스텝 바 활성화 & 현재 단계 노란 진주 포커스 링 하이라이트!
     farmStepBar?.classList.remove('hidden');
     const activeStepTool = !focusPlot.tilled ? 'shovel' : (!focusPlot.cropId ? 'seed_bag' : 'watering');
     farmStepBar?.querySelectorAll('.pp-farm-step-node').forEach((node) => {
@@ -4113,9 +4316,12 @@ function tickPrompt() {
         if (!focusPlot.tilled) {
           mainLine.innerHTML = `⏱ 대기 | <span class="mint-hl">1단계 조개삽 경작</span> · · · · · 수확: 0/1`;
         } else if (!focusPlot.cropId) {
-          mainLine.innerHTML = `⏱ ${cMeta.daysLabel} | <span class="mint-hl">${cMeta.name}</span> · · · · · 수확: 0/1`;
+          mainLine.innerHTML = `⏱ ${cMeta.daysLabel} | <span class="mint-hl">${cMeta.name} (${cMeta.seedCost}G)</span> · · · · · 수확: 0/1`;
         } else if (focusPlot.stage >= 2) {
           mainLine.innerHTML = `⏱ ${cMeta.daysLabel} | <span class="mint-hl">${cMeta.matureName}</span> · · · · · 수확: 1/1`;
+        } else if (focusPlot.watered) {
+          const growPct = Math.min(99, Math.round(((focusPlot.growTimer || 0) / (cMeta.growSec || 10)) * 100));
+          mainLine.innerHTML = `⏱ 성장 ${growPct}% | <span class="mint-hl">${cMeta.name}</span> · · · · · 🌊생장 중`;
         } else {
           mainLine.innerHTML = `⏱ ${cMeta.daysLabel} | <span class="mint-hl">${cMeta.name}</span> · · · · · 💧관수 필요`;
         }
@@ -4144,7 +4350,7 @@ function tickPrompt() {
   marker.classList.remove('hidden');
 }
 
-// ==================== STEP 6: 수중 해류 의상·산소마스크 피팅룸 스튜디오 ====================
+// ==================== 수중 해류 의상·산소마스크 피팅룸 ====================
 const STUDIO_CAM_PRESETS = {
   face: { camY: 1.48, lookY: 1.42, dist: 2.25 },
   upper: { camY: 1.18, lookY: 1.10, dist: 2.75 },
@@ -4242,7 +4448,6 @@ function ensureDressupStudio() {
     renderDressupStudioUI();
   });
 
-  // 4종 피팅룸 프리뷰 컨트롤 버튼 바인딩
   document.getElementById('pp-du-btn-gender')?.addEventListener('click', () => {
     state.avatar.gender = state.avatar.gender === 'female' ? 'male' : 'female';
     refreshAvatarVisuals();
@@ -4254,7 +4459,6 @@ function ensureDressupStudio() {
   document.getElementById('pp-du-btn-mask')?.addEventListener('click', (e) => {
     state.avatar.wearOxygenMask = !state.avatar.wearOxygenMask;
     if ((state.oxygenMaskTier || 0) === 0 && state.avatar.wearOxygenMask) {
-      // 피팅룸에서 미리 착용 핏 확인 허용!
       state.avatar.oxygenMaskTier = 1;
     } else if (!state.devMode) {
       state.avatar.oxygenMaskTier = state.oxygenMaskTier || 0;
@@ -4269,11 +4473,7 @@ function ensureDressupStudio() {
   document.getElementById('pp-du-btn-sprint')?.addEventListener('click', (e) => {
     dressupStudio.sprintPreview = !dressupStudio.sprintPreview;
     e.currentTarget.classList.toggle('active', dressupStudio.sprintPreview);
-    if (dressupStudio.sprintPreview) {
-      dressupStudio.targetYaw = Math.PI * 0.68; // 망토 30~55도 양력 들림이 잘 보이도록 측면 뷰!
-    } else {
-      dressupStudio.targetYaw = 0;
-    }
+    dressupStudio.targetYaw = dressupStudio.sprintPreview ? Math.PI * 0.68 : 0;
   });
 
   document.getElementById('pp-du-btn-current')?.addEventListener('click', (e) => {
@@ -4411,7 +4611,7 @@ function renderDressupStudioUI() {
 function openDressupStudio() {
   const el = document.getElementById('pp-dressup-studio');
   if (!el) return;
-  if (photoMode.active) togglePhotoMode(false);
+  closeAllExclusiveDrawers('dressup');
   const st = ensureDressupStudio();
   if (!st) return;
   st.open = true;
@@ -4439,7 +4639,12 @@ function closeDressupStudio() {
 
 function openModal(id) {
   if (id === 'pp-modal-avatar') { openDressupStudio(); return; }
-  if (id === 'pp-modal-expand') systems.renderExpandModal();
+  if (id === 'pp-modal-expand') {
+    closeAllExclusiveDrawers('expand');
+    systems.renderExpandModal();
+  } else if (id === 'pp-modal-subapp') {
+    closeAllExclusiveDrawers('subapp');
+  }
   document.getElementById(id)?.classList.remove('hidden');
 }
 
@@ -4451,7 +4656,6 @@ function closeModal(id) {
 function bindEvents() {
   const wrap = document.getElementById('petit-planet-canvas-wrap');
 
-  // 타이틀 화면 남/여 3D 캐릭터 선택 스테이지 카드
   document.querySelectorAll('[data-select-gender]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const g = btn.dataset.selectGender === 'female' ? 'female' : 'male';
@@ -4464,7 +4668,6 @@ function bindEvents() {
     });
   });
 
-  // 좌측 1-2-3 스텝 바 원클릭 도구 전환 & 농사 액션
   document.querySelectorAll('[data-farm-step]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const tid = btn.dataset.farmStep;
@@ -4474,20 +4677,22 @@ function bindEvents() {
     });
   });
 
-  // 우측 [🌺 산호 나무 흔들기] 크림 알약 버튼
   document.getElementById('pp-tree-shake-pill')?.addEventListener('click', () => {
     if (nearbyShakeTree) {
       harvestTreeEntity(nearbyShakeTree, true);
     }
   });
 
-  // 심해 해류 텐션 낚시 홀드(꾹 누르기) & 클릭 바인딩
+  document.getElementById('pp-o2-potion-btn')?.addEventListener('click', () => {
+    systems.useOxygenRefillPotion();
+  });
+
   const fishBtn = document.getElementById('pp-fish-reel-btn');
   if (fishBtn) {
     fishBtn.addEventListener('pointerdown', (e) => {
       e.stopPropagation();
       fishingMiniGame.holding = true;
-      fishingMiniGame.tension = Math.min(100, fishingMiniGame.tension + 16);
+      fishingMiniGame.tension = Math.min(100, fishingMiniGame.tension + (fishingMiniGame.isSurging ? 5 : 14));
     });
     const releaseFish = () => { fishingMiniGame.holding = false; };
     window.addEventListener('pointerup', releaseFish);
@@ -4536,15 +4741,11 @@ function bindEvents() {
     }
     if (k === 'x' && state.decorateMode) removeAimedPlacedItem();
     if (k === 'escape') {
-      closeRadialWheel();
       if (fishingMiniGame.active) {
         fishingMiniGame.active = false;
         document.getElementById('pp-fish-tension-hud')?.classList.add('hidden');
       }
-      if (photoMode.active) togglePhotoMode(false);
-      if (cocoCloseupActive) closeCocoPrologueDialog();
-      if (dressupStudio?.open) closeDressupStudio();
-      if (state.decorateMode) toggleBuilderMode(false);
+      closeAllExclusiveDrawers();
     }
 
     const numMap = { '1': 'hand', '2': 'watering', '3': 'axe', '4': 'shovel', '5': 'seed_bag', '6': 'rod', '7': 'hammer', '8': 'pickaxe' };
@@ -4748,7 +4949,12 @@ function bindEvents() {
     ambientAudio.startIfAllowed();
     closeCocoPrologueDialog();
   });
-  document.getElementById('pp-mission-tracker')?.addEventListener('click', () => systems.openSubAppModal('missions'));
+
+  // 좌상단 마일스톤 노트 클릭 시 부족한 재료 방향으로 즉시 카메라·화살표 안내 + 모달 토글!
+  document.getElementById('pp-mission-tracker')?.addEventListener('click', () => {
+    alignCompassToMissingGoal();
+    systems.openSubAppModal('missions');
+  });
   document.getElementById('pp-tree-title-pill')?.addEventListener('click', () => systems.openSubAppModal('wish_tree'));
 
   document.getElementById('pp-top-neighbors')?.addEventListener('click', () => systems.openSubAppModal('neighbor_visit'));
@@ -4759,15 +4965,8 @@ function bindEvents() {
   document.getElementById('pp-btn-compass')?.addEventListener('click', () => {
     if (photoMode.active) togglePhotoMode(false);
     state.precisionFarmMode = !state.precisionFarmMode;
-    const m = getActiveTrackedMission();
-    const nav = m?.getNavTarget?.(state);
-    if (nav) {
-      camRig.targetYaw = Math.atan2(player.pos.x - nav.x, player.pos.z - nav.z);
-    } else {
-      camRig.targetYaw = Math.atan2(player.pos.x, player.pos.z);
-    }
+    alignCompassToMissingGoal();
     updateHUD();
-    showToast(state.precisionFarmMode ? '🧭 목표 정렬 & [38° 조감도 ON]' : '🧭 목표 방향 정렬 (밀착 3인칭 뷰)');
   });
   document.getElementById('pp-btn-zone-toggle')?.addEventListener('click', () => enterOrExitHouse('planet'));
 
@@ -4810,6 +5009,10 @@ function bindEvents() {
         spawnSeedArcParticles(player.pos, wtPos);
       }
     } else {
+      if (!isToolUnlocked('watering')) {
+        showToast('💧 진주 해수 정제기에서 첫 생명수를 여과하면 물뿌리개가 해금됩니다!');
+        return;
+      }
       selectQuickTool('watering', true);
       if (systems.waterWishTree()) {
         triggerPlayerAction('water_pour', 0.92);
@@ -4849,7 +5052,7 @@ function bindEvents() {
   });
 }
 
-// ==================== 메인 루프 (4단계 서브스테핑 강체 충돌 · 실시간 산소 게이지 · 대왕고래 유영 · 3D 카드 프리뷰) ====================
+// ==================== 메인 루프 ====================
 let lastTime = performance.now();
 
 function animate(now) {
@@ -4858,7 +5061,15 @@ function animate(now) {
   lastTime = now;
   const tSec = now * 0.001;
 
-  // 타이틀·드로어의 모든 160x190 실시간 3D .glb 회전 카드 갱신!
+  // STEP 3.1: 비동기 GLB 로드 완료 시 프로시저럴 폴백 아바타 -> 리얼 3D GLB 아바타 즉시 핫스왑!
+  if (worldAvatarMesh?.userData?.glbRig && !worldAvatarMesh.userData.glbRig.isGLB) {
+    const gKey = state.avatar?.gender === 'female' ? 'player_female' : 'player_male';
+    if (isGLBReady(gKey) || isGLBReady('player')) {
+      refreshAvatarVisuals();
+    }
+  }
+
+  // 60 FPS 최적화 3D 카드 스냅샷/호버 렌더러
   tickVisible3DCardCanvases(now);
 
   if (toolUnlockStage && !document.getElementById('pp-tool-unlock-modal')?.classList.contains('hidden')) {
@@ -4896,47 +5107,105 @@ function animate(now) {
     return;
   }
 
-  // 심해 해류 텐션 낚시 실시간 게이지 업데이트
+  // ==================== STEP 2.3: 어종 등급별 반항 파동(Pull-back Tension) 심해 해류 낚시 ====================
   if (fishingMiniGame.active) {
     triggerPlayerAction('rod_fish_tension', 0.25);
-    if (fishingMiniGame.holding) {
-      fishingMiniGame.tension = Math.min(100, fishingMiniGame.tension + dt * 58);
-    } else {
-      fishingMiniGame.tension = Math.max(8, fishingMiniGame.tension - dt * 16);
+    const grade = fishingMiniGame.fishGrade;
+    const freq = grade === 'legendary' ? 3.2 : grade === 'rare' ? 2.4 : 1.7;
+    fishingMiniGame.surgePhase += dt * freq;
+    const wave = Math.sin(fishingMiniGame.surgePhase);
+    const surgeThreshold = grade === 'legendary' ? 0.28 : grade === 'rare' ? 0.52 : 0.75;
+    fishingMiniGame.isSurging = wave > surgeThreshold;
+
+    const surgeBadge = document.getElementById('pp-fish-surge-badge');
+    if (surgeBadge) {
+      if (fishingMiniGame.isSurging) {
+        surgeBadge.className = 'pp-fish-surge-badge surge';
+        surgeBadge.textContent = '🌊 물고기가 거세게 반항 중! 잠시 버티거나 리듬에 맞춰 당기세요!';
+      } else {
+        surgeBadge.className = 'pp-fish-surge-badge calm';
+        surgeBadge.textContent = '✨ 잔잔한 해류 타이밍! 지금 꾹 길게 눌러 감아 올리세요!';
+      }
     }
+
+    if (fishingMiniGame.holding) {
+      const pullGain = fishingMiniGame.isSurging
+        ? (grade === 'legendary' ? 14 : grade === 'rare' ? 24 : 36)
+        : (grade === 'legendary' ? 46 : grade === 'rare' ? 54 : 64);
+      fishingMiniGame.tension = Math.min(100, fishingMiniGame.tension + dt * pullGain);
+    } else {
+      const pullBack = fishingMiniGame.isSurging
+        ? (grade === 'legendary' ? 32 : grade === 'rare' ? 22 : 14)
+        : 10;
+      fishingMiniGame.tension = Math.max(6, fishingMiniGame.tension - dt * pullBack);
+    }
+
     const fillEl = document.getElementById('pp-fish-tension-fill');
     const txtEl = document.getElementById('pp-fish-tension-pct');
-    if (fillEl) fillEl.style.transform = `scale(${(0.55 + (fishingMiniGame.tension / 100) * 0.45).toFixed(3)})`;
+    if (fillEl) {
+      fillEl.style.borderColor = fishingMiniGame.isSurging ? '#EF476F' : '#48CAE4';
+      fillEl.style.transform = `scale(${(0.55 + (fishingMiniGame.tension / 100) * 0.45).toFixed(3)})`;
+    }
     if (txtEl) txtEl.textContent = `💧 ${Math.round(fishingMiniGame.tension)}%`;
     if (fishingMiniGame.tension >= 100) {
       completeHoldTensionFishingCatch();
     }
   }
 
-  // 실시간 산소(O₂) 소모 및 안전 결계 내 자동 충전!
+  // ==================== STEP 1.3: 원정 구역 실시간 산소(O₂) 소모 · 산소 간헐천 회복 · 20% 저산소 경고 비네트 & 호흡음 ====================
   const maskTierNum = state.devMode ? 2 : (state.oxygenMaskTier || 0);
+  const lowO2Vignette = document.getElementById('pp-low-o2-vignette');
   if (maskTierNum >= 1 && !introActive) {
     const tierSpec = OXYGEN_MASK_TIERS.find((t) => t.tier === maskTierNum) || OXYGEN_MASK_TIERS[0];
-    if (state.currentZone === 'sky_island') {
-      state.oxygenPct = Math.max(0, (state.oxygenPct ?? 100) - (state.devMode ? 0.02 : tierSpec.drainSkyIslandPerSec) * dt);
-    } else if (state.currentZone === 'abyss_trench') {
-      state.oxygenPct = Math.max(0, (state.oxygenPct ?? 100) - (state.devMode ? 0.02 : tierSpec.drainAbyssPerSec) * dt);
-    } else {
-      state.oxygenPct = Math.min(100, (state.oxygenPct ?? 100) + dt * 18.0);
+
+    // 원정지 내 산소 간헐천(Air Geyser) 근처에 서 있으면 보글보글 산소 급속 회복!
+    const activeGeysers = state.currentZone === 'sky_island'
+      ? (skyIslandRefs?.airGeysers || [])
+      : state.currentZone === 'abyss_trench'
+        ? (abyssTrenchRefs?.airGeysers || [])
+        : [];
+    let nearAirGeyser = false;
+    for (const ag of activeGeysers) {
+      if (ag.mesh?.userData?.plume) ag.mesh.userData.plume.rotation.y += dt * 2.2;
+      if (Math.hypot(player.pos.x - ag.x, player.pos.z - ag.z) < 2.3) {
+        nearAirGeyser = true;
+      }
     }
 
+    if (nearAirGeyser) {
+      state.oxygenPct = Math.min(100, (state.oxygenPct ?? 100) + dt * 38.0);
+      if (now - airGeyserToastCooldown > 4000 && state.oxygenPct < 98) {
+        airGeyserToastCooldown = now;
+        showToast('💧 산소 간헐천 공기방울로 산소를 빠르게 보충하는 중입니다!');
+      }
+    } else if (state.currentZone === 'sky_island') {
+      state.oxygenPct = Math.max(0, (state.oxygenPct ?? 100) - (state.devMode ? 0.05 : tierSpec.drainSkyIslandPerSec) * dt);
+    } else if (state.currentZone === 'abyss_trench') {
+      state.oxygenPct = Math.max(0, (state.oxygenPct ?? 100) - (state.devMode ? 0.05 : tierSpec.drainAbyssPerSec) * dt);
+    } else {
+      state.oxygenPct = Math.min(100, (state.oxygenPct ?? 100) + dt * 22.0);
+    }
+
+    const o2Int = Math.round(state.oxygenPct);
+    const isLowO2 = (state.currentZone === 'sky_island' || state.currentZone === 'abyss_trench') && o2Int <= 20 && o2Int > 0;
+    lowO2Vignette?.classList.toggle('hidden', !isLowO2);
+    if (isLowO2 && now - lowO2BeepCooldown > 1400) {
+      lowO2BeepCooldown = now;
+      ambientAudio.playLowOxygenAlertBeep();
+    }
+
+    // 산소 고갈(0%) 시 아이템 손실 0% + 중앙 세계수 광장으로 자동 구조 복귀!
     if (state.oxygenPct <= 0 && (state.currentZone === 'sky_island' || state.currentZone === 'abyss_trench')) {
       state.oxygenPct = 100;
-      warpToExpeditionZone('planet');
-      showToast('💧 산소가 소진되어 긴급 물방울 귀환 장치가 아쿠아리아 성소로 구출했습니다!');
+      warpToExpeditionZone('planet', true);
+      showToast('💧 산소가 고갈되어 안전 구조 버블이 발동했습니다! (채집 아이템 100% 보존 · 중앙 세계수 광장 복귀)');
     }
 
     const o2ValEl = document.getElementById('pp-o2-val');
     const o2PillEl = document.getElementById('pp-o2-ring-pill');
     const headBadgeEl = document.getElementById('pp-head-o2-badge');
-    const o2Int = Math.round(state.oxygenPct);
     if (o2ValEl) o2ValEl.textContent = `${o2Int}%`;
-    if (o2PillEl) o2PillEl.classList.toggle('low-o2', o2Int <= 28);
+    if (o2PillEl) o2PillEl.classList.toggle('low-o2', o2Int <= 20);
 
     if (headBadgeEl) {
       const showHeadO2 = state.currentZone === 'sky_island' || state.currentZone === 'abyss_trench' || o2Int < 99;
@@ -4956,17 +5225,58 @@ function animate(now) {
       }
     }
   } else {
+    lowO2Vignette?.classList.add('hidden');
     document.getElementById('pp-head-o2-badge')?.classList.add('hidden');
   }
 
-  // ==================== 1) 캐릭터 이동 + 4단계 서브스테핑 강체 원기둥 충돌 + 3인칭 오토 체이스 카메라 ====================
+  // ==================== STEP 2.1: 45~90초 스마트 자원 리스폰 & scale 0.0 ➔ 1.0 물방울 파문 탄성 애니메이션 ====================
+  for (let i = pendingRespawns.length - 1; i >= 0; i--) {
+    const item = pendingRespawns[i];
+    item.remainingSec -= dt;
+    if (item.remainingSec <= 0) {
+      pendingRespawns.splice(i, 1);
+      if (state.currentZone === item.zone && worldGroup && !state.visitingVillageId) {
+        const snap = item.snap;
+        const m = snap.kind === 'mineral_vein'
+          ? buildMineralVeinMesh(snap.id, snap.mineralType)
+          : snap.kind === 'sand_spot'
+            ? buildSandMoundMesh(snap.id)
+            : snap.kind === 'wildflower_spot'
+              ? buildWildflowerNodeMesh(snap.id)
+              : buildTwigNodeMesh(snap.id);
+        const ry = getTerrainHeightWorld(snap.x, snap.z);
+        m.position.set(snap.x, ry, snap.z);
+        m.scale.setScalar(0.001);
+        worldGroup.add(m);
+        resourceNodes.push({ ...snap, mesh: m });
+        spawnShockwaveRing(new THREE.Vector3(snap.x, ry, snap.z), '#80FFDB', 0.2, 1.9, 0.70, 0.08);
+        elasticRespawnList.push({ mesh: m, age: 0, duration: 0.58 });
+      }
+    }
+  }
+
+  for (let i = elasticRespawnList.length - 1; i >= 0; i--) {
+    const er = elasticRespawnList[i];
+    er.age += dt;
+    const p = Math.min(1, er.age / er.duration);
+    // 스프링 탄성 이징 (0.0 ➔ 1.14 ➔ 1.0)
+    const c4 = (2 * Math.PI) / 3;
+    const elasticScale = p === 0 ? 0.001 : p >= 1 ? 1.0 : Math.pow(2, -9 * p) * Math.sin((p * 9 - 0.75) * c4) + 1;
+    er.mesh.scale.setScalar(Math.max(0.001, elasticScale));
+    if (p >= 1) {
+      er.mesh.scale.setScalar(1.0);
+      elasticRespawnList.splice(i, 1);
+    }
+  }
+
+  // ==================== 캐릭터 이동 + 4단계 서브스테핑 강체 충돌 + 오토 체이스 카메라 ====================
   let ix = (player.keys.d ? 1 : 0) - (player.keys.a ? 1 : 0) + joystick.vecX;
   let iz = (player.keys.s ? 1 : 0) - (player.keys.w ? 1 : 0) + joystick.vecY;
   const mag = Math.hypot(ix, iz);
   let moving = false;
 
   const isRoyalSet = state.avatar?.parts?.dress === 'atlantis_royal_wings' || state.avatar?.parts?.acc === 'atlantis_royal_cape';
-  const royalSpeedMult = isRoyalSet ? 1.30 : 1.0; // 아틀란티스 로열 윙 세트 이속 +30%!
+  const royalSpeedMult = isRoyalSet ? 1.30 : 1.0;
   player.sprinting = Boolean(player.keys.shift || mag > 0.82 || isRoyalSet);
 
   if (!introActive && !fishingMiniGame.active && mag > 0.06) {
@@ -4980,7 +5290,6 @@ function animate(now) {
 
     const effSpeed = player.speed * (player.sprinting ? 1.18 : 1.0) * royalSpeedMult;
 
-    // STEP 7: 4-Step Substepping — 아무리 빠른 이속(+30% 질주)에서도 산호 나무·건물 뚫림 0%!
     const SUBSTEPS = 4;
     const stepDt = dt / SUBSTEPS;
     for (let s = 0; s < SUBSTEPS; s++) {
@@ -4994,14 +5303,12 @@ function animate(now) {
     player.facingYaw = Math.atan2(moveX, moveZ);
     player.bobPhase += dt * (player.sprinting ? 13.5 : 11.2);
 
-    // 발걸음 미세 물방울 / 황금 깃털 트레일
     footBubbleCooldown -= dt;
     if (footBubbleCooldown <= 0 && state.currentZone !== 'indoor') {
       footBubbleCooldown = player.sprinting ? 0.11 : 0.20;
       spawnFootstepBubbleTrail(player.pos, isRoyalSet);
     }
 
-    // 포털 중심에 직접 걸어들어가도 자연스럽게 원정 출발/복귀!
     if (state.currentZone === 'planet' && !state.visitingVillageId) {
       if (Math.hypot(player.pos.x - GEYSER_PORTAL_POS.x, player.pos.z - GEYSER_PORTAL_POS.z) < 1.85) {
         warpToExpeditionZone('sky_island');
@@ -5014,7 +5321,6 @@ function animate(now) {
       warpToExpeditionZone('planet');
     }
 
-    // STEP 4.1: 3인칭 오토 체이스 카메라 (진행 방향 등 뒤를 부드럽게 따라 돌며 탁 트인 수중 시야 확보)
     if (!player.draggingLook && !photoMode.active && !state.decorateMode && !cocoCloseupActive && alchemyCloseupTimer <= 0 && (now - lastManualLookAt > 1050) && nz <= 0.35) {
       const behindPlayerYaw = player.facingYaw + Math.PI;
       const yawErr = shortestAngleDiff(camRig.targetYaw, behindPlayerYaw);
@@ -5057,7 +5363,7 @@ function animate(now) {
     }, now);
   }
 
-  // ==================== 2) STEP 4.1: 밀착 클로즈업 3인칭 카메라 (FOV 37°, 거리 4.3m, 각도 22°) & 컷신 보간 ====================
+  // 카메라 보간
   const isTacticalOverview = !photoMode.active && (state.decorateMode || state.precisionFarmMode);
   let desiredPitch = camRig.targetPitchDeg;
   let desiredDist = camRig.targetDist;
@@ -5114,7 +5420,6 @@ function animate(now) {
   }
   camera.lookAt(aimPoint);
 
-  // ==================== 3) Caustics 셰이더 · 대왕고래/만타가오리/해파리 유영 · 심해 NPC 패트롤 ====================
   if (planetRefs?.waterUniforms) {
     planetRefs.waterUniforms.uWaterTime.value = tSec;
   }
@@ -5200,7 +5505,6 @@ function animate(now) {
     }
   }
 
-  // STEP 5: 배치 시 1.0 -> 1.12 -> 1.0 젤리 팝 바운스 애니메이션!
   for (let i = jellyBouncePopList.length - 1; i >= 0; i--) {
     const jb = jellyBouncePopList[i];
     jb.age += dt;
@@ -5213,6 +5517,7 @@ function animate(now) {
     }
   }
 
+  // 나무 열매도 45~65초 후 물방울 파문과 함께 재결실!
   for (const tr of treeEntities) {
     if (tr.mesh?.userData?.dottedRippleRing?.visible) {
       tr.mesh.userData.dottedRippleRing.rotation.y += dt * 0.45;
@@ -5226,10 +5531,11 @@ function animate(now) {
     }
     if (tr.variant === 'deep_green' && tr.fruitCount < 3) {
       tr.respawnTimer += dt;
-      if (tr.respawnTimer >= 16) {
+      if (tr.respawnTimer >= 48) {
         tr.respawnTimer = 0;
         tr.fruitCount = 3;
         (tr.mesh?.userData?.fruitMeshes || []).forEach((f) => { f.visible = true; });
+        spawnShockwaveRing(new THREE.Vector3(tr.x, tr.baseY, tr.z), '#80FFDB', 0.3, 2.2, 0.65, 0.08);
       }
     }
   }
@@ -5250,14 +5556,15 @@ function animate(now) {
     f.mesh.rotation.y = Math.atan2(Math.cos(tSec * 1.0 + f.phase), -Math.sin(tSec * 0.85 + f.phase));
   }
 
-  // 태양광 오로라 분수대 배치 시 주변 작물 성장 속도 2배 가속!
   const cropSpeedMult = state.planetPlaced.some((x) => x.catalogId === 'unique_solar_fountain') ? 2.0 : 1.0;
   for (const p of state.cropPlots) {
     if (p.cropId && p.watered && p.stage < 2) {
+      const cfg = CROPS_CATALOG.find((c) => c.id === p.cropId) || CROPS_CATALOG[0];
       p.growTimer = (p.growTimer || 0) + dt * cropSpeedMult;
-      if (p.growTimer >= 8) {
+      if (p.growTimer >= (cfg.growSec || 10)) {
         p.stage = 2;
         mountCropPlot(p);
+        spawnShockwaveRing(new THREE.Vector3(p.x, getTerrainHeightWorld(p.x, p.z), p.z), '#F4D35E', 0.25, 2.0, 0.65, 0.08);
       }
     }
   }
@@ -5322,7 +5629,7 @@ function animate(now) {
   else renderer.render(scene, camera);
 }
 
-// ==================== 2단계 인트로 & 48종 GLB 프리로드 ====================
+// ==================== 인트로 & GLB 프리로드 ====================
 function setupTwoStageIntro() {
   const overlay = document.getElementById('pp-intro-overlay');
   const whiteSplash = document.getElementById('pp-intro-white-splash');
@@ -5378,7 +5685,7 @@ function setupTwoStageIntro() {
 
   document.getElementById('pp-btn-new-game')?.addEventListener('click', () => {
     resetToNewGame(true);
-    dismiss('💧 발광 심해 산호 왕국 『아쿠아리아』에 오신 것을 환영해요!');
+    dismiss('💧 0 G · Lv.1 · 맨손으로 새로운 해저 성소 개척을 시작합니다!');
   });
 
   document.getElementById('pp-btn-continue-game')?.addEventListener('click', () => {
@@ -5417,13 +5724,19 @@ function bootstrap() {
     onStationCraftVFX: (stId, hex) => spawnStationRefineryVFX(stId, hex),
     onOxygenGearUnlockShowcase: (gearCfg) => showOxygenGearUnlockCelebration(gearCfg),
     onUniqueAlchemyCutscene: (rc) => triggerUniqueAlchemyCutscene(rc),
+    syncRadialWheelUI,
+    alignCompassToMissingGoal,
     infuseHouseWithMineral,
     resetToNewGame
   });
 
   initThree();
   bindEvents();
-  player.pos.set(0.4, getTerrainHeightWorld(0.4, 5.2), 5.2);
+  if (!hadSave) {
+    player.pos.set(0.4, getTerrainHeightWorld(0.4, 5.2), 5.2);
+  } else {
+    player.pos.y = getTerrainHeightWorld(player.pos.x, player.pos.z);
+  }
   syncRadialWheelUI(state.activeTool || 'hand');
   updateHUD();
   setupTwoStageIntro();
@@ -5433,6 +5746,7 @@ function bootstrap() {
     state,
     photoMode,
     fishingMiniGame,
+    pendingRespawns,
     ambientAudio,
     camera,
     camRig,
@@ -5450,6 +5764,8 @@ function bootstrap() {
     GEYSER_PORTAL_POS,
     ABYSS_PORTAL_POS,
     PLAYER_UNIT_HEIGHT,
+    closeAllExclusiveDrawers,
+    alignCompassToMissingGoal,
     toggleDevMode,
     togglePhotoMode,
     warpToExpeditionZone,
@@ -5476,6 +5792,8 @@ function bootstrap() {
     getCabinHouseMesh: () => cabinHouseMesh,
     getWorldAvatarMesh: () => worldAvatarMesh,
     getPlanetRefs: () => planetRefs,
+    getSkyIslandRefs: () => skyIslandRefs,
+    getAbyssTrenchRefs: () => abyssTrenchRefs,
     getLoadedGLBStatus,
     checkAndTriggerQuestUnlocks,
     showToolUnlockCelebration,
