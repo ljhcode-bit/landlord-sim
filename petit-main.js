@@ -481,22 +481,23 @@ function createStarterCropPlots() {
   ];
 }
 
+// STEP 2.2: 텃밭(-9,6), 중앙 세계수(0,0), 소라집, 정제기, 포포 상점 반경 6.5m 바깥으로 거대 나무 시야 클리어 존 재배치!
 function createStarterTrees() {
   return [
-    { id: 'tr_0', x: -5.2, z: -9.4, variant: 'deep_green' },
-    { id: 'tr_1', x: 4.8, z: -9.2, variant: 'deep_green' },
-    { id: 'tr_2', x: 14.8, z: -9.6, variant: 'sunlit_gold' },
-    { id: 'tr_3', x: -17.6, z: -12.6, variant: 'deep_green' },
-    { id: 'tr_4', x: -11.4, z: -15.2, variant: 'deep_green' },
-    { id: 'tr_5', x: 16.4, z: -13.4, variant: 'deep_green' },
-    { id: 'tr_6', x: -19.2, z: -1.8, variant: 'sunlit_gold' },
-    { id: 'tr_7', x: -17.8, z: 8.8, variant: 'deep_green' },
-    { id: 'tr_8', x: 15.8, z: -1.6, variant: 'deep_green' },
-    { id: 'tr_9', x: 20.4, z: 3.8, variant: 'deep_green' },
-    { id: 'tr_10', x: 14.2, z: 10.6, variant: 'sunlit_gold' },
-    { id: 'tr_11', x: -14.8, z: 13.8, variant: 'deep_green' },
-    { id: 'tr_12', x: -8.6, z: 13.8, variant: 'deep_green' },
-    { id: 'tr_13', x: -20.2, z: -8.8, variant: 'deep_green' }
+    { id: 'tr_0', x: -6.2, z: -12.8, variant: 'deep_green' },
+    { id: 'tr_1', x: 5.4, z: -12.6, variant: 'deep_green' },
+    { id: 'tr_2', x: 18.8, z: -11.4, variant: 'sunlit_gold' },
+    { id: 'tr_3', x: -19.2, z: -13.2, variant: 'deep_green' },
+    { id: 'tr_4', x: -12.4, z: -16.8, variant: 'deep_green' },
+    { id: 'tr_5', x: 17.8, z: -15.2, variant: 'deep_green' },
+    { id: 'tr_6', x: -20.6, z: -1.8, variant: 'sunlit_gold' },
+    { id: 'tr_7', x: -18.8, z: 10.6, variant: 'deep_green' },
+    { id: 'tr_8', x: 18.6, z: 0.4, variant: 'deep_green' },
+    { id: 'tr_9', x: 21.2, z: 5.6, variant: 'deep_green' },
+    { id: 'tr_10', x: 15.8, z: 12.2, variant: 'sunlit_gold' },
+    { id: 'tr_11', x: -15.6, z: 15.2, variant: 'deep_green' },
+    { id: 'tr_12', x: -7.6, z: 15.6, variant: 'deep_green' },
+    { id: 'tr_13', x: -21.2, z: -9.4, variant: 'deep_green' }
   ];
 }
 
@@ -718,8 +719,19 @@ const joystick = {
   originY: 0,
   vecX: 0,
   vecY: 0,
-  maxRadius: 46
+  maxRadius: 30
 };
+
+// STEP 4.1: 모든 서브 화면(가방/옷장/꾸미기/상점/공방/도감/포토모드/정밀농사) 진입 시 필드 HUD 100% 숨김 토글
+function setFieldHUDVisible(isVisible) {
+  const gc = document.getElementById('game-container');
+  if (!gc) return;
+  gc.classList.toggle('pp-field-hud-hidden', !isVisible);
+  gc.classList.toggle('pp-ui-modal-open', !isVisible);
+  if (!isVisible) {
+    document.getElementById('pp-more-menu-drawer')?.classList.add('hidden');
+  }
+}
 
 function syncJoystickOverlayVisibility() {
   const gc = document.getElementById('game-container');
@@ -728,8 +740,18 @@ function syncJoystickOverlayVisibility() {
   const expOpen = !document.getElementById('pp-modal-expand')?.classList.contains('hidden');
   const duOpen = Boolean(dressupStudio?.open) || !document.getElementById('pp-dressup-studio')?.classList.contains('hidden');
   const unlockOpen = !document.getElementById('pp-tool-unlock-modal')?.classList.contains('hidden');
-  const anyBlockingModal = Boolean(introActive || subOpen || expOpen || duOpen || unlockOpen || radialWheelOpen);
-  gc.classList.toggle('pp-ui-modal-open', anyBlockingModal);
+  const anySubScreen = Boolean(
+    introActive ||
+    subOpen ||
+    expOpen ||
+    duOpen ||
+    unlockOpen ||
+    radialWheelOpen ||
+    state.decorateMode ||
+    photoMode.active ||
+    state.precisionFarmMode
+  );
+  setFieldHUDVisible(!anySubScreen);
 }
 
 function unlockMovementOnPlayerInput() {
@@ -786,6 +808,7 @@ function showToast(msg) {
 
 // ==================== STEP 3.4: UI 드로어 중첩 완벽 차단 배타적 매니저 ====================
 function closeAllExclusiveDrawers(exceptKey = '') {
+  if (exceptKey !== 'more') document.getElementById('pp-more-menu-drawer')?.classList.add('hidden');
   if (exceptKey !== 'subapp') document.getElementById('pp-modal-subapp')?.classList.add('hidden');
   if (exceptKey !== 'expand') document.getElementById('pp-modal-expand')?.classList.add('hidden');
   if (exceptKey !== 'radial' && radialWheelOpen) closeRadialWheel();
@@ -886,6 +909,7 @@ function togglePhotoMode(forceVal) {
     }
     showToast('📷 포토 모드 종료 · 밀착 3인칭 뷰 복귀');
   }
+  syncJoystickOverlayVisibility();
   updateHUD();
 }
 
@@ -1494,26 +1518,30 @@ function mountUI(hadSave) {
       </div>
     </div>
 
-    <!-- 핸드크래프트 다이어리 플로팅 HUD -->
+    <!-- 초경량 반투명 아쿠아 플로팅 HUD (STEP 3 · 5 · 6 · 7) -->
     <div id="pp-hud-root">
       <div class="pp-hud-top-left">
+        <!-- STEP 5.3: 24px 슬림 반투명 2종 캡슐 (🦪 0 G · 🌿 Lv. 1) -->
         <div class="pp-stat-row">
-          <div class="pp-stat-pill">${uiArtIcon('pearl_coin', 17)}<span id="pp-coin-val" class="gold-txt">0</span> G</div>
-          <div class="pp-stat-pill">${uiArtIcon('coral_tree', 17)}<span>Lv.</span><span id="pp-lv-val">1</span></div>
-          <div class="pp-stat-pill hidden" id="pp-o2-ring-pill" title="바닷속 숨결 잔량">${uiArtIcon('oxygen_mask', 17)}<span>숨결</span> <span id="pp-o2-val">100%</span></div>
-          <button type="button" id="pp-o2-potion-btn" class="hidden" title="숨결 방울 물약 마시기">${uiArtIcon('life_water', 15)}<span>물약 ×</span><span id="pp-o2-potion-cnt">0</span></button>
-          <div class="pp-stat-pill empty" id="pp-water-gauge-pill" title="소라 물뿌리개 남은 생명수">${uiArtIcon('shell_can', 17)}<span id="pp-water-val">0/5</span></div>
-          <div class="pp-stat-pill pp-interactive" id="pp-tree-title-pill" style="cursor:pointer;">${uiArtIcon('sprout_leaf', 17)}<span id="pp-wt-short">잠든 산호터</span></div>
-          <button type="button" id="pp-btn-dev-toggle" title="체험 모드 켜기/끄기">${uiArtIcon('wood_gear', 15)}<span>체험 OFF</span></button>
+          <div class="pp-stat-pill">${uiArtIcon('pearl_coin', 14)}<span id="pp-coin-val" class="gold-txt">0</span> G</div>
+          <div class="pp-stat-pill">${uiArtIcon('coral_tree', 14)}<span>Lv.</span><span id="pp-lv-val">1</span></div>
+          <div class="pp-stat-pill hidden" id="pp-o2-ring-pill" title="바닷속 숨결 잔량">${uiArtIcon('oxygen_mask', 14)}<span id="pp-o2-val">100%</span></div>
+          <button type="button" id="pp-o2-potion-btn" class="hidden" title="숨결 방울 물약 마시기">${uiArtIcon('life_water', 13)}<span>×</span><span id="pp-o2-potion-cnt">0</span></button>
         </div>
 
-        <!-- 좌상단 미니 「해저 여행 수첩」 스탬프 카드 -->
+        <!-- STEP 6: 반투명 아쿠아 글래스 접이식 다이어리 (max-width 195px + 원터치 접기) -->
         <div id="pp-mission-tracker" class="pp-mission-guide pp-interactive" title="해저 여행 수첩 열기">
           <div class="pp-hud-diary-card">
-            <span class="pp-washi-tape mini"></span>
+            <div class="pp-diary-collapsed-pill">
+              <span class="txt" id="pp-diary-collapsed-txt">🐚 잠든 산호 새싹 깨우기</span>
+              <button type="button" class="pp-diary-collapse-btn" data-toggle-diary="1" aria-label="수첩 펼치기"><svg viewBox="0 0 16 16" width="10" height="10" fill="none" stroke="#FFF8EE" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3,6 8,11 13,6"/></svg></button>
+            </div>
             <div class="pp-hud-diary-head">
-              <span class="pp-hud-diary-badge">${uiArtIcon('pearl_clam', 16)}<span id="pp-zone-chip-lbl">아쿠아리아 마을</span></span>
-              <button type="button" id="pp-hud-findway-btn" class="pp-hud-findway-btn">${uiArtIcon('aqua_compass', 15)}<span>길 찾기</span></button>
+              <span class="pp-hud-diary-badge">${uiArtIcon('pearl_clam', 12)}<span id="pp-zone-chip-lbl">해저 여행 수첩</span></span>
+              <div class="pp-diary-head-actions">
+                <button type="button" id="pp-hud-findway-btn" class="pp-hud-findway-btn">${uiArtIcon('aqua_compass', 11)}<span>안내</span></button>
+                <button type="button" class="pp-diary-collapse-btn" data-toggle-diary="1" aria-label="수첩 접기"><svg viewBox="0 0 16 16" width="10" height="10" fill="none" stroke="#FFF8EE" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3,10 8,5 13,10"/></svg></button>
+              </div>
             </div>
             <div class="pp-hud-diary-title" id="pp-mission-txt">잠든 산호 새싹 깨우기</div>
             <div class="pp-mission-prog-wrap">
@@ -1524,40 +1552,34 @@ function mountUI(hadSave) {
         </div>
       </div>
 
-      <!-- 우상단 커스텀 일러스트 메달리온 -->
+      <!-- STEP 5.1: 우상단 4개 심플 아이콘 (🎒 가방 · 🦪 조개상점 · 📖 그림도감 · ≡ 메뉴) -->
       <div class="pp-hud-top-right">
-        <button type="button" id="pp-top-shop" class="pp-top-icon-btn pastel-peach" title="포포의 조개상점 (P)">
-          <div class="pp-top-medallion"><span class="kcap">P</span><span class="ico">${uiArtIcon('popo_otter', 26)}</span></div>
+        <button type="button" id="pp-top-bag" class="pp-top-icon-btn" title="통합 가방 (소지품 · 옷장 · 꾸미기)">
+          <div class="pp-top-medallion"><span class="ico">${uiArtIcon('backpack', 22)}</span></div>
+          <span class="lbl" id="pp-bag-count-lbl">가방</span>
+        </button>
+        <button type="button" id="pp-top-shop" class="pp-top-icon-btn" title="포포의 조개상점">
+          <div class="pp-top-medallion"><span class="ico">${uiArtIcon('popo_otter', 22)}</span></div>
           <span class="lbl">조개상점</span>
         </button>
-        <button type="button" id="pp-top-alchemy" class="pp-top-icon-btn pastel-sky" title="진주 보석 공방 (K)">
-          <div class="pp-top-medallion"><span class="kcap">K</span><span class="ico">${uiArtIcon('alchemy_pot', 25)}</span></div>
-          <span class="lbl">보석공방</span>
-        </button>
-        <button type="button" id="pp-top-bgm" class="pp-top-icon-btn pastel-mint" title="바닷속 멜로디 (M)">
-          <div class="pp-top-medallion"><span class="kcap">M</span><span class="ico" id="pp-bgm-ico">${uiArtIcon('music_note', 24)}</span></div>
-          <span class="lbl" id="pp-bgm-lbl">멜로디</span>
-        </button>
-        <button type="button" id="pp-top-neighbors" class="pp-top-icon-btn pastel-sky" title="이웃 산호섬 나들이">
-          <div class="pp-top-medallion"><span class="ico">${uiArtIcon('island_globe', 25)}</span></div>
-          <span class="lbl">이웃섬</span>
-        </button>
-        <button type="button" id="pp-top-gallery" class="pp-top-icon-btn" title="바다 그림도감 (L)">
-          <div class="pp-top-medallion"><span class="kcap">L</span><span class="ico">${uiArtIcon('book_pedia', 24)}</span></div>
+        <button type="button" id="pp-top-gallery" class="pp-top-icon-btn" title="바다 그림도감">
+          <div class="pp-top-medallion"><span class="ico">${uiArtIcon('book_pedia', 22)}</span></div>
           <span class="lbl">그림도감</span>
         </button>
-        <button type="button" id="pp-top-bag" class="pp-top-icon-btn pastel-peach" title="해저 배낭 (B)">
-          <div class="pp-top-medallion"><span class="kcap">B</span><span class="ico">${uiArtIcon('backpack', 25)}</span></div>
-          <span class="lbl" id="pp-bag-count-lbl">배낭</span>
+        <button type="button" id="pp-top-more" class="pp-top-icon-btn" title="더보기 메뉴">
+          <div class="pp-top-medallion"><span class="ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#FFFDF8" stroke-width="2.6" stroke-linecap="round"><line x1="4" y1="6.5" x2="20" y2="6.5"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17.5" x2="20" y2="17.5"/></svg></span></div>
+          <span class="lbl">메뉴</span>
         </button>
-        <button type="button" id="pp-top-mobile-qr" class="pp-top-icon-btn pastel-mint" title="휴대폰 QR 접속 & 앱 설치">
-          <div class="pp-top-medallion"><span class="ico">${uiArtIcon('aqua_compass', 24)}</span></div>
-          <span class="lbl">모바일QR</span>
-        </button>
-        <button type="button" id="pp-top-settings" class="pp-top-icon-btn" title="수첩 설정">
-          <div class="pp-top-medallion"><span class="ico">${uiArtIcon('wood_gear', 24)}</span></div>
-          <span class="lbl">설정</span>
-        </button>
+      </div>
+
+      <!-- STEP 5.2: [≡ 메뉴] 진주빛 반투명 팝업 드로어 (보석공방 · 이웃섬 · 멜로디 · 모바일QR · 설정 · 체험 ON/OFF) -->
+      <div id="pp-more-menu-drawer" class="hidden" role="menu" aria-label="부가 기능 메뉴">
+        <button type="button" id="pp-top-alchemy" class="pp-more-item-btn">${uiArtIcon('alchemy_pot', 20)}<span>보석공방</span></button>
+        <button type="button" id="pp-top-neighbors" class="pp-more-item-btn">${uiArtIcon('island_globe', 20)}<span>이웃섬</span></button>
+        <button type="button" id="pp-top-bgm" class="pp-more-item-btn"><span id="pp-bgm-ico">${uiArtIcon('music_note', 20)}</span><span id="pp-bgm-lbl">멜로디</span></button>
+        <button type="button" id="pp-top-mobile-qr" class="pp-more-item-btn">${uiArtIcon('aqua_compass', 20)}<span>모바일QR</span></button>
+        <button type="button" id="pp-top-settings" class="pp-more-item-btn">${uiArtIcon('wood_gear', 20)}<span>설정</span></button>
+        <button type="button" id="pp-btn-dev-toggle" class="pp-more-item-btn">${uiArtIcon('sprout_leaf', 20)}<span>체험 OFF</span></button>
       </div>
 
       <div id="pp-head-o2-badge" class="hidden">숨결 100%</div>
@@ -1610,8 +1632,7 @@ function mountUI(hadSave) {
       <div id="pp-quest-beacon-tag" class="hidden">▼ 15m</div>
 
       <div id="pp-target-marker" class="hidden">
-        <div class="pp-tm-ring"><div class="pp-tm-dot"></div></div>
-        <div id="pp-interact-prompt">살펴보기</div>
+        <div id="pp-interact-prompt">발광 산호</div>
       </div>
 
       <div id="pp-crop-float-card" class="hidden">
@@ -1659,25 +1680,19 @@ function mountUI(hadSave) {
       </div>
 
       <div id="pp-play-bottom-bar" class="pp-hud-bottom-left">
-        <button type="button" id="pp-btn-snap" class="pp-mini-pill-btn" title="사진 찍기 (C)">${uiArtIcon('camera_snap', 17)}<span>사진기</span></button>
-        <button type="button" id="pp-btn-compass" class="pp-mini-pill-btn" title="길 찾기 & 넓은 시선 (T)">${uiArtIcon('aqua_compass', 17)}<span>길 찾기</span></button>
-        <button type="button" id="pp-btn-zone-toggle" class="pp-mini-pill-btn hidden">${uiArtIcon('pearl_clam', 17)}<span>마을로 돌아가기</span></button>
+        <button type="button" id="pp-btn-snap" class="pp-mini-pill-btn" title="사진기">${uiArtIcon('camera_snap', 17)}<span>사진기</span></button>
+        <button type="button" id="pp-btn-zone-toggle" class="pp-mini-pill-btn hidden">${uiArtIcon('pearl_clam', 15)}<span>마을로</span></button>
       </div>
 
+      <!-- STEP 3.1 & 7.1: 우하단 단일 54px 현재 도구 버튼 + 좌상단 테두리 22px 미니 도구함 위성 배지(🧰) -->
       <div id="pp-right-cluster" class="pp-hud-bottom-right">
-        <div style="display:flex;gap:6px;align-items:center;margin-right:2px;">
-          <button type="button" id="pp-btn-mini-wardrobe" class="pp-mini-pill-btn">${uiArtIcon('wardrobe_dress', 17)}<span>옷장</span></button>
-          <button type="button" id="pp-btn-decorate-open" class="pp-mini-pill-btn">${uiArtIcon('deco_hammer', 17)}<span>꾸미기</span></button>
+        <div class="pp-action-hub-wrap">
+          <button type="button" id="pp-mini-toolbox-badge" title="도구 교체" aria-label="도구함 열기">🧰</button>
+          <button type="button" id="pp-main-action-btn" title="행동하기">
+            <img id="pp-main-action-thumb" alt="액션" />
+            <span id="pp-main-action-label">맨손</span>
+          </button>
         </div>
-        <button type="button" id="pp-btn-radial-toggle" class="pp-tool-ring-btn" title="도구 주머니 (Tab)">
-          <span class="tab-badge">Tab</span>
-          <img id="pp-slot-tool-thumb" alt="도구" />
-          <span class="lbl">도구함</span>
-        </button>
-        <button type="button" id="pp-main-action-btn" title="행동하기 (E)">
-          <img id="pp-main-action-thumb" alt="액션" />
-          <span id="pp-main-action-label">맨손</span>
-        </button>
       </div>
 
       <div id="pp-builder-dock" class="hidden">
@@ -2662,11 +2677,11 @@ function spawnWorldTreeNutrientParticles(hex = '#80FFDB') {
 function spawnBuoyantPoppingDrop(originPos, colorHex = '#7209B7', isLog = true) {
   let dropMesh;
   if (!isLog) {
-    const glbF = instantiateGLB('fruit_abyss_swirl', 1.05);
+    const glbF = instantiateGLB('fruit_abyss_swirl', 1.75);
     if (glbF) dropMesh = glbF.wrapper;
   }
   if (!dropMesh) {
-    const geo = isLog ? new THREE.CylinderGeometry(0.11, 0.11, 0.45, 10) : new THREE.SphereGeometry(0.17, 12, 10);
+    const geo = isLog ? new THREE.CylinderGeometry(0.16, 0.16, 0.65, 10) : new THREE.SphereGeometry(0.28, 12, 10);
     dropMesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.42 }));
   }
   dropMesh.position.set(originPos.x, originPos.y + 2.4, originPos.z);
@@ -3496,6 +3511,7 @@ function toggleBuilderMode(forceVal) {
     renderBuilderDock();
     refreshBuilderGhost();
   }
+  syncJoystickOverlayVisibility();
 }
 
 function clearBuilderGhost() {
@@ -3918,11 +3934,13 @@ function openRadialWheel() {
   radialWheelOpen = true;
   document.getElementById('pp-radial-wheel-overlay')?.classList.add('open');
   syncRadialWheelUI(state.activeTool);
+  syncJoystickOverlayVisibility();
 }
 
 function closeRadialWheel() {
   radialWheelOpen = false;
   document.getElementById('pp-radial-wheel-overlay')?.classList.remove('open');
+  syncJoystickOverlayVisibility();
 }
 
 function syncRadialWheelUI(toolId) {
@@ -4010,7 +4028,7 @@ function updateHUD() {
 
   const devBtn = document.getElementById('pp-btn-dev-toggle');
   if (devBtn) {
-    devBtn.innerHTML = `${uiArtIcon('wood_gear', 15)}<span>${state.devMode ? '체험 ON' : '체험 OFF'}</span>`;
+    devBtn.innerHTML = `${uiArtIcon('sprout_leaf', 20)}<span>${state.devMode ? '체험 ON' : '체험 OFF'}</span>`;
     devBtn.classList.toggle('dev-on', Boolean(state.devMode));
   }
 
@@ -4019,7 +4037,7 @@ function updateHUD() {
     const on = ambientAudio.isEnabled();
     bgmBtn.classList.toggle('bgm-off', !on);
     const icoEl = document.getElementById('pp-bgm-ico');
-    if (icoEl) icoEl.innerHTML = uiArtIcon(on ? 'music_note' : 'music_mute', 24);
+    if (icoEl) icoEl.innerHTML = uiArtIcon(on ? 'music_note' : 'music_mute', 20);
     setTxt('pp-bgm-lbl', on ? '멜로디' : '조용히');
   }
 
@@ -4031,16 +4049,19 @@ function updateHUD() {
   if (m) {
     const done = m.check(state);
     const steps = typeof m.getSubSteps === 'function' ? m.getSubSteps(state) : [];
+    const doneSteps = steps.filter((s) => s.done).length;
     const pct = done ? 100 : Math.round((steps.reduce((a, s) => a + Math.min(1, s.ratio || 0), 0) / Math.max(1, steps.length)) * 100);
     const fillEl = document.getElementById('pp-mission-prog-fill');
     if (fillEl) fillEl.style.width = `${pct}%`;
-    setTxt('pp-mission-txt', done ? '모든 바다 이야기를 꽃피웠어요!' : m.title);
+    const mTitle = done ? '바다 이야기 완성!' : m.title;
+    setTxt('pp-mission-txt', mTitle);
+    setTxt('pp-diary-collapsed-txt', `🐚 ${mTitle} (${doneSteps}/${Math.max(1, steps.length)})`);
 
     const subListEl = document.getElementById('pp-mission-sub-list');
     if (subListEl) {
       subListEl.innerHTML = steps.map((s) => `
         <div class="pp-hud-mini-stamp ${s.done ? 'done' : ''}">
-          ${uiArtIcon(s.artIcon || 'pearl_clam', 16)}
+          ${uiArtIcon(s.artIcon || 'pearl_clam', 12)}
           <span class="nm">${s.label}</span>
           <strong class="ct">${s.countText}</strong>
         </div>
@@ -4049,7 +4070,7 @@ function updateHUD() {
   }
 
   const totalBag = systems ? systems.getTotalMaterialCount() : 0;
-  setTxt('pp-bag-count-lbl', totalBag > 0 ? `배낭(${totalBag})` : '배낭');
+  setTxt('pp-bag-count-lbl', totalBag > 0 ? `가방(${totalBag})` : '가방');
 
   const nvBanner = document.getElementById('pp-neighbor-visit-banner');
   if (nvBanner) {
@@ -4195,65 +4216,65 @@ function tickPrompt() {
   };
 
   if (state.currentZone === 'sky_island' && skyIslandRefs?.retPortal) {
-    consider(skyIslandRefs.retPortal, 0, 1.4, 13.8, '🌪️ 물기둥 타고 아쿠아리아 복귀', 'return_aquaria', null, 5.6);
+    consider(skyIslandRefs.retPortal, 0, 1.4, 13.8, '아쿠아리아 복귀', 'return_aquaria', null, 5.2);
     for (const ag of (skyIslandRefs.airGeysers || [])) {
-      consider(ag.mesh, ag.x, 1.2, ag.z, '💧 산소 간헐천 (O₂ +65% 호흡)', 'air_geyser', null, 4.6);
+      consider(ag.mesh, ag.x, 1.2, ag.z, '산소 간헐천', 'air_geyser', null, 4.2);
     }
     for (const n of resourceNodes) {
       const meta = systems.getMatMeta(n.mineralType);
-      consider(n.mesh, n.x, getTerrainHeightWorld(n.x, n.z) + 0.8, n.z, `${meta.icon} ${meta.name} 채집`, 'mineral_vein', null, 4.8);
+      consider(n.mesh, n.x, getTerrainHeightWorld(n.x, n.z) + 0.8, n.z, `${meta.name}`, 'mineral_vein', null, 2.2);
     }
   } else if (state.currentZone === 'abyss_trench' && abyssTrenchRefs?.retPortal) {
-    consider(abyssTrenchRefs.retPortal, 0, 1.4, -14.2, '💧 상승 해류 타고 아쿠아리아 복귀', 'return_aquaria', null, 5.6);
+    consider(abyssTrenchRefs.retPortal, 0, 1.4, -14.2, '아쿠아리아 복귀', 'return_aquaria', null, 5.2);
     for (const ag of (abyssTrenchRefs.airGeysers || [])) {
-      consider(ag.mesh, ag.x, 1.2, ag.z, '💧 산소 간헐천 (O₂ +65% 호흡)', 'air_geyser', null, 4.6);
+      consider(ag.mesh, ag.x, 1.2, ag.z, '산소 간헐천', 'air_geyser', null, 4.2);
     }
     for (const n of resourceNodes) {
       const meta = systems.getMatMeta(n.mineralType);
-      consider(n.mesh, n.x, 0.8, n.z, `${meta.icon} ${meta.name} 채집`, 'mineral_vein', null, 4.8);
+      consider(n.mesh, n.x, 0.8, n.z, `${meta.name}`, 'mineral_vein', null, 2.2);
     }
     for (const f of fishEntities) {
-      consider(f.mesh, f.mesh.position.x, 0.6, f.mesh.position.z, '🎣 초심해 전설 어종 반항 텐션 낚시', 'fish_spot', null, 7.8);
+      consider(f.mesh, f.mesh.position.x, 0.6, f.mesh.position.z, '심해어', 'fish_spot', null, 6.8);
     }
   } else if (state.currentZone === 'planet') {
     if (oxygenPortalRig?.userData) {
-      consider(oxygenPortalRig.userData.geyserGrp, GEYSER_PORTAL_POS.x, 1.8, GEYSER_PORTAL_POS.z, '🌪️ 수면 상승 물기둥 게이저 (➔ 🏝️ 햇살 부유섬)', 'geyser_portal', null, 5.8);
-      consider(oxygenPortalRig.userData.abyssGrp, ABYSS_PORTAL_POS.x, 1.2, ABYSS_PORTAL_POS.z, '🕳️ 초심해 열수 해구 잠수 (➔ 🌋 심연 해구)', 'abyss_portal', null, 5.8);
+      consider(oxygenPortalRig.userData.geyserGrp, GEYSER_PORTAL_POS.x, 1.8, GEYSER_PORTAL_POS.z, '햇살 부유섬', 'geyser_portal', null, 5.2);
+      consider(oxygenPortalRig.userData.abyssGrp, ABYSS_PORTAL_POS.x, 1.2, ABYSS_PORTAL_POS.z, '심연 해구', 'abyss_portal', null, 5.2);
     }
     if (worldTreeMesh) {
       const wtLv = state.visitingVillageId ? 5 : (state.worldTree?.level || 0);
-      const lbl = wtLv === 0 ? '🌺 산호 세계수 씨앗 심기' : '🌺 아쿠아 산호 세계수 · 복합 투입';
-      consider(worldTreeMesh, 0, getTerrainHeightWorld(0, 0) + 1.4, 0, lbl, 'wish_seed', null, 5.2);
+      const lbl = wtLv === 0 ? '산호 제단' : '산호 세계수';
+      consider(worldTreeMesh, 0, getTerrainHeightWorld(0, 0) + 1.4, 0, lbl, 'wish_seed', null, 4.6);
     }
     if (!state.visitingVillageId) {
       for (const stCfg of REFINERY_STATIONS) {
         const stm = stationMeshes.get(stCfg.id);
         if (stm) {
-          consider(stm, stCfg.pos.x, getTerrainHeightWorld(stCfg.pos.x, stCfg.pos.z) + 1.7, stCfg.pos.z, `${stCfg.shortTitle} 열기`, `station_${stCfg.id}`);
+          consider(stm, stCfg.pos.x, getTerrainHeightWorld(stCfg.pos.x, stCfg.pos.z) + 1.7, stCfg.pos.z, `${stCfg.shortTitle}`, `station_${stCfg.id}`, null, 4.2);
         }
       }
     }
     if (seaShopMesh) {
-      consider(seaShopMesh, SEA_SHOP_POS.x, getTerrainHeightWorld(SEA_SHOP_POS.x, SEA_SHOP_POS.z) + 2.0, SEA_SHOP_POS.z + 1.8, '🐚 포포의 대합조개 마켓 & 산소마스크 도면', 'sea_shop', null, 5.5);
+      consider(seaShopMesh, SEA_SHOP_POS.x, getTerrainHeightWorld(SEA_SHOP_POS.x, SEA_SHOP_POS.z) + 2.0, SEA_SHOP_POS.z + 1.8, '포포 상점', 'sea_shop', null, 4.8);
     }
     for (const npc of npcEntities) {
-      const lbl = npc.cfg.isMerchant ? `🐚 ${npc.cfg.name} 심해 마켓 열기` : `💧 ${npc.cfg.name}와 대화`;
-      consider(npc.mesh, npc.mesh.position.x, npc.mesh.position.y + 1.5, npc.mesh.position.z, lbl, npc.cfg.isMerchant ? 'sea_shop' : `npc_${npc.cfg.id}`);
+      const lbl = npc.cfg.isMerchant ? '포포 상점' : `${npc.cfg.name}`;
+      consider(npc.mesh, npc.mesh.position.x, npc.mesh.position.y + 1.5, npc.mesh.position.z, lbl, npc.cfg.isMerchant ? 'sea_shop' : `npc_${npc.cfg.id}`, null, 3.8);
     }
     if (shippingBoxMesh && !state.visitingVillageId) {
-      consider(shippingBoxMesh, SHIPPING_BOX_POS.x, getTerrainHeightWorld(SHIPPING_BOX_POS.x, SHIPPING_BOX_POS.z) + 1.4, SHIPPING_BOX_POS.z, '📦 진주 출하 상자 판매', 'shipping_box');
+      consider(shippingBoxMesh, SHIPPING_BOX_POS.x, getTerrainHeightWorld(SHIPPING_BOX_POS.x, SHIPPING_BOX_POS.z) + 1.4, SHIPPING_BOX_POS.z, '출하 상자', 'shipping_box', null, 3.8);
     }
     if (cabinHouseMesh) {
       const lbl = (!state.cottageBuild.upgraded && state.activeTool === 'hammer' && isToolUnlocked('hammer'))
-        ? `🔨 소라 하우스 증축 (${state.cottageBuild.progress}%)`
-        : '🚪 소라 아틀리에 실내 입장';
-      consider(cabinHouseMesh, STARTER_CABIN_POS.x, getTerrainHeightWorld(STARTER_CABIN_POS.x, STARTER_CABIN_POS.z) + 1.8, STARTER_CABIN_POS.z + 2.2, lbl, 'building');
+        ? `소라집 (${state.cottageBuild.progress}%)`
+        : '소라집';
+      consider(cabinHouseMesh, STARTER_CABIN_POS.x, getTerrainHeightWorld(STARTER_CABIN_POS.x, STARTER_CABIN_POS.z) + 1.8, STARTER_CABIN_POS.z + 2.2, lbl, 'building', null, 4.4);
     }
     for (const [uid, pm] of placedMeshes.entries()) {
       const entry = state.planetPlaced.find((x) => x.uid === uid);
       const cat = FURNITURE_CATALOG.find((x) => x.id === entry?.catalogId);
       if (entry && cat) {
-        consider(pm, entry.pos[0], pm.position.y + 1.4, entry.pos[2], `✨ ${cat.interactLabel}`, 'placed_item', entry, 4.8);
+        consider(pm, entry.pos[0], pm.position.y + 1.4, entry.pos[2], `${cat.name}`, 'placed_item', entry, 3.4);
       }
     }
     for (const p of state.cropPlots) {
@@ -4261,46 +4282,43 @@ function tickPrompt() {
       if (!m) continue;
       const py = getTerrainHeightWorld(p.x, p.z);
       const lbl = !p.tilled
-        ? '1️⃣ 조개삽으로 쿠션 밭 일구기'
+        ? '쿠션 밭'
         : !p.cropId
-          ? '2️⃣ 진주 해초 모종 파종하기 (15 G)'
+          ? '빈 이랑'
           : p.stage >= 2
-            ? '✋ 황금 진주해초 수확하기!'
-            : (p.watered ? '🌱 해초가 해류를 머금고 자라는 중...' : `3️⃣ 소라 물뿌리개 생명수 관수 (${state.devMode ? 5 : (state.wateringCanCharges || 0)}/5)`);
-      consider(m, p.x, py + 0.55, p.z, lbl, 'crop_plot', p);
+            ? '황금 해초'
+            : (p.watered ? '자라는 해초' : '목마른 해초');
+      consider(m, p.x, py + 0.55, p.z, lbl, 'crop_plot', p, 3.0);
     }
     for (const tr of treeEntities) {
-      const treeLbl = isToolUnlocked('axe')
-        ? '🪓 해초 거목 원목 · 열매 채집'
-        : '🌺 산호 나무 흔들기';
-      consider(tr.mesh, tr.x, tr.baseY + 1.8, tr.z, treeLbl, 'tree_spot', tr);
+      consider(tr.mesh, tr.x, tr.baseY + 1.8, tr.z, '산호 나무', 'tree_spot', tr, 3.4);
     }
     for (const n of resourceNodes) {
       const ny = n.kind === 'seawater_scoop' ? -0.15 : getTerrainHeightWorld(n.x, n.z);
       const lbl = n.kind === 'seawater_scoop'
-        ? '🌊 심해 원수 맨손 채수'
+        ? '심해 원수'
         : n.kind === 'sand_spot'
-          ? '🏖️ 진주 모래 & 무지개 조개 채집'
+          ? '진주 조개'
           : n.kind === 'mineral_vein'
-            ? '⛏️ 산호 절벽 원석 채광'
+            ? (systems.getMatMeta(n.mineralType)?.name || '별빛 원석')
             : n.kind === 'wildflower_spot'
-              ? '🌸 유리 말미잘 꽃 채집'
-              : '🌺 발광 산호 가지 줍기';
-      const maxRange = n.kind === 'seawater_scoop' ? 5.8 : 4.6;
+              ? '유리꽃'
+              : '발광 산호';
+      const maxRange = n.kind === 'seawater_scoop' ? 3.2 : 2.2;
       consider(n.mesh, n.x, ny + 0.55, n.z, lbl, n.kind, null, maxRange);
     }
     for (const f of fishEntities) {
       const d = Math.hypot(player.pos.x - f.mesh.position.x, player.pos.z - f.mesh.position.z);
-      if (d < 8.5 && d < bestDist + 2.5 && (!best || best.kind === 'seawater_scoop')) {
+      if (d < 7.5 && d < bestDist + 2.0 && (!best || best.kind === 'seawater_scoop')) {
         if (isToolUnlocked('rod') || !best) {
           bestDist = Math.min(bestDist, d);
-          best = { mesh: f.mesh, pos: _tempBestPos.set(f.mesh.position.x, f.mesh.position.y + 0.5, f.mesh.position.z), label: '🎣 심해 해류 반항 텐션 낚시', kind: 'fish_spot' };
+          best = { mesh: f.mesh, pos: _tempBestPos.set(f.mesh.position.x, f.mesh.position.y + 0.5, f.mesh.position.z), label: '심해어', kind: 'fish_spot' };
         }
       }
     }
   } else if (indoorRefs?.exitMat) {
     const ep = indoorRefs.exitMat.position;
-    consider(indoorRefs.exitMat, ep.x, 0.8, ep.z, '🌺 심해 왕국으로 나가기', 'exit_house');
+    consider(indoorRefs.exitMat, ep.x, 0.8, ep.z, '마을 출구', 'exit_house', null, 3.6);
   }
 
   currentTargetInfo = best;
@@ -4414,13 +4432,16 @@ function tickPrompt() {
     return;
   }
 
-  const p2d = best.pos.clone().project(camera);
+  const p2d = _tempVec1.copy(best.pos).project(camera);
   if (p2d.z >= 1) {
     marker.classList.add('hidden');
     return;
   }
-  marker.style.left = `${(p2d.x * 0.5 + 0.5) * vp.width}px`;
-  marker.style.top = `${(-p2d.y * 0.5 + 0.5) * vp.height}px`;
+  // STEP 1.3: 3D 아이템을 100% 가리지 않도록 우상단 바깥(+35px, -28px)으로 초미니 필 라벨 오프셋 배치!
+  const rawX = (p2d.x * 0.5 + 0.5) * vp.width + 35;
+  const rawY = (-p2d.y * 0.5 + 0.5) * vp.height - 28;
+  marker.style.left = `${Math.min(vp.width - 90, Math.max(12, rawX))}px`;
+  marker.style.top = `${Math.min(vp.height - 32, Math.max(44, rawY))}px`;
   promptEl.textContent = best.label;
   marker.classList.remove('hidden');
 }
@@ -4830,6 +4851,7 @@ function bindEvents() {
     if (e.code === 'KeyT' || k === 't' || e.key === 'ㅅ') {
       if (photoMode.active) togglePhotoMode(false);
       state.precisionFarmMode = !state.precisionFarmMode;
+      syncJoystickOverlayVisibility();
       updateHUD();
       showToast(state.precisionFarmMode ? '넓은 하늘 시선으로 전환했어요!' : '따스한 가까이 시선으로 돌아왔어요');
     }
@@ -4881,6 +4903,7 @@ function bindEvents() {
     joystick.vecY = 0;
     if (joyKnob) joyKnob.style.transform = 'translate(0px, 0px)';
     joyBase?.classList.remove('is-active');
+    joyZone?.classList.remove('active');
   };
 
   // 조이스틱 원 중심 기준 (dx, dy) 계산: 스틱 드래그와 상·하·좌·우(▲▼◀▶) D-Pad 가장자리 탭 모두 즉시 반응!
@@ -4935,6 +4958,7 @@ function bindEvents() {
       joystick.touchId = t.identifier;
       joystick.pointerId = null;
       joyBase?.classList.add('is-active');
+      joyZone?.classList.add('active');
       updateJoyFromClient(t.clientX, t.clientY);
     }, { passive: false });
 
@@ -4972,6 +4996,7 @@ function bindEvents() {
       joystick.active = true;
       joystick.pointerId = e.pointerId;
       joyBase?.classList.add('is-active');
+      joyZone?.classList.add('active');
       joyZone.setPointerCapture?.(e.pointerId);
       updateJoyFromClient(e.clientX, e.clientY);
     });
@@ -5192,10 +5217,31 @@ function bindEvents() {
     }
   }, { passive: true });
 
-  document.getElementById('pp-btn-dev-toggle')?.addEventListener('click', () => toggleDevMode());
+  const closeMoreDrawer = () => {
+    document.getElementById('pp-more-menu-drawer')?.classList.add('hidden');
+  };
 
-  document.getElementById('pp-top-shop')?.addEventListener('click', () => systems.openSubAppModal('sea_shop'));
-  document.getElementById('pp-top-alchemy')?.addEventListener('click', () => systems.openSubAppModal('unique_alchemy'));
+  document.getElementById('pp-top-more')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const drawer = document.getElementById('pp-more-menu-drawer');
+    if (drawer) drawer.classList.toggle('hidden');
+  });
+
+  document.addEventListener('click', (e) => {
+    const drawer = document.getElementById('pp-more-menu-drawer');
+    if (!drawer || drawer.classList.contains('hidden')) return;
+    if (!drawer.contains(e.target) && !e.target.closest?.('#pp-top-more')) {
+      drawer.classList.add('hidden');
+    }
+  });
+
+  document.getElementById('pp-btn-dev-toggle')?.addEventListener('click', () => {
+    closeMoreDrawer();
+    toggleDevMode();
+  });
+
+  document.getElementById('pp-top-shop')?.addEventListener('click', () => { closeMoreDrawer(); systems.openSubAppModal('sea_shop'); });
+  document.getElementById('pp-top-alchemy')?.addEventListener('click', () => { closeMoreDrawer(); systems.openSubAppModal('unique_alchemy'); });
   document.getElementById('pp-top-bgm')?.addEventListener('click', () => {
     const on = ambientAudio.toggle();
     updateHUD();
@@ -5222,6 +5268,13 @@ function bindEvents() {
     closeCocoPrologueDialog();
   });
 
+  document.querySelectorAll('[data-toggle-diary]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      document.getElementById('pp-mission-tracker')?.classList.toggle('collapsed');
+    });
+  });
+
   document.getElementById('pp-hud-findway-btn')?.addEventListener('click', (e) => {
     e.stopPropagation();
     alignCompassToMissingGoal();
@@ -5231,11 +5284,11 @@ function bindEvents() {
   });
   document.getElementById('pp-tree-title-pill')?.addEventListener('click', () => systems.openSubAppModal('wish_tree'));
 
-  document.getElementById('pp-top-neighbors')?.addEventListener('click', () => systems.openSubAppModal('neighbor_visit'));
-  document.getElementById('pp-top-gallery')?.addEventListener('click', () => systems.openSubAppModal('gallery'));
-  document.getElementById('pp-top-bag')?.addEventListener('click', () => systems.openSubAppModal('mat_bag'));
-  document.getElementById('pp-top-mobile-qr')?.addEventListener('click', () => systems.openSubAppModal('mobile_qr'));
-  document.getElementById('pp-top-settings')?.addEventListener('click', () => systems.openSubAppModal('settings'));
+  document.getElementById('pp-top-neighbors')?.addEventListener('click', () => { closeMoreDrawer(); systems.openSubAppModal('neighbor_visit'); });
+  document.getElementById('pp-top-gallery')?.addEventListener('click', () => { closeMoreDrawer(); systems.openSubAppModal('gallery'); });
+  document.getElementById('pp-top-bag')?.addEventListener('click', () => { closeMoreDrawer(); systems.openSubAppModal('mat_bag'); });
+  document.getElementById('pp-top-mobile-qr')?.addEventListener('click', () => { closeMoreDrawer(); systems.openSubAppModal('mobile_qr'); });
+  document.getElementById('pp-top-settings')?.addEventListener('click', () => { closeMoreDrawer(); systems.openSubAppModal('settings'); });
 
   const requestLandscapeFullscreen = () => {
     const el = document.documentElement;
@@ -5273,6 +5326,11 @@ function bindEvents() {
   document.getElementById('pp-bd-expand-btn')?.addEventListener('click', () => openModal('pp-modal-expand'));
   document.getElementById('pp-bd-close-btn')?.addEventListener('click', () => toggleBuilderMode(false));
 
+  document.getElementById('pp-mini-toolbox-badge')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (radialWheelOpen) closeRadialWheel();
+    else openRadialWheel();
+  });
   document.getElementById('pp-btn-radial-toggle')?.addEventListener('click', () => {
     if (radialWheelOpen) closeRadialWheel();
     else openRadialWheel();
@@ -5347,6 +5405,95 @@ function bindEvents() {
 }
 
 // ==================== 메인 루프 ====================
+// ==================== STEP 2.1: 실시간 카메라 시야 가림 객체 반투명 페이드 (60FPS GC-Zero 실린더 시선 판정) ====================
+const _occActiveGroups = new Set();
+
+function pointToSegmentDistXZ(px, pz, ax, az, bx, bz) {
+  const vx = bx - ax;
+  const vz = bz - az;
+  const lenSq = vx * vx + vz * vz;
+  if (lenSq < 0.0001) return { dist: Math.hypot(px - ax, pz - az), t: 0 };
+  const t = Math.max(0, Math.min(1, ((px - ax) * vx + (pz - az) * vz) / lenSq));
+  const cx = ax + vx * t;
+  const cz = az + vz * t;
+  return { dist: Math.hypot(px - cx, pz - cz), t };
+}
+
+function setGroupFadeOpacity(grp, targetOpacity, dt) {
+  if (!grp) return;
+  const cur = grp.userData._occOpacity !== undefined ? grp.userData._occOpacity : 1.0;
+  const next = THREE.MathUtils.lerp(cur, targetOpacity, Math.min(1, dt * 10.0));
+  if (Math.abs(next - cur) < 0.004 && Math.abs(next - targetOpacity) < 0.01) {
+    grp.userData._occOpacity = targetOpacity;
+  } else {
+    grp.userData._occOpacity = next;
+  }
+  const op = grp.userData._occOpacity;
+  const isFaded = op < 0.985;
+  grp.traverse((n) => {
+    if (!n.isMesh) return;
+    const mats = Array.isArray(n.material) ? n.material : [n.material];
+    for (const m of mats) {
+      if (!m) continue;
+      if (m.userData._baseOpacity === undefined) {
+        m.userData._baseOpacity = m.opacity !== undefined ? m.opacity : 1.0;
+        m.userData._baseTransparent = Boolean(m.transparent);
+      }
+      if (isFaded) {
+        if (!m.transparent) {
+          m.transparent = true;
+          m.needsUpdate = true;
+        }
+        m.opacity = m.userData._baseOpacity * op;
+      } else {
+        m.opacity = m.userData._baseOpacity;
+        if (m.transparent !== m.userData._baseTransparent) {
+          m.transparent = m.userData._baseTransparent;
+          m.needsUpdate = true;
+        }
+      }
+    }
+  });
+}
+
+function updateCameraOcclusionFade(dt) {
+  if (!camera || state.currentZone !== 'planet') return;
+  const camX = camera.position.x;
+  const camZ = camera.position.z;
+  const pX = player.pos.x;
+  const pZ = player.pos.z;
+  const fwdX = pX + Math.sin(player.facingYaw) * 3.0;
+  const fwdZ = pZ + Math.cos(player.facingYaw) * 3.0;
+
+  const candidates = [];
+  for (const tr of treeEntities) {
+    if (tr.mesh) candidates.push({ mesh: tr.mesh, x: tr.x, z: tr.z, r: 2.35 });
+  }
+  if (cabinHouseMesh) candidates.push({ mesh: cabinHouseMesh, x: STARTER_CABIN_POS.x, z: STARTER_CABIN_POS.z, r: 3.1 });
+  if (seaShopMesh) candidates.push({ mesh: seaShopMesh, x: SEA_SHOP_POS.x, z: SEA_SHOP_POS.z, r: 2.9 });
+  if (worldTreeMesh) candidates.push({ mesh: worldTreeMesh, x: 0, z: 0, r: 2.4 });
+  for (const stCfg of REFINERY_STATIONS) {
+    const stm = stationMeshes.get(stCfg.id);
+    if (stm) candidates.push({ mesh: stm, x: stCfg.pos.x, z: stCfg.pos.z, r: 1.75 });
+  }
+
+  for (const c of candidates) {
+    const seg1 = pointToSegmentDistXZ(c.x, c.z, camX, camZ, pX, pZ);
+    const seg2 = pointToSegmentDistXZ(c.x, c.z, camX, camZ, fwdX, fwdZ);
+    const hit1 = seg1.t > 0.05 && seg1.t < 0.94 && seg1.dist < c.r;
+    const hit2 = seg2.t > 0.05 && seg2.t < 0.88 && seg2.dist < (c.r * 0.85);
+    if (hit1 || hit2) {
+      _occActiveGroups.add(c.mesh);
+      setGroupFadeOpacity(c.mesh, 0.15, dt);
+    } else if (_occActiveGroups.has(c.mesh)) {
+      setGroupFadeOpacity(c.mesh, 1.0, dt);
+      if ((c.mesh.userData._occOpacity ?? 1.0) >= 0.99) {
+        _occActiveGroups.delete(c.mesh);
+      }
+    }
+  }
+}
+
 let lastTime = performance.now();
 
 function animate(now) {
@@ -5627,10 +5774,11 @@ function animate(now) {
       warpToExpeditionZone('planet');
     }
 
-    if (!player.draggingLook && !photoMode.active && !state.decorateMode && !cocoCloseupActive && alchemyCloseupTimer <= 0 && (now - lastManualLookAt > 1050) && nz <= 0.35) {
+    if (!player.draggingLook && !photoMode.active && !state.decorateMode && !cocoCloseupActive && alchemyCloseupTimer <= 0 && (now - lastManualLookAt > 900) && nz <= 0.35) {
+      // STEP 2.3: 전방 시선 추종 체이스 카메라 (이동 방향 기준 등 뒤 부드러운 정렬)
       const behindPlayerYaw = player.facingYaw + Math.PI;
       const yawErr = shortestAngleDiff(camRig.targetYaw, behindPlayerYaw);
-      camRig.targetYaw += yawErr * Math.min(1, dt * 2.15 * Math.min(1, Math.abs(nx) * 0.8 + 0.58));
+      camRig.targetYaw += yawErr * Math.min(1, dt * 3.2 * Math.min(1, Math.abs(nx) * 0.7 + 0.65));
     }
   }
 
@@ -5669,12 +5817,19 @@ function animate(now) {
     }, now);
   }
 
-  // 카메라 보간 (GC 제로 전역 _tempVec3 / _tempAimVec 재사용)
+  // 카메라 보간 (GC 제로 전역 _tempVec3 / _tempAimVec 재사용 + 텃밭 5m 이내 자동 피치 22° -> 32° 상승!)
   const isTacticalOverview = !photoMode.active && (state.decorateMode || state.precisionFarmMode);
   let desiredPitch = camRig.targetPitchDeg;
   let desiredDist = camRig.targetDist;
   let desiredFov = DEFAULT_CAM_FOV;
   const targetFocus = _tempVec3.set(player.pos.x, player.pos.y + 0.92, player.pos.z);
+
+  if (state.currentZone === 'planet' && !photoMode.active && !isTacticalOverview && !cocoCloseupActive && alchemyCloseupTimer <= 0) {
+    const distToFarm = Math.hypot(player.pos.x - (-9.0), player.pos.z - 6.0);
+    if (distToFarm < 5.0) {
+      desiredPitch = Math.max(desiredPitch, 32.0);
+    }
+  }
 
   if (photoMode.active) {
     desiredPitch = photoMode.targetPitchDeg;
@@ -5725,6 +5880,9 @@ function animate(now) {
     aimPoint.y = player.pos.y + 1.12;
   }
   camera.lookAt(aimPoint);
+
+  // STEP 2.1: 실시간 카메라 시야 가림 객체 반투명 페이드 (카메라 -> 주인공 & 전방 3m 시선선 사이 나무/건물 opacity 0.15 자동 페이드!)
+  updateCameraOcclusionFade(dt);
 
   if (planetRefs?.waterUniforms) {
     planetRefs.waterUniforms.uWaterTime.value = tSec;
@@ -6091,6 +6249,8 @@ function bootstrap() {
     syncRadialWheelUI,
     alignCompassToMissingGoal,
     infuseHouseWithMineral,
+    openDressupStudio,
+    toggleBuilderMode,
     resetToNewGame
   });
 

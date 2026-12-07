@@ -1579,29 +1579,50 @@ export function buildMintTargetGridFrame(size = 2.48) {
   return g;
 }
 
-// ==================== 심해 & 육지 부유섬 & 초심해 채집 노드 ====================
+// ==================== 심해 & 육지 부유섬 & 초심해 채집 노드 (STEP 1: 1.65~1.8배 볼륨업 + 바닥 밑 얇은 아쿠아 파동 링) ====================
+function addSubtleItemRipple(g, innerR = 0.56, outerR = 0.65) {
+  const ring = new THREE.Mesh(
+    new THREE.RingGeometry(innerR, outerR, 28),
+    new THREE.MeshBasicMaterial({
+      color: 0x72EFDD,
+      transparent: true,
+      opacity: 0.36,
+      side: THREE.DoubleSide,
+      depthWrite: false
+    })
+  );
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.y = 0.02;
+  g.add(ring);
+  g.userData.groundRipple = ring;
+  return ring;
+}
+
 export function buildTwigNodeMesh(id) {
   const g = new THREE.Group();
   g.userData = { interactKind: 'twig_spot', nodeId: id };
-  addContactShadow(g, 1.0, 1.0, 0.015);
-  const glbCoral = instantiateGLB('item_coral_branch', 1.0);
+  addContactShadow(g, 1.55, 1.55, 0.015);
+  addSubtleItemRipple(g, 0.62, 0.72);
+  const glbCoral = instantiateGLB('item_coral_branch', 1.72);
   if (glbCoral) {
     g.add(glbCoral.wrapper);
     return g;
   }
   const coral = toonMat('#FF8FA3', 0.65);
-  addPart(g, cylGeo, coral, 0, 0.14, 0, 0.2, 0.3, 0.25, 0.10, 0.45, 0.10);
-  addPart(g, cylGeo, coral, 0.10, 0.16, 0.04, -0.2, 0.1, -0.35, 0.08, 0.38, 0.08);
+  addPart(g, cylGeo, coral, 0, 0.24, 0, 0.2, 0.3, 0.25, 0.17, 0.78, 0.17);
+  addPart(g, cylGeo, coral, 0.17, 0.28, 0.07, -0.2, 0.1, -0.35, 0.14, 0.64, 0.14);
   return g;
 }
 
 export function buildSandMoundMesh(id) {
   const g = new THREE.Group();
   g.userData = { interactKind: 'sand_spot', nodeId: id };
+  addContactShadow(g, 1.45, 1.45, 0.015);
+  addSubtleItemRipple(g, 0.58, 0.68);
   const shellCream = toonMat('#F7F5EE', 0.45);
   const shellCoral = toonMat('#FF9F9B', 0.50);
-  addPart(g, coneGeo, shellCream, 0, 0.08, 0, Math.PI * 0.42, 0.4, 0.2, 0.28, 0.36, 0.24);
-  addPart(g, sphereGeo, shellCoral, 0.22, 0.05, 0.12, 0, 0.3, 0, 0.24, 0.09, 0.22);
+  addPart(g, coneGeo, shellCream, 0, 0.14, 0, Math.PI * 0.42, 0.4, 0.2, 0.48, 0.62, 0.42);
+  addPart(g, sphereGeo, shellCoral, 0.36, 0.09, 0.20, 0, 0.3, 0, 0.42, 0.16, 0.38);
   return g;
 }
 
@@ -1609,11 +1630,11 @@ export function buildSeawaterScoopMarkerMesh(id) {
   const g = new THREE.Group();
   g.userData = { interactKind: 'seawater_scoop', nodeId: id };
   const r1 = new THREE.Mesh(
-    new THREE.RingGeometry(0.55, 0.68, 32),
-    new THREE.MeshBasicMaterial({ color: 0xCAF0F8, transparent: true, opacity: 0.72, side: THREE.DoubleSide })
+    new THREE.RingGeometry(0.68, 0.78, 32),
+    new THREE.MeshBasicMaterial({ color: 0xCAF0F8, transparent: true, opacity: 0.45, side: THREE.DoubleSide, depthWrite: false })
   );
   r1.rotation.x = -Math.PI / 2;
-  r1.position.y = 0.05;
+  r1.position.y = 0.02;
   g.add(r1);
   return g;
 }
@@ -1621,42 +1642,44 @@ export function buildSeawaterScoopMarkerMesh(id) {
 export function buildWildflowerNodeMesh(id) {
   const g = new THREE.Group();
   g.userData = { interactKind: 'wildflower_spot', nodeId: id };
-  addContactShadow(g, 1.1, 1.1, 0.015);
-  const glbFlower = instantiateGLB('item_sea_flower', 1.0);
+  addContactShadow(g, 1.65, 1.65, 0.015);
+  addSubtleItemRipple(g, 0.64, 0.74);
+  const glbFlower = instantiateGLB('item_sea_flower', 1.75);
   if (glbFlower) {
     g.add(glbFlower.wrapper);
     return g;
   }
   const stemMat = toonMat('#38A395', 0.70);
   const glassMat = new THREE.MeshPhysicalMaterial({ color: '#90F1EF', emissive: '#48CAE4', emissiveIntensity: 0.28, roughness: 0.18, transparent: true, opacity: 0.88 });
-  addPart(g, cylGeo, stemMat, 0, 0.18, 0, 0, 0, 0, 0.05, 0.36, 0.05);
-  addPart(g, sphereGeo, glassMat, 0, 0.38, 0, 0, 0, 0, 0.32, 0.22, 0.32);
+  addPart(g, cylGeo, stemMat, 0, 0.32, 0, 0, 0, 0, 0.09, 0.64, 0.09);
+  addPart(g, sphereGeo, glassMat, 0, 0.66, 0, 0, 0, 0, 0.56, 0.38, 0.56);
   return g;
 }
 
 export function buildMineralVeinMesh(id, mineralType = 'raw_star_ore') {
   const g = new THREE.Group();
   g.userData = { interactKind: 'mineral_vein', nodeId: id, mineralType };
-  addContactShadow(g, 1.8, 1.8, 0.02);
+  addContactShadow(g, 2.35, 2.35, 0.02);
+  addSubtleItemRipple(g, 0.88, 0.99);
 
   if (mineralType === 'solar_amber_crystal') {
-    const glbSun = instantiateGLB('item_sun_amber', 1.45);
+    const glbSun = instantiateGLB('item_sun_amber', 2.35);
     if (glbSun) { g.add(glbSun.wrapper); return g; }
   }
   if (mineralType === 'kraken_black_pearl' || mineralType === 'leviathan_glow_scale') {
-    const glbAbyss = instantiateGLB('item_abyss_core', 1.45);
+    const glbAbyss = instantiateGLB('item_abyss_core', 2.35);
     if (glbAbyss) { g.add(glbAbyss.wrapper); return g; }
   }
   if (mineralType === 'solar_devil_fruit') {
-    const glbDevil = instantiateGLB('fruit_solar_devil', 1.6);
+    const glbDevil = instantiateGLB('fruit_solar_devil', 2.60);
     if (glbDevil) {
-      glbDevil.wrapper.position.y = 0.35;
+      glbDevil.wrapper.position.y = 0.48;
       g.add(glbDevil.wrapper);
       return g;
     }
   }
 
-  addPart(g, dodecaGeo, toonMat('#C7B5A2', 0.82), 0, 0.34, 0, 0.2, 0.4, 0, 1.20, 0.72, 1.12);
+  addPart(g, dodecaGeo, toonMat('#C7B5A2', 0.82), 0, 0.52, 0, 0.2, 0.4, 0, 1.88, 1.15, 1.78);
   const gemHex = mineralType === 'abyss_magma_crystal'
     ? '#EF476F'
     : mineralType === 'windbird_golden_feather' || mineralType === 'solar_amber_crystal' || mineralType === 'raw_amber_ore'
@@ -1665,7 +1688,7 @@ export function buildMineralVeinMesh(id, mineralType = 'raw_star_ore') {
         ? '#9FA8DA'
         : '#48CAE4';
   const gemMat = new THREE.MeshStandardMaterial({ color: gemHex, emissive: gemHex, emissiveIntensity: 0.32, roughness: 0.20, metalness: 0.25 });
-  addPart(g, octGeo, gemMat, 0.10, 0.68, 0.08, 0.2, 0.5, 0, 0.48, 0.62, 0.48);
+  addPart(g, octGeo, gemMat, 0.14, 1.08, 0.12, 0.2, 0.5, 0, 0.78, 1.02, 0.78);
   return g;
 }
 

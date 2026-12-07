@@ -107,7 +107,7 @@ export function normalizeAvatarState(raw = {}) {
   const gender = raw?.gender === 'female' ? 'female' : 'male';
   const parts = {
     dress: raw?.parts?.dress || 'aqua_alchemist',
-    acc: raw?.parts?.acc || 'jellyfish_hood',
+    acc: raw?.parts?.acc !== undefined ? raw.parts.acc : 'none',
     hair: raw?.parts?.hair || (gender === 'female' ? 'star_twintail' : 'ponytail_ribbon'),
     face: raw?.parts?.face || 'starry_lens',
     top: raw?.parts?.top || 'vest_shirt',
@@ -341,43 +341,18 @@ function buildOxygenMaskAndTankAttachment(maskTier = 1, headSlice = null) {
   return group;
 }
 
-// 진주 산호 방울 후드 & 노란 별 스카프 빌더
+// 진주 산호 새싹 핀 & 노란 별 스카프 빌더 (머리를 덮는 파란 구체 후드 완전 제거!)
 function buildSproutHoodAndStarScarfMesh(hoodHex = '#48CAE4', scarfHex = '#F4D35E', maxHeadY = 1.8) {
   const g = new THREE.Group();
-  const mainMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(hoodHex), roughness: 0.68, metalness: 0.04 });
-  const coralMat = new THREE.MeshStandardMaterial({ color: new THREE.Color('#FF8FA3'), roughness: 0.58 });
-  const creamTrimMat = new THREE.MeshStandardMaterial({ color: new THREE.Color('#F7F5EE'), roughness: 0.72 });
+  const coralMat = new THREE.MeshStandardMaterial({ color: new THREE.Color('#FF8FA3'), roughness: 0.52 });
   const starYellowMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(scarfHex), roughness: 0.58, metalness: 0.08 });
 
-  const headCenterY = maxHeadY * 0.872;
-  const hoodShell = new THREE.Mesh(
-    new THREE.SphereGeometry(0.215, 24, 20, Math.PI * 0.22, Math.PI * 1.56, 0, Math.PI * 0.80),
-    mainMat
-  );
-  hoodShell.position.set(0, headCenterY, -0.015);
-  hoodShell.rotation.y = Math.PI * 0.5;
-  hoodShell.scale.set(1.04, 1.02, 1.06);
-  hoodShell.castShadow = true;
-  g.add(hoodShell);
-
-  const topCrown = new THREE.Mesh(
-    new THREE.SphereGeometry(0.205, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.46),
-    mainMat
-  );
-  topCrown.position.set(0, headCenterY + 0.018, -0.008);
-  topCrown.scale.set(1.04, 0.94, 1.04);
-  g.add(topCrown);
-
-  const faceRim = new THREE.Mesh(new THREE.TorusGeometry(0.158, 0.025, 12, 32), creamTrimMat);
-  faceRim.position.set(0, headCenterY - 0.005, 0.112);
-  g.add(faceRim);
-
   const sproutPivot = new THREE.Group();
-  sproutPivot.position.set(0, headCenterY + 0.205, 0.0);
+  sproutPivot.position.set(0, maxHeadY * 0.99, 0.0);
   for (const side of [-1, 1]) {
-    const fin = new THREE.Mesh(new THREE.SphereGeometry(0.075, 16, 12), coralMat);
-    fin.scale.set(1.32, 0.36, 0.78);
-    fin.position.set(side * 0.082, 0.082, 0.008);
+    const fin = new THREE.Mesh(new THREE.SphereGeometry(0.055, 14, 10), coralMat);
+    fin.scale.set(1.25, 0.34, 0.72);
+    fin.position.set(side * 0.062, 0.045, 0.006);
     fin.rotation.z = side * -0.32;
     sproutPivot.add(fin);
   }
@@ -385,7 +360,7 @@ function buildSproutHoodAndStarScarfMesh(hoodHex = '#48CAE4', scarfHex = '#F4D35
   g.userData.sproutPivot = sproutPivot;
 
   const neckY = maxHeadY * 0.758;
-  const scarfRing = new THREE.Mesh(new THREE.TorusGeometry(0.115, 0.034, 12, 24), starYellowMat);
+  const scarfRing = new THREE.Mesh(new THREE.TorusGeometry(0.105, 0.026, 10, 22), starYellowMat);
   scarfRing.rotation.x = Math.PI * 0.5 + 0.12;
   scarfRing.position.set(0, neckY, 0.015);
   g.add(scarfRing);
@@ -397,9 +372,9 @@ function buildWardrobeAttachments(cfg, headSlice) {
   const group = new THREE.Group();
   const maxHeadY = headSlice?.headTopY || PLAYER_UNIT_HEIGHT;
 
-  // 1) 아틀란티스 로열 윙 한벌옷 또는 만타가오리/로열 윙 망토 장착
+  // 1) 아틀란티스 로열 윙 한벌옷 또는 만타가오리/로열 윙 망토 장착 (명시 선택 시에만)
   const isRoyalSet = cfg.parts.dress === 'atlantis_royal_wings' || cfg.parts.acc === 'atlantis_royal_cape';
-  const isMantaCape = cfg.parts.acc === 'manta_starlight_cape' || cfg.parts.dress === 'aqua_alchemist';
+  const isMantaCape = cfg.parts.acc === 'manta_starlight_cape';
 
   if (isRoyalSet || isMantaCape) {
     const [c1, c2] = isRoyalSet
@@ -412,7 +387,7 @@ function buildWardrobeAttachments(cfg, headSlice) {
 
   // 2) 모자 / 배낭 / 해파리 모자(Squash & Stretch) / 아기 산호 모자(Spring Bounce)
   const accId = cfg.parts.acc;
-  if (accId === 'sprout_hood' || (cfg.parts.dress === 'sprout_healer' && accId === 'none')) {
+  if (accId === 'sprout_hood') {
     const [c1, c2] = cfg.dyes.acc || ['#48CAE4', '#F4D35E'];
     const sproutMesh = buildSproutHoodAndStarScarfMesh(c1, c2, maxHeadY);
     group.add(sproutMesh);
@@ -444,29 +419,18 @@ function buildWardrobeAttachments(cfg, headSlice) {
         hatPivot.position.set(0, maxHeadY * 0.56, (headSlice?.backTorsoZ || -0.14) - 0.03);
         inst.wrapper.rotation.set(0.05, Math.PI, 0);
       } else if (accId === 'jellyfish_hood') {
-        hatPivot.position.set(0, maxHeadY * 0.745, 0.0);
+        hatPivot.position.set(0, maxHeadY * 0.90, 0.0);
         group.userData.jellyHatPivot = hatPivot;
       } else if (accId === 'coral_sprout_hat') {
-        hatPivot.position.set(0, maxHeadY * 0.835, 0.0);
+        hatPivot.position.set(0, maxHeadY * 0.86, 0.0);
         group.userData.coralSpringPivot = hatPivot;
       } else if (accId === 'flower_crown') {
-        hatPivot.position.set(0, maxHeadY * 0.855, 0.015);
+        hatPivot.position.set(0, maxHeadY * 0.87, 0.015);
       } else {
-        hatPivot.position.set(0, maxHeadY * 0.865, -0.01);
+        hatPivot.position.set(0, maxHeadY * 0.88, -0.01);
       }
       hatPivot.add(inst.wrapper);
       group.add(hatPivot);
-    } else if (accId === 'jellyfish_hood') {
-      // GLB 비동기 로드 전 즉시 표현되는 발광 해파리 돔 폴백
-      const hatPivot = new THREE.Group();
-      hatPivot.position.set(0, maxHeadY * 0.90, 0);
-      const bell = new THREE.Mesh(
-        new THREE.SphereGeometry(0.19, 20, 16, 0, Math.PI * 2, 0, Math.PI * 0.62),
-        new THREE.MeshPhysicalMaterial({ color: '#72EFDD', emissive: '#48CAE4', emissiveIntensity: 0.25, transmission: 0.45, transparent: true, opacity: 0.88, roughness: 0.18 })
-      );
-      hatPivot.add(bell);
-      group.add(hatPivot);
-      group.userData.jellyHatPivot = hatPivot;
     }
   }
 
@@ -695,14 +659,14 @@ export function applyAvatarJointAnimation(avatarMesh, animState = {}, nowMs = 0)
     const sY = 1.0 + Math.sin(t * freq) * amp;
     const sXZ = 1.0 / Math.sqrt(Math.max(0.65, sY));
     jellyPivot.scale.set(sXZ, sY, sXZ);
-    jellyPivot.position.y = (rig.headSlice?.headTopY || PLAYER_UNIT_HEIGHT) * 0.745 + Math.max(0, Math.sin(t * freq)) * (effectiveMoving ? 0.032 : 0.010);
+    jellyPivot.position.y = (rig.headSlice?.headTopY || PLAYER_UNIT_HEIGHT) * 0.90 + Math.max(0, Math.sin(t * freq)) * (effectiveMoving ? 0.032 : 0.010);
   }
 
   const coralSpring = rig.wardAttach?.userData?.coralSpringPivot;
   if (coralSpring) {
     const freq = effectiveMoving ? 13.0 : 3.6;
     const bounce = Math.abs(Math.sin(t * freq)) * (effectiveMoving ? 0.052 : 0.014);
-    coralSpring.position.y = (rig.headSlice?.headTopY || PLAYER_UNIT_HEIGHT) * 0.835 + bounce;
+    coralSpring.position.y = (rig.headSlice?.headTopY || PLAYER_UNIT_HEIGHT) * 0.86 + bounce;
     coralSpring.rotation.z = Math.sin(t * freq * 0.5) * (effectiveMoving ? 0.14 : 0.04);
   }
 

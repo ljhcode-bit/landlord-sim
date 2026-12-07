@@ -123,6 +123,8 @@ export function createSystemsController(ctx) {
     syncRadialWheelUI,
     alignCompassToMissingGoal,
     infuseHouseWithMineral,
+    openDressupStudio,
+    toggleBuilderMode,
     resetToNewGame
   } = ctx;
 
@@ -1175,11 +1177,22 @@ export function createSystemsController(ctx) {
   }
 
   function renderBagModal(titleEl, bodyEl) {
-    setModalTitleWithArt(titleEl, 'backpack', '해저 배낭');
+    setModalTitleWithArt(titleEl, 'backpack', '가방 · 생활 허브');
     const entries = Object.entries(state.inventory || {}).filter(([, q]) => q > 0);
     const o2Cnt = state.devMode ? 99 : (state.inventory.oxygen_refill_potion || 0);
 
     bodyEl.innerHTML = `
+      <div class="pp-hub-top-tabs" role="tablist" aria-label="가방 생활 허브 탭">
+        <button type="button" class="pp-hub-tab active" data-hub-tab="bag" role="tab" aria-selected="true">
+          ${uiArtIcon('backpack', 18)}<span>소지품 (배낭)</span>
+        </button>
+        <button type="button" class="pp-hub-tab" data-hub-tab="wardrobe" role="tab" aria-selected="false">
+          ${uiArtIcon('wardrobe_dress', 18)}<span>옷장 (코디)</span>
+        </button>
+        <button type="button" class="pp-hub-tab" data-hub-tab="decor" role="tab" aria-selected="false">
+          ${uiArtIcon('deco_hammer', 18)}<span>꾸미기 (해저 배치)</span>
+        </button>
+      </div>
       <div class="pp-pearl-tab-row">
         <button type="button" class="pp-btn pp-btn-sage" id="pp-bag-use-o2">${uiArtIcon('life_water', 17)}<span>숨결 방울 물약 마시기 (×${o2Cnt})</span></button>
         ${RARE_MINERAL_EDITIONS.map((ed) => {
@@ -1216,6 +1229,14 @@ export function createSystemsController(ctx) {
       `}
     `;
 
+    bodyEl.querySelector('[data-hub-tab="wardrobe"]')?.addEventListener('click', () => {
+      closeModal?.();
+      openDressupStudio?.();
+    });
+    bodyEl.querySelector('[data-hub-tab="decor"]')?.addEventListener('click', () => {
+      closeModal?.();
+      toggleBuilderMode?.(true);
+    });
     bodyEl.querySelector('#pp-bag-use-o2')?.addEventListener('click', () => {
       useOxygenRefillPotion();
       renderBagModal(titleEl, bodyEl);
