@@ -714,15 +714,110 @@ export const CROPS_CATALOG = [
   { id: 'honey_pumpkin', name: '등불호박 모종', matureName: '바다 등불호박', daysLabel: '이틀', seedCost: 60, baseSell: 310, color: '#F4D35E', stalkHex: '#2E8B7E', growSec: 18, dna: 'blossom', dnaPts: 42 }
 ];
 
+// ==================== PHASE 4.1: 방사형 9슬롯 원형 도구 휠 (Radial Tool Wheel HUD) ====================
 export const RADIAL_TOOLS = [
   { id: 'hand', name: '맨손', sub: '바닷물·모래·산호 줍기', icon: '✋', artIcon: 'hand_palm', key: '1', accent: '#48CAE4', unlockQuestId: null, unlockHint: '언제든 쓸 수 있어요' },
-  { id: 'watering', name: '소라 물뿌리개', sub: '생명수 물주기', icon: '💧', artIcon: 'shell_can', key: '2', accent: '#48CAE4', unlockQuestId: 'quest_1_pure_water', unlockHint: '진주 샘물 거름대에서 맑은 생명수를 만들면 열려요' },
+  { id: 'watering', name: '소라 물뿌리개', sub: '생명수·루카 물주기', icon: '💧', artIcon: 'shell_can', key: '2', accent: '#48CAE4', unlockQuestId: 'quest_1_pure_water', unlockHint: '진주 샘물 거름대에서 맑은 생명수를 만들면 열려요' },
   { id: 'axe', name: '산호 도끼', sub: '해초 나무 베기', icon: '🪓', artIcon: 'coral_axe', key: '3', accent: '#F4A261', unlockQuestId: 'quest_1_pure_water', unlockHint: '수첩의 첫 할 일을 마치면 선물로 받아요' },
   { id: 'shovel', name: '조개 모종삽', sub: '보들보들 텃밭 일구기', icon: '🚜', artIcon: 'clam_shovel', key: '4', accent: '#38A395', unlockQuestId: 'quest_2_craft_sapling', unlockHint: '초롱 산호 묘목이 자라면 선물로 받아요' },
-  { id: 'seed_bag', name: '씨앗 주머니', sub: '해초 모종 심기', icon: '🌱', artIcon: 'kelp_seed_bag', key: '5', accent: '#72EFDD', unlockQuestId: 'quest_2_craft_sapling', unlockHint: '초롱 산호 묘목이 자라면 선물로 받아요' },
-  { id: 'rod', name: '바다 낚싯대', sub: '물고기 낚시하기', icon: '🎣', artIcon: 'coral_rod', key: '6', accent: '#00B4D8', unlockQuestId: 'quest_2_craft_sapling', unlockHint: '초롱 산호 묘목이 자라면 선물로 받아요' },
-  { id: 'hammer', name: '꾸미기 망치', sub: '마당 꾸미기와 집 짓기', icon: '🔨', artIcon: 'deco_hammer', key: '7', accent: '#F4D35E', unlockQuestId: 'quest_3_sea_harvest', unlockHint: '첫 해초 텃밭 수확을 마치면 선물로 받아요' },
-  { id: 'pickaxe', name: '진주 곡괭이', sub: '반짝이는 보석 캐기', icon: '⛏️', artIcon: 'pearl_pickaxe', key: '8', accent: '#9FA8DA', unlockQuestId: 'quest_3_sea_harvest', unlockHint: '첫 해초 텃밭 수확을 마치면 선물로 받아요' }
+  { id: 'rod', name: '심해 낚싯대', sub: '물고기 낚시하기', icon: '🎣', artIcon: 'coral_rod', key: '5', accent: '#00B4D8', unlockQuestId: 'quest_2_craft_sapling', unlockHint: '초롱 산호 묘목이 자라면 선물로 받아요' },
+  { id: 'pickaxe', name: '진주 곡괭이', sub: '반짝이는 보석 캐기', icon: '⛏️', artIcon: 'pearl_pickaxe', key: '6', accent: '#9FA8DA', unlockQuestId: 'quest_3_sea_harvest', unlockHint: '첫 해초 텃밭 수확을 마치면 선물로 받아요' },
+  { id: 'bug_net', name: '해양 잠자리채', sub: '빛나비·반딧불 채집', icon: '🦋', artIcon: 'sprout_leaf', key: '7', accent: '#72EFDD', unlockQuestId: null, unlockHint: '언제든 쓸 수 있어요' },
+  { id: 'beach_tongs', name: '해변 채집 집게', sub: '꽃게·새우 쏙 잡기', icon: '🦀', artIcon: 'pearl_clam', key: '8', accent: '#FF9F9B', unlockQuestId: null, unlockHint: '언제든 쓸 수 있어요' },
+  { id: 'surfboard', name: '아쿠아 서핑보드', sub: '파도타기 챌린지!', icon: '🏄', artIcon: 'aqua_compass', key: '9', accent: '#00F5D4', unlockQuestId: null, unlockHint: '해변 서핑 스팟에서 파도타기!' }
+];
+
+// 기존 씨앗 주머니 / 꾸미기 망치 호환 메타
+export const EXTRA_TOOL_DEFS = {
+  seed_bag: { id: 'seed_bag', name: '씨앗 주머니', sub: '해초 모종 심기', icon: '🌱', artIcon: 'kelp_seed_bag', key: '5', accent: '#72EFDD', unlockQuestId: 'quest_2_craft_sapling', unlockHint: '초롱 산호 묘목이 자라면 선물로 받아요' },
+  hammer: { id: 'hammer', name: '꾸미기 망치', sub: '마당 꾸미기와 집 짓기', icon: '🔨', artIcon: 'deco_hammer', key: '7', accent: '#F4D35E', unlockQuestId: 'quest_3_sea_harvest', unlockHint: '첫 해초 텃밭 수확을 마치면 선물로 받아요' }
+};
+
+// ==================== PHASE 2.3: 산호 세계수 Lv.1 ~ Lv.20 수직 레벨 타임라인 & 5단계 진화 메타 ====================
+export const WORLD_TREE_TIMELINE = [
+  { lv: 1, stage: 1, stageName: '1단계 : 아쿠아 루카 새싹', title: '새싹 깨우기', needLuka: 5, icon: '🌱', reward: '기본 수확 · 루카 에너지 개방' },
+  { lv: 2, stage: 1, stageName: '1단계 : 아쿠아 루카 새싹', title: '농사 구역 +3', needLuka: 10, icon: '🚜', reward: '해초 텃밭 경작 속도 +20%' },
+  { lv: 3, stage: 2, stageName: '2단계 : 청록 크리스탈 묘목', title: '산소마스크 & 서핑 해금', needLuka: 15, icon: '🏄', reward: '해변 서핑 보드 & 방울 산소마스크' },
+  { lv: 4, stage: 2, stageName: '2단계 : 청록 크리스탈 묘목', title: '눈송이 진주 해안 & 눈사람', needLuka: 20, icon: '⛄', reward: '진주 눈송이 언덕 · 눈사람 굴리기 미션' },
+  { lv: 5, stage: 3, stageName: '3단계 : 개화하는 청록 산호 거목', title: '루카 생태 구슬 슬롯 +1', needLuka: 25, icon: '🔮', reward: '생태 구슬 3슬롯 · 마을 지면 커스텀' },
+  { lv: 6, stage: 3, stageName: '3단계 : 개화하는 청록 산호 거목', title: '플래닛 메이커 탑뷰 건설', needLuka: 30, icon: '🗺️', reward: '탑뷰 그리드 섬꾸 & 물길 브러시 해금' },
+  { lv: 7, stage: 4, stageName: '4단계 : 별빛 개화 산호수', title: '농사 구역 9칸 마스터', needLuka: 35, icon: '🌾', reward: '9칸 쿠션 밭 수확량 2배 보너스' },
+  { lv: 8, stage: 4, stageName: '4단계 : 별빛 개화 산호수', title: '초심해 경사로 & 이웃 입주 +1', needLuka: 40, icon: '🏠', reward: '새 이웃 하우징 계약 & 동행 보트' },
+  { lv: 9, stage: 4, stageName: '4단계 : 별빛 개화 산호수', title: '별빛 칼림바 야외 무대', needLuka: 48, icon: '🎵', reward: '광장 7음계 칼림바 리듬 댄스 스테이지' },
+  { lv: 10, stage: 5, stageName: '5단계 : 전설의 만개 성소 거목', title: '전설의 5단계 만개 세계수', needLuka: 60, icon: '👑', reward: '프리즘 생태 구슬 5개 & 무지개 해류 아우라' },
+  { lv: 12, stage: 5, stageName: '5단계 : 전설의 만개 성소 거목', title: '황금 채소 시세 특권', needLuka: 75, icon: '📈', reward: '채소 시세 폭등 확률 2배' },
+  { lv: 15, stage: 5, stageName: '5단계 : 전설의 만개 성소 거목', title: '아틀란티스 별바다 원정', needLuka: 95, icon: '⛵', reward: '이웃 동행 보트 원정 보상 +50%' },
+  { lv: 20, stage: 5, stageName: '5단계 : 전설의 만개 성소 거목', title: '영원한 쁘띠 아쿠아리아', needLuka: 140, icon: '✨', reward: '최고 명예 성소 칭호 & 영구 별빛 오라' }
+];
+
+// ==================== PHASE 2.3: 세계수 생태 구슬(Luka Orbs) 3종 실시간 지형·날씨 커스텀 ====================
+export const LUKA_ECOLOGY_ORBS = [
+  {
+    id: 'orb_star_kelp',
+    name: '별무늬 해초밭 구슬',
+    icon: '🌟',
+    desc: '바닥이 청록 별무늬 벨벳 잔디로 빛나고 반딧불이 춤춰요',
+    groundHex: '#38A395',
+    fogHex: '#7BDFF2',
+    particleHex: '#72EFDD',
+    weather: 'stardust'
+  },
+  {
+    id: 'orb_pink_sand',
+    name: '몽글빛 분홍 모래사장 구슬',
+    icon: '🌸',
+    desc: '마을 전체가 따스한 분홍 코랄 모래와 벚꽃 물결로 물들어요',
+    groundHex: '#E8A5B8',
+    fogHex: '#FFD6E0',
+    particleHex: '#FF9F9B',
+    weather: 'petals'
+  },
+  {
+    id: 'orb_pearl_snow',
+    name: '눈송이 진주 구슬',
+    icon: '❄️',
+    desc: '하얀 진주 눈송이가 펑펑 내리고 눈사람 언덕이 활성화돼요',
+    groundHex: '#D4F1F9',
+    fogHex: '#BDE0FE',
+    particleHex: '#FFFFFF',
+    weather: 'snow'
+  }
+];
+
+// ==================== PHASE 3: 소소한 피지컬 메인/서브 미션 10종 카탈로그 ====================
+export const PHYSICAL_SIDE_MISSIONS = [
+  { id: 'pm_snowman', num: 1, icon: '⛄', title: '대굴대굴 진주 눈사람 만들기', short: '눈덩이 굴려 합체!', rewardCoins: 350, rewardLuka: 15, desc: '눈송이 언덕에서 눈덩이를 직접 밀어 키워 몸통과 머리를 합체시켜 따봉 눈사람을 완성하세요!' },
+  { id: 'pm_surfing', num: 2, icon: '🏄', title: '아쿠아 서핑보드 파도타기 챌린지', short: '균형 + 360° 점프 5링!', rewardCoins: 420, rewardLuka: 18, desc: '해변 서핑 스팟에서 서핑보드를 타고 파도 밸런스를 유지하며 별빛 고리 5개를 통과하세요!' },
+  { id: 'pm_porridge', num: 3, icon: '🦊', title: '과식해 쓰러진 이웃 영양죽 먹이기', short: '곡물 영양죽 끓여주기', rewardCoins: 280, rewardLuka: 12, desc: '광장에 배를 잡고 쓰러진 이웃을 위해 따끈한 곡물 영양죽을 보글보글 끓여 먹여주세요!' },
+  { id: 'pm_saphir', num: 4, icon: '🌲', title: '나무에 끼인 모험가 사피르 구출', short: '나무 3회 흔들기!', rewardCoins: 300, rewardLuka: 14, desc: '나무 꼭대기에 거꾸로 끼인 살쾡이 모험가 사피르를 나무 흔들기 3회로 멋지게 구출하세요!' },
+  { id: 'pm_tonic', num: 5, icon: '🍲', title: '감기 걸린 대장 신비의 보라 탕약', short: '보라색 약초 탕약 달이기', rewardCoins: 320, rewardLuka: 14, desc: '어지럼증 별이 뜬 마을 대장에게 약초와 진주 이슬로 달인 신비의 보라색 탕약을 건네주세요!' },
+  { id: 'pm_delivery', num: 6, icon: '🛵', title: '노란 헬멧 스타 오더 시간제한 배달', short: '헬멧 착용 · 45초 배달!', rewardCoins: 460, rewardLuka: 16, desc: '노란 배달 헬멧과 보온 가방을 착용하고 제한 시간 안에 이웃 집 문 앞까지 요리를 배달하세요!' },
+  { id: 'pm_drift_star', num: 7, icon: '🌟', title: '숨겨진 여행 표류별 수수께끼 풀기', short: '수수께끼 표류별 찾기', rewardCoins: 340, rewardLuka: 20, desc: '여행자의 메아리가 내는 수수께끼를 풀고 섬 곳곳에 숨겨진 보라빛 여행 표류별을 찾아내세요!' },
+  { id: 'pm_kalimba', num: 8, icon: '🎵', title: '별빛 무대 1~7 도레미 칼림바 & 댄스', short: '7음계 멜로디 리듬 콤보', rewardCoins: 310, rewardLuka: 15, desc: '별 모양 야외 무대에서 1(도)~7(시) 칼림바 건반 연주와 NPC 리듬 댄스 콤보를 성공시키세요!' },
+  { id: 'pm_polaroid', num: 9, icon: '📸', title: '새 코디 입고 이웃과 V포즈 기념사진', short: '이모트 포즈 폴라로이드', rewardCoins: 260, rewardLuka: 12, desc: '사진기 모드에서 이모트(브이·손하트 등)를 고르고 이웃 옆에서 폴라로이드 기념사진을 찍으세요!' },
+  { id: 'pm_housing', num: 10, icon: '🏠', title: '새 이웃 정식 초대 & 자재 납품 집짓기', short: '목재20·광석10·수액10', rewardCoins: 650, rewardLuka: 25, desc: '사피르와 두 번째 만남 후 정식 초대하고 자재 슬라이더로 이웃 전용 하우스를 완공하세요!' }
+];
+
+// ==================== PHASE 4: 12종 감정표현 이모트 & 마네킹 코디 프리셋 ====================
+export const EMOTE_12_LIST = [
+  { id: 'wave', icon: '👋', name: '인사' },
+  { id: 'clap', icon: '👏', name: '박수' },
+  { id: 'vpose', icon: '✌️', name: '브이' },
+  { id: 'heart', icon: '🫶', name: '손하트' },
+  { id: 'dance', icon: '💃', name: '춤추기' },
+  { id: 'cute', icon: '🥰', name: '귀여움' },
+  { id: 'cheer', icon: '🎉', name: '환호' },
+  { id: 'think', icon: '🤔', name: '고민' },
+  { id: 'shy', icon: '😳', name: '수줍음' },
+  { id: 'star', icon: '🌟', name: '반짝' },
+  { id: 'sleep', icon: '💤', name: '졸림' },
+  { id: 'thumbs', icon: '👍', name: '따봉' }
+];
+
+export const MANNEQUIN_TRYON_OUTFITS = [
+  { id: 'dino_pajama', name: '공룡 잠옷 후드', price: 680, dress: 'sprout_healer', acc: 'coral_sprout_hat', dyes: { dress: ['#72EFDD', '#FFE66D'], acc: ['#52B788', '#F4D35E'] } },
+  { id: 'ribbon_star', name: '별빛 리본 드레스', price: 820, dress: 'aqua_alchemist', acc: 'flower_crown', dyes: { dress: ['#FF9F9B', '#FFF0F3'], acc: ['#FFE66D', '#FF8FA3'] } },
+  { id: 'legato_cape', name: '레가토 별바다 망토', price: 1150, dress: 'atlantis_royal_wings', acc: 'manta_starlight_cape', dyes: { dress: ['#0077B6', '#FFD166'], acc: ['#00B4D8', '#90E0EF'] } }
 ];
 
 // 해저 여행 수첩 — 줄글 대신 3D 그림 스탬프 슬롯(88×96)으로 표현되는 5장 이야기

@@ -1040,11 +1040,16 @@ export function ensure3DThumbnailsGenerated(force = false) {
   }
 
   toolIconDataUrls.set('hand', makeSvgBadgeDataUrl('✋', '#F7F5EE', '#90E0EF'));
+  toolIconDataUrls.set('bug_net', makeSvgBadgeDataUrl('🦋', '#ECFDF5', '#72EFDD'));
+  toolIconDataUrls.set('beach_tongs', makeSvgBadgeDataUrl('🦀', '#FFF1F2', '#FF9F9B'));
+  toolIconDataUrls.set('surfboard', makeSvgBadgeDataUrl('🏄', '#E0F7FA', '#00B4D8'));
 
+  const bakeToolIds = [...RADIAL_TOOLS.map((t) => t.id), 'seed_bag', 'hammer'];
   if (glbToolsLoaded) {
     withThumbRenderer((ren, sc, cam, canvas) => {
-      for (const tool of RADIAL_TOOLS) {
-        if (tool.id === 'hand') continue;
+      for (const tid of bakeToolIds) {
+        if (['hand', 'bug_net', 'beach_tongs', 'surfboard'].includes(tid)) continue;
+        const tool = RADIAL_TOOLS.find((t) => t.id === tid) || { id: tid, icon: tid === 'seed_bag' ? '🌱' : '🔨' };
         const holder = new THREE.Group();
         const mesh = build3DToolMesh(tool.id);
         const box = new THREE.Box3().setFromObject(mesh);

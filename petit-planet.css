@@ -3647,3 +3647,638 @@ img.pp-postage-3d-cv {
   padding: 2px 10px !important;
   font-size: clamp(10px, 2dvh, 11.5px) !important;
 }
+
+
+/* ==========================================================================
+   PHASE 2 ~ PHASE 4: 쁘띠 플래닛 시네마틱 3D 성장 쇼케이스 · 타임라인 · 서핑 · 플래닛 메이커 · 루미폰 (v14)
+   ========================================================================== */
+
+#pp-petit-features-root {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 88;
+}
+
+/* PHASE 2.2: 중앙 상단 산호 세계수 업그레이드 엠블럼 배너 */
+#pp-growth-banner {
+  position: absolute;
+  top: max(18px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  min-width: min(88vw, 400px);
+  padding: 14px 24px 16px;
+  border-radius: 24px;
+  background: linear-gradient(180deg, rgba(12, 38, 60, 0.86), rgba(8, 26, 44, 0.90));
+  backdrop-filter: blur(12px);
+  border: 2px solid rgba(255, 230, 109, 0.78);
+  box-shadow: 0 14px 40px rgba(4, 18, 34, 0.55), 0 0 28px rgba(114, 239, 221, 0.35);
+  text-align: center;
+  color: #FFFDF8;
+  pointer-events: auto;
+  animation: ppGrowBannerPop 0.45s cubic-bezier(0.22, 1.35, 0.36, 1) forwards;
+}
+#pp-growth-banner.hidden { display: none !important; }
+@keyframes ppGrowBannerPop {
+  from { opacity: 0; transform: translateX(-50%) translateY(-16px) scale(0.88); }
+  to { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+}
+.pp-gb-star {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #72EFDD;
+}
+.pp-gb-level {
+  font-family: 'Cafe24Ssurround', 'Jua', sans-serif;
+  font-size: 36px;
+  line-height: 1.1;
+  color: #FFE66D;
+  text-shadow: 0 3px 0 #8F5B14, 0 0 18px rgba(255, 230, 109, 0.75);
+  margin: 2px 0 4px;
+}
+.pp-gb-stage {
+  font-size: 13px;
+  font-weight: 700;
+  color: #FFF8EE;
+  margin-bottom: 8px;
+}
+.pp-gb-prog-lbl {
+  font-size: 11px;
+  color: #CAF0F8;
+  margin-bottom: 4px;
+}
+.pp-gb-prog-bar {
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+  overflow: hidden;
+}
+.pp-gb-prog-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #72EFDD, #FFE66D);
+  transition: width 0.5s ease;
+}
+
+/* PHASE 2.3: 수직 레벨 타임라인 트리 & 루카 생태 구슬 UI */
+#pp-tree-timeline-overlay {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 32% 52%, rgba(10, 38, 56, 0.12), rgba(7, 24, 40, 0.74));
+  pointer-events: auto;
+  z-index: 95;
+}
+#pp-tree-timeline-overlay.hidden { display: none !important; }
+.pp-tt-top-left {
+  position: absolute;
+  top: max(14px, env(safe-area-inset-top));
+  left: max(16px, env(safe-area-inset-left));
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: #FFFDF8;
+}
+.pp-tt-kicker { font-size: 11px; color: #90F1EF; font-weight: 700; }
+.pp-tt-big-lv {
+  font-family: 'Cafe24Ssurround', 'Jua', sans-serif;
+  font-size: 32px;
+  color: #FFE66D;
+  text-shadow: 0 3px 0 #7C4F10;
+  line-height: 1;
+}
+.pp-tt-stage-pill,
+.pp-tt-luka-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: rgba(14, 42, 62, 0.68);
+  border: 1px solid rgba(144, 241, 239, 0.45);
+  font-size: 11.5px;
+  width: fit-content;
+}
+.pp-tt-close-btn {
+  position: absolute;
+  top: max(14px, env(safe-area-inset-top));
+  right: max(16px, env(safe-area-inset-right));
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1.5px solid #FFFDF8;
+  background: rgba(16, 40, 60, 0.76);
+  color: #FFFDF8;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.pp-tt-center-card {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-52%, -50%);
+  width: min(260px, 44vw);
+  padding: 14px 16px;
+  border-radius: 22px;
+  background: rgba(252, 247, 237, 0.95);
+  border: 2.5px solid #FFFFFF;
+  box-shadow: 0 12px 32px rgba(6, 24, 40, 0.45);
+  color: #4A3B32;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.pp-tt-card-head { font-family: 'Cafe24Ssurround', 'Jua', sans-serif; font-size: 14.5px; color: #3D2B1F; }
+.pp-tt-card-desc { font-size: 11.5px; color: #6E5644; line-height: 1.4; }
+.pp-tt-card-cost { font-size: 11.5px; font-weight: 800; color: #0077B6; }
+.pp-tt-grow-btn {
+  margin-top: 4px;
+  padding: 9px 14px;
+  border-radius: 999px;
+  border: 2px solid #FFFFFF;
+  background: linear-gradient(180deg, #48CAE4, #0096C7);
+  color: #FFFFFF;
+  font-family: 'Cafe24Ssurround', 'Jua', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 119, 182, 0.35);
+}
+.pp-tt-grow-btn:disabled { opacity: 0.48; cursor: not-allowed; }
+.pp-tt-right-timeline {
+  position: absolute;
+  top: 56px;
+  right: max(14px, env(safe-area-inset-right));
+  bottom: 14px;
+  width: min(210px, 32vw);
+  background: rgba(12, 34, 52, 0.72);
+  backdrop-filter: blur(8px);
+  border: 1.5px solid rgba(144, 241, 239, 0.38);
+  border-radius: 18px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.pp-tt-rail-title { font-size: 11.5px; font-weight: 800; color: #90F1EF; text-align: center; }
+.pp-tt-rail-list {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding-right: 2px;
+}
+.pp-tt-node {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.08);
+  color: #FFFDF8;
+  text-align: left;
+  cursor: pointer;
+}
+.pp-tt-node.done { border-color: rgba(114, 239, 221, 0.65); background: rgba(72, 202, 228, 0.22); }
+.pp-tt-node.active { border-color: #FFE66D; background: rgba(255, 230, 109, 0.26); }
+.pp-tt-node .ico { font-size: 17px; }
+.pp-tt-node .meta { display: flex; flex-direction: column; line-height: 1.15; }
+.pp-tt-node .meta strong { font-size: 11px; color: #FFE66D; }
+.pp-tt-node .meta small { font-size: 9.5px; color: #E0F7FA; }
+.pp-tt-orb-dock {
+  position: absolute;
+  left: max(16px, env(safe-area-inset-left));
+  bottom: max(12px, env(safe-area-inset-bottom));
+  max-width: min(460px, 60vw);
+  padding: 8px 10px;
+  border-radius: 16px;
+  background: rgba(12, 34, 52, 0.74);
+  backdrop-filter: blur(8px);
+  border: 1.5px solid rgba(144, 241, 239, 0.4);
+  color: #FFFDF8;
+}
+.pp-tt-orb-title { font-size: 10.5px; font-weight: 700; color: #90F1EF; margin-bottom: 5px; }
+.pp-tt-orb-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.pp-tt-orb-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  background: rgba(255, 255, 255, 0.12);
+  color: #FFFDF8;
+  font-size: 10.5px;
+  cursor: pointer;
+}
+.pp-tt-orb-btn.active { background: rgba(114, 239, 221, 0.36); border-color: #FFE66D; color: #FFE66D; }
+
+/* PHASE 3.2: 🏄 서핑 파도 밸런스 아치 HUD */
+#pp-surfing-hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 14px 18px;
+}
+#pp-surfing-hud.hidden { display: none !important; }
+.pp-surf-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 420px;
+  margin: 0 auto;
+  width: 100%;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(12, 38, 60, 0.76);
+  border: 1.5px solid #72EFDD;
+  color: #FFFDF8;
+  font-size: 12.5px;
+  pointer-events: auto;
+}
+.pp-surf-top button {
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid #FFF;
+  background: rgba(239, 71, 111, 0.78);
+  color: #FFF;
+  font-size: 11px;
+  cursor: pointer;
+}
+.pp-surf-arch-wrap {
+  max-width: 340px;
+  width: 82vw;
+  margin: 0 auto;
+  text-align: center;
+}
+.pp-surf-arch-bar {
+  position: relative;
+  height: 22px;
+  border-radius: 999px;
+  background: rgba(10, 32, 52, 0.65);
+  border: 2px solid #90F1EF;
+  overflow: hidden;
+}
+.pp-surf-safe-zone {
+  position: absolute;
+  left: 34%;
+  width: 32%;
+  top: 0;
+  bottom: 0;
+  background: rgba(114, 239, 221, 0.42);
+}
+.pp-surf-needle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 16px;
+}
+.pp-surf-hint {
+  margin-top: 4px;
+  font-size: 11px;
+  color: #FFFDF8;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75);
+}
+.pp-surf-controls {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  pointer-events: auto;
+}
+.pp-surf-controls button {
+  padding: 10px 16px;
+  border-radius: 999px;
+  border: 2px solid #FFF;
+  background: rgba(16, 48, 72, 0.82);
+  color: #FFF;
+  font-weight: 700;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.pp-surf-controls button.jump {
+  background: linear-gradient(180deg, #FFE66D, #F4A261);
+  color: #3D2818;
+}
+
+/* PHASE 3.6: 🛵 배달 상단 HUD & PHASE 4.2/4.3 트로피/제작 컷신 */
+#pp-delivery-hud {
+  position: absolute;
+  top: max(10px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(255, 209, 102, 0.94);
+  border: 2px solid #FFFDF8;
+  color: #3D2818;
+  font-size: 12px;
+  font-weight: 800;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.32);
+  pointer-events: auto;
+}
+#pp-delivery-hud.hidden { display: none !important; }
+#pp-delivery-hud button {
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: none;
+  background: #0077B6;
+  color: #FFF;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+#pp-trophy-dialog {
+  position: absolute;
+  bottom: max(22px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: min(86vw, 460px);
+  padding: 14px 22px;
+  border-radius: 22px;
+  background: #FBF6EC;
+  border: 3px solid #FFFDF8;
+  outline: 2px dashed #D8C5AD;
+  outline-offset: -7px;
+  box-shadow: 0 12px 32px rgba(4, 18, 34, 0.44);
+  text-align: center;
+  pointer-events: auto;
+}
+#pp-trophy-dialog.hidden { display: none !important; }
+.pp-trophy-badge {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: #0096C7;
+  color: #FFF;
+  font-size: 11px;
+  font-weight: 800;
+  margin-bottom: 5px;
+}
+.pp-trophy-line { font-family: 'Cafe24Ssurround', 'Jua', sans-serif; font-size: 15px; color: #4A3B32; }
+
+#pp-craft-cutscene-bar {
+  position: absolute;
+  top: max(14px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: rgba(16, 40, 60, 0.82);
+  border: 1.5px solid #FFE66D;
+  color: #FFFDF8;
+  font-size: 12.5px;
+  font-weight: 700;
+  pointer-events: auto;
+}
+#pp-craft-cutscene-bar.hidden { display: none !important; }
+#pp-craft-cs-skip {
+  padding: 4px 11px;
+  border-radius: 999px;
+  border: 1px solid #FFF;
+  background: rgba(255, 255, 255, 0.18);
+  color: #FFF;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+/* PHASE 4.5: 🗺️ 플래닛 메이커 탑뷰 독 */
+#pp-planet-maker-dock {
+  position: absolute;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: min(94vw, 660px);
+  padding: 10px 14px;
+  border-radius: 20px;
+  background: rgba(12, 36, 56, 0.86);
+  backdrop-filter: blur(10px);
+  border: 1.5px solid #72EFDD;
+  color: #FFFDF8;
+  pointer-events: auto;
+}
+#pp-planet-maker-dock.hidden { display: none !important; }
+.pp-pm-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 11.5px;
+  margin-bottom: 7px;
+}
+.pp-pm-head button {
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid #FFF;
+  background: #EF476F;
+  color: #FFF;
+  font-weight: 700;
+  cursor: pointer;
+}
+.pp-pm-tools { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.pp-pm-btn {
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.12);
+  color: #FFFDF8;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.pp-pm-btn.active { background: #48CAE4; color: #0B253A; border-color: #FFF; }
+
+/* PHASE 3.8: 🎵 칼림바 7음계 바 */
+#pp-kalimba-bar {
+  position: absolute;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 10px 14px;
+  border-radius: 20px;
+  background: rgba(14, 38, 60, 0.88);
+  border: 2px solid #FFE66D;
+  color: #FFFDF8;
+  pointer-events: auto;
+}
+#pp-kalimba-bar.hidden { display: none !important; }
+.pp-kal-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 11.5px; margin-bottom: 8px; }
+.pp-kal-keys { display: flex; gap: 6px; }
+.pp-kal-key {
+  width: 44px;
+  height: 52px;
+  border-radius: 12px;
+  border: 2px solid #FFFDF8;
+  background: linear-gradient(180deg, #FFFDF8, #CAF0F8);
+  color: #133B52;
+  font-weight: 800;
+  font-size: 12px;
+  cursor: pointer;
+}
+.pp-kal-key:active { transform: translateY(3px); background: #FFE66D; }
+
+/* PHASE 4.6: 📺 트릭시 아침 뉴스 & 📱 루미폰 12앱 */
+#pp-broadcast-overlay,
+#pp-lumiphone-overlay,
+#pp-polaroid-modal {
+  position: absolute;
+  inset: 0;
+  background: rgba(8, 26, 44, 0.68);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+  z-index: 98;
+}
+#pp-broadcast-overlay.hidden,
+#pp-lumiphone-overlay.hidden,
+#pp-polaroid-modal.hidden { display: none !important; }
+.pp-bc-card {
+  max-width: min(90vw, 440px);
+  padding: 20px 22px;
+  border-radius: 24px;
+  background: #FBF6EC;
+  border: 3px solid #FFFFFF;
+  text-align: center;
+  color: #4A3B32;
+}
+.pp-bc-live { display: inline-block; padding: 3px 10px; border-radius: 999px; background: #EF476F; color: #FFF; font-size: 10.5px; font-weight: 800; margin-bottom: 6px; }
+.pp-bc-hosts { font-family: 'Cafe24Ssurround', 'Jua', sans-serif; font-size: 16px; margin-bottom: 8px; }
+.pp-bc-script { font-size: 12.5px; line-height: 1.6; margin: 0 0 12px; }
+.pp-bc-card button {
+  padding: 8px 18px;
+  border-radius: 999px;
+  border: 2px solid #FFF;
+  background: linear-gradient(180deg, #48CAE4, #0096C7);
+  color: #FFF;
+  font-weight: 800;
+  cursor: pointer;
+}
+.pp-phone-shell {
+  width: min(92vw, 390px);
+  max-height: 86dvh;
+  border-radius: 28px;
+  background: #FBF6EC;
+  border: 4px solid #2B597A;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.5);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  color: #4A3B32;
+}
+.pp-phone-notch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px;
+  background: #2B597A;
+  color: #FFFDF8;
+  font-family: 'Cafe24Ssurround', 'Jua', sans-serif;
+  font-size: 14px;
+}
+.pp-phone-notch button { background: none; border: none; color: #FFF; font-size: 16px; cursor: pointer; }
+.pp-phone-body { padding: 12px; overflow-y: auto; flex: 1; }
+.pp-phone-status { font-size: 11.5px; text-align: center; padding: 5px 10px; border-radius: 999px; background: #E9F7FA; margin-bottom: 10px; }
+.pp-phone-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.pp-phone-app {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 10px 4px;
+  border-radius: 16px;
+  border: 1.5px solid #E2D1BA;
+  background: #FFFFFF;
+  color: #4A3B32;
+  cursor: pointer;
+}
+.pp-phone-app .ico { font-size: 22px; }
+.pp-phone-app .nm { font-size: 10.5px; font-weight: 800; }
+.pp-phone-subhead { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 13px; }
+.pp-phone-back { padding: 3px 9px; border-radius: 999px; border: 1px solid #C8B59B; background: #FFF; cursor: pointer; font-size: 11px; }
+.pp-phone-list { display: flex; flex-direction: column; gap: 7px; }
+.pp-pm-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border-radius: 14px; background: #FFF; border: 1.5px solid #E5D5BE; }
+.pp-pm-row.done { background: #ECFDF5; border-color: #72EFDD; }
+.pp-pm-row .info { display: flex; flex-direction: column; gap: 2px; font-size: 11.5px; }
+.pp-pm-row .info small { font-size: 10px; color: #7A5C43; }
+.pp-pm-go { padding: 5px 10px; border-radius: 999px; border: none; background: #0096C7; color: #FFF; font-size: 11px; font-weight: 700; cursor: pointer; flex-shrink: 0; }
+.pp-housing-box { display: flex; flex-direction: column; gap: 8px; font-size: 12px; }
+.pp-housing-box label { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+
+/* PHASE 3.9: 포토 모드 12종 이모트 스트립 & 폴라로이드 */
+#pp-emote-strip {
+  position: absolute;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 94vw;
+  display: flex;
+  gap: 5px;
+  overflow-x: auto;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: rgba(14, 38, 60, 0.78);
+  border: 1.5px solid rgba(144, 241, 239, 0.55);
+  pointer-events: auto;
+}
+#pp-emote-strip.hidden { display: none !important; }
+.pp-emote-btn {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 4px 7px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.12);
+  color: #FFF;
+  font-size: 15px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.pp-emote-btn span { font-size: 9px; font-weight: 700; }
+.pp-emote-snap {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 2px solid #FFF;
+  background: #FFE66D;
+  color: #3D2818;
+  font-weight: 800;
+  font-size: 11.5px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.pp-pol-frame {
+  padding: 14px 14px 18px;
+  background: #FFFFFF;
+  border-radius: 14px;
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.5);
+  text-align: center;
+  color: #4A3B32;
+  width: min(82vw, 310px);
+}
+.pp-pol-pic {
+  height: 150px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #48CAE4, #72EFDD, #FFE66D);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Cafe24Ssurround', 'Jua', sans-serif;
+  font-size: 17px;
+  color: #133B52;
+  margin-bottom: 10px;
+}
+.pp-pol-cap { font-size: 12.5px; font-weight: 800; margin-bottom: 10px; }
+.pp-pol-frame button { padding: 7px 16px; border-radius: 999px; border: none; background: #0096C7; color: #FFF; font-weight: 700; cursor: pointer; }

@@ -303,7 +303,29 @@ export const GLB_ASSET_SPECS = {
     goldenRatio: 1.25,
     fitMode: 'height',
     anchorBottom: true
-  }
+  },
+
+  // ==================== PHASE 1: 신규 3D .glb 18종 (성장 5단계 나무 · 피지컬 미션 6종 · UX/NPC 7종 · 프로시저럴 Hot-Swap 겸용) ====================
+  tree_stage1_sprout: { url: './assets/models/tree_stages/tree_stage1_sprout.glb', goldenRatio: 0.45, fitMode: 'height', anchorBottom: true, optionalHotSwap: true },
+  tree_stage2_sapling: { url: './assets/models/tree_stages/tree_stage2_sapling.glb', goldenRatio: 1.22, fitMode: 'height', anchorBottom: true, optionalHotSwap: true },
+  tree_stage3_young_tree: { url: './assets/models/tree_stages/tree_stage3_young_tree.glb', goldenRatio: 2.11, fitMode: 'height', anchorBottom: true, optionalHotSwap: true },
+  tree_stage4_blooming_tree: { url: './assets/models/tree_stages/tree_stage4_blooming_tree.glb', goldenRatio: 2.88, fitMode: 'height', anchorBottom: true, optionalHotSwap: true },
+  tree_stage5_grand_sanctuary: { url: './assets/models/tree_stages/tree_stage5_grand_sanctuary.glb', goldenRatio: 3.75, fitMode: 'height', anchorBottom: true, optionalHotSwap: true },
+
+  prop_snowball_roll: { url: './assets/models/missions/prop_snowball_roll.glb', goldenRatio: 0.34, fitMode: 'maxDim', anchorBottom: true, optionalHotSwap: true },
+  prop_snowman_complete: { url: './assets/models/missions/prop_snowman_complete.glb', goldenRatio: 0.85, fitMode: 'height', anchorBottom: true, optionalHotSwap: true },
+  gear_surfboard_aqua: { url: './assets/models/missions/gear_surfboard_aqua.glb', goldenRatio: 1.0, fitMode: 'maxDim', anchorBottom: false, optionalHotSwap: true },
+  prop_surfing_wave: { url: './assets/models/missions/prop_surfing_wave.glb', goldenRatio: 1.8, fitMode: 'height', anchorBottom: true, optionalHotSwap: true },
+  item_drift_star: { url: './assets/models/missions/item_drift_star.glb', goldenRatio: 0.40, fitMode: 'maxDim', anchorBottom: false, optionalHotSwap: true },
+  item_luka_bottle: { url: './assets/models/missions/item_luka_bottle.glb', goldenRatio: 0.32, fitMode: 'height', anchorBottom: true, optionalHotSwap: true },
+
+  gear_delivery_helmet: { url: './assets/models/ux_props/gear_delivery_helmet.glb', goldenRatio: 0.22, fitMode: 'maxDim', anchorBottom: false, optionalHotSwap: true },
+  gear_delivery_backpack: { url: './assets/models/ux_props/gear_delivery_backpack.glb', goldenRatio: 0.34, fitMode: 'height', anchorBottom: false, optionalHotSwap: true },
+  vehicle_star_boat: { url: './assets/models/ux_props/vehicle_star_boat.glb', goldenRatio: 1.25, fitMode: 'maxDim', anchorBottom: true, optionalHotSwap: true },
+  building_market_board: { url: './assets/models/ux_props/building_market_board.glb', goldenRatio: 1.18, fitMode: 'height', anchorBottom: true, optionalHotSwap: true },
+  prop_mannequin_stand: { url: './assets/models/ux_props/prop_mannequin_stand.glb', goldenRatio: 0.88, fitMode: 'height', anchorBottom: true, optionalHotSwap: true },
+  npc_trixie_announcer: { url: './assets/models/ux_props/npc_trixie_announcer.glb', goldenRatio: 0.82, fitMode: 'height', anchorBottom: true, optionalHotSwap: true },
+  npc_saphir_lynx: { url: './assets/models/ux_props/npc_saphir_lynx.glb', goldenRatio: 0.88, fitMode: 'height', anchorBottom: true, optionalHotSwap: true }
 };
 
 const gltfLoader = new GLTFLoader();
@@ -738,7 +760,7 @@ export function preloadPetitGLBModels(onLoadedCallback = null, forceReload = fal
 
   const cacheTag = '?v=opt2';
   const heroPriorityKeys = ['player_male', 'player_female', 'coral_world_tree', 'npc_coco_angler', 'pearl_purifier'];
-  const allEntries = Object.entries(GLB_ASSET_SPECS);
+  const allEntries = Object.entries(GLB_ASSET_SPECS).filter(([, sp]) => !sp.optionalHotSwap);
   const heroEntries = allEntries.filter(([k]) => heroPriorityKeys.includes(k));
   const restEntries = allEntries.filter(([k]) => !heroPriorityKeys.includes(k));
 
