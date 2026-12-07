@@ -92,9 +92,11 @@ import {
 } from './petit-glb-loader.js';
 import { createSystemsController, render3DPreviewSlotHtml } from './petit-systems.js';
 import { createPetitFeaturesController, buildEvolvingWorldTreeStageMesh } from './petit-petit-features.js';
+import { createTerraceFarmPlots, buildSeamlessChocolatePlotMesh, createFarmGardenAndNavController } from './petit-farm-garden-vfx.js';
 import { uiArtIcon, getToolArtName } from './petit-ui-art.js';
 
 let petitFeatures = null;
+let farmGardenNav = null;
 
 // STEP 1.4: 가비지 컬렉션(GC) 제로화를 위한 전역 재사용 수학 객체 풀 & 38m 거리 컬링 상수
 const _tempVec1 = new THREE.Vector3();
@@ -477,18 +479,9 @@ function createDefaultOpenFieldTerrain() {
   return grid;
 }
 
-// STEP 3.3: 탁 트인 농장 평원에 총 9개의 쿠션 밭(3×3 구획) + 밭 사이 2.5m 폭 통행로 확보!
+// STEP 2: 통나무 틀 100% 폐기 -> 일체형 다크 초콜릿 3×4 테라스 대농장(12칸)!
 function createStarterCropPlots() {
-  const xs = [-20.9, -16.0, -11.1];
-  const zs = [7.1, 12.0, 16.9];
-  const plots = [];
-  let idx = 0;
-  for (const pz of zs) {
-    for (const px of xs) {
-      plots.push({ id: `p${idx++}`, x: px, z: pz, tilled: false, cropId: null, watered: false, stage: 0, growTimer: 0 });
-    }
-  }
-  return plots;
+  return createTerraceFarmPlots();
 }
 
 // STEP 3.2: 시작 나무 개수 75% 감축(6그루) & 24m~40m 이상 아주 듬성듬성 여유 배치!
@@ -792,6 +785,7 @@ function syncJoystickOverlayVisibility() {
 
 function unlockMovementOnPlayerInput() {
   ambientAudio.startIfAllowed();
+  farmGardenNav?.cancelAutoWalk(true);
   if (cocoCloseupActive) {
     closeCocoPrologueDialog();
   }
@@ -1094,7 +1088,7 @@ function loadState() {
       state.terrain = createDefaultOpenFieldTerrain();
       state.cropPlots = createStarterCropPlots();
       state.plantedTrees = createStarterTrees();
-    } else if (!Array.isArray(state.cropPlots) || state.cropPlots.length < 9) {
+    } else if (!Array.isArray(state.cropPlots) || state.cropPlots.length !== 12) {
       state.cropPlots = createStarterCropPlots();
     }
     if (Array.isArray(parsed.savedPlayerPos) && parsed.savedPlayerPos.length === 3) {
@@ -2144,6 +2138,7 @@ function rebuildWorld() {
   worldTreeMesh.position.set(0, getTerrainHeightWorld(0, 0), 0);
   worldGroup.add(worldTreeMesh);
   petitFeatures?.rebuildFeatureWorld();
+  farmGardenNav?.rebuildGardenAndTerrace();
 
   if (!state.visitingVillageId) {
     for (const stCfg of REFINERY_STATIONS) {
@@ -2263,7 +2258,7 @@ function mountCropPlot(plot) {
   if (!worldGroup || state.currentZone !== 'planet') return;
   const old = cropMeshes.get(plot.id);
   if (old) worldGroup.remove(old);
-  const m = buildCropPlotMesh(plot);
+  const m = buildSeamlessChocolatePlotMesh(plot);
   m.position.set(plot.x, getTerrainHeightWorld(plot.x, plot.z), plot.z);
   worldGroup.add(m);
   cropMeshes.set(plot.id, m);
@@ -3205,6 +3200,7 @@ function harvestSinglePlot(plot) {
   const plotPos = new THREE.Vector3(plot.x, getTerrainHeightWorld(plot.x, plot.z) + 0.3, plot.z);
   spawnBurst(plotPos, '#48CAE4', 18);
   spawnShockwaveRing(plotPos, '#90F1EF', 0.3, 2.2, 0.68, 0.08);
+  farmGardenNav?.trigger3DHarvestVFX('crop', plotPos, { colorHex: cfg.color || '#EF476F' });
 
   plot.cropId = null;
   plot.watered = false;
@@ -3278,6 +3274,7 @@ function collectResourceNode(node, idx) {
       systems.grantNatureExp(24, `⛏️ 채광 성공! ${meta.icon}[${meta.name}] 획득!`);
     }
     spawnCrystalMineShatterVFX(node.mesh.position, meta.hex);
+    farmGardenNav?.trigger3DHarvestVFX('mine', node.mesh.position, { colorHex: meta.hex });
   } else if (node.kind === 'sand_spot') {
     selectQuickTool('hand', true);
     triggerPlayerAction('pickup_celebrate', 0.78);
@@ -3293,6 +3290,7 @@ function collectResourceNode(node, idx) {
     systems.addInv('clover', 1);
     state.gatherStats.wildflowers = (state.gatherStats.wildflowers || 0) + 1;
     spawnBurst(node.mesh.position, '#90F1EF', 14);
+    farmGardenNav?.trigger3DHarvestVFX('petal', node.mesh.position, { colorHex: '#90F1EF', emiHex: '#FF8FA3' });
     systems.grantNatureExp(10, '🌸 영롱한 [유리 말미잘 꽃] +1 채집!');
   } else {
     selectQuickTool('hand', true);
@@ -3394,6 +3392,10 @@ function handleContextInteraction(explicitTarget = null) {
   }
 
   const kind = target.userData.interactKind;
+  if (kind === 'flower_garden_slot') {
+    farmGardenNav?.interactGardenSlot(target.userData.slotId);
+    return;
+  }
   if (petitFeatures?.tryInteractFeatureObject(kind)) {
     return;
   }
@@ -3457,7 +3459,10 @@ function handleContextInteraction(explicitTarget = null) {
     }
   } else if (kind === 'tree_spot') {
     const tr = treeEntities.find((t) => t.id === target.userData.treeId);
-    if (tr) harvestTreeEntity(tr);
+    if (tr) {
+      farmGardenNav?.trigger3DHarvestVFX('tree', target.position);
+      harvestTreeEntity(tr);
+    }
   } else if (kind === 'build_plot') {
     advanceCottageConstruction();
   } else if (kind === 'building') {
@@ -3531,6 +3536,7 @@ function handleContextInteraction(explicitTarget = null) {
       }
       triggerPlayerAction('water_pour', 0.92);
       spawnVolumetricWaterPourVFX(player.pos, plotPos);
+      farmGardenNav?.trigger3DHarvestVFX('water', plotPos);
       plot.watered = true;
       const hasSolarFountain = state.planetPlaced.some((x) => x.catalogId === 'unique_solar_fountain');
       if (hasSolarFountain) {
@@ -4139,12 +4145,19 @@ function updateHUD() {
     const subListEl = document.getElementById('pp-mission-sub-list');
     if (subListEl) {
       subListEl.innerHTML = steps.map((s) => `
-        <div class="pp-hud-mini-stamp ${s.done ? 'done' : ''}">
+        <div class="pp-hud-mini-stamp ${s.done ? 'done' : ''}" data-step-autowalk="${s.label}" title="클릭 시 목표까지 자동 이동!">
           ${uiArtIcon(s.artIcon || 'pearl_clam', 12)}
           <span class="nm">${s.label}</span>
           <strong class="ct">${s.countText}</strong>
         </div>
       `).join('');
+      subListEl.querySelectorAll('[data-step-autowalk]').forEach((row) => {
+        row.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const tgt = farmGardenNav?.findActiveQuestTarget(row.dataset.stepAutowalk);
+          if (tgt) farmGardenNav.startAutoWalkTo(tgt.x, tgt.z, tgt.label);
+        });
+      });
     }
   }
 
@@ -4398,6 +4411,11 @@ function tickPrompt() {
     if (petitFeatures) {
       for (const fi of petitFeatures.getFeatureInteractables()) {
         consider(fi.mesh, fi.x, getTerrainHeightWorld(fi.x, fi.z) + fi.y, fi.z, fi.label, fi.kind, null, fi.range);
+      }
+    }
+    if (farmGardenNav) {
+      for (const gi of farmGardenNav.getGardenInteractables()) {
+        consider(gi.mesh, gi.x, getTerrainHeightWorld(gi.x, gi.z) + gi.y, gi.z, gi.label, gi.kind, gi.extra, gi.range);
       }
     }
   } else if (indoorRefs?.exitMat) {
@@ -5433,6 +5451,8 @@ function bindEvents() {
   document.getElementById('pp-hud-findway-btn')?.addEventListener('click', (e) => {
     e.stopPropagation();
     alignCompassToMissingGoal();
+    const tgt = farmGardenNav?.findActiveQuestTarget('');
+    if (tgt) farmGardenNav.startAutoWalkTo(tgt.x, tgt.z, tgt.label);
   });
   document.getElementById('pp-mission-tracker')?.addEventListener('click', () => {
     systems.openSubAppModal('missions');
@@ -5941,6 +5961,22 @@ function animate(now) {
       const behindPlayerYaw = player.facingYaw + Math.PI;
       const yawErr = shortestAngleDiff(camRig.targetYaw, behindPlayerYaw);
       camRig.targetYaw += yawErr * Math.min(1, dt * 2.6 * Math.min(1, Math.abs(nx) * 0.7 + 0.65));
+    }
+  }
+
+  // STEP 1 & STEP 3 & STEP 4: 스마트 자동 보행(수동 입력 시 0.01초 내 즉시 해제) + 화원 점선 라벨 + 4대 3D 수확 VFX
+  const autoMoved = farmGardenNav?.tickFarmGardenAndNav(dt, tSec, mag > 0.06);
+  if (autoMoved) moving = true;
+
+  // 다 자란 밭 작물 위 4각 황금 별빛 스파클(✦) 회전 반짝임!
+  for (const cm of cropMeshes.values()) {
+    const sps = cm?.userData?.cropCluster?.userData?.matureSparkles;
+    if (sps) {
+      sps.forEach((sp, idx) => {
+        sp.rotation.y = tSec * 2.4 + idx;
+        const sc = 0.85 + Math.sin(tSec * 4.5 + idx * 2) * 0.25;
+        sp.scale.setScalar(sc);
+      });
     }
   }
 
@@ -6486,6 +6522,31 @@ function bootstrap() {
     openModal
   });
   petitFeatures.mountFeatureOverlays();
+
+  farmGardenNav = createFarmGardenAndNavController({
+    THREE,
+    scene,
+    camera,
+    camRig,
+    state,
+    player,
+    getTerrainHeightWorld,
+    resolveRigidCollisions,
+    showToast,
+    saveState,
+    updateHUD,
+    setFieldHUDVisible,
+    getLogicalViewport,
+    getWorldGroup: () => worldGroup,
+    getTrackedMission: getActiveTrackedMission,
+    getStationPositions: () => REFINERY_STATIONS,
+    getShopPosition: () => SEA_SHOP_POS,
+    getTreeEntities: () => treeEntities,
+    getResourceNodes: () => resourceNodes,
+    addInventoryItem: (id, qty) => systems.addInv(id, qty),
+    getOrganicShorelineZ
+  });
+  farmGardenNav.mountNavAndGardenDOM();
 
   bindEvents();
   if (!hadSave) {

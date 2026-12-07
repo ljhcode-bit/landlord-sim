@@ -203,6 +203,11 @@ export const CRAFT_MATERIALS = [
   { id: 'herb_berry', name: '소용돌이 열매', icon: '🍇', artIcon: 'flower_potion', glbKey: 'fruit_abyss_swirl', group: '바다 열매', dna: 'sea', dnaPts: 14, rarity: 'uncommon', hex: '#7209B7', bgHex: '#F7F0FC', basePrice: 16 },
   { id: 'cream_sand', name: '모래 벽돌', icon: '💎', artIcon: 'coral_plank', glbKey: 'item_coral_branch', group: '바위 재료', dna: 'mineral', dnaPts: 10, rarity: 'common', hex: '#D8C8B8', bgHex: '#F7F5EE', basePrice: 11 },
   { id: 'terracotta', name: '분홍 산호흙', icon: '🧱', artIcon: 'coral_plank', glbKey: 'item_sea_flower', group: '바위 재료', dna: 'forest', dnaPts: 10, rarity: 'common', hex: '#E07A5F', bgHex: '#FCF0E8', basePrice: 11 },
+  { id: 'petal_golden_starlight', name: '황금 별빛 프리즘 꽃잎', icon: '✨', artIcon: 'flower_potion', glbKey: 'item_sea_flower', group: '교배 꽃잎', dna: 'blossom', dnaPts: 45, rarity: 'rare', hex: '#FFE66D', bgHex: '#FFF8DB', basePrice: 480, isRefined: true },
+  { id: 'petal_aurora_gradient', name: '오로라 그라데이션 유리 꽃잎', icon: '🌈', artIcon: 'flower_potion', glbKey: 'item_sea_flower', group: '교배 꽃잎', dna: 'sea', dnaPts: 50, rarity: 'rare', hex: '#72EFDD', bgHex: '#ECFDF5', basePrice: 540, isRefined: true },
+  { id: 'petal_nebula_galaxy', name: '심연의 은하수 네뷸라 꽃잎', icon: '🔮', artIcon: 'abyss_pearl', glbKey: 'item_sea_flower', group: '교배 꽃잎', dna: 'sea', dnaPts: 58, rarity: 'rare', hex: '#9D4EDD', bgHex: '#F5EEFC', basePrice: 620, isRefined: true },
+  { id: 'petal_pink_diamond', name: '핑크 다이아몬드 진주 꽃잎', icon: '💎', artIcon: 'pearl_clam', glbKey: 'item_sea_flower', group: '교배 꽃잎', dna: 'blossom', dnaPts: 55, rarity: 'rare', hex: '#FF70A6', bgHex: '#FFF0F5', basePrice: 580, isRefined: true },
+  { id: 'petal_queens_rainbow', name: '전설의 아쿠아 여왕 크리스탈 꽃잎', icon: '👑', artIcon: 'sun_amber', glbKey: 'item_sea_flower', group: '교배 꽃잎', dna: 'blossom', dnaPts: 95, rarity: 'legendary', hex: '#00F5D4', bgHex: '#E0F7FA', basePrice: 1250, isRefined: true },
   { id: 'silk_ribbon', name: '물결 비단실', icon: '🧶', artIcon: 'wardrobe_dress', glbKey: 'cape_manta_starlight', group: '고운 옷감', dna: 'blossom', dnaPts: 14, rarity: 'uncommon', hex: '#90E0EF', bgHex: '#F4FAFC', basePrice: 28 },
 
   { id: 'pure_water', name: '맑은 생명수', icon: '💧', artIcon: 'life_water', glbKey: 'tool_watering_can', group: '공방 손질품', dna: 'sea', dnaPts: 24, rarity: 'uncommon', hex: '#48CAE4', bgHex: '#F4FAFC', basePrice: 68, isRefined: true, feedCat: 'water' },
@@ -708,10 +713,74 @@ export function computeWorldTreeProfile(wtState) {
 }
 
 export const CROPS_CATALOG = [
-  { id: 'golden_rice', name: '진주 해초 모종', matureName: '황금 진주해초', daysLabel: '하루', seedCost: 15, baseSell: 115, color: '#48CAE4', stalkHex: '#38A395', growSec: 10, dna: 'sea', dnaPts: 26 },
-  { id: 'honey_carrot', name: '분홍 산호초 모종', matureName: '달콤 산호초', daysLabel: '하루', seedCost: 25, baseSell: 155, color: '#FF9F9B', stalkHex: '#38A395', growSec: 12, dna: 'blossom', dnaPts: 30 },
-  { id: 'star_berry', name: '바다포도 모종', matureName: '별빛 바다포도', daysLabel: '이틀', seedCost: 40, baseSell: 220, color: '#72EFDD', stalkHex: '#2E8B7E', growSec: 15, dna: 'sea', dnaPts: 36 },
-  { id: 'honey_pumpkin', name: '등불호박 모종', matureName: '바다 등불호박', daysLabel: '이틀', seedCost: 60, baseSell: 310, color: '#F4D35E', stalkHex: '#2E8B7E', growSec: 18, dna: 'blossom', dnaPts: 42 }
+  { id: 'golden_rice', name: '루비 산호 딸기덩굴', matureName: '🍓 루비 산호 딸기', daysLabel: '하루', seedCost: 15, baseSell: 125, color: '#EF476F', stalkHex: '#2D936C', growSec: 10, dna: 'blossom', dnaPts: 28, cropKind: 'strawberry' },
+  { id: 'honey_carrot', name: '황금 진주 옥수수초', matureName: '🌽 황금 진주 옥수수', daysLabel: '하루', seedCost: 25, baseSell: 165, color: '#FFD166', stalkHex: '#1B9AAA', growSec: 12, dna: 'sea', dnaPts: 32, cropKind: 'corn' },
+  { id: 'star_berry', name: '태양 불꽃 해저토마토', matureName: '🍅 태양 불꽃 토마토', daysLabel: '이틀', seedCost: 40, baseSell: 235, color: '#FF5A36', stalkHex: '#2E8B57', growSec: 15, dna: 'blossom', dnaPts: 38, cropKind: 'tomato' },
+  { id: 'honey_pumpkin', name: '오로라 버블 포도송이', matureName: '🍇 오로라 버블 포도', daysLabel: '이틀', seedCost: 60, baseSell: 320, color: '#9D4EDD', stalkHex: '#38A395', growSec: 18, dna: 'sea', dnaPts: 44, cropKind: 'grape' }
+];
+
+// ==================== STEP 3: 아쿠아 산호꽃 교차 교배 시스템 (3대 기본 모체 + 5종 돌연변이 희귀 산호 꽃잎) ====================
+export const AQUA_MOTHER_FLOWERS = [
+  { id: 'sun_anemone_yellow', species: 'sun_anemone', colorKey: 'yellow', name: '노란 태양 말미잘', budName: '노란 태양말미잘 꽃봉오리', icon: '🌻', petalHex: '#FFD166', coreHex: '#F48C06', stemHex: '#2D936C' },
+  { id: 'sun_anemone_orange', species: 'sun_anemone', colorKey: 'orange', name: '주황 태양 말미잘', budName: '주황 태양말미잘 꽃봉오리', icon: '🌻', petalHex: '#FB8500', coreHex: '#FFE66D', stemHex: '#2D936C' },
+  { id: 'pearl_lily_white', species: 'pearl_lily', colorKey: 'white', name: '하얀 유리 백합산호', budName: '하얀 유리백합 꽃봉오리', icon: '🌷', petalHex: '#F8FBFF', coreHex: '#90F1EF', stemHex: '#38A395' },
+  { id: 'pearl_lily_cream', species: 'pearl_lily', colorKey: 'cream', name: '연노랑 유리 백합산호', budName: '노란 유리백합 꽃봉오리', icon: '🌷', petalHex: '#FFF3B0', coreHex: '#FFD166', stemHex: '#38A395' },
+  { id: 'aurora_jelly_pink', species: 'aurora_jelly', colorKey: 'pink', name: '분홍 해파리꽃', budName: '분홍 해파리꽃 꽃봉오리', icon: '🌸', petalHex: '#FF8FA3', coreHex: '#FFF0F3', stemHex: '#2E8B7E' },
+  { id: 'aurora_jelly_sky', species: 'aurora_jelly', colorKey: 'sky', name: '하늘 해파리꽃', budName: '하늘 해파리꽃 꽃봉오리', icon: '🌸', petalHex: '#48CAE4', coreHex: '#CAF0F8', stemHex: '#2E8B7E' },
+  { id: 'aurora_jelly_purple', species: 'aurora_jelly', colorKey: 'purple', name: '보라 해파리꽃', budName: '보라 해파리꽃 꽃봉오리', icon: '🌸', petalHex: '#B388EB', coreHex: '#E0AAFF', stemHex: '#2E8B7E' }
+];
+
+export const MUTANT_CORAL_PETALS = [
+  {
+    id: 'petal_golden_starlight',
+    name: '황금 별빛 프리즘 꽃잎',
+    icon: '✨',
+    parents: ['sun_anemone_yellow', 'pearl_lily_white'],
+    recipeLabel: '노란 태양 말미잘 × 하얀 유리 백합',
+    hex: '#FFE66D',
+    emiHex: '#72EFDD',
+    sellPrice: 480
+  },
+  {
+    id: 'petal_aurora_gradient',
+    name: '오로라 그라데이션 유리 꽃잎',
+    icon: '🌈',
+    parents: ['aurora_jelly_pink', 'aurora_jelly_sky'],
+    recipeLabel: '분홍 해파리꽃 × 하늘 해파리꽃',
+    hex: '#72EFDD',
+    emiHex: '#FF8FA3',
+    sellPrice: 540
+  },
+  {
+    id: 'petal_nebula_galaxy',
+    name: '심연의 은하수 네뷸라 꽃잎',
+    icon: '🔮',
+    parents: ['aurora_jelly_purple', 'sun_anemone_yellow'],
+    recipeLabel: '보라 해파리꽃 × 노란 태양 말미잘',
+    hex: '#9D4EDD',
+    emiHex: '#FFE66D',
+    sellPrice: 620
+  },
+  {
+    id: 'petal_pink_diamond',
+    name: '핑크 다이아몬드 진주 꽃잎',
+    icon: '💎',
+    parents: ['pearl_lily_white', 'aurora_jelly_pink'],
+    recipeLabel: '하얀 유리 백합 × 분홍 해파리꽃',
+    hex: '#FF70A6',
+    emiHex: '#FFFFFF',
+    sellPrice: 580
+  },
+  {
+    id: 'petal_queens_rainbow',
+    name: '전설의 아쿠아 여왕 크리스탈 꽃잎',
+    icon: '👑',
+    parents: ['mutant', 'mutant'],
+    recipeLabel: '희귀 돌연변이 꽃잎 2종 재교차',
+    hex: '#00F5D4',
+    emiHex: '#FFD166',
+    sellPrice: 1250
+  }
 ];
 
 // ==================== PHASE 4.1: 방사형 9슬롯 원형 도구 휠 (Radial Tool Wheel HUD) ====================

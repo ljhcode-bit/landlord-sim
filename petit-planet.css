@@ -4282,3 +4282,210 @@ img.pp-postage-3d-cv {
 }
 .pp-pol-cap { font-size: 12.5px; font-weight: 800; margin-bottom: 10px; }
 .pp-pol-frame button { padding: 7px 16px; border-radius: 999px; border: none; background: #0096C7; color: #FFF; font-weight: 700; cursor: pointer; }
+
+
+/* ==========================================================================
+   STEP 1 ~ STEP 5 (v17): 스마트 자동 이동 캡슐 · 감성 점선 꽃봉오리 라벨 · 화원 가이드 · 교배 도감
+   ========================================================================== */
+
+#pp-farm-garden-ui-root {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 84;
+}
+
+/* STEP 1.2: 🏃 스마트 자동 이동 상태 캡슐 */
+#pp-autowalk-pill {
+  position: absolute;
+  top: calc(max(10px, env(safe-area-inset-top)) + 34px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(14, 42, 62, 0.72);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1.5px solid rgba(114, 239, 221, 0.75);
+  box-shadow: 0 4px 16px rgba(4, 20, 34, 0.35);
+  color: #FFFDF8;
+  font-size: 11.5px;
+  font-weight: 700;
+  pointer-events: auto;
+  white-space: nowrap;
+}
+#pp-autowalk-pill.hidden { display: none !important; }
+#pp-autowalk-stop {
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  background: rgba(239, 71, 111, 0.80);
+  color: #FFFFFF;
+  font-size: 10px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+/* 다이어리 세부 퀘스트 항목 클릭 가능 표시 (자동 이동 지원) */
+.pp-hud-mini-stamp {
+  cursor: pointer;
+  transition: background 0.14s ease, transform 0.12s ease;
+}
+.pp-hud-mini-stamp:hover {
+  background: rgba(114, 239, 221, 0.25) !important;
+}
+.pp-hud-mini-stamp:active {
+  transform: scale(0.97);
+}
+
+/* STEP 3.3: 레퍼런스 100% 감성 점선 꽃봉오리 라벨 (불투명 박스 완전 제거!) */
+#pp-flower-dotted-label {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  text-align: center;
+  pointer-events: none;
+  white-space: nowrap;
+}
+#pp-flower-dotted-label.hidden { display: none !important; }
+.pp-fdl-title {
+  font-size: 12px;
+  font-weight: 800;
+  color: #FFFFFF;
+  text-shadow: 0 1px 4px rgba(6, 24, 38, 0.92), 0 0 10px rgba(72, 202, 228, 0.55);
+  letter-spacing: -0.01em;
+}
+.pp-fdl-dots {
+  font-size: 11px;
+  line-height: 0.7;
+  color: rgba(255, 255, 255, 0.92);
+  text-shadow: 0 1px 3px rgba(6, 24, 38, 0.85);
+  letter-spacing: 1px;
+}
+
+/* STEP 3.3: 화원 하단 반투명 베이지 수채화 교배 가이드 바 + [🧬 교배 레시피 도감] */
+#pp-garden-guide-bar {
+  position: absolute;
+  bottom: calc(max(14px, env(safe-area-inset-bottom)) + 52px);
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: min(86vw, 520px);
+  padding: 7px 14px;
+  border-radius: 18px;
+  background: rgba(250, 242, 226, 0.86);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1.5px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 6px 20px rgba(8, 28, 44, 0.28);
+  color: #4A3B32;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  pointer-events: auto;
+  text-align: center;
+}
+#pp-garden-guide-bar.hidden { display: none !important; }
+.pp-gg-text {
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.pp-gg-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+#pp-garden-seed-select {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1.5px solid #D4BFA2;
+  background: #FFFDF8;
+  color: #4A3B32;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+#pp-btn-breed-codex {
+  padding: 4px 11px;
+  border-radius: 999px;
+  border: 1.5px solid #FFFFFF;
+  background: linear-gradient(180deg, #48CAE4, #0096C7);
+  color: #FFFFFF;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+/* STEP 3.2: 🧬 교배 레시피 도감 모달 */
+#pp-breed-codex-modal {
+  position: absolute;
+  inset: 0;
+  background: rgba(8, 26, 44, 0.68);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+  z-index: 99;
+}
+#pp-breed-codex-modal.hidden { display: none !important; }
+.pp-bc-shell {
+  width: min(92vw, 440px);
+  max-height: 84dvh;
+  overflow-y: auto;
+  padding: 16px 18px;
+  border-radius: 24px;
+  background: #FBF6EC;
+  border: 3px solid #FFFFFF;
+  box-shadow: 0 16px 44px rgba(0, 0, 0, 0.45);
+  color: #4A3B32;
+}
+.pp-bc-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+  font-family: 'Cafe24Ssurround', 'Jua', sans-serif;
+  font-size: 15px;
+}
+.pp-bc-head button {
+  background: none;
+  border: none;
+  font-size: 17px;
+  cursor: pointer;
+  color: #5E4838;
+}
+.pp-bc-tip {
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: #6E5644;
+  margin: 0 0 10px;
+}
+.pp-bc-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.pp-bc-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 14px;
+  background: #FFFFFF;
+  border: 1.5px solid #E5D5BE;
+}
+.pp-bc-row .ico { font-size: 22px; }
+.pp-bc-row .meta { display: flex; flex-direction: column; gap: 2px; font-size: 12px; }
+.pp-bc-row .meta span { font-size: 10.5px; color: #0077B6; font-weight: 700; }
+
+#game-container.pp-field-hud-hidden #pp-garden-guide-bar,
+#game-container.pp-field-hud-hidden #pp-flower-dotted-label,
+#game-container.pp-field-hud-hidden #pp-autowalk-pill {
+  display: none !important;
+}
