@@ -1,5 +1,5 @@
-// sw.js — 아쿠아리아 모바일 풀스크린 PWA Network-First 즉시 갱신 서비스 워커 (aquaria-cache-v24)
-const CACHE_NAME = 'aquaria-cache-v24';
+// sw.js — 아쿠아리아 모바일 풀스크린 PWA Network-First 즉시 갱신 서비스 워커 (aquaria-cache-v26)
+const CACHE_NAME = 'aquaria-cache-v26';
 const CORE_SHELL = [
   './',
   './index.html',
@@ -13,6 +13,7 @@ const CORE_SHELL = [
   './petit-mesh-factory.js',
   './petit-petit-features.js',
   './petit-farm-garden-vfx.js',
+  './petit-story-living-npc.js',
   './petit-systems.js',
   './petit-main.js',
   './assets/icons/icon-192.png',

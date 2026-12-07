@@ -5131,3 +5131,788 @@ img.pp-postage-3d-cv {
     gap: 4px !important;
   }
 }
+
+/* ==========================================================================
+   STEP 3, STEP 4, STEP 5 (v26): 쁘띠 플래닛 시그니처 UI / UX 7종 & 풀 3D 스토리 연출 스타일
+   ========================================================================== */
+
+/* 기존 좌상단 네모 배경 박스 임무창은 숨기고, 무박스 플로팅 트래커(#pp-petit-tl-cluster)로 전면 교체! */
+.pp-hud-top-left {
+  display: none !important;
+}
+
+#pp-petit-ux-root {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 64;
+}
+
+/* 1) 좌상단 휴대폰(주황 선물 배지) + 수첩/핀 반투명 알약 + 무박스 플로팅 임무 트래커 (_10.jpg, _11.jpg, _29.jpg) */
+#pp-petit-tl-cluster {
+  position: absolute;
+  top: max(10px, env(safe-area-inset-top));
+  left: max(12px, env(safe-area-inset-left));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  pointer-events: none;
+  max-width: min(56vw, 310px);
+}
+#game-container.pp-field-hud-hidden #pp-petit-tl-cluster,
+#game-container.pp-field-hud-hidden #pp-yellow-target-pointer,
+#game-container.pp-field-hud-hidden #pp-npc-talk-capsule {
+  display: none !important;
+}
+
+.pp-petit-tl-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  pointer-events: auto;
+}
+.pp-petit-phone-btn {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  border: 2px solid #FFFDF8;
+  background: linear-gradient(180deg, #FFFDF8, #F4E9D6);
+  box-shadow: 0 4px 12px rgba(10, 26, 40, 0.32);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  transition: transform 0.14s ease;
+}
+.pp-petit-phone-btn:active { transform: scale(0.92); }
+.pp-petit-phone-btn .ph-ico { font-size: 18px; line-height: 1; }
+.pp-petit-phone-btn .ph-gift-dot {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: #FF8C42;
+  border: 1.5px solid #FFFDF8;
+  font-size: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+}
+.pp-petit-phone-btn .ph-gift-dot.hidden { display: none !important; }
+
+.pp-petit-pill-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 5px 3px 3px;
+  border-radius: 999px;
+  background: rgba(20, 32, 42, 0.38);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  box-shadow: 0 3px 10px rgba(6, 20, 32, 0.25);
+}
+.pp-sw-book {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: none;
+  background: #FFFDF8;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+}
+.pp-sw-pin {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  font-size: 13px;
+  opacity: 0.65;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.pp-sw-pin.active {
+  opacity: 1;
+  background: rgba(255, 230, 109, 0.28);
+}
+
+.pp-petit-mini-wallet {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(20, 34, 46, 0.34);
+  backdrop-filter: blur(5px);
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  color: #FFFDF8;
+  font-size: 11px;
+  font-weight: 800;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+}
+.pp-petit-mini-wallet button {
+  background: none;
+  border: none;
+  color: #C4FFF4;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  padding: 0;
+}
+
+/* 배경 박스 0%! 투명 화면 위에 깔끔한 그림자 텍스트 플로팅 임무 목록 */
+#pp-floating-quest-tracker {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding-left: 4px;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+#pp-floating-quest-tracker.hidden { display: none !important; }
+.pp-fqt-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: 'Cafe24Ssurround', 'Jua', sans-serif;
+  font-size: 14px;
+  font-weight: 800;
+  color: #FFFFFF;
+  text-shadow: 0 1px 4px rgba(10, 22, 34, 0.92), 0 0 10px rgba(0, 0, 0, 0.45);
+  line-height: 1.25;
+}
+.pp-fqt-target-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2.5px solid #FFE066;
+  background: #23262A;
+  flex-shrink: 0;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
+}
+.pp-fqt-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-left: 6px;
+}
+.pp-fqt-step {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.3;
+  text-shadow: 0 1px 4px rgba(8, 20, 32, 0.95);
+}
+.pp-fqt-step.todo {
+  color: #FFFBE8;
+}
+.pp-fqt-step.todo .mk {
+  color: #FFE066;
+  font-size: 10px;
+}
+.pp-fqt-step.done {
+  color: rgba(255, 255, 255, 0.62);
+  text-decoration: line-through;
+}
+.pp-fqt-step.done .mk {
+  color: #80FFDB;
+  font-size: 11px;
+}
+
+/* STEP 5.4: 4단계 해금 시 공터에 직접 나무 심기 / 밭 넓히기 미니 바 */
+#pp-self-expand-bar {
+  display: flex;
+  gap: 5px;
+  pointer-events: auto;
+  margin-top: 2px;
+}
+#pp-self-expand-bar.hidden { display: none !important; }
+#pp-self-expand-bar button {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1.5px solid #FFFDF8;
+  background: rgba(251, 245, 232, 0.92);
+  color: #4A3B32;
+  font-size: 10.5px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 3px 10px rgba(8, 24, 38, 0.28);
+}
+
+/* 2) 휴대폰 새 기능 해금 크림 알림 바 (_29.jpg) & 상단 구름 챕터 배너 (_09_2.jpg, _29.jpg) */
+#pp-phone-feature-toast {
+  position: absolute;
+  top: max(10px, env(safe-area-inset-top));
+  left: calc(max(12px, env(safe-area-inset-left)) + 44px);
+  z-index: 84;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: #FFFDF7;
+  border: 2px solid #FFE066;
+  box-shadow: 0 6px 18px rgba(10, 26, 40, 0.32);
+  color: #4A3B32;
+  font-family: 'Cafe24Ssurround', 'Jua', sans-serif;
+  font-size: 12px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+#pp-phone-feature-toast.hidden { display: none !important; }
+
+#pp-chapter-cloud-banner {
+  position: absolute;
+  top: max(14px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 88;
+  padding: 8px 22px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #FFFFFF, #FFF7E4);
+  border: 2.5px solid #FFFFFF;
+  box-shadow: 0 8px 24px rgba(10, 26, 42, 0.30), 0 0 0 4px rgba(255, 248, 232, 0.45);
+  color: #4A3B32;
+  font-family: 'Cafe24Ssurround', 'Jua', sans-serif;
+  font-size: 14px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+}
+#pp-chapter-cloud-banner.hidden { display: none !important; }
+
+/* 3) 노란 동그라미 과녁 방향 포인터 (_10.jpg) */
+#pp-yellow-target-pointer {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  background: none;
+  border: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  cursor: pointer;
+  z-index: 65;
+}
+#pp-yellow-target-pointer.hidden { display: none !important; }
+.ytp-arrow {
+  font-size: 10px;
+  line-height: 1;
+  color: #FFE066;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+}
+.ytp-ring {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 3px solid #FFE066;
+  background: rgba(24, 28, 32, 0.84);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.ytp-core {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #FFE066;
+}
+.ytp-dist {
+  font-size: 9.5px;
+  font-weight: 800;
+  color: #FFFDF8;
+  background: rgba(22, 26, 30, 0.72);
+  padding: 1px 6px;
+  border-radius: 999px;
+}
+
+/* 4) NPC 옆 차콜 블랙 대화 캡슐 버튼 ([ 💬 도리 ], _11.jpg) */
+#pp-npc-talk-capsule {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  background: none;
+  border: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  cursor: pointer;
+  z-index: 68;
+  animation: ppCapFloat 1.5s ease-in-out infinite alternate;
+}
+#pp-npc-talk-capsule.hidden { display: none !important; }
+@keyframes ppCapFloat {
+  from { transform: translate(-50%, -50%); }
+  to { transform: translate(-50%, calc(-50% - 4px)); }
+}
+.ntc-bubble {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #FFFFFF;
+  color: #23262A;
+  font-size: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+}
+.ntc-pill {
+  padding: 4px 13px;
+  border-radius: 999px;
+  background: rgba(28, 31, 35, 0.92);
+  border: 1.5px solid rgba(255, 255, 255, 0.82);
+  color: #FFFFFF;
+  font-family: 'Cafe24Ssurround', 'Jua', sans-serif;
+  font-size: 12px;
+  font-weight: 800;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.42);
+  white-space: nowrap;
+}
+
+/* 5) 첫 걸음마 반투명 손가락 가이드 & 오프닝 수채화 프롤로그 & 컷신 스킵 */
+#pp-finger-walk-guide {
+  position: absolute;
+  left: max(22px, env(safe-area-inset-left));
+  bottom: calc(max(14px, env(safe-area-inset-bottom)) + 110px);
+  z-index: 74;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+#pp-finger-walk-guide.hidden { display: none !important; }
+.pp-fg-hand {
+  font-size: 28px;
+  animation: ppFingerBob 1.0s ease-in-out infinite alternate;
+}
+@keyframes ppFingerBob {
+  from { transform: translate(0, 0) scale(1); }
+  to { transform: translate(8px, -6px) scale(1.12); }
+}
+.pp-fg-tip {
+  padding: 6px 12px;
+  border-radius: 14px;
+  background: rgba(255, 252, 242, 0.92);
+  border: 1.5px solid #FFE066;
+  color: #4A3B32;
+  font-size: 11.5px;
+  font-weight: 800;
+  box-shadow: 0 4px 14px rgba(8, 24, 38, 0.28);
+}
+
+#pp-opening-prologue {
+  position: absolute;
+  inset: 0;
+  z-index: 120;
+  background: radial-gradient(circle at 50% 35%, rgba(72, 202, 228, 0.92), rgba(14, 48, 78, 0.96));
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  pointer-events: auto;
+}
+#pp-opening-prologue.hidden { display: none !important; }
+.pp-op-card {
+  width: min(92vw, 480px);
+  padding: 18px 22px;
+  border-radius: 26px;
+  background: linear-gradient(180deg, #FFFDF8, #F9F0DF);
+  border: 3px solid #FFFFFF;
+  box-shadow: 0 18px 46px rgba(4, 18, 34, 0.45);
+  text-align: center;
+  color: #4A3B32;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.pp-op-stars { color: #F4A261; font-size: 14px; letter-spacing: 6px; }
+.pp-op-emblem { font-size: 36px; line-height: 1; }
+.pp-op-title {
+  margin: 0;
+  font-family: 'Cafe24Ssurround', 'Jua', sans-serif;
+  font-size: 18px;
+}
+.pp-op-desc {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: #6B5342;
+}
+.pp-op-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.pp-op-btn-main {
+  padding: 9px 18px;
+  border-radius: 999px;
+  border: 2px solid #FFFFFF;
+  background: linear-gradient(180deg, #FFE066, #F4A261);
+  color: #3D2B1F;
+  font-family: 'Cafe24Ssurround', 'Jua', sans-serif;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(244, 162, 97, 0.4);
+}
+.pp-op-btn-sub {
+  padding: 9px 14px;
+  border-radius: 999px;
+  border: 1.5px solid #D8C5AD;
+  background: #FFFFFF;
+  color: #6B5342;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+#pp-story-cs-skip {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  right: max(14px, env(safe-area-inset-right));
+  z-index: 122;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(24, 28, 34, 0.78);
+  border: 1.5px solid rgba(255, 255, 255, 0.65);
+  color: #FFFFFF;
+  font-size: 11.5px;
+  font-weight: 800;
+  pointer-events: auto;
+  cursor: pointer;
+}
+#pp-story-cs-skip.hidden { display: none !important; }
+
+/* 6) 풀 3D 대화창 + 주인공 어깨 옆 우측 다크 캡슐 대화 선택지 UI (_20.jpg) */
+#pp-story-dialog-root {
+  position: absolute;
+  inset: 0;
+  z-index: 115;
+  pointer-events: none;
+}
+#pp-story-dialog-root.hidden { display: none !important; }
+
+#pp-story-choices-col {
+  position: absolute;
+  right: max(18px, env(safe-area-inset-right));
+  top: 44%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  max-width: min(52vw, 310px);
+  pointer-events: auto;
+}
+#pp-story-choices-col.hidden { display: none !important; }
+.pp-sd-choice-btn {
+  padding: 9px 16px;
+  border-radius: 999px;
+  background: rgba(30, 32, 36, 0.92);
+  border: 1.8px solid rgba(255, 255, 255, 0.72);
+  color: #FFFDF8;
+  font-family: 'Cafe24Ssurround', 'Jua', sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 5px 16px rgba(0, 0, 0, 0.42);
+  transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+}
+.pp-sd-choice-btn:hover,
+.pp-sd-choice-btn:active {
+  transform: scale(1.03);
+  border-color: #FFE066;
+  background: rgba(46, 42, 34, 0.96);
+}
+
+.pp-sd-box {
+  position: absolute;
+  left: 50%;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  width: min(92vw, 620px);
+  padding: 14px 20px 12px;
+  border-radius: 22px;
+  background: rgba(253, 248, 236, 0.94);
+  backdrop-filter: blur(8px);
+  border: 2.5px solid #FFFFFF;
+  box-shadow: 0 10px 30px rgba(8, 22, 36, 0.36);
+  color: #3E2F24;
+  pointer-events: auto;
+  cursor: pointer;
+}
+.pp-sd-speaker {
+  display: inline-block;
+  margin-bottom: 5px;
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: #36302B;
+  color: #FFE066;
+  font-family: 'Cafe24Ssurround', 'Jua', sans-serif;
+  font-size: 12px;
+  font-weight: 800;
+}
+.pp-sd-text {
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.48;
+  color: #3E2F24;
+}
+.pp-sd-next-hint {
+  margin-top: 4px;
+  text-align: right;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #8C7058;
+}
+.pp-sd-next-hint.hidden { display: none !important; }
+
+/* 7) 3단 분할 전체화면 임무 수첩 모달 (_12.jpg 100% 재현! 상단 정렬 0px 잘림) */
+#pp-petit-journal-modal {
+  position: absolute;
+  inset: 0;
+  z-index: 118;
+  background: rgba(18, 16, 14, 0.62);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: max(8px, env(safe-area-inset-top)) 10px max(8px, env(safe-area-inset-bottom));
+  pointer-events: auto;
+}
+#pp-petit-journal-modal.hidden { display: none !important; }
+
+.pp-pj-shell {
+  width: min(96vw, 760px);
+  height: min(calc(100dvh - 16px), 440px);
+  border-radius: 24px;
+  overflow: hidden;
+  background: #FBF5E8;
+  border: 3px solid #FFFFFF;
+  box-shadow: 0 20px 54px rgba(0, 0, 0, 0.48);
+  display: grid;
+  grid-template-columns: 68px 215px 1fr;
+}
+.pp-pj-left-tabs {
+  background: #352E2A;
+  padding: 12px 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+}
+.pp-pj-tab {
+  width: 54px;
+  padding: 8px 4px;
+  border-radius: 14px;
+  border: none;
+  background: transparent;
+  color: rgba(255, 248, 236, 0.65);
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  cursor: pointer;
+}
+.pp-pj-tab .ico { font-size: 19px; }
+.pp-pj-tab.active {
+  background: #FFE066;
+  color: #352E2A;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.28);
+}
+
+.pp-pj-mid-list {
+  background: #F4EAD6;
+  border-right: 1.5px solid #E3D3B8;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+}
+.pp-pj-chapter-pill {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: #FFE066;
+  color: #3E2F24;
+  font-family: 'Cafe24Ssurround', 'Jua', sans-serif;
+  font-size: 11.5px;
+  font-weight: 800;
+  text-align: center;
+  flex-shrink: 0;
+}
+.pp-pj-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.pp-pj-card {
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 14px;
+  border: 1.5px solid #E3D3B8;
+  background: #FFFDF8;
+  text-align: left;
+  cursor: pointer;
+  color: #3E2F24;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.pp-pj-card.active {
+  border-color: #F4A261;
+  background: #FFF8E6;
+  box-shadow: 0 3px 0 #E7C998;
+}
+.pp-pj-card.done { opacity: 0.72; }
+.pp-pj-card .c-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px;
+}
+.pp-pj-card .c-title {
+  font-size: 11.5px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+.pp-pj-card .c-loc {
+  font-size: 10px;
+  color: #826A54;
+  font-weight: 700;
+}
+
+.pp-pj-right-detail {
+  position: relative;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+  color: #3E2F24;
+}
+.pp-pj-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 2px solid #FFE066;
+  background: #352E2A;
+  color: #FFFDF8;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.25);
+}
+.pp-pj-detail-head { padding-right: 34px; }
+.pp-pj-detail-head h3 {
+  margin: 0 0 3px;
+  font-family: 'Cafe24Ssurround', 'Jua', sans-serif;
+  font-size: 16px;
+  color: #352E2A;
+}
+.pp-pj-loc {
+  font-size: 11px;
+  font-weight: 800;
+  color: #826A54;
+}
+.pp-pj-checklist {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.pp-pj-check-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 10px;
+  border-radius: 12px;
+  background: #FFFFFF;
+  border: 1.5px solid #E8DBC5;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+.pp-pj-check-row.done {
+  background: #F4F9F4;
+  border-color: #B7E4C7;
+  color: #52796F;
+}
+.pp-pj-check-row .chk {
+  font-size: 11px;
+  color: #F4A261;
+}
+.pp-pj-check-row.done .chk { color: #2D936C; }
+.pp-pj-summary {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: #634F3E;
+  flex: 1;
+}
+.pp-pj-detail-foot {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 4px;
+}
+.pp-pj-track-btn {
+  padding: 8px 18px;
+  border-radius: 999px;
+  border: none;
+  background: #352E2A;
+  color: #FFE066;
+  font-family: 'Cafe24Ssurround', 'Jua', sans-serif;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+}
+
+@media (max-height: 450px) {
+  .pp-pj-shell {
+    grid-template-columns: 58px 185px 1fr;
+    height: calc(100dvh - 16px);
+  }
+  .pp-pj-right-detail { padding: 10px 12px; gap: 6px; }
+  .pp-pj-detail-head h3 { font-size: 14px; }
+  .pp-sd-box { padding: 10px 14px 9px; }
+  .pp-sd-text { font-size: 12px; }
+  .pp-sd-choice-btn { padding: 7px 13px; font-size: 11px; }
+  .pp-fqt-title { font-size: 12.5px; }
+  .pp-fqt-step { font-size: 10.5px; }
+}

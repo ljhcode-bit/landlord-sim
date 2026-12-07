@@ -331,7 +331,17 @@ export const GLB_ASSET_SPECS = {
   terrain_coral_cliff_wall: { url: './assets/models/terrain/terrain_coral_cliff_wall.glb', goldenRatio: 2.0, fitMode: 'height', anchorBottom: true, optionalHotSwap: true },
   terrain_terrace_hill_slope: { url: './assets/models/terrain/terrain_terrace_hill_slope.glb', goldenRatio: 1.6, fitMode: 'height', anchorBottom: true, optionalHotSwap: true },
   terrain_layered_plateau: { url: './assets/models/terrain/terrain_layered_plateau.glb', goldenRatio: 2.2, fitMode: 'height', anchorBottom: true, optionalHotSwap: true },
-  terrain_arch_rock_bridge: { url: './assets/models/terrain/terrain_arch_rock_bridge.glb', goldenRatio: 1.9, fitMode: 'height', anchorBottom: true, optionalHotSwap: true }
+  terrain_arch_rock_bridge: { url: './assets/models/terrain/terrain_arch_rock_bridge.glb', goldenRatio: 1.9, fitMode: 'height', anchorBottom: true, optionalHotSwap: true },
+
+  // STEP 1 (v26): 스토리 오프닝 · 초기 황토 공터 · 개성 만점 NPC 8종 (Hot-Swap)
+  vehicle_yellow_aqua_van: { url: './assets/models/story/vehicle_yellow_aqua_van.glb', goldenRatio: 1.85, fitMode: 'maxDim', anchorBottom: true, optionalHotSwap: true },
+  prop_moving_boxes_set: { url: './assets/models/story/prop_moving_boxes_set.glb', goldenRatio: 1.15, fitMode: 'maxDim', anchorBottom: true, optionalHotSwap: true },
+  building_welcome_kiosk: { url: './assets/models/story/building_welcome_kiosk.glb', goldenRatio: 1.95, fitMode: 'height', anchorBottom: true, optionalHotSwap: true },
+  prop_glowing_aqua_seed: { url: './assets/models/story/prop_glowing_aqua_seed.glb', goldenRatio: 0.42, fitMode: 'maxDim', anchorBottom: false, optionalHotSwap: true },
+  prop_center_seed_altar: { url: './assets/models/story/prop_center_seed_altar.glb', goldenRatio: 1.45, fitMode: 'maxDim', anchorBottom: true, optionalHotSwap: true },
+  npc_haeri_bunny: { url: './assets/models/story/npc_haeri_bunny.glb', goldenRatio: 0.94, fitMode: 'height', anchorBottom: true, optionalHotSwap: true },
+  npc_mungchi_chief: { url: './assets/models/story/npc_mungchi_chief.glb', goldenRatio: 0.96, fitMode: 'height', anchorBottom: true, optionalHotSwap: true },
+  npc_dori_squirrel: { url: './assets/models/story/npc_dori_squirrel.glb', goldenRatio: 0.84, fitMode: 'height', anchorBottom: true, optionalHotSwap: true }
 };
 
 const gltfLoader = new GLTFLoader();

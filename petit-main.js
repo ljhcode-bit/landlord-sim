@@ -93,10 +93,12 @@ import {
 import { createSystemsController, render3DPreviewSlotHtml } from './petit-systems.js';
 import { createPetitFeaturesController, buildEvolvingWorldTreeStageMesh } from './petit-petit-features.js';
 import { createTerraceFarmPlots, buildSeamlessChocolatePlotMesh, createFarmGardenAndNavController } from './petit-farm-garden-vfx.js';
+import { createStoryAndLivingNPCController, attachDitheredXRaySilhouette } from './petit-story-living-npc.js';
 import { uiArtIcon, getToolArtName } from './petit-ui-art.js';
 
 let petitFeatures = null;
 let farmGardenNav = null;
+let storyNpcCtrl = null;
 
 // STEP 1.4: 가비지 컬렉션(GC) 제로화를 위한 전역 재사용 수학 객체 풀 & 38m 거리 컬링 상수
 const _tempVec1 = new THREE.Vector3();
@@ -1161,7 +1163,7 @@ function resetToNewGame(triggerPrologue = true) {
   updateHUD();
   saveState();
 
-  if (triggerPrologue) {
+  if (triggerPrologue && !storyNpcCtrl) {
     openCocoPrologueDialog();
   }
 }
@@ -1234,6 +1236,10 @@ function rebuildWorldBoxColliders() {
   const featureSolid = petitFeatures?.getSolidBuildingMeshes?.() || [];
   for (const fm of featureSolid) {
     if (fm) targets.push({ mesh: fm, inset: 0.18, label: fm.userData?.interactKind || 'village_building' });
+  }
+  const storySolid = storyNpcCtrl?.getStorySolidMeshes?.() || [];
+  for (const sm of storySolid) {
+    if (sm) targets.push({ mesh: sm, inset: 0.14, label: sm.userData?.interactKind || 'story_prop' });
   }
 
   const tmpBox = new THREE.Box3();
@@ -2221,6 +2227,7 @@ function rebuildWorld() {
   worldGroup.add(worldTreeMesh);
   petitFeatures?.rebuildFeatureWorld();
   farmGardenNav?.rebuildGardenAndTerrace();
+  storyNpcCtrl?.rebuildStoryWorld();
 
   if (!state.visitingVillageId) {
     for (const stCfg of REFINERY_STATIONS) {
@@ -2427,6 +2434,7 @@ function refreshAvatarVisuals() {
     oxygenMaskTier: effOxyTier
   });
   worldAvatarMesh = buildAvatarMesh(state.avatar, false);
+  attachDitheredXRaySilhouette(worldAvatarMesh);
   worldAvatarMesh.position.copy(player.pos);
   worldAvatarMesh.rotation.y = player.facingYaw;
   scene.add(worldAvatarMesh);
@@ -3155,6 +3163,7 @@ function harvestTreeEntity(tree, forceShakeOnly = false) {
       systems.addInv('herb_berry', 1);
       systems.grantNatureExp(14, '');
       farmGardenNav?.triggerLootShowcase(origin, '🍇', '심해 소용돌이 열매', 1, '#B388EB', false);
+      storyNpcCtrl?.onTreeFruitHarvested();
     } else {
       systems.addInv('twig', 1);
       systems.grantNatureExp(8, '');
@@ -3302,6 +3311,7 @@ function harvestSinglePlot(plot) {
 
   state.lukaEnergy = (state.lukaEnergy || 0) + 3;
   systems.grantNatureExp(26, '');
+  storyNpcCtrl?.onFarmCropHarvested();
   checkAndTriggerQuestUnlocks();
 }
 
@@ -3567,6 +3577,7 @@ function handleContextInteraction(explicitTarget = null) {
       if (systems.waterWishTree()) {
         triggerPlayerAction('water_pour', 0.92);
         spawnVolumetricWaterPourVFX(player.pos, wtPos);
+        storyNpcCtrl?.onWorldTreeWateredOrGrown();
         petitFeatures?.startTreeGrowthCutscene(Math.max(1, (state.worldTree?.level || 1) + 1));
       }
     } else {
@@ -4194,6 +4205,8 @@ function updateHUD() {
   const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
   setTxt('pp-coin-val', Math.floor(state.coins).toLocaleString('ko-KR'));
   setTxt('pp-lv-val', Math.max(state.playerLevel || 1, state.worldTree?.level || 1));
+  storyNpcCtrl?.syncOchreGroundUniform?.();
+  storyNpcCtrl?.refreshFloatingQuestTracker?.();
 
   const o2Pill = document.getElementById('pp-o2-ring-pill');
   const o2PotionBtn = document.getElementById('pp-o2-potion-btn');
@@ -5663,6 +5676,7 @@ function bindEvents() {
       if (systems.waterWishTree()) {
         triggerPlayerAction('water_pour', 0.92);
         spawnVolumetricWaterPourVFX(player.pos, wtPos);
+        storyNpcCtrl?.onWorldTreeWateredOrGrown();
         petitFeatures?.startTreeGrowthCutscene(Math.max(1, (state.worldTree?.level || 1) + 1));
       }
     }
@@ -6192,10 +6206,11 @@ function animate(now) {
   const sinYaw = Math.sin(camRig.yaw);
   const cosYaw = Math.cos(camRig.yaw);
 
-  // PHASE 2 ~ 4: 시네마틱 3D 성장 쇼케이스 · 타임라인 · 트로피/제작 컷신 · 서핑 · 눈덩이 굴리기 · 플래닛 메이커 업데이트
+  // PHASE 2 ~ 4 & STEP 2~4 (v26): 시네마틱 3D 성장 쇼케이스 + 살아 숨 쉬는 NPC 성격별 AI + 스토리 컷신
   const camOverriddenByFeature = petitFeatures?.tickFeatures(dt, tSec, photoMode.active);
+  const camOverriddenByStory = storyNpcCtrl?.tickStoryAndLivingNPCs(dt, tSec, moving);
 
-  if (!camOverriddenByFeature) {
+  if (!camOverriddenByFeature && !camOverriddenByStory) {
     camera.position.set(
       camRig.focus.x + sinYaw * hDist,
       Math.max(player.pos.y + 0.85, camRig.focus.y + vDist),
@@ -6214,9 +6229,6 @@ function animate(now) {
       );
     }
     camera.lookAt(aimPoint);
-
-    // STEP 2.1: 실시간 카메라 시야 가림 객체 반투명 페이드 (카메라 -> 주인공 & 전방 3m 시선선 사이 나무/건물 opacity 0.12 자동 페이드!)
-    updateCameraOcclusionFade(dt);
   }
 
   if (planetRefs?.waterUniforms) {
@@ -6567,7 +6579,8 @@ function setupTwoStageIntro() {
 
   document.getElementById('pp-btn-new-game')?.addEventListener('click', () => {
     resetToNewGame(true);
-    dismiss('💧 0 G · Lv.1 · 맨손으로 새로운 해저 성소 개척을 시작합니다!');
+    dismiss();
+    setTimeout(() => storyNpcCtrl?.playOpeningIfNeeded(), 480);
   });
 
   document.getElementById('pp-btn-continue-game')?.addEventListener('click', () => {
@@ -6580,7 +6593,7 @@ function setupTwoStageIntro() {
     applyAtmosphere();
     ambientAudio.setZoneBiome(state.currentZone);
     updateHUD();
-    dismiss('🌺 저장된 내 심해 산호 왕국 「아쿠아리아」로 돌아왔어요!');
+    dismiss('🌺 따스한 바다 마을 「아쿠아리아」로 다시 돌아왔어요!');
   });
 }
 
@@ -6668,6 +6681,59 @@ function bootstrap() {
   });
   farmGardenNav.mountNavAndGardenDOM();
 
+  // STEP 1~5 (v26): 살아 숨 쉬는 NPC 성격 AI + 쁘띠 플래닛 시그니처 UI + 황토 광장 풀 3D 스토리 컨트롤러!
+  storyNpcCtrl = createStoryAndLivingNPCController({
+    THREE,
+    scene,
+    camera,
+    camRig,
+    state,
+    player,
+    getTerrainHeightWorld,
+    resolveRigidCollisions,
+    showToast,
+    saveState,
+    updateHUD,
+    setFieldHUDVisible,
+    getLogicalViewport,
+    getWorldGroup: () => worldGroup,
+    getWorldAvatarMesh: () => worldAvatarMesh,
+    getPlanetRefs: () => planetRefs,
+    getNpcEntities: () => npcEntities,
+    getTreeEntities: () => treeEntities,
+    farmGardenNav,
+    petitFeatures,
+    rebuildWorld,
+    addInventoryItem: (id, qty) => systems.addInv(id, qty),
+    spawnBurst,
+    spawnShockwaveRing,
+    getOrganicShorelineZ,
+    onPlantCustomTree: (wx, wz) => {
+      if (state.currentZone !== 'planet') return false;
+      const trId = `custom_tree_${Date.now()}`;
+      const trData = { id: trId, x: wx, z: wz, variant: Math.random() < 0.45 ? 'sunlit_gold' : 'deep_green', fruitCount: 3 };
+      state.plantedTrees.push(trData);
+      mountTreeEntity(trData);
+      spawnShockwaveRing(new THREE.Vector3(wx, getTerrainHeightWorld(wx, wz), wz), '#72EFDD', 0.3, 2.8, 0.75, 0.08);
+      spawnBurst(new THREE.Vector3(wx, getTerrainHeightWorld(wx, wz) + 1.2, wz), '#FFE66D', 18);
+      saveState();
+      showToast('🌳 내가 고른 자리에 새 과일나무를 심었어요!');
+      return true;
+    },
+    onExpandCustomFarmPlot: (wx, wz) => {
+      if (state.currentZone !== 'planet') return false;
+      const pid = `custom_plot_${Date.now()}`;
+      const plot = { id: pid, x: wx, z: wz, tilled: true, cropId: null, watered: false, stage: 0, growTimer: 0 };
+      state.cropPlots.push(plot);
+      mountCropPlot(plot);
+      spawnShockwaveRing(new THREE.Vector3(wx, getTerrainHeightWorld(wx, wz), wz), '#F4D35E', 0.3, 2.6, 0.72, 0.08);
+      saveState();
+      showToast('🌾 내가 고른 자리에 새 3D 밭고랑을 넓혔어요!');
+      return true;
+    }
+  });
+  storyNpcCtrl.mountStoryAndPetitUIDOM();
+
   bindEvents();
   if (!hadSave) {
     player.pos.set(0.4, getTerrainHeightWorld(0.4, 5.2), 5.2);
@@ -6727,6 +6793,7 @@ function bootstrap() {
     getWorldBoxColliders: () => worldBoxColliders,
     farmGardenNav,
     petitFeatures,
+    storyNpcCtrl,
     getWorldTreeMesh: () => worldTreeMesh,
     getQuestNavRig: () => questNavRig,
     getSeaShopMesh: () => seaShopMesh,

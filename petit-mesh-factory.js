@@ -138,6 +138,7 @@ function createSeabedCausticsVelvetMaterial(causticsUniforms) {
 
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uWaterTime = causticsUniforms.uWaterTime;
+    shader.uniforms.uOchreRatio = causticsUniforms.uOchreRatio;
     shader.vertexShader = `varying vec3 vSeabedPos;\n` + shader.vertexShader.replace(
       '#include <worldpos_vertex>',
       `#include <worldpos_vertex>
@@ -146,6 +147,7 @@ function createSeabedCausticsVelvetMaterial(causticsUniforms) {
 
     shader.fragmentShader = `
       uniform float uWaterTime;
+      uniform float uOchreRatio;
       varying vec3 vSeabedPos;
 
       float hash21(vec2 p) {
@@ -246,13 +248,33 @@ function createSeabedCausticsVelvetMaterial(causticsUniforms) {
        float ca2 = smoothNoise(wp * 0.52 - vec2(uWaterTime * 0.24, uWaterTime * 0.29));
        float causticBase = clamp(1.0 - abs(ca1 - ca2) * 2.2, 0.0, 1.0);
        float causticNet = causticBase * causticBase * causticBase;
-       seabedCol += pow(vec3(0.68, 0.96, 1.0), vec3(2.2)) * causticNet * 0.22;
+
+       // STEP 5 (v26): 초기 거대한 황토색 사암 타일 & 빈 흙 공터(uOchreRatio: 1.0 -> 0.0 단계별 생태계 개화!)
+       float ochreAmt = clamp(uOchreRatio, 0.0, 1.0);
+       if (ochreAmt > 0.005) {
+         float rCenter = length(wp);
+         vec3 ochreTileA = pow(vec3(0.910, 0.785, 0.560), vec3(2.2)); // #E8C88F 따뜻한 사암 타일
+         vec3 ochreTileB = pow(vec3(0.845, 0.698, 0.465), vec3(2.2)); // #D7B277 황토 공터 흙
+         vec3 groutCol   = pow(vec3(0.755, 0.610, 0.405), vec3(2.2));
+         vec2 tileUv = fract(wp * 0.42);
+         float groutLine = smoothstep(0.04, 0.0, min(tileUv.x, 1.0 - tileUv.x)) + smoothstep(0.04, 0.0, min(tileUv.y, 1.0 - tileUv.y));
+         float plazaMask = 1.0 - smoothstep(13.5, 17.5, rCenter + (cloudB - 0.5) * 1.4);
+         vec3 ochreBase = mix(ochreTileB, ochreTileA, smoothstep(0.28, 0.75, cloudA));
+         vec3 plazaCol = mix(ochreTileA, groutCol, clamp(groutLine * 0.55, 0.0, 0.65));
+         vec3 ochreGround = mix(ochreBase, plazaCol, plazaMask);
+         // 1단계 이상에서는 바깥쪽부터 서서히 연두 잔디가 차오르도록 원형 마스크 적용
+         float clearRadius = mix(12.0, 92.0, ochreAmt);
+         float ochreCoverage = (1.0 - smoothstep(clearRadius - 8.0, clearRadius + 8.0, rCenter + (cloudB - 0.5) * 3.5)) * smoothstep(0.0, 0.25, ochreAmt);
+         seabedCol = mix(seabedCol, ochreGround, clamp(ochreCoverage, 0.0, 0.96));
+       }
+
+       seabedCol += pow(vec3(0.68, 0.96, 1.0), vec3(2.2)) * causticNet * 0.20;
 
        vec4 diffuseColor = vec4( max(seabedCol, vec3(0.0)), opacity );`
     );
   };
 
-  mat.customProgramCacheKey = () => 'aquaria_seabed_velvet_caustics_v24';
+  mat.customProgramCacheKey = () => 'aquaria_seabed_velvet_caustics_v26';
   return mat;
 }
 
@@ -651,7 +673,7 @@ export function buildPlanetTerrainMesh(terrainGrid) {
   const waveMeshes = [];
   const staticColliders = [];
 
-  const sharedUniforms = { uWaterTime: { value: 0 } };
+  const sharedUniforms = { uWaterTime: { value: 0 }, uOchreRatio: { value: 1.0 } };
 
   // STEP 5: 5배 대확장 광활한 6대 바이옴 해저 평원 (420m × 420m, 반경 210m)
   const worldSpan = 420.0;
