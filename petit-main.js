@@ -99,16 +99,17 @@ const _tempVec3 = new THREE.Vector3();
 const _tempAimVec = new THREE.Vector3();
 const _tempBestPos = new THREE.Vector3();
 const _tempBox1 = new THREE.Box3();
-const DIST_CULL_SQ = 38 * 38;
+const DIST_CULL_SQ = 78 * 78;
 let isWorldPaused = true;
 
 const SAVE_KEY = 'aquaria_coral_sanctuary_v19';
-const STARTER_CABIN_POS = { x: -13.2, z: -6.4 };
-const SHIPPING_BOX_POS = { x: -10.2, z: 0.4 };
-const SEA_SHOP_POS = { x: 11.4, z: -6.6 };
-const COCO_GUIDE_POS = { x: 2.8, z: 2.4 };
-const GEYSER_PORTAL_POS = { x: 0.0, z: -20.8 };
-const ABYSS_PORTAL_POS = { x: 18.2, z: 15.6 };
+// STEP 3.2: 4배 대확장 해저 평원에 주요 건물/설비를 오솔길 따라 16m~26m 여유 간격으로 배치!
+const STARTER_CABIN_POS = { x: -24.0, z: -14.0 };
+const SHIPPING_BOX_POS = { x: -17.5, z: 1.5 };
+const SEA_SHOP_POS = { x: 24.0, z: -14.0 };
+const COCO_GUIDE_POS = { x: 4.5, z: 4.2 };
+const GEYSER_PORTAL_POS = { x: 0.0, z: -44.0 };
+const ABYSS_PORTAL_POS = { x: 34.0, z: 28.0 };
 
 // ==================== 수중 하프 · 칼림바 · 로즈 피아노 리버브 BGM & 저산소 경고 사운드 엔진 ====================
 function createAquariaReverbAudioEngine() {
@@ -472,32 +473,29 @@ function createDefaultOpenFieldTerrain() {
   return grid;
 }
 
+// STEP 3.3: 탁 트인 농장 평원에 총 9개의 쿠션 밭(3×3 구획) + 밭 사이 2.5m 폭 통행로 확보!
 function createStarterCropPlots() {
-  return [
-    { id: 'p0', x: -10.4, z: 4.6, tilled: false, cropId: null, watered: false, stage: 0, growTimer: 0 },
-    { id: 'p1', x: -7.6, z: 4.6, tilled: false, cropId: null, watered: false, stage: 0, growTimer: 0 },
-    { id: 'p2', x: -10.4, z: 7.4, tilled: false, cropId: null, watered: false, stage: 0, growTimer: 0 },
-    { id: 'p3', x: -7.6, z: 7.4, tilled: false, cropId: null, watered: false, stage: 0, growTimer: 0 }
-  ];
+  const xs = [-20.9, -16.0, -11.1];
+  const zs = [7.1, 12.0, 16.9];
+  const plots = [];
+  let idx = 0;
+  for (const pz of zs) {
+    for (const px of xs) {
+      plots.push({ id: `p${idx++}`, x: px, z: pz, tilled: false, cropId: null, watered: false, stage: 0, growTimer: 0 });
+    }
+  }
+  return plots;
 }
 
-// STEP 2.2: 텃밭(-9,6), 중앙 세계수(0,0), 소라집, 정제기, 포포 상점 반경 6.5m 바깥으로 거대 나무 시야 클리어 존 재배치!
+// STEP 3.2: 시작 나무 개수 75% 감축(6그루) & 24m~40m 이상 아주 듬성듬성 여유 배치!
 function createStarterTrees() {
   return [
-    { id: 'tr_0', x: -6.2, z: -12.8, variant: 'deep_green' },
-    { id: 'tr_1', x: 5.4, z: -12.6, variant: 'deep_green' },
-    { id: 'tr_2', x: 18.8, z: -11.4, variant: 'sunlit_gold' },
-    { id: 'tr_3', x: -19.2, z: -13.2, variant: 'deep_green' },
-    { id: 'tr_4', x: -12.4, z: -16.8, variant: 'deep_green' },
-    { id: 'tr_5', x: 17.8, z: -15.2, variant: 'deep_green' },
-    { id: 'tr_6', x: -20.6, z: -1.8, variant: 'sunlit_gold' },
-    { id: 'tr_7', x: -18.8, z: 10.6, variant: 'deep_green' },
-    { id: 'tr_8', x: 18.6, z: 0.4, variant: 'deep_green' },
-    { id: 'tr_9', x: 21.2, z: 5.6, variant: 'deep_green' },
-    { id: 'tr_10', x: 15.8, z: 12.2, variant: 'sunlit_gold' },
-    { id: 'tr_11', x: -15.6, z: 15.2, variant: 'deep_green' },
-    { id: 'tr_12', x: -7.6, z: 15.6, variant: 'deep_green' },
-    { id: 'tr_13', x: -21.2, z: -9.4, variant: 'deep_green' }
+    { id: 'tr_0', x: -34.0, z: -28.0, variant: 'deep_green' },
+    { id: 'tr_1', x: 6.0, z: -30.0, variant: 'deep_green' },
+    { id: 'tr_2', x: 36.0, z: -26.0, variant: 'sunlit_gold' },
+    { id: 'tr_3', x: -36.0, z: 4.0, variant: 'sunlit_gold' },
+    { id: 'tr_4', x: 35.0, z: 6.0, variant: 'deep_green' },
+    { id: 'tr_5', x: -32.0, z: 26.0, variant: 'deep_green' }
   ];
 }
 
@@ -837,7 +835,7 @@ function showToast(msg) {
   el.textContent = msg;
   el.classList.add('show');
   if (toastTimer) clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2000);
 }
 
 // ==================== STEP 3.4: UI 드로어 중첩 완벽 차단 배타적 매니저 ====================
@@ -987,17 +985,15 @@ function toggleDevMode(forceVal) {
     state.neighborVisitUnlocked = true;
     state.unlockedTools = RADIAL_TOOLS.map((t) => t.id);
 
-    for (const mat of CRAFT_MATERIALS) {
-      state.inventory[mat.id] = 99;
-      if (!state.discoveredIds.includes(mat.id)) state.discoveredIds.push(mat.id);
+    // STEP 7.1: 체험 모드 최초 1회 적정 수량(10개)만 깔끔하게 지급 (가방 3000+ 무한 폭증 차단!)
+    const devStarterMats = ['brine_water', 'fine_sand', 'twig', 'wildflower', 'pure_water', 'crafted_plank', 'deep_pearl', 'solar_amber_crystal', 'oxygen_refill_potion'];
+    for (const mid of devStarterMats) {
+      state.inventory[mid] = Math.max(state.inventory[mid] || 0, 10);
+      if (!state.discoveredIds.includes(mid)) state.discoveredIds.push(mid);
     }
     for (const crop of CROPS_CATALOG) {
-      state.inventory[crop.id] = 99;
+      state.inventory[crop.id] = Math.max(state.inventory[crop.id] || 0, 5);
       if (!state.discoveredIds.includes(crop.id)) state.discoveredIds.push(crop.id);
-    }
-    for (const fk of ['fish_cloud_carp', 'fish_star_koi', 'fish_udon_puffer', 'fish_coral_clown', 'fish_abyss_lantern']) {
-      state.inventory[fk] = 99;
-      if (!state.discoveredIds.includes(fk)) state.discoveredIds.push(fk);
     }
     for (const g of OXYGEN_MASK_TIERS) {
       if (!state.discoveredIds.includes(g.id)) state.discoveredIds.push(g.id);
@@ -1007,7 +1003,7 @@ function toggleDevMode(forceVal) {
     refreshAvatarVisuals();
     syncRadialWheelUI(state.activeTool);
     updateHUD();
-    showToast('🛠️ [DEV: ON] 999,999 G · 산소마스크 1&2단계 즉시 장착 · 육지 부유섬 & 초심해 희귀 재료 각 99개 지급!');
+    showToast('체험 ON · 모든 도구 & 산소마스크 활성화!');
   } else {
     state.devMode = false;
     if (devBackupSnapshot) {
@@ -1092,6 +1088,10 @@ function loadState() {
     Object.assign(state, merged);
     if (!Array.isArray(state.terrain) || state.terrain.length !== GRID_N) {
       state.terrain = createDefaultOpenFieldTerrain();
+      state.cropPlots = createStarterCropPlots();
+      state.plantedTrees = createStarterTrees();
+    } else if (!Array.isArray(state.cropPlots) || state.cropPlots.length < 9) {
+      state.cropPlots = createStarterCropPlots();
     }
     if (Array.isArray(parsed.savedPlayerPos) && parsed.savedPlayerPos.length === 3) {
       player.pos.set(parsed.savedPlayerPos[0], parsed.savedPlayerPos[1], parsed.savedPlayerPos[2]);
@@ -1260,8 +1260,9 @@ function resolveRigidCollisions(candidateX, candidateZ) {
       }
     }
   } else {
-    rx = THREE.MathUtils.clamp(rx, -32.0, 32.0);
-    rz = THREE.MathUtils.clamp(rz, -31.0, 29.0);
+    // STEP 3.1: 4배 대확장 해저 평원(반경 140m, 280m × 280m) 자유 이동 경계!
+    rx = THREE.MathUtils.clamp(rx, -128.0, 128.0);
+    rz = THREE.MathUtils.clamp(rz, -124.0, 120.0);
 
     const hasOxygenMask = state.devMode || ((state.oxygenMaskTier || 0) >= 1 && state.avatar?.wearOxygenMask !== false);
     const radFromTree = Math.hypot(rx, rz);
@@ -1392,11 +1393,11 @@ function warpToExpeditionZone(targetZone, isEmergencyRescue = false) {
     let faceYaw = Math.PI;
     if (!isEmergencyRescue && fromZone === 'sky_island') {
       landX = 0.0;
-      landZ = -17.0;
+      landZ = -38.0;
       faceYaw = 0;
     } else if (!isEmergencyRescue && fromZone === 'abyss_trench') {
-      landX = 14.8;
-      landZ = 13.2;
+      landX = 30.0;
+      landZ = 24.0;
       faceYaw = -Math.PI * 0.75;
     }
 
@@ -1407,6 +1408,7 @@ function warpToExpeditionZone(targetZone, isEmergencyRescue = false) {
     camRig.focus.set(safePos.x, landY + 0.92, safePos.z);
 
     rebuildWorld();
+    refreshAvatarVisuals();
     applyAtmosphere();
     ambientAudio.setZoneBiome('aquaria');
     spawnWaterTornadoVFX(player.pos);
@@ -1434,6 +1436,7 @@ function warpToExpeditionZone(targetZone, isEmergencyRescue = false) {
   camRig.focus.set(safeStart.x, startY + 0.92, safeStart.z);
 
   rebuildWorld();
+  refreshAvatarVisuals();
   applyAtmosphere();
   ambientAudio.setZoneBiome(targetZone);
   spawnWaterTornadoVFX(player.pos);
@@ -1722,10 +1725,13 @@ function mountUI(hadSave) {
         <button type="button" id="pp-btn-zone-toggle" class="pp-mini-pill-btn hidden">${uiArtIcon('pearl_clam', 15)}<span>마을로</span></button>
       </div>
 
-      <!-- STEP 3.1 & 7.1: 우하단 단일 54px 현재 도구 버튼 + 좌상단 테두리 22px 미니 도구함 위성 배지(🧰) -->
+      <!-- STEP 1.1: 우하단 14px 간격 독립 원형 [🧰 도구변경](48x48) + [현재 도구](54x54) 버튼 분리 배치 -->
       <div id="pp-right-cluster" class="pp-hud-bottom-right">
+        <button type="button" id="pp-btn-radial-toggle" class="pp-toolbox-indep-btn" title="도구함 열기 / 도구 바꾸기" aria-label="도구함 열기">
+          <span class="tb-ico">🧰</span>
+          <span class="tb-lbl">도구변경</span>
+        </button>
         <div class="pp-action-hub-wrap">
-          <button type="button" id="pp-mini-toolbox-badge" title="도구 교체" aria-label="도구함 열기">🧰</button>
           <button type="button" id="pp-main-action-btn" title="행동하기">
             <img id="pp-main-action-thumb" alt="액션" />
             <span id="pp-main-action-label">맨손</span>
@@ -2218,11 +2224,11 @@ function rebuildWorld() {
   });
 
   [
-    { x: -16.5, z: -15.8, type: 'raw_star_ore' },
-    { x: -5.4, z: -16.8, type: 'raw_moonstone_ore' },
-    { x: 15.8, z: -15.6, type: 'raw_amber_ore' },
-    { x: -19.2, z: -5.5, type: 'raw_star_ore' },
-    { x: 19.6, z: -5.8, type: 'raw_moonstone_ore' }
+    { x: -30.5, z: -24.0, type: 'raw_star_ore' },
+    { x: -8.0, z: -28.0, type: 'raw_moonstone_ore' },
+    { x: 28.5, z: -24.5, type: 'raw_amber_ore' },
+    { x: -34.0, z: -6.5, type: 'raw_star_ore' },
+    { x: 32.0, z: -5.0, type: 'raw_moonstone_ore' }
   ].forEach((v, i) => {
     spawnOrSkipIfRespawning({ id: `vein_${i}`, kind: 'mineral_vein', mineralType: v.type, x: v.x, z: v.z });
   });
@@ -2318,9 +2324,19 @@ function mountPlacedEntry(entry, withJellyBounce = false) {
 function refreshAvatarVisuals() {
   if (!scene) return;
   if (worldAvatarMesh) scene.remove(worldAvatarMesh);
+  // STEP 5: 육지(햇살 부유섬) · 심연 해구 원정 시 3D 산소마스크 & 반투명 아쿠아 유리 버블 헬멧 자동 장착!
+  const inExpeditionOrOutside = state.currentZone === 'sky_island'
+    || state.currentZone === 'abyss_trench'
+    || Math.hypot(player.pos.x, player.pos.z) > OXYGEN_BARRIER_RADIUS - 1.0;
+  const effOxyTier = state.devMode
+    ? Math.max(2, state.oxygenMaskTier || 0)
+    : inExpeditionOrOutside
+      ? Math.max(1, state.oxygenMaskTier || 0)
+      : (state.oxygenMaskTier || 0);
   state.avatar = normalizeAvatarState({
     ...state.avatar,
-    oxygenMaskTier: state.devMode ? Math.max(2, state.oxygenMaskTier || 0) : (state.oxygenMaskTier || 0)
+    wearOxygenMask: inExpeditionOrOutside ? true : state.avatar?.wearOxygenMask,
+    oxygenMaskTier: effOxyTier
   });
   worldAvatarMesh = buildAvatarMesh(state.avatar, false);
   worldAvatarMesh.position.copy(player.pos);
@@ -2973,6 +2989,7 @@ function enterOrExitHouse(targetZone) {
     player.pos.set(sx, getTerrainHeightWorld(sx, sz), sz);
   }
   rebuildWorld();
+  refreshAvatarVisuals();
   applyAtmosphere();
   ambientAudio.setZoneBiome('aquaria');
   updateHUD();
@@ -3001,6 +3018,7 @@ function warpToNeighborVillage(villageId) {
   player.pos.set(0, getTerrainHeightWorld(0, 7.2), 7.2);
   player.facingYaw = Math.PI;
   rebuildWorld();
+  refreshAvatarVisuals();
   applyAtmosphere();
   updateHUD();
   showToast(`🌐 ${vil.ownerName}님의 「${vil.villageName}」 도착!`);
@@ -3019,6 +3037,7 @@ function returnToMyVillage() {
   player.pos.set(0, getTerrainHeightWorld(0, 5.4), 5.4);
   player.facingYaw = Math.PI;
   rebuildWorld();
+  refreshAvatarVisuals();
   applyAtmosphere();
   updateHUD();
   showToast('🌺 내 심해 산호 왕국 「아쿠아리아」로 돌아왔어요!');
@@ -4411,13 +4430,14 @@ function tickPrompt() {
   }
 
   const isFarmTool = ['shovel', 'seed_bag', 'watering'].includes(state.activeTool);
-  let focusPlot = best?.kind === 'crop_plot' ? best.extra : null;
-  if (!focusPlot && (state.precisionFarmMode || isFarmTool) && state.currentZone === 'planet') {
-    let minPD = 6.0;
+  // STEP 1.2: 밭 타일 바로 안쪽(반경 2.2m 이내)에 들어섰을 때만 하단 정중앙 가로 1-2-3 미니 바 노출!
+  let focusPlot = null;
+  let focusPlotDist = 999;
+  if (state.currentZone === 'planet') {
     for (const p of state.cropPlots) {
       const pd = Math.hypot(player.pos.x - p.x, player.pos.z - p.z);
-      if (pd < minPD) {
-        minPD = pd;
+      if (pd < 2.2 && pd < focusPlotDist) {
+        focusPlotDist = pd;
         focusPlot = p;
       }
     }
@@ -5498,10 +5518,11 @@ function pointToSegmentDistXZ(px, pz, ax, az, bx, bz) {
   return { dist: Math.hypot(px - cx, pz - cz), t };
 }
 
+// STEP 2.3: 주인공이 절대 가려지지 않는 강제 X-Ray 투시 & 카메라 반경 4.5m 근접 메쉬 페이드 (transparent=true, depthWrite=false, opacity=0.12)
 function setGroupFadeOpacity(grp, targetOpacity, dt) {
   if (!grp) return;
   const cur = grp.userData._occOpacity !== undefined ? grp.userData._occOpacity : 1.0;
-  const next = THREE.MathUtils.lerp(cur, targetOpacity, Math.min(1, dt * 10.0));
+  const next = THREE.MathUtils.lerp(cur, targetOpacity, Math.min(1, dt * 12.0));
   if (Math.abs(next - cur) < 0.004 && Math.abs(next - targetOpacity) < 0.01) {
     grp.userData._occOpacity = targetOpacity;
   } else {
@@ -5517,17 +5538,20 @@ function setGroupFadeOpacity(grp, targetOpacity, dt) {
       if (m.userData._baseOpacity === undefined) {
         m.userData._baseOpacity = m.opacity !== undefined ? m.opacity : 1.0;
         m.userData._baseTransparent = Boolean(m.transparent);
+        m.userData._baseDepthWrite = m.depthWrite !== undefined ? Boolean(m.depthWrite) : true;
       }
       if (isFaded) {
-        if (!m.transparent) {
+        if (!m.transparent || m.depthWrite) {
           m.transparent = true;
+          m.depthWrite = false;
           m.needsUpdate = true;
         }
         m.opacity = m.userData._baseOpacity * op;
       } else {
         m.opacity = m.userData._baseOpacity;
-        if (m.transparent !== m.userData._baseTransparent) {
+        if (m.transparent !== m.userData._baseTransparent || m.depthWrite !== m.userData._baseDepthWrite) {
           m.transparent = m.userData._baseTransparent;
+          m.depthWrite = m.userData._baseDepthWrite;
           m.needsUpdate = true;
         }
       }
@@ -5546,24 +5570,25 @@ function updateCameraOcclusionFade(dt) {
 
   const candidates = [];
   for (const tr of treeEntities) {
-    if (tr.mesh) candidates.push({ mesh: tr.mesh, x: tr.x, z: tr.z, r: 2.35 });
+    if (tr.mesh) candidates.push({ mesh: tr.mesh, x: tr.x, z: tr.z, r: 2.6 });
   }
-  if (cabinHouseMesh) candidates.push({ mesh: cabinHouseMesh, x: STARTER_CABIN_POS.x, z: STARTER_CABIN_POS.z, r: 3.1 });
-  if (seaShopMesh) candidates.push({ mesh: seaShopMesh, x: SEA_SHOP_POS.x, z: SEA_SHOP_POS.z, r: 2.9 });
-  if (worldTreeMesh) candidates.push({ mesh: worldTreeMesh, x: 0, z: 0, r: 2.4 });
+  if (cabinHouseMesh) candidates.push({ mesh: cabinHouseMesh, x: STARTER_CABIN_POS.x, z: STARTER_CABIN_POS.z, r: 3.4 });
+  if (seaShopMesh) candidates.push({ mesh: seaShopMesh, x: SEA_SHOP_POS.x, z: SEA_SHOP_POS.z, r: 3.2 });
+  if (worldTreeMesh) candidates.push({ mesh: worldTreeMesh, x: 0, z: 0, r: 3.1 });
   for (const stCfg of REFINERY_STATIONS) {
     const stm = stationMeshes.get(stCfg.id);
-    if (stm) candidates.push({ mesh: stm, x: stCfg.pos.x, z: stCfg.pos.z, r: 1.75 });
+    if (stm) candidates.push({ mesh: stm, x: stCfg.pos.x, z: stCfg.pos.z, r: 1.9 });
   }
 
   for (const c of candidates) {
     const seg1 = pointToSegmentDistXZ(c.x, c.z, camX, camZ, pX, pZ);
     const seg2 = pointToSegmentDistXZ(c.x, c.z, camX, camZ, fwdX, fwdZ);
-    const hit1 = seg1.t > 0.05 && seg1.t < 0.94 && seg1.dist < c.r;
-    const hit2 = seg2.t > 0.05 && seg2.t < 0.88 && seg2.dist < (c.r * 0.85);
-    if (hit1 || hit2) {
+    const camProx = Math.hypot(c.x - camX, c.z - camZ) < 4.5;
+    const hit1 = seg1.t > 0.04 && seg1.t < 0.96 && seg1.dist < c.r;
+    const hit2 = seg2.t > 0.04 && seg2.t < 0.88 && seg2.dist < (c.r * 0.88);
+    if (hit1 || hit2 || camProx) {
       _occActiveGroups.add(c.mesh);
-      setGroupFadeOpacity(c.mesh, 0.15, dt);
+      setGroupFadeOpacity(c.mesh, 0.12, dt);
     } else if (_occActiveGroups.has(c.mesh)) {
       setGroupFadeOpacity(c.mesh, 1.0, dt);
       if ((c.mesh.userData._occOpacity ?? 1.0) >= 0.99) {
@@ -5903,11 +5928,11 @@ function animate(now) {
   let desiredFov = camRig.targetFov || DEFAULT_CAM_FOV;
   const targetFocus = _tempVec3.set(player.pos.x, player.pos.y + 0.90, player.pos.z);
 
-  // STEP 1.2: 텃밭 근처(5m) 진입 시 바닥으로 꺾지 않고 밭 전체가 넓게 보이도록 부드럽게 줌아웃(8.5m)
+  // STEP 1.2: 9개 텃밭 구역(-16, 12) 진입 시 바닥으로 꺾지 않고 밭 전체가 넓게 보이도록 부드럽게 줌아웃(8.8m)
   if (state.currentZone === 'planet' && !photoMode.active && !isTacticalOverview && !cocoCloseupActive && alchemyCloseupTimer <= 0) {
-    const distToFarm = Math.hypot(player.pos.x - (-9.0), player.pos.z - 6.0);
-    if (distToFarm < 5.0) {
-      desiredDist = Math.max(desiredDist, 8.5);
+    const distToFarm = Math.hypot(player.pos.x - (-16.0), player.pos.z - 12.0);
+    if (distToFarm < 8.5) {
+      desiredDist = Math.max(desiredDist, 8.8);
     }
   }
 
@@ -6029,11 +6054,36 @@ function animate(now) {
   const px = player.pos.x;
   const pz = player.pos.z;
 
+  // STEP 4: 채집 가능 오브젝트 상시 발광 펄스(sin(t * 3.0)) · 반짝이 빛 입자 부유 & 78m 거리 컬링
+  const glowPulse = 0.5 + 0.5 * Math.sin(tSec * 3.0);
   for (const n of resourceNodes) {
     if (!n.mesh) continue;
     const dx = n.x - px;
     const dz = n.z - pz;
-    n.mesh.visible = (dx * dx + dz * dz) <= DIST_CULL_SQ;
+    const isVis = (dx * dx + dz * dz) <= DIST_CULL_SQ;
+    n.mesh.visible = isVis;
+    if (!isVis) continue;
+
+    const ring = n.mesh.userData?.groundRipple;
+    if (ring) {
+      const rScale = 0.94 + glowPulse * 0.14;
+      ring.scale.set(rScale, rScale, 1);
+      if (ring.material) ring.material.opacity = 0.34 + glowPulse * 0.34;
+    }
+    const orbs = n.mesh.userData?.sparkleOrbs;
+    if (orbs) {
+      for (const o of orbs) {
+        const cyc = (tSec * 0.55 + o.phase * 0.25) % 1.0;
+        const ang = o.ang + tSec * 0.85;
+        o.mesh.position.set(
+          Math.cos(ang) * o.rad,
+          0.18 + cyc * 0.95,
+          Math.sin(ang) * o.rad
+        );
+        const s = Math.sin(cyc * Math.PI) * (0.75 + glowPulse * 0.45);
+        o.mesh.scale.setScalar(Math.max(0.01, s));
+      }
+    }
   }
 
   for (const [uid, pm] of placedMeshes.entries()) {

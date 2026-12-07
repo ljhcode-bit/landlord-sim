@@ -74,7 +74,7 @@ export const ABYSSAL_NPCS = [
     fallbackGlbKey: 'coco',
     name: '코코',
     title: '초롱아귀 길잡이',
-    pos: { x: 2.8, z: 2.4 },
+    pos: { x: 4.5, z: 4.2 },
     rotY: -0.45,
     line: '해변의 바닷물과 고운 모래, 산호 가지를 모아 맑은 생명수를 만들면 소라 물뿌리개를 드릴게요!'
   },
@@ -84,7 +84,7 @@ export const ABYSSAL_NPCS = [
     fallbackGlbKey: 'coco',
     name: '포포',
     title: '조개상점 해달 상인',
-    pos: { x: 9.8, z: -5.4 },
+    pos: { x: 21.6, z: -11.4 },
     rotY: -0.52,
     isMerchant: true,
     line: '세계수가 무럭무럭 자라고 제 작은 부탁 세 가지를 들어주시면 산소마스크 그림표를 꺼내 드릴게요!'
@@ -95,9 +95,9 @@ export const ABYSSAL_NPCS = [
     fallbackGlbKey: 'coco',
     name: '토토',
     title: '산호 등껍질 아기거북',
-    pos: { x: -5.8, z: 8.6 },
+    pos: { x: -9.5, z: 22.0 },
     rotY: 0.65,
-    patrolRadius: 2.8,
+    patrolRadius: 3.2,
     line: '먼 섬으로 나들이 갈 땐 보글보글 솟아나는 숨결 샘물 옆에서 숨을 고르면 든든해요!'
   },
   {
@@ -106,9 +106,9 @@ export const ABYSSAL_NPCS = [
     fallbackGlbKey: 'coco',
     name: '루루',
     title: '진주 왕관 아기문어',
-    pos: { x: 11.4, z: 9.2 },
+    pos: { x: 20.4, z: 14.8 },
     rotY: -1.1,
-    patrolRadius: 2.4,
+    patrolRadius: 2.8,
     floatBob: true,
     line: '햇살섬과 깊은 바다의 반짝이는 보석을 차곡차곡 모으면 꿈같은 유리 궁전을 지을 수 있답니다~'
   }
@@ -386,7 +386,7 @@ export const REFINERY_STATIONS = [
     artIcon: 'life_water',
     icon: '💧',
     accentHex: '#48CAE4',
-    pos: { x: -6.4, z: 1.6 },
+    pos: { x: -14.5, z: -3.5 },
     rotY: 0.35
   },
   {
@@ -398,7 +398,7 @@ export const REFINERY_STATIONS = [
     artIcon: 'alchemy_pot',
     icon: '🍲',
     accentHex: '#38A395',
-    pos: { x: 6.2, z: 1.4 },
+    pos: { x: 15.5, z: 2.0 },
     rotY: -0.42
   },
   {
@@ -410,7 +410,7 @@ export const REFINERY_STATIONS = [
     artIcon: 'deco_hammer',
     icon: '⚒️',
     accentHex: '#F4D35E',
-    pos: { x: -9.2, z: -2.8 },
+    pos: { x: -17.5, z: -16.5 },
     rotY: 0.48
   }
 ];

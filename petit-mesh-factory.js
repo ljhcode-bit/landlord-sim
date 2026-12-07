@@ -19,10 +19,11 @@ import {
   getMangoGradientTexture
 } from './petit-textures.js';
 
-export const GRID_N = 24;
-export const TILE_SIZE = 3.0;
+// STEP 3: 기존 대비 가로 2배 × 세로 2배 = 4배 대확장 해저 평원 (280m × 280m · 반경 140m)
+export const GRID_N = 28;
+export const TILE_SIZE = 5.0;
 export const ELEV_STEP = 1.25;
-export const OXYGEN_BARRIER_RADIUS = 22.4;
+export const OXYGEN_BARRIER_RADIUS = 52.0;
 
 const shadowPlaneGeo = new THREE.PlaneGeometry(1, 1);
 let cachedShadowMat = null;
@@ -111,11 +112,11 @@ export function worldToGrid(wx, wz) {
 
 export function getCurvedDomeOffset(wx, wz) {
   const r2 = wx * wx + wz * wz;
-  return -0.00042 * r2;
+  return -0.00008 * r2;
 }
 
 export function getOrganicShorelineZ(wx) {
-  return 18.2 + Math.sin(wx * 0.13) * 1.9 + Math.cos(wx * 0.24 + 0.7) * 0.85;
+  return 38.0 + Math.sin(wx * 0.08) * 3.2 + Math.cos(wx * 0.15 + 0.7) * 1.4;
 }
 
 export function getSmoothBeachSlopeOffset(wx, wz) {
@@ -467,9 +468,9 @@ export function buildOxygenBarrierAndPortals(oxygenUnlocked = false) {
   domeShell.position.y = -0.5;
   g.add(domeShell);
 
-  // 2) 맵 북쪽 『🌪️ 수면 상승 물기둥 게이저 (육지 햇살 부유섬행 포털)』 (x: 0.0, z: -20.8)
+  // 2) 맵 북쪽 『🌪️ 수면 상승 물기둥 게이저 (육지 햇살 부유섬행 포털)』 (x: 0.0, z: -44.0)
   const geyserGrp = new THREE.Group();
-  geyserGrp.position.set(0.0, 0.05, -20.8);
+  geyserGrp.position.set(0.0, 0.05, -44.0);
   geyserGrp.userData = { interactKind: 'geyser_portal' };
 
   addPart(geyserGrp, torusGeo, toonMat('#F7F5EE', 0.45, 0.15), 0, 0.18, 0, Math.PI / 2, 0, 0, 3.6, 3.6, 1.4);
@@ -488,9 +489,9 @@ export function buildOxygenBarrierAndPortals(oxygenUnlocked = false) {
   geyserGrp.add(waterColumn);
   g.add(geyserGrp);
 
-  // 3) 남동쪽 절벽 아래 『🕳️ 초심해 열수 해구 (심연행 경사로 포털)』 (x: 18.2, z: 15.6)
+  // 3) 남동쪽 절벽 아래 『🕳️ 초심해 열수 해구 (심연행 경사로 포털)』 (x: 34.0, z: 28.0)
   const abyssGrp = new THREE.Group();
-  abyssGrp.position.set(18.2, -0.05, 15.6);
+  abyssGrp.position.set(34.0, -0.05, 28.0);
   abyssGrp.userData = { interactKind: 'abyss_portal' };
 
   addPart(abyssGrp, torusGeo, toonMat('#3B2854', 0.72), 0, 0.16, 0, Math.PI / 2, 0, 0, 4.0, 4.0, 1.8);
@@ -627,8 +628,9 @@ export function buildPlanetTerrainMesh(terrainGrid) {
 
   const sharedUniforms = { uWaterTime: { value: 0 } };
 
-  const worldSpan = GRID_N * TILE_SIZE + 8.0;
-  const groundGeo = new THREE.PlaneGeometry(worldSpan, worldSpan, 136, 136);
+  // STEP 3.1: 4배 대확장 광활한 해저 평원 (280m × 280m, 반경 140m)
+  const worldSpan = 280.0;
+  const groundGeo = new THREE.PlaneGeometry(worldSpan, worldSpan, 148, 148);
   groundGeo.rotateX(-Math.PI / 2);
 
   const posAttr = groundGeo.attributes.position;
@@ -649,17 +651,17 @@ export function buildPlanetTerrainMesh(terrainGrid) {
   floorMeshes.push(seamlessGround);
 
   const outerSand = new THREE.Mesh(
-    new THREE.RingGeometry(worldSpan * 0.46, 240, 64),
+    new THREE.RingGeometry(132, 360, 64),
     new THREE.MeshStandardMaterial({ color: new THREE.Color('#2B7A78'), roughness: 0.88 })
   );
   outerSand.rotation.x = -Math.PI / 2;
-  outerSand.position.y = -1.65;
+  outerSand.position.y = -1.95;
   root.add(outerSand);
 
   const aquaWaterMat = createPastelAquaWaterMaterial(sharedUniforms);
-  const seaPlane = new THREE.Mesh(new THREE.PlaneGeometry(360, 220, 32, 32), aquaWaterMat);
+  const seaPlane = new THREE.Mesh(new THREE.PlaneGeometry(460, 260, 32, 32), aquaWaterMat);
   seaPlane.rotation.x = -Math.PI / 2;
-  seaPlane.position.set(0, -0.24, 124.0);
+  seaPlane.position.set(0, -0.24, 166.0);
   seaPlane.receiveShadow = true;
   seaPlane.userData = { isWater: true, interactKind: 'seawater_scoop' };
   root.add(seaPlane);
@@ -1134,61 +1136,85 @@ function applyPeacefulNaturalTreeTone(glbTreeInst, toneId = 'deep_green') {
   });
 }
 
+// STEP 2 & 3.2: 일반 배경 나무 크기 고정(높이 ~3.5m, 물주기로 절대 안 자람!) + 밑동 시꺼먼 바위 제거(밝은 모래 조약돌) + 열매 발광 림 글로우
 export function buildLushGiantTreeMesh(treeId, variant = 'deep_green') {
   const g = new THREE.Group();
-  g.userData = { interactKind: 'tree_spot', treeId, variant };
+  g.userData = { interactKind: 'tree_spot', treeId, variant, fixedBackgroundTree: true };
 
-  if (variant === 'round_bush') return buildRoundBushClumpMesh(1.1);
-  if (variant === 'monstera_pot') return buildBroadleafPlanterMesh(1.05);
+  if (variant === 'round_bush') return buildRoundBushClumpMesh(1.0);
+  if (variant === 'monstera_pot') return buildBroadleafPlanterMesh(0.95);
 
-  addContactShadow(g, 5.4, 5.2, 0.028);
+  addContactShadow(g, 3.4, 3.2, 0.025);
 
   const isGoldTree = variant === 'sunlit_gold';
-  const scaleVar = 0.95 + ((String(treeId).charCodeAt(String(treeId).length - 1) || 0) % 4) * 0.04;
+  const scaleVar = 0.56 + ((String(treeId).charCodeAt(String(treeId).length - 1) || 0) % 4) * 0.025;
   const glbTree = instantiateGLB('kelp_tree', scaleVar) || instantiateGLB('tree', scaleVar);
   if (glbTree) {
     applyPeacefulNaturalTreeTone(glbTree, isGoldTree ? 'sunlit_gold' : 'deep_green');
+    // 밑동 시꺼먼 바위 톤을 밝고 화사한 산호 모래빛으로 정화!
+    glbTree.rawClone.traverse((n) => {
+      if (!n.isMesh) return;
+      const mats = Array.isArray(n.material) ? n.material : [n.material];
+      mats.forEach((m) => {
+        if (!m) return;
+        const u = m.userData?.aoUniforms;
+        if (u?.uShadowCol?.value) u.uShadowCol.value.set('#3A7D7C');
+        if (u?.uAoStrength) u.uAoStrength.value = 0.14;
+        if (m.emissive) {
+          m.emissive.set('#265E5C');
+          m.emissiveIntensity = Math.max(m.emissiveIntensity || 0, 0.14);
+        }
+      });
+    });
     g.add(glbTree.wrapper);
   } else {
-    addPart(g, cylGeo, toonMat('#7A6352', 0.78), 0, 1.35 * scaleVar, 0, 0, 0, 0, 0.56 * scaleVar, 2.7 * scaleVar, 0.56 * scaleVar);
-    addPart(g, sphereGeo, toonMat(isGoldTree ? '#F4D35E' : '#277A6E', 0.65), 0, 3.05 * scaleVar, 0, 0, 0, 0, 2.8 * scaleVar, 2.1 * scaleVar, 2.8 * scaleVar);
+    addPart(g, cylGeo, toonMat('#B08968', 0.74), 0, 1.35 * scaleVar, 0, 0, 0, 0, 0.44 * scaleVar, 2.7 * scaleVar, 0.44 * scaleVar);
+    addPart(g, sphereGeo, toonMat(isGoldTree ? '#F4D35E' : '#38A395', 0.62), 0, 2.95 * scaleVar, 0, 0, 0, 0, 2.3 * scaleVar, 1.8 * scaleVar, 2.3 * scaleVar);
   }
+
+  // 밑동 주변 1/4 크기의 밝은 모래색 조약돌 3알 (시꺼먼 바위 대체)
+  const pebbleMat = toonMat('#E9DAC1', 0.65);
+  addPart(g, dodecaGeo, pebbleMat, 0.52, 0.10, 0.34, 0.2, 0.5, 0, 0.34, 0.20, 0.28);
+  addPart(g, dodecaGeo, pebbleMat, -0.46, 0.09, 0.28, 0.4, 1.1, 0, 0.28, 0.18, 0.26);
 
   // 나무 바닥 점선 물결 원형 링 (가까이 다가가면 활성화!)
   const dottedRingGrp = new THREE.Group();
-  const dotMat = new THREE.MeshBasicMaterial({ color: '#90F1EF', transparent: true, opacity: 0.78, side: THREE.DoubleSide, depthWrite: false });
+  const dotMat = new THREE.MeshBasicMaterial({ color: '#90F1EF', transparent: true, opacity: 0.68, side: THREE.DoubleSide, depthWrite: false });
   for (let d = 0; d < 16; d++) {
     const a = (d / 16) * Math.PI * 2;
-    const seg = new THREE.Mesh(new THREE.RingGeometry(1.55, 1.66, 8, 1, a, (Math.PI * 2) / 28), dotMat);
+    const seg = new THREE.Mesh(new THREE.RingGeometry(1.35, 1.44, 8, 1, a, (Math.PI * 2) / 28), dotMat);
     seg.rotation.x = -Math.PI / 2;
-    seg.position.y = 0.06;
+    seg.position.y = 0.05;
     dottedRingGrp.add(seg);
   }
   dottedRingGrp.visible = false;
   g.add(dottedRingGrp);
   g.userData.dottedRippleRing = dottedRingGrp;
 
-  // 수관에 매달린 입체 소용돌이 심해 열매(fruit_abyss_swirl.glb) 3개!
+  // 수관에 매달린 입체 소용돌이 심해 열매(fruit_abyss_swirl.glb) 3개 + STEP 4 발광 림 글로우!
   const fruitMeshes = [];
   if (!isGoldTree) {
     const swirlMat = new THREE.MeshStandardMaterial({
       map: getMangoGradientTexture('abyss'),
-      roughness: 0.42,
-      metalness: 0.05
+      emissive: new THREE.Color('#72EFDD'),
+      emissiveIntensity: 0.42,
+      roughness: 0.36,
+      metalness: 0.08
     });
     const fruitOffsets = [
-      { x: -1.10, y: 3.05, z: 0.85 },
-      { x: 1.08, y: 3.18, z: 0.72 },
-      { x: 0.15, y: 3.12, z: -1.08 }
+      { x: -1.05, y: 3.15, z: 0.82 },
+      { x: 1.02, y: 3.25, z: 0.68 },
+      { x: 0.14, y: 3.18, z: -1.02 }
     ];
     for (const mo of fruitOffsets) {
       const fGrp = new THREE.Group();
       fGrp.position.set(mo.x * scaleVar, mo.y * scaleVar, mo.z * scaleVar);
-      const glbFruit = instantiateGLB('fruit_abyss_swirl', 0.95);
+      const glbFruit = instantiateGLB('fruit_abyss_swirl', 1.18);
       if (glbFruit) {
+        applyCollectibleRimGlow(glbFruit.rawClone, '#FFE66D', '#72EFDD');
         fGrp.add(glbFruit.wrapper);
       } else {
-        addPart(fGrp, sphereGeo, swirlMat, 0, 0, 0, 0.15, 0, -0.12, 0.38, 0.44, 0.38);
+        addPart(fGrp, sphereGeo, swirlMat, 0, 0, 0, 0.15, 0, -0.12, 0.42, 0.48, 0.42);
       }
       g.add(fGrp);
       fruitMeshes.push(fGrp);
@@ -1214,46 +1240,54 @@ export function buildShippingBoxMesh() {
   return g;
 }
 
-// ==================== STEP 4.2: 중앙 『아쿠아 산호 세계수 (coral_world_tree.glb)』(화려함 10 · 2.8배 스케일 · 물방울 나선 고리!) ====================
+// ==================== STEP 2.2: 중앙 『아쿠아 산호 세계수』 (날씬한 하단 줄기 0~3.5m + 머리 위 상공 3.5m+ 우아한 수관 · 최대 스케일 엄격 제한!) ====================
 export function buildCustomWorldTreeMesh(worldTreeState) {
   const profile = computeWorldTreeProfile(worldTreeState);
   const lv = profile.level;
   const g = new THREE.Group();
   g.userData = { interactKind: 'wish_seed', profile };
 
-  addContactShadow(g, lv >= 3 ? 12.0 : 5.4, lv >= 3 ? 12.0 : 5.4, 0.028);
+  addContactShadow(g, lv >= 3 ? 6.2 : 4.2, lv >= 3 ? 6.2 : 4.2, 0.025);
   const pearlStoneMat = toonMat('#F7F5EE', 0.62);
   const coralStoneMat = toonMat('#FF9F9B', 0.68);
   const aquaSandMat = toonMat('#38A395', 0.84);
 
-  const ringRadius = lv >= 4 ? 3.4 : 2.2;
+  const ringRadius = lv >= 4 ? 2.4 : 2.0;
   for (let i = 0; i < 16; i++) {
     const a = (i / 16) * Math.PI * 2;
-    addPart(g, dodecaGeo, i % 3 === 0 ? coralStoneMat : pearlStoneMat, Math.cos(a) * ringRadius, 0.22, Math.sin(a) * ringRadius, 0.08 * i, a, 0, 0.68, 0.42, 0.58);
+    addPart(g, dodecaGeo, i % 3 === 0 ? coralStoneMat : pearlStoneMat, Math.cos(a) * ringRadius, 0.18, Math.sin(a) * ringRadius, 0.08 * i, a, 0, 0.56, 0.34, 0.48);
   }
-  addPart(g, cylGeo, aquaSandMat, 0, 0.14, 0, 0, 0, 0, ringRadius * 1.90, 0.28, ringRadius * 1.90);
+  addPart(g, cylGeo, aquaSandMat, 0, 0.12, 0, 0, 0, 0, ringRadius * 1.88, 0.24, ringRadius * 1.88);
 
   if (lv <= 0) {
-    addPart(g, torusGeo, toonMat('#48CAE4', 0.55), 0, 0.29, 0, Math.PI / 2, 0, 0, 0.62, 0.62, 0.18);
+    addPart(g, torusGeo, toonMat('#48CAE4', 0.55), 0, 0.26, 0, Math.PI / 2, 0, 0, 0.62, 0.62, 0.18);
     return g;
   }
 
   const treeCore = new THREE.Group();
-  treeCore.position.y = 0.22;
+  treeCore.position.y = 0.20;
   g.add(treeCore);
 
+  // Lv.1: 아담하고 영롱한 산호 새싹 (절대 과성장/시야 가림 금지!)
   if (lv === 1) {
-    const sprout = instantiateGLB('item_sea_flower', 1.85) || instantiateGLB('coral_world_tree', 0.28) || instantiateGLB('crop', 1.45);
-    if (sprout) treeCore.add(sprout.wrapper);
+    const sprout = instantiateGLB('item_sea_flower', 0.82) || instantiateGLB('crop', 0.72);
+    if (sprout) {
+      applyCollectibleRimGlow(sprout.rawClone, '#72EFDD', '#FFE66D');
+      treeCore.add(sprout.wrapper);
+    }
     return g;
   }
 
-  // 일반 해초 나무 대비 최대 2.8배 거대 스케일!
-  const lvScaleMap = { 2: 0.82, 3: 1.28, 4: 1.68, 5: 2.04 };
-  const wtScale = lvScaleMap[lv] || 1.1;
-  const glbWT = instantiateGLB('coral_world_tree', wtScale) || instantiateGLB('world_tree', wtScale);
+  // Lv.2~Lv.5: 바닥(y: 0~3.4m)은 날씬한 산호 기둥으로 통행로 100% 확보, 화려한 가지는 y > 3.5m 상공에서만 우아하게 전개!
+  const lvScaleMap = { 2: 0.42, 3: 0.56, 4: 0.70, 5: 0.82 };
+  const wtScale = Math.min(0.85, lvScaleMap[lv] || 0.50);
+  const trunkH = 2.6 + lv * 0.28;
+  const trunkMat = toonMat('#D9B99B', 0.62);
+  addPart(treeCore, cylGeo, trunkMat, 0, trunkH * 0.5, 0, 0, 0, 0, 0.52, trunkH, 0.52);
 
+  const glbWT = instantiateGLB('coral_world_tree', wtScale) || instantiateGLB('world_tree', wtScale);
   if (glbWT) {
+    glbWT.wrapper.position.y = Math.max(2.2, trunkH - 0.85);
     glbWT.rawClone.traverse((n) => {
       if (!n.isMesh) return;
       const mats = Array.isArray(n.material) ? n.material : [n.material];
@@ -1263,30 +1297,30 @@ export function buildCustomWorldTreeMesh(worldTreeState) {
         u.uFoliageOnly.value = 1.0;
         u.uTintColA.value.set(profile.primarySpec.leafHiHex);
         u.uTintColB.value.set(profile.primarySpec.leafBaseHex);
-        u.uTintMix.value = 0.52;
+        u.uTintMix.value = 0.48;
         u.uRimCol.value.set(profile.primarySpec.auraHex);
-        u.uRimStrength.value = 0.55; // 화려함 10 크리스탈 산호 빛결!
+        u.uRimStrength.value = 0.46;
       });
     });
     treeCore.add(glbWT.wrapper);
   }
 
-  const canopyY = 4.6 * wtScale;
+  const canopyY = Math.max(4.4, trunkH + 2.8 * wtScale);
 
-  // 세계수를 감싸고 회전하는 찬란한 물방울 나선 고리(Spiral Bubble Rings)
+  // 세계수 상공 물방울 나선 고리
   const spiralGroup = new THREE.Group();
   const ringMat = new THREE.MeshBasicMaterial({
     color: '#90F1EF',
     transparent: true,
-    opacity: 0.48,
+    opacity: 0.42,
     side: THREE.DoubleSide,
     depthWrite: false
   });
   for (let r = 0; r < 2; r++) {
-    const torus = new THREE.Mesh(new THREE.TorusGeometry((2.4 + r * 0.7) * wtScale, 0.045, 10, 64), ringMat);
+    const torus = new THREE.Mesh(new THREE.TorusGeometry((2.1 + r * 0.55) * Math.max(0.75, wtScale), 0.038, 10, 48), ringMat);
     torus.rotation.x = Math.PI * 0.42 + r * 0.25;
     torus.rotation.y = r * 0.8;
-    torus.position.y = canopyY * (0.58 + r * 0.18);
+    torus.position.y = canopyY * (0.72 + r * 0.14);
     spiralGroup.add(torus);
   }
   treeCore.add(spiralGroup);
@@ -1294,15 +1328,15 @@ export function buildCustomWorldTreeMesh(worldTreeState) {
 
   // 유영하는 발광 물고기 궤도
   const fishOrbit = new THREE.Group();
-  fishOrbit.position.y = canopyY * 0.76;
-  const fCnt = lv >= 4 ? 5 : 3;
+  fishOrbit.position.y = canopyY * 0.86;
+  const fCnt = lv >= 4 ? 4 : 3;
   for (let f = 0; f < fCnt; f++) {
     const a = (f / fCnt) * Math.PI * 2;
-    const rad = 2.9 * wtScale;
+    const rad = 2.6 * Math.max(0.85, wtScale);
     const fg = new THREE.Group();
-    fg.position.set(Math.cos(a) * rad, (f % 2) * 0.65, Math.sin(a) * rad);
+    fg.position.set(Math.cos(a) * rad, (f % 2) * 0.55, Math.sin(a) * rad);
     fg.rotation.y = -a;
-    const glbF = instantiateGLB('fish', 1.05);
+    const glbF = instantiateGLB('fish', 0.95);
     if (glbF) fg.add(glbF.wrapper);
     fishOrbit.add(fg);
   }
@@ -1310,13 +1344,13 @@ export function buildCustomWorldTreeMesh(worldTreeState) {
   g.userData.fishOrbit = fishOrbit;
 
   // 상승하는 나선 진주 물방울 오라
-  const pCnt = 48 + lv * 14;
+  const pCnt = 36 + lv * 10;
   const posArr = new Float32Array(pCnt * 3);
   for (let i = 0; i < pCnt; i++) {
     const a = (i / pCnt) * Math.PI * 2 * 4;
-    const r = (2.2 + (i % 5) * 0.65) * wtScale;
+    const r = (1.6 + (i % 4) * 0.45);
     posArr[i * 3] = Math.cos(a) * r;
-    posArr[i * 3 + 1] = 0.8 + (i / pCnt) * (6.2 * wtScale);
+    posArr[i * 3 + 1] = 1.6 + (i / pCnt) * (4.8 * Math.max(0.85, wtScale));
     posArr[i * 3 + 2] = Math.sin(a) * r;
   }
   const pGeo = new THREE.BufferGeometry();
@@ -1324,11 +1358,11 @@ export function buildCustomWorldTreeMesh(worldTreeState) {
   const wtAura = new THREE.Points(
     pGeo,
     new THREE.PointsMaterial({
-      size: 0.38,
+      size: 0.34,
       map: getStardustGlowTexture(),
       color: new THREE.Color(profile.primarySpec.auraHex),
       transparent: true,
-      opacity: 0.88,
+      opacity: 0.82,
       depthWrite: false,
       blending: THREE.AdditiveBlending
     })
@@ -1519,14 +1553,18 @@ export function buildCropPlotMesh(plot) {
 
   if (!plot.cropId) return g;
 
+  // STEP 2.2: 밭 작물 최대 크기 엄격 제한 (무릎~허리 높이 0.8m 이하 · 최대 스케일 0.68 · 충돌체 없음)
   const isMature = plot.stage >= 2;
-  const cScale = isMature ? 0.92 : (isWet ? 0.58 : 0.42);
+  const cScale = isMature ? 0.68 : (isWet ? 0.48 : 0.34);
   for (const rx of [-0.55, 0.55]) {
     for (const rz of [-0.55, 0.55]) {
       const glbC = instantiateGLB('crop', cScale);
       if (glbC) {
-        glbC.wrapper.position.set(rx, 0.15, rz);
+        glbC.wrapper.position.set(rx, 0.14, rz);
         glbC.wrapper.rotation.y = (rx + rz) * 1.2;
+        if (isMature) {
+          applyCollectibleRimGlow(glbC.rawClone, '#FFE66D', '#72EFDD');
+        }
         g.add(glbC.wrapper);
       }
     }
@@ -1579,22 +1617,63 @@ export function buildMintTargetGridFrame(size = 2.48) {
   return g;
 }
 
-// ==================== 심해 & 육지 부유섬 & 초심해 채집 노드 (STEP 1: 1.65~1.8배 볼륨업 + 바닥 밑 얇은 아쿠아 파동 링) ====================
-function addSubtleItemRipple(g, innerR = 0.56, outerR = 0.65) {
+// ==================== STEP 1 & STEP 4: 채집 가능 오브젝트 상시 발광 림 글로우(#72EFDD~#FFE66D) + 반짝이 빛 입자 4개 + 바닥 빛 고리 ====================
+const sparkleOrbGeo = new THREE.SphereGeometry(0.065, 8, 8);
+
+function applyCollectibleRimGlow(obj, rimHex = '#72EFDD', emissiveHex = '#FFE66D') {
+  if (!obj) return;
+  const rimCol = new THREE.Color(rimHex);
+  const emiCol = new THREE.Color(emissiveHex);
+  obj.traverse((n) => {
+    if (!n.isMesh) return;
+    const mats = Array.isArray(n.material) ? n.material : [n.material];
+    mats.forEach((m) => {
+      if (!m) return;
+      if (m.userData?.aoUniforms) {
+        m.userData.aoUniforms.uRimCol.value.copy(rimCol);
+        m.userData.aoUniforms.uRimStrength.value = 0.88;
+      }
+      if (m.emissive) {
+        m.emissive.copy(emiCol);
+        m.emissiveIntensity = Math.max(m.emissiveIntensity || 0, 0.24);
+      }
+    });
+  });
+}
+
+function addCollectibleGlowAura(g, innerR = 0.60, outerR = 0.72, haloHex = '#72EFDD', orbHex = '#FFE66D') {
   const ring = new THREE.Mesh(
     new THREE.RingGeometry(innerR, outerR, 28),
     new THREE.MeshBasicMaterial({
-      color: 0x72EFDD,
+      color: new THREE.Color(haloHex),
       transparent: true,
-      opacity: 0.36,
+      opacity: 0.56,
       side: THREE.DoubleSide,
       depthWrite: false
     })
   );
   ring.rotation.x = -Math.PI / 2;
-  ring.position.y = 0.02;
+  ring.position.y = 0.025;
   g.add(ring);
   g.userData.groundRipple = ring;
+
+  const orbMat = new THREE.MeshBasicMaterial({
+    color: new THREE.Color(orbHex),
+    transparent: true,
+    opacity: 0.88,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending
+  });
+  const sparkleOrbs = [];
+  for (let i = 0; i < 4; i++) {
+    const orb = new THREE.Mesh(sparkleOrbGeo, orbMat);
+    const ang = (i / 4) * Math.PI * 2;
+    const rad = innerR * 0.72;
+    orb.position.set(Math.cos(ang) * rad, 0.35 + i * 0.16, Math.sin(ang) * rad);
+    g.add(orb);
+    sparkleOrbs.push({ mesh: orb, ang, rad, phase: i * 1.57 });
+  }
+  g.userData.sparkleOrbs = sparkleOrbs;
   return ring;
 }
 
@@ -1602,13 +1681,14 @@ export function buildTwigNodeMesh(id) {
   const g = new THREE.Group();
   g.userData = { interactKind: 'twig_spot', nodeId: id };
   addContactShadow(g, 1.55, 1.55, 0.015);
-  addSubtleItemRipple(g, 0.62, 0.72);
+  addCollectibleGlowAura(g, 0.62, 0.74, '#72EFDD', '#FFE66D');
   const glbCoral = instantiateGLB('item_coral_branch', 1.72);
   if (glbCoral) {
+    applyCollectibleRimGlow(glbCoral.rawClone, '#72EFDD', '#FF8FA3');
     g.add(glbCoral.wrapper);
     return g;
   }
-  const coral = toonMat('#FF8FA3', 0.65);
+  const coral = toonMat('#FF8FA3', 0.52, 0.05, '#72EFDD', 0.28);
   addPart(g, cylGeo, coral, 0, 0.24, 0, 0.2, 0.3, 0.25, 0.17, 0.78, 0.17);
   addPart(g, cylGeo, coral, 0.17, 0.28, 0.07, -0.2, 0.1, -0.35, 0.14, 0.64, 0.14);
   return g;
@@ -1618,9 +1698,9 @@ export function buildSandMoundMesh(id) {
   const g = new THREE.Group();
   g.userData = { interactKind: 'sand_spot', nodeId: id };
   addContactShadow(g, 1.45, 1.45, 0.015);
-  addSubtleItemRipple(g, 0.58, 0.68);
-  const shellCream = toonMat('#F7F5EE', 0.45);
-  const shellCoral = toonMat('#FF9F9B', 0.50);
+  addCollectibleGlowAura(g, 0.58, 0.70, '#FFE66D', '#72EFDD');
+  const shellCream = toonMat('#F7F5EE', 0.38, 0.08, '#FFE66D', 0.26);
+  const shellCoral = toonMat('#FF9F9B', 0.42, 0.06, '#72EFDD', 0.24);
   addPart(g, coneGeo, shellCream, 0, 0.14, 0, Math.PI * 0.42, 0.4, 0.2, 0.48, 0.62, 0.42);
   addPart(g, sphereGeo, shellCoral, 0.36, 0.09, 0.20, 0, 0.3, 0, 0.42, 0.16, 0.38);
   return g;
@@ -1630,12 +1710,13 @@ export function buildSeawaterScoopMarkerMesh(id) {
   const g = new THREE.Group();
   g.userData = { interactKind: 'seawater_scoop', nodeId: id };
   const r1 = new THREE.Mesh(
-    new THREE.RingGeometry(0.68, 0.78, 32),
-    new THREE.MeshBasicMaterial({ color: 0xCAF0F8, transparent: true, opacity: 0.45, side: THREE.DoubleSide, depthWrite: false })
+    new THREE.RingGeometry(0.68, 0.80, 32),
+    new THREE.MeshBasicMaterial({ color: 0x72EFDD, transparent: true, opacity: 0.56, side: THREE.DoubleSide, depthWrite: false })
   );
   r1.rotation.x = -Math.PI / 2;
-  r1.position.y = 0.02;
+  r1.position.y = 0.025;
   g.add(r1);
+  g.userData.groundRipple = r1;
   return g;
 }
 
@@ -1643,14 +1724,15 @@ export function buildWildflowerNodeMesh(id) {
   const g = new THREE.Group();
   g.userData = { interactKind: 'wildflower_spot', nodeId: id };
   addContactShadow(g, 1.65, 1.65, 0.015);
-  addSubtleItemRipple(g, 0.64, 0.74);
+  addCollectibleGlowAura(g, 0.64, 0.76, '#72EFDD', '#FFE66D');
   const glbFlower = instantiateGLB('item_sea_flower', 1.75);
   if (glbFlower) {
+    applyCollectibleRimGlow(glbFlower.rawClone, '#72EFDD', '#90F1EF');
     g.add(glbFlower.wrapper);
     return g;
   }
-  const stemMat = toonMat('#38A395', 0.70);
-  const glassMat = new THREE.MeshPhysicalMaterial({ color: '#90F1EF', emissive: '#48CAE4', emissiveIntensity: 0.28, roughness: 0.18, transparent: true, opacity: 0.88 });
+  const stemMat = toonMat('#38A395', 0.65);
+  const glassMat = new THREE.MeshPhysicalMaterial({ color: '#90F1EF', emissive: '#72EFDD', emissiveIntensity: 0.42, roughness: 0.16, transparent: true, opacity: 0.90 });
   addPart(g, cylGeo, stemMat, 0, 0.32, 0, 0, 0, 0, 0.09, 0.64, 0.09);
   addPart(g, sphereGeo, glassMat, 0, 0.66, 0, 0, 0, 0, 0.56, 0.38, 0.56);
   return g;
@@ -1660,26 +1742,27 @@ export function buildMineralVeinMesh(id, mineralType = 'raw_star_ore') {
   const g = new THREE.Group();
   g.userData = { interactKind: 'mineral_vein', nodeId: id, mineralType };
   addContactShadow(g, 2.35, 2.35, 0.02);
-  addSubtleItemRipple(g, 0.88, 0.99);
+  addCollectibleGlowAura(g, 0.90, 1.04, '#FFE66D', '#72EFDD');
 
   if (mineralType === 'solar_amber_crystal') {
     const glbSun = instantiateGLB('item_sun_amber', 2.35);
-    if (glbSun) { g.add(glbSun.wrapper); return g; }
+    if (glbSun) { applyCollectibleRimGlow(glbSun.rawClone, '#FFE66D', '#FFB703'); g.add(glbSun.wrapper); return g; }
   }
   if (mineralType === 'kraken_black_pearl' || mineralType === 'leviathan_glow_scale') {
     const glbAbyss = instantiateGLB('item_abyss_core', 2.35);
-    if (glbAbyss) { g.add(glbAbyss.wrapper); return g; }
+    if (glbAbyss) { applyCollectibleRimGlow(glbAbyss.rawClone, '#72EFDD', '#9B5DE5'); g.add(glbAbyss.wrapper); return g; }
   }
   if (mineralType === 'solar_devil_fruit') {
     const glbDevil = instantiateGLB('fruit_solar_devil', 2.60);
     if (glbDevil) {
       glbDevil.wrapper.position.y = 0.48;
+      applyCollectibleRimGlow(glbDevil.rawClone, '#FFE66D', '#FB8500');
       g.add(glbDevil.wrapper);
       return g;
     }
   }
 
-  addPart(g, dodecaGeo, toonMat('#C7B5A2', 0.82), 0, 0.52, 0, 0.2, 0.4, 0, 1.88, 1.15, 1.78);
+  addPart(g, dodecaGeo, toonMat('#D8C8B8', 0.78), 0, 0.52, 0, 0.2, 0.4, 0, 1.88, 1.15, 1.78);
   const gemHex = mineralType === 'abyss_magma_crystal'
     ? '#EF476F'
     : mineralType === 'windbird_golden_feather' || mineralType === 'solar_amber_crystal' || mineralType === 'raw_amber_ore'
@@ -1687,7 +1770,7 @@ export function buildMineralVeinMesh(id, mineralType = 'raw_star_ore') {
       : mineralType === 'raw_moonstone_ore'
         ? '#9FA8DA'
         : '#48CAE4';
-  const gemMat = new THREE.MeshStandardMaterial({ color: gemHex, emissive: gemHex, emissiveIntensity: 0.32, roughness: 0.20, metalness: 0.25 });
+  const gemMat = new THREE.MeshStandardMaterial({ color: gemHex, emissive: gemHex, emissiveIntensity: 0.48, roughness: 0.18, metalness: 0.28 });
   addPart(g, octGeo, gemMat, 0.14, 1.08, 0.12, 0.2, 0.5, 0, 0.78, 1.02, 0.78);
   return g;
 }

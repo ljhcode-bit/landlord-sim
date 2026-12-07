@@ -238,12 +238,12 @@ function buildFluidUnderwaterCapeRig(c1Hex = '#0077B6', c2Hex = '#90E0EF', isRoy
   return rig;
 }
 
-// ==================== STEP 1.1 & STEP 6.1: Head-Slice 1:1 정밀 밀착 『🤿 산소마스크 & 진주 산소통』 장착 빌더 ====================
+// ==================== STEP 5: 얼굴 밀착 3D 황금·진주 산소호흡기 + 반투명 아쿠아 유리 버블 헬멧(Water-Breathing Bubble Dome) + 양볼 3D 방울 스트림 ====================
 function buildOxygenMaskAndTankAttachment(maskTier = 1, headSlice = null) {
   const group = new THREE.Group();
   const hs = headSlice || {
     headTopY: PLAYER_UNIT_HEIGHT,
-    faceCenterY: PLAYER_UNIT_HEIGHT * 0.735,
+    faceCenterY: PLAYER_UNIT_HEIGHT * 0.745,
     faceFrontZ: 0.145,
     headWidth: 0.32,
     backTorsoZ: -0.135,
@@ -252,34 +252,82 @@ function buildOxygenMaskAndTankAttachment(maskTier = 1, headSlice = null) {
 
   const isMk2 = maskTier >= 2;
   const maskGlbKey = isMk2 ? 'gear_abyss_helmet_mk2' : 'gear_oxygen_mask_mk1';
+  const fitScale = THREE.MathUtils.clamp(hs.headWidth / 0.32, 0.85, 1.24);
+
+  const goldTrimMat = new THREE.MeshStandardMaterial({
+    color: isMk2 ? '#FFD166' : '#F4D35E',
+    emissive: '#F4A261',
+    emissiveIntensity: 0.18,
+    roughness: 0.24,
+    metalness: 0.65
+  });
+  const pearlTrimMat = new THREE.MeshStandardMaterial({
+    color: '#F8FBFF',
+    emissive: '#72EFDD',
+    emissiveIntensity: 0.22,
+    roughness: 0.22,
+    metalness: 0.28
+  });
+
+  // 1) 얼굴(코·입·볼)에 밀착되는 황금·진주 테두리 3D 산소 호흡기 마스크
   const maskSocket = new THREE.Group();
+  maskSocket.position.set(0, hs.faceCenterY - 0.025, hs.faceFrontZ + 0.015);
 
-  // 남/여 캐릭터 얼굴 슬라이스(normY: 0.68 ~ 0.78, 정면 z > 0)와 실측 머리 폭에 1:1 밀착!
-  const fitScale = THREE.MathUtils.clamp(hs.headWidth / 0.32, 0.82, 1.24);
-  maskSocket.position.set(
-    0,
-    isMk2 ? hs.faceCenterY + 0.035 : hs.faceCenterY - 0.012,
-    isMk2 ? hs.faceFrontZ * 0.42 : hs.faceFrontZ + 0.018
-  );
-
-  const glbMask = instantiateGLB(maskGlbKey, isMk2 ? 1.05 * fitScale : 0.92 * fitScale);
+  const glbMask = instantiateGLB(maskGlbKey, isMk2 ? 1.04 * fitScale : 0.96 * fitScale);
   if (glbMask) {
     maskSocket.add(glbMask.wrapper);
-  } else {
-    // GLB 비동기 로드 직전 즉시 피팅 폴백 고글·레귤레이터 메쉬
-    const trimMat = new THREE.MeshStandardMaterial({ color: isMk2 ? '#F4D35E' : '#F7F5EE', roughness: 0.28, metalness: 0.45 });
-    const glassMat = new THREE.MeshPhysicalMaterial({ color: '#48CAE4', transmission: 0.78, transparent: true, opacity: 0.76, roughness: 0.08 });
-    const visor = new THREE.Mesh(new THREE.SphereGeometry(0.11 * fitScale, 18, 14), glassMat);
-    visor.scale.set(1.25, 0.75, 0.55);
-    maskSocket.add(visor);
-    const reg = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.04, 14), trimMat);
-    reg.rotation.x = Math.PI / 2;
-    reg.position.set(0, -0.045, 0.045);
-    maskSocket.add(reg);
+  }
+  const breatherFrame = new THREE.Mesh(new THREE.TorusGeometry(0.068 * fitScale, 0.013 * fitScale, 10, 24), goldTrimMat);
+  breatherFrame.position.set(0, -0.018, 0.012);
+  maskSocket.add(breatherFrame);
+  const breatherCore = new THREE.Mesh(new THREE.CylinderGeometry(0.046 * fitScale, 0.036 * fitScale, 0.036, 16), pearlTrimMat);
+  breatherCore.rotation.x = Math.PI / 2;
+  breatherCore.position.set(0, -0.018, 0.022);
+  maskSocket.add(breatherCore);
+  for (const side of [-1, 1]) {
+    const pod = new THREE.Mesh(new THREE.CylinderGeometry(0.024 * fitScale, 0.024 * fitScale, 0.042, 12), goldTrimMat);
+    pod.rotation.z = Math.PI / 2;
+    pod.position.set(side * 0.082 * fitScale, -0.014, -0.008);
+    maskSocket.add(pod);
   }
   group.add(maskSocket);
 
-  // 등 뒤 1:1 소형 진주 산소통 (Mk.1 단일 진주 실린더 / Mk.2 트윈 프리즘 크리스탈 산소통)
+  // 2) 머리 전체를 영롱하게 감싸는 반투명 아쿠아 유리 버블 헬멧 (Water-Breathing Bubble Dome, transmission 0.75)
+  const bubbleDomeGrp = new THREE.Group();
+  bubbleDomeGrp.position.set(0, hs.faceCenterY + 0.045, 0.0);
+  const domeMat = new THREE.MeshPhysicalMaterial({
+    color: isMk2 ? '#BDF7FF' : '#90E0EF',
+    emissive: isMk2 ? '#72EFDD' : '#48CAE4',
+    emissiveIntensity: 0.16,
+    roughness: 0.05,
+    metalness: 0.04,
+    transmission: 0.75,
+    clearcoat: 1.0,
+    clearcoatRoughness: 0.06,
+    transparent: true,
+    opacity: 0.34,
+    depthWrite: false
+  });
+  const bubbleDome = new THREE.Mesh(new THREE.SphereGeometry(0.248 * fitScale, 28, 22), domeMat);
+  bubbleDomeGrp.add(bubbleDome);
+
+  // 유리 버블 헬멧 목 칼라 황금·아쿠아 밀봉 링
+  const collarRing = new THREE.Mesh(new THREE.TorusGeometry(0.152 * fitScale, 0.018 * fitScale, 12, 32), goldTrimMat);
+  collarRing.rotation.x = Math.PI / 2;
+  collarRing.position.set(0, -0.175 * fitScale, 0);
+  bubbleDomeGrp.add(collarRing);
+
+  // 버블 돔 표면 상단 물광 하이라이트 링
+  const glossRing = new THREE.Mesh(
+    new THREE.TorusGeometry(0.175 * fitScale, 0.008 * fitScale, 8, 28, Math.PI * 0.65),
+    new THREE.MeshBasicMaterial({ color: '#FFFFFF', transparent: true, opacity: 0.58, depthWrite: false })
+  );
+  glossRing.position.set(-0.04, 0.09 * fitScale, 0.12 * fitScale);
+  glossRing.rotation.set(0.55, 0.45, 0.35);
+  bubbleDomeGrp.add(glossRing);
+  group.add(bubbleDomeGrp);
+
+  // 3) 등 뒤 1:1 소형 진주 산소통 (Mk.1 단일 진주 실린더 / Mk.2 트윈 프리즘 크리스탈 산소통)
   const tankGroup = new THREE.Group();
   tankGroup.position.set(0, hs.shoulderY - 0.14, hs.backTorsoZ - 0.045);
   const tankBodyMat = new THREE.MeshStandardMaterial({
@@ -308,33 +356,35 @@ function buildOxygenMaskAndTankAttachment(maskTier = 1, headSlice = null) {
   }
   group.add(tankGroup);
 
-  // 입 주변에서 주기적으로 뽀글뽀글 피어오르는 3D 호흡 공기방울 파티클 풀!
+  // 4) 마스크 양옆에서 뽀글뽀글 피어오르는 3D 산소 방울 링 이펙트 (좌/우 8개 스트림)
   const breathBubbles = [];
   const bubbleMat = new THREE.MeshPhysicalMaterial({
     color: '#CCFBF1',
-    emissive: '#48CAE4',
-    emissiveIntensity: 0.28,
+    emissive: '#72EFDD',
+    emissiveIntensity: 0.45,
     roughness: 0.05,
-    transmission: 0.82,
+    transmission: 0.78,
     transparent: true,
-    opacity: 0.82
+    opacity: 0.88
   });
-  const bubbleGeo = new THREE.SphereGeometry(0.024, 10, 10);
-  for (let b = 0; b < 5; b++) {
+  const bubbleGeo = new THREE.SphereGeometry(0.026, 10, 10);
+  for (let b = 0; b < 8; b++) {
+    const side = b % 2 === 0 ? 1 : -1;
     const bm = new THREE.Mesh(bubbleGeo, bubbleMat);
-    bm.position.set(0, hs.faceCenterY - 0.03, hs.faceFrontZ + 0.07);
+    bm.position.set(side * 0.14, hs.faceCenterY - 0.02, hs.faceFrontZ + 0.05);
     group.add(bm);
     breathBubbles.push({
       mesh: bm,
-      phase: b * 0.22,
-      baseX: (b % 2 === 0 ? 1 : -1) * (0.015 + b * 0.006),
-      originY: hs.faceCenterY - 0.03,
-      originZ: hs.faceFrontZ + 0.07
+      phase: b * 0.13,
+      baseX: side * (0.12 + (b % 3) * 0.025),
+      originY: hs.faceCenterY - 0.02,
+      originZ: hs.faceFrontZ + 0.05
     });
   }
 
   group.userData = {
     maskSocket,
+    bubbleDomeGrp,
     tankGroup,
     breathBubbles
   };
@@ -707,8 +757,8 @@ export function applyAvatarJointAnimation(avatarMesh, animState = {}, nowMs = 0)
   const oxyRig = rig.wardAttach?.userData?.oxygenRig;
   if (oxyRig?.userData?.breathBubbles) {
     for (const bb of oxyRig.userData.breathBubbles) {
-      const cyc = (t * 0.58 + bb.phase) % 1.0;
-      bb.mesh.visible = waterCurrentOn;
+      const cyc = (t * 0.62 + bb.phase) % 1.0;
+      bb.mesh.visible = true;
       bb.mesh.position.set(
         bb.baseX + Math.sin(t * 4.2 + bb.phase * 9) * 0.025,
         bb.originY + cyc * 0.48,
