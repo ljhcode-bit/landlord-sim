@@ -1216,8 +1216,48 @@ function deductActionOxygen() {
   updateHUD();
 }
 
+let worldBoxColliders = [];
+let lastPickupMs = 0;
+
+function rebuildWorldBoxColliders() {
+  worldBoxColliders = [];
+  if (state.currentZone !== 'planet') return;
+  const targets = [];
+  if (seaShopMesh) targets.push({ mesh: seaShopMesh, inset: 0.22, label: 'sea_shop' });
+  if (cabinHouseMesh) targets.push({ mesh: cabinHouseMesh, inset: 0.25, label: 'cabin_house' });
+  if (shippingBoxMesh && !state.visitingVillageId) targets.push({ mesh: shippingBoxMesh, inset: 0.05, label: 'shipping_box' });
+  if (!state.visitingVillageId) {
+    for (const [id, stm] of stationMeshes.entries()) {
+      if (stm) targets.push({ mesh: stm, inset: 0.10, label: `station_${id}` });
+    }
+  }
+  const featureSolid = petitFeatures?.getSolidBuildingMeshes?.() || [];
+  for (const fm of featureSolid) {
+    if (fm) targets.push({ mesh: fm, inset: 0.18, label: fm.userData?.interactKind || 'village_building' });
+  }
+
+  const tmpBox = new THREE.Box3();
+  for (const t of targets) {
+    t.mesh.updateMatrixWorld(true);
+    tmpBox.setFromObject(t.mesh);
+    if (!isFinite(tmpBox.min.x) || !isFinite(tmpBox.max.x)) continue;
+    const w = tmpBox.max.x - tmpBox.min.x;
+    const d = tmpBox.max.z - tmpBox.min.z;
+    if (w < 0.25 || d < 0.25) continue;
+    const insX = w > 2.6 ? Math.min(t.inset, w * 0.12) : 0;
+    const insZ = d > 2.6 ? Math.min(t.inset, d * 0.12) : 0;
+    worldBoxColliders.push({
+      minX: tmpBox.min.x + insX,
+      maxX: tmpBox.max.x - insX,
+      minZ: tmpBox.min.z + insZ,
+      maxZ: tmpBox.max.z - insZ,
+      label: t.label
+    });
+  }
+}
+
 function resolveRigidCollisions(candidateX, candidateZ) {
-  const playerR = 0.44;
+  const playerR = 0.45;
   let rx = candidateX;
   let rz = candidateZ;
 
@@ -1258,9 +1298,9 @@ function resolveRigidCollisions(candidateX, candidateZ) {
       }
     }
   } else {
-    // STEP 3.1: 4배 대확장 해저 평원(반경 140m, 280m × 280m) 자유 이동 경계!
-    rx = THREE.MathUtils.clamp(rx, -128.0, 128.0);
-    rz = THREE.MathUtils.clamp(rz, -124.0, 120.0);
+    // STEP 5: 5배 대확장 해저 평원(420m × 420m) 자유 이동 경계!
+    rx = THREE.MathUtils.clamp(rx, -195.0, 195.0);
+    rz = THREE.MathUtils.clamp(rz, -190.0, 180.0);
 
     const hasOxygenMask = state.devMode || ((state.oxygenMaskTier || 0) >= 1 && state.avatar?.wearOxygenMask !== false);
     const radFromTree = Math.hypot(rx, rz);
@@ -1284,7 +1324,6 @@ function resolveRigidCollisions(candidateX, candidateZ) {
       const isBlockedStep = (nxtCell?.water && nxtCell.decal !== 'wood_bridge') ||
         (curCell && nxtCell && !nxtCell.water && (nxtCell.h - (curCell.h || 0)) >= 2);
       if (isBlockedStep) {
-        // 절벽 모서리 끼임(Corner Stuck) 방지 축 분리 슬라이딩!
         const gOnlyX = worldToGrid(rx, player.pos.z);
         const cellX = gOnlyX ? state.terrain[gOnlyX.gz]?.[gOnlyX.gx] : null;
         const okX = cellX && !cellX.water && ((cellX.h - (curCell?.h || 0)) < 2);
@@ -1306,17 +1345,9 @@ function resolveRigidCollisions(candidateX, candidateZ) {
 
     const wtLv = state.visitingVillageId ? 5 : (state.worldTree?.level || 0);
     obstacles.push({ x: 0, z: 0, r: wtLv >= 3 ? 2.45 : 1.75 });
-    obstacles.push({ x: STARTER_CABIN_POS.x, z: STARTER_CABIN_POS.z, r: 2.65 });
-    obstacles.push({ x: SEA_SHOP_POS.x, z: SEA_SHOP_POS.z, r: 2.45 });
 
     for (const npc of npcEntities) {
       obstacles.push({ x: npc.mesh.position.x, z: npc.mesh.position.z, r: 0.58 });
-    }
-    if (!state.visitingVillageId) {
-      obstacles.push({ x: SHIPPING_BOX_POS.x, z: SHIPPING_BOX_POS.z, r: 0.92 });
-      for (const stCfg of REFINERY_STATIONS) {
-        obstacles.push({ x: stCfg.pos.x, z: stCfg.pos.z, r: 1.12 });
-      }
     }
     for (const tr of treeEntities) {
       obstacles.push({ x: tr.x, z: tr.z, r: 0.82 });
@@ -1335,11 +1366,51 @@ function resolveRigidCollisions(candidateX, candidateZ) {
     }
   }
 
-  // 2회 이완 패스 + 다중 충돌 시 합성 법선 벡터(Combined Escape Normal) 탈출 로직!
-  for (let pass = 0; pass < 2; pass++) {
+  // STEP 2: 4단계 이완 패스 — 실제 THREE.Box3 건물 AABB 벽면 슬라이딩 & 관통 밀어내기(Push-Out) + 원형 장애물 강체 충돌!
+  let anyBlocked = false;
+  for (let pass = 0; pass < 4; pass++) {
     let hitCount = 0;
     let escNx = 0;
     let escNz = 0;
+
+    // 1) 모든 건물/설비/마을 건물 실제 THREE.Box3 AABB 충돌 + 벽면 슬라이딩
+    if (state.currentZone === 'planet') {
+      for (const box of worldBoxColliders) {
+        const closestX = THREE.MathUtils.clamp(rx, box.minX, box.maxX);
+        const closestZ = THREE.MathUtils.clamp(rz, box.minZ, box.maxZ);
+        const dx = rx - closestX;
+        const dz = rz - closestZ;
+        const dSq = dx * dx + dz * dz;
+
+        if (dSq === 0) {
+          // 중심이 이미 AABB 내부에 들어온 경우 -> 가장 가까운 외벽 법선 방향으로 즉시 밀어내기(Penetration Push-Out)
+          hitCount++;
+          anyBlocked = true;
+          const penLeft = Math.abs(rx - box.minX);
+          const penRight = Math.abs(box.maxX - rx);
+          const penTop = Math.abs(rz - box.minZ);
+          const penBot = Math.abs(box.maxZ - rz);
+          const minPen = Math.min(penLeft, penRight, penTop, penBot);
+          if (minPen === penLeft) { rx = box.minX - playerR - 0.02; escNx -= 1; }
+          else if (minPen === penRight) { rx = box.maxX + playerR + 0.02; escNx += 1; }
+          else if (minPen === penTop) { rz = box.minZ - playerR - 0.02; escNz -= 1; }
+          else { rz = box.maxZ + playerR + 0.02; escNz += 1; }
+        } else if (dSq < playerR * playerR) {
+          hitCount++;
+          anyBlocked = true;
+          const d = Math.sqrt(dSq);
+          const nx = dx / d;
+          const nz = dz / d;
+          const pen = playerR - d + 0.005;
+          rx += nx * pen;
+          rz += nz * pen;
+          escNx += nx;
+          escNz += nz;
+        }
+      }
+    }
+
+    // 2) 원형 장애물(세계수·나무·NPC·장식물) 강체 충돌
     for (const obs of obstacles) {
       const minDist = playerR + obs.r;
       const dx = rx - obs.x;
@@ -1347,6 +1418,7 @@ function resolveRigidCollisions(candidateX, candidateZ) {
       const dSq = dx * dx + dz * dz;
       if (dSq < minDist * minDist) {
         hitCount++;
+        anyBlocked = true;
         const d = Math.sqrt(dSq);
         if (d < 0.0001) {
           rz = obs.z + minDist;
@@ -1365,14 +1437,14 @@ function resolveRigidCollisions(candidateX, candidateZ) {
     if (hitCount >= 2) {
       const nLen = Math.hypot(escNx, escNz);
       if (nLen > 0.001) {
-        rx += (escNx / nLen) * 0.04;
-        rz += (escNz / nLen) * 0.04;
+        rx += (escNx / nLen) * 0.03;
+        rz += (escNz / nLen) * 0.03;
       }
     }
     if (hitCount === 0) break;
   }
 
-  return { x: rx, z: rz, blocked: false };
+  return { x: rx, z: rz, blocked: anyBlocked };
 }
 
 // ==================== STEP 1.2 & STEP 3.2: 원정 포털 왕복 안전 착지 (정확한 지면 Y좌표 & 조명/스카이돔/BGM 즉시 동기화) ====================
@@ -1525,33 +1597,43 @@ function mountUI(hadSave) {
       </div>
 
       <div class="pp-intro-hero-box">
-        <div class="pp-emblem-wrap">
-          <div class="pp-compass-ring"></div>
-          <div class="pp-clam-emblem">${uiArtIcon('pearl_clam', 46)}</div>
-        </div>
-        <div class="pp-intro-badge">${uiArtIcon('sprout_leaf', 15)}<span>따스한 바닷속 산호 마을 이야기</span></div>
-        <h1 class="pp-intro-title">아쿠아리아 : 산호 세계수의 숨결</h1>
-        <p class="pp-intro-sub">작은 산호 새싹을 돌보고, 산소마스크를 써서 햇살섬과 깊은 바다로 나들이를 떠나 보세요</p>
+        <div class="pp-intro-two-col">
+          <div class="pp-intro-col-left">
+            <div class="pp-intro-brand-row">
+              <div class="pp-emblem-wrap">
+                <div class="pp-compass-ring"></div>
+                <div class="pp-clam-emblem">${uiArtIcon('pearl_clam', 42)}</div>
+              </div>
+              <div class="pp-intro-brand-copy">
+                <div class="pp-intro-badge">${uiArtIcon('sprout_leaf', 14)}<span>따스한 바닷속 산호 마을 이야기</span></div>
+                <h1 class="pp-intro-title">아쿠아리아 : 산호 세계수의 숨결</h1>
+              </div>
+            </div>
+            <p class="pp-intro-sub">작은 산호 새싹을 돌보고, 산소마스크를 써서 햇살섬과 깊은 바다로 나들이를 떠나 보세요</p>
 
-        <div class="pp-gender-stage-row" id="pp-title-gender-row">
-          ${genderCardsHtml}
-        </div>
+            <div id="pp-intro-loader-card">
+              <div class="pp-intro-load-row">
+                <span id="pp-intro-load-txt">바닷속 산호 마을을 정성껏 단장하는 중...</span>
+                <span id="pp-intro-load-pct">20%</span>
+              </div>
+              <div class="pp-intro-bar-bg"><div id="pp-intro-load-fill"></div></div>
+            </div>
 
-        <div id="pp-intro-loader-card">
-          <div class="pp-intro-load-row">
-            <span id="pp-intro-load-txt">바닷속 산호 마을을 정성껏 단장하는 중...</span>
-            <span id="pp-intro-load-pct">20%</span>
+            <div id="pp-intro-btn-row" class="hidden">
+              <button type="button" id="pp-btn-new-game" class="pp-intro-cta new-game">${uiArtIcon('sprout_leaf', 18)}<span>새 바다 마을 시작하기</span></button>
+              ${hadSave ? `<button type="button" id="pp-btn-continue-game" class="pp-intro-cta continue-game">${uiArtIcon('pearl_clam', 18)}<span>이어서 하기</span></button>` : ''}
+            </div>
+            <div class="pp-intro-mobile-bar">
+              <button type="button" id="pp-btn-title-qr" class="pp-intro-util-pill">${uiArtIcon('island_globe', 15)}<span>모바일 QR 접속</span></button>
+              <button type="button" id="pp-btn-title-fs" class="pp-intro-util-pill">${uiArtIcon('aqua_compass', 15)}<span>전체화면 전환</span></button>
+            </div>
           </div>
-          <div class="pp-intro-bar-bg"><div id="pp-intro-load-fill"></div></div>
-        </div>
 
-        <div id="pp-intro-btn-row" class="hidden">
-          <button type="button" id="pp-btn-new-game" class="pp-intro-cta new-game">${uiArtIcon('sprout_leaf', 20)}<span>새 바다 마을 시작하기</span></button>
-          ${hadSave ? `<button type="button" id="pp-btn-continue-game" class="pp-intro-cta continue-game">${uiArtIcon('pearl_clam', 20)}<span>이어서 하기</span></button>` : ''}
-        </div>
-        <div class="pp-intro-mobile-bar">
-          <button type="button" id="pp-btn-title-qr" class="pp-intro-util-pill">${uiArtIcon('island_globe', 16)}<span>모바일 QR 접속</span></button>
-          <button type="button" id="pp-btn-title-fs" class="pp-intro-util-pill">${uiArtIcon('aqua_compass', 16)}<span>전체화면 전환</span></button>
+          <div class="pp-intro-col-right">
+            <div class="pp-gender-stage-row" id="pp-title-gender-row">
+              ${genderCardsHtml}
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -2192,30 +2274,27 @@ function rebuildWorld() {
     mountTreeEntity(tr);
   });
 
-  const scoopXs = [-8.0, 0.0, 8.0];
-  scoopXs.forEach((sx, i) => {
-    const id = `scoop_${i}`;
-    const sz = getOrganicShorelineZ(sx) + 1.35;
-    const m = buildSeawaterScoopMarkerMesh(id);
-    m.position.set(sx, -0.22, sz);
-    worldGroup.add(m);
-    resourceNodes.push({ id, kind: 'seawater_scoop', mesh: m, x: sx, z: sz, infinite: true });
-  });
-
   const spawnOrSkipIfRespawning = (spec) => {
     if (pendingRespawns.some((r) => r.zone === 'planet' && r.id === spec.id)) return;
-    const m = spec.kind === 'mineral_vein'
-      ? buildMineralVeinMesh(spec.id, spec.mineralType)
-      : spec.kind === 'sand_spot'
-        ? buildSandMoundMesh(spec.id)
-        : spec.kind === 'wildflower_spot'
-          ? buildWildflowerNodeMesh(spec.id)
-          : buildTwigNodeMesh(spec.id);
-    m.position.set(spec.x, getTerrainHeightWorld(spec.x, spec.z), spec.z);
+    const m = spec.kind === 'seawater_scoop'
+      ? buildSeawaterScoopMarkerMesh(spec.id)
+      : spec.kind === 'mineral_vein'
+        ? buildMineralVeinMesh(spec.id, spec.mineralType)
+        : spec.kind === 'sand_spot'
+          ? buildSandMoundMesh(spec.id)
+          : spec.kind === 'wildflower_spot'
+            ? buildWildflowerNodeMesh(spec.id)
+            : buildTwigNodeMesh(spec.id);
+    const sy = spec.kind === 'seawater_scoop' ? -0.22 : getTerrainHeightWorld(spec.x, spec.z);
+    m.position.set(spec.x, sy, spec.z);
     if (spec.rotY) m.rotation.y = spec.rotY;
     worldGroup.add(m);
-    resourceNodes.push({ ...spec, mesh: m });
+    resourceNodes.push({ ...spec, mesh: m, isCollected: false });
   };
+
+  [-12.0, -6.0, 0.0, 6.0, 12.0].forEach((sx, i) => {
+    spawnOrSkipIfRespawning({ id: `scoop_${i}`, kind: 'seawater_scoop', x: sx, z: getOrganicShorelineZ(sx) + 1.35 });
+  });
 
   [-11.0, -5.8, -1.2, 5.4, 11.2].forEach((sx, i) => {
     spawnOrSkipIfRespawning({ id: `sand_${i}`, kind: 'sand_spot', x: sx, z: getOrganicShorelineZ(sx) - 1.25 });
@@ -2252,6 +2331,9 @@ function rebuildWorld() {
   for (const it of state.planetPlaced) {
     mountPlacedEntry(it);
   }
+
+  // STEP 2: 모든 건물/설비/마을 건물 실제 THREE.Box3 물리 충돌 박스 즉시 구축!
+  rebuildWorldBoxColliders();
 }
 
 function mountCropPlot(plot) {
@@ -3049,9 +3131,12 @@ function returnToMyVillage() {
   showToast('🌺 내 심해 산호 왕국 「아쿠아리아」로 돌아왔어요!');
 }
 
-// ==================== STEP 2.1, 2.3 & STEP 5: 산호 나무 흔들기 · 어종 등급별 반항 텐션 낚시 · 45~90초 탄성 리스폰 채집 ====================
+// ==================== STEP 1, STEP 2.1, 2.3 & STEP 5: 산호 나무 흔들기 · 어종 등급별 반항 텐션 낚시 · 중복 득템 차단 + 35~85초 탄성 리스폰 ====================
 function harvestTreeEntity(tree, forceShakeOnly = false) {
   if (!tree || state.visitingVillageId) return;
+  const now = performance.now();
+  if (now - lastPickupMs < 480) return;
+  lastPickupMs = now;
   const origin = new THREE.Vector3(tree.x, tree.baseY, tree.z);
   const isGold = tree.variant === 'sunlit_gold';
 
@@ -3068,10 +3153,12 @@ function harvestTreeEntity(tree, forceShakeOnly = false) {
       if (fm) fm.visible = false;
       spawnBuoyantPoppingDrop(origin, '#7209B7', false);
       systems.addInv('herb_berry', 1);
-      systems.grantNatureExp(14, '🍇 산호 나무를 흔들어 부력으로 내려온 [심해 소용돌이 열매] +1 수확!');
+      systems.grantNatureExp(14, '');
+      farmGardenNav?.triggerLootShowcase(origin, '🍇', '심해 소용돌이 열매', 1, '#B388EB', false);
     } else {
       systems.addInv('twig', 1);
-      systems.grantNatureExp(8, '🌺 산호 나무를 흔들어 [발광 산호 가지] +1 획득!');
+      systems.grantNatureExp(8, '');
+      farmGardenNav?.triggerLootShowcase(origin, '🌺', '발광 산호 가지', 1, '#FF8FA3', false);
     }
     checkAndTriggerQuestUnlocks();
     return;
@@ -3100,7 +3187,8 @@ function harvestTreeEntity(tree, forceShakeOnly = false) {
 
   systems.addInv('wood', 2);
   state.gatherStats.trees = (state.gatherStats.trees || 0) + 1;
-  systems.grantNatureExp(18, '해초 통나무 두 개를 얻었어요! 조개 목공 작업대에서 산호 나무판으로 다듬어 보세요.');
+  systems.grantNatureExp(18, '');
+  farmGardenNav?.triggerLootShowcase(origin, '🪵', '해초 통나무', 2, '#52B788', false);
   checkAndTriggerQuestUnlocks();
 }
 
@@ -3185,7 +3273,8 @@ function completeHoldTensionFishingCatch() {
   const gradeTag = grade === 'legendary' ? '👑 전설 월척!' : grade === 'rare' ? '✨ 희귀 발광어!' : '🎣 포획 성공!';
   const fishLuka = grade === 'legendary' ? 12 : grade === 'rare' ? 5 : 2;
   state.lukaEnergy = (state.lukaEnergy || 0) + fishLuka;
-  systems.grantNatureExp(grade === 'legendary' ? 52 : grade === 'rare' ? 36 : 24, `${gradeTag} [${meta.name}] (+${meta.sellPrice} G · 루카 +${fishLuka})`);
+  systems.grantNatureExp(grade === 'legendary' ? 52 : grade === 'rare' ? 36 : 24, '');
+  farmGardenNav?.triggerLootShowcase(player.pos, meta.icon || '🐟', meta.name, 1, grade === 'legendary' ? '#FFE66D' : '#48CAE4', grade !== 'common');
   petitFeatures?.triggerTrophyCloseup(`${gradeTag} [${meta.name}]을(를) 낚아 올렸어요!`, '✨ 바다 도감 해금!');
   checkAndTriggerQuestUnlocks();
 }
@@ -3203,6 +3292,7 @@ function harvestSinglePlot(plot) {
   spawnBurst(plotPos, '#48CAE4', 18);
   spawnShockwaveRing(plotPos, '#90F1EF', 0.3, 2.2, 0.68, 0.08);
   farmGardenNav?.trigger3DHarvestVFX('crop', plotPos, { colorHex: cfg.color || '#EF476F' });
+  farmGardenNav?.triggerLootShowcase(plotPos, cfg.icon || '🍓', cfg.matureName || cfg.name, 1, cfg.color || '#EF476F', false);
 
   plot.cropId = null;
   plot.watered = false;
@@ -3211,11 +3301,11 @@ function harvestSinglePlot(plot) {
   mountCropPlot(plot);
 
   state.lukaEnergy = (state.lukaEnergy || 0) + 3;
-  systems.grantNatureExp(26, `🌾 '${cfg.matureName}' 수확 완료! (+루카 3 · 시세판 판매 가능!)`);
+  systems.grantNatureExp(26, '');
   checkAndTriggerQuestUnlocks();
 }
 
-// 맨손 시작 상태에서도 언제나 해류 물가에서 원수를 뜰 수 있음!
+// 맨손 시작 상태에서도 해류 물가에서 원수를 뜰 수 있음! (STEP 1: 플로팅 + 3D 중앙 쇼케이스!)
 function scoopSeawaterAtBeach(targetPos) {
   if (state.visitingVillageId) return;
   if (isToolUnlocked('watering')) selectQuickTool('watering', true);
@@ -3228,30 +3318,43 @@ function scoopSeawaterAtBeach(targetPos) {
   systems.addInv('brine_water', 1);
   systems.addInv('seaweed', 1);
   state.gatherStats.brine = (state.gatherStats.brine || 0) + 1;
-  systems.grantNatureExp(12, '🌊 해류 물가에서 [심해 원수] +1 채수! (원수2 + 모래1 + 산호가지1 ➔ 해수 정제기 여과)');
+  systems.grantNatureExp(12, '');
+  farmGardenNav?.triggerLootShowcase(targetPos, '💧', '심해 원수', 1, '#48CAE4', false);
   checkAndTriggerQuestUnlocks();
 }
 
 function collectResourceNode(node, idx) {
   if (state.visitingVillageId) return;
-  if (node.kind === 'seawater_scoop') {
-    scoopSeawaterAtBeach(node.mesh.position);
-    return;
-  }
-
-  player.facingYaw = Math.atan2(node.x - player.pos.x, node.z - player.pos.z);
+  // STEP 1.3: 한 자리 중복 득템 100% 차단 (500ms 디바운스 + isCollected 즉시 잠금!)
+  if (!node || node.isCollected || !node.mesh || !node.mesh.visible) return;
+  const now = performance.now();
+  if (now - lastPickupMs < 480) return;
+  lastPickupMs = now;
 
   const skyRares = ['solar_amber_crystal', 'windbird_golden_feather', 'solar_devil_fruit'];
   const abyssRares = ['kraken_black_pearl', 'leviathan_glow_scale', 'abyss_magma_crystal'];
 
+  // 곡괭이 미해금 광맥이면 노드를 잠그지 않고 안내 후 반환
   if (node.kind === 'mineral_vein') {
-    const oreId = node.mineralType || 'raw_star_ore';
-    const isExpeditionRare = skyRares.includes(oreId) || abyssRares.includes(oreId);
-
-    if (!isExpeditionRare && !isToolUnlocked('pickaxe')) {
+    const oreIdCheck = node.mineralType || 'raw_star_ore';
+    const isExpRare = skyRares.includes(oreIdCheck) || abyssRares.includes(oreIdCheck);
+    if (!isExpRare && !isToolUnlocked('pickaxe')) {
       showToast('보석 바위는 첫 해초 텃밭 이야기를 마치고 받는 진주 곡괭이로 캘 수 있어요!');
       return;
     }
+  }
+
+  // 0.001초 동기 잠금 & 메쉬 즉시 비가시화 (연타 중복 채집 물리적 불가능!)
+  node.isCollected = true;
+  node.mesh.visible = false;
+  const nodePos = node.mesh.position.clone();
+  player.facingYaw = Math.atan2(node.x - player.pos.x, node.z - player.pos.z);
+
+  if (node.kind === 'seawater_scoop') {
+    scoopSeawaterAtBeach(nodePos);
+  } else if (node.kind === 'mineral_vein') {
+    const oreId = node.mineralType || 'raw_star_ore';
+    const isExpeditionRare = skyRares.includes(oreId) || abyssRares.includes(oreId);
 
     deductActionOxygen();
     if (isToolUnlocked('pickaxe')) {
@@ -3269,49 +3372,59 @@ function collectResourceNode(node, idx) {
 
     if (skyRares.includes(oreId)) {
       state.gatherStats.skyIslandGathered = (state.gatherStats.skyIslandGathered || 0) + 1;
-      systems.grantNatureExp(42, `🏝️ 햇살 부유섬 희귀 재료 ${meta.icon}[${meta.name}] 획득! (산소 잔량 확인!)`);
+      systems.grantNatureExp(42, '');
     } else if (abyssRares.includes(oreId)) {
       state.gatherStats.abyssGathered = (state.gatherStats.abyssGathered || 0) + 1;
-      systems.grantNatureExp(52, `🌋 초심해 해구 전설 재료 ${meta.icon}[${meta.name}] 획득!`);
+      systems.grantNatureExp(52, '');
     } else {
-      systems.grantNatureExp(24, `⛏️ 채광 성공! ${meta.icon}[${meta.name}] 획득!`);
+      systems.grantNatureExp(24, '');
     }
-    spawnCrystalMineShatterVFX(node.mesh.position, meta.hex);
-    farmGardenNav?.trigger3DHarvestVFX('mine', node.mesh.position, { colorHex: meta.hex });
+    spawnCrystalMineShatterVFX(nodePos, meta.hex);
+    farmGardenNav?.trigger3DHarvestVFX('mine', nodePos, { colorHex: meta.hex });
+    farmGardenNav?.triggerLootShowcase(nodePos, meta.icon || '💎', meta.name, 1, meta.hex || '#FFE66D', isExpeditionRare);
   } else if (node.kind === 'sand_spot') {
     selectQuickTool('hand', true);
     triggerPlayerAction('pickup_celebrate', 0.78);
     systems.addInv('fine_sand', 1);
     systems.addInv('star_shell', 1);
     state.gatherStats.sand = (state.gatherStats.sand || 0) + 1;
-    spawnBurst(node.mesh.position, '#F4D35E', 14);
-    systems.grantNatureExp(10, '🏖️ 해변에서 [진주 고운 모래] & [무지개 진주조개] 채집!');
+    spawnBurst(nodePos, '#F4D35E', 14);
+    systems.grantNatureExp(10, '');
+    farmGardenNav?.triggerLootShowcase(nodePos, '🐚', '진주 모래 & 조개', 1, '#F4D35E', false);
   } else if (node.kind === 'wildflower_spot') {
     selectQuickTool('hand', true);
     triggerPlayerAction('pickup_celebrate', 0.78);
     systems.addInv('wildflower', 1);
     systems.addInv('clover', 1);
     state.gatherStats.wildflowers = (state.gatherStats.wildflowers || 0) + 1;
-    spawnBurst(node.mesh.position, '#90F1EF', 14);
-    farmGardenNav?.trigger3DHarvestVFX('petal', node.mesh.position, { colorHex: '#90F1EF', emiHex: '#FF8FA3' });
-    systems.grantNatureExp(10, '🌸 영롱한 [유리 말미잘 꽃] +1 채집!');
+    spawnBurst(nodePos, '#90F1EF', 14);
+    farmGardenNav?.trigger3DHarvestVFX('petal', nodePos, { colorHex: '#90F1EF', emiHex: '#FF8FA3' });
+    systems.grantNatureExp(10, '');
+    farmGardenNav?.triggerLootShowcase(nodePos, '🌸', '유리 말미잘 꽃', 1, '#90F1EF', false);
   } else {
     selectQuickTool('hand', true);
     triggerPlayerAction('pickup_celebrate', 0.78);
     systems.addInv('twig', 1);
     state.gatherStats.twigs = (state.gatherStats.twigs || 0) + 1;
-    spawnBurst(node.mesh.position, '#FF8FA3', 14);
-    systems.grantNatureExp(10, '🌺 여과·제재용 [발광 산호 가지] +1 채집!');
+    spawnBurst(nodePos, '#FF8FA3', 14);
+    systems.grantNatureExp(10, '');
+    farmGardenNav?.triggerLootShowcase(nodePos, '🌺', '발광 산호 가지', 1, '#FF8FA3', false);
   }
 
-  // ==================== STEP 2.1: 45초 ~ 90초 스마트 자원 리스폰 큐 등록 (존 이동 시에도 유실 제로!) ====================
+  // ==================== STEP 1.3 & 2.1: 35~85초 스마트 자원 리스폰 큐 등록 (심해 원수 포함 중복 채집 100% 차단!) ====================
   const respawnZone = state.currentZone;
   const isRareNode = node.kind === 'mineral_vein';
-  const delaySec = isRareNode ? (55 + Math.random() * 30) : (45 + Math.random() * 25);
+  const delaySec = node.kind === 'seawater_scoop'
+    ? (35 + Math.random() * 15)
+    : isRareNode
+      ? (55 + Math.random() * 25)
+      : (40 + Math.random() * 20);
 
   worldGroup.remove(node.mesh);
-  const snap = { ...node, mesh: null };
-  resourceNodes.splice(idx, 1);
+  const snap = { ...node, mesh: null, isCollected: false };
+  const liveIdx = resourceNodes.indexOf(node);
+  if (liveIdx >= 0) resourceNodes.splice(liveIdx, 1);
+  else if (typeof idx === 'number' && idx >= 0 && idx < resourceNodes.length) resourceNodes.splice(idx, 1);
   pendingRespawns.push({
     zone: respawnZone,
     id: snap.id,
@@ -3427,11 +3540,10 @@ function handleContextInteraction(explicitTarget = null) {
   } else if (kind === 'station_purifier' || kind === 'station_compost' || kind === 'station_workbench') {
     systems.openSubAppModal(kind);
   } else if (kind === 'seawater_scoop') {
-    const sz = getOrganicShorelineZ(player.pos.x) + 1.2;
-    const p = target.position?.lengthSq() > 0.1 && target.position.z < 50
-      ? target.position
-      : new THREE.Vector3(player.pos.x, -0.22, sz);
-    scoopSeawaterAtBeach(p);
+    const sIdx = resourceNodes.findIndex((n) => n.kind === 'seawater_scoop' && !n.isCollected && n.mesh?.visible && (n.mesh === target || Math.hypot(n.x - player.pos.x, n.z - player.pos.z) < 4.5));
+    if (sIdx >= 0) {
+      collectResourceNode(resourceNodes[sIdx], sIdx);
+    }
   } else if (kind === 'shipping_box') {
     player.facingYaw = Math.atan2(SHIPPING_BOX_POS.x - player.pos.x, SHIPPING_BOX_POS.z - player.pos.z);
     triggerPlayerAction('pickup_celebrate', 0.72);
@@ -4316,6 +4428,7 @@ function tickPrompt() {
       consider(ag.mesh, ag.x, 1.2, ag.z, '산소 간헐천', 'air_geyser', null, 4.2);
     }
     for (const n of resourceNodes) {
+      if (n.isCollected || !n.mesh?.visible) continue;
       const meta = systems.getMatMeta(n.mineralType);
       consider(n.mesh, n.x, getTerrainHeightWorld(n.x, n.z) + 0.8, n.z, `${meta.name}`, 'mineral_vein', null, 2.2);
     }
@@ -4325,6 +4438,7 @@ function tickPrompt() {
       consider(ag.mesh, ag.x, 1.2, ag.z, '산소 간헐천', 'air_geyser', null, 4.2);
     }
     for (const n of resourceNodes) {
+      if (n.isCollected || !n.mesh?.visible) continue;
       const meta = systems.getMatMeta(n.mineralType);
       consider(n.mesh, n.x, 0.8, n.z, `${meta.name}`, 'mineral_vein', null, 2.2);
     }
@@ -4389,6 +4503,7 @@ function tickPrompt() {
       consider(tr.mesh, tr.x, tr.baseY + 1.8, tr.z, '산호 나무', 'tree_spot', tr, 3.4);
     }
     for (const n of resourceNodes) {
+      if (n.isCollected || !n.mesh?.visible) continue;
       const ny = n.kind === 'seawater_scoop' ? -0.15 : getTerrainHeightWorld(n.x, n.z);
       const lbl = n.kind === 'seawater_scoop'
         ? '심해 원수'
@@ -5875,18 +5990,20 @@ function animate(now) {
       pendingRespawns.splice(i, 1);
       if (state.currentZone === item.zone && worldGroup && !state.visitingVillageId) {
         const snap = item.snap;
-        const m = snap.kind === 'mineral_vein'
-          ? buildMineralVeinMesh(snap.id, snap.mineralType)
-          : snap.kind === 'sand_spot'
-            ? buildSandMoundMesh(snap.id)
-            : snap.kind === 'wildflower_spot'
-              ? buildWildflowerNodeMesh(snap.id)
-              : buildTwigNodeMesh(snap.id);
-        const ry = getTerrainHeightWorld(snap.x, snap.z);
+        const m = snap.kind === 'seawater_scoop'
+          ? buildSeawaterScoopMarkerMesh(snap.id)
+          : snap.kind === 'mineral_vein'
+            ? buildMineralVeinMesh(snap.id, snap.mineralType)
+            : snap.kind === 'sand_spot'
+              ? buildSandMoundMesh(snap.id)
+              : snap.kind === 'wildflower_spot'
+                ? buildWildflowerNodeMesh(snap.id)
+                : buildTwigNodeMesh(snap.id);
+        const ry = snap.kind === 'seawater_scoop' ? -0.22 : getTerrainHeightWorld(snap.x, snap.z);
         m.position.set(snap.x, ry, snap.z);
         m.scale.setScalar(0.001);
         worldGroup.add(m);
-        resourceNodes.push({ ...snap, mesh: m });
+        resourceNodes.push({ ...snap, mesh: m, isCollected: false });
         spawnShockwaveRing(new THREE.Vector3(snap.x, ry, snap.z), '#80FFDB', 0.2, 1.9, 0.70, 0.08);
         elasticRespawnList.push({ mesh: m, age: 0, duration: 0.58 });
       }
@@ -6607,6 +6724,9 @@ function bootstrap() {
     fishEntities,
     cropMeshes,
     getResourceNodes: () => resourceNodes,
+    getWorldBoxColliders: () => worldBoxColliders,
+    farmGardenNav,
+    petitFeatures,
     getWorldTreeMesh: () => worldTreeMesh,
     getQuestNavRig: () => questNavRig,
     getSeaShopMesh: () => seaShopMesh,

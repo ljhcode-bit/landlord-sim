@@ -125,6 +125,32 @@ export const PETIT_UPDATE_GLB_SPECS = [
     outPath: 'assets/models/ux_props/npc_saphir_lynx.glb',
     heightMeters: 1.55,
     prompt: 'cute stylized 3D adventurer lynx villager character Saphir wearing a turquoise explorer scarf and fishing hat, Petit Planet chibi animal villager'
+  },
+
+  // 4. ⛰️ 유기적 해저 절벽 & 산호 테라스 언덕 4종 (assets/models/terrain/)
+  {
+    key: 'terrain_coral_cliff_wall',
+    outPath: 'assets/models/terrain/terrain_coral_cliff_wall.glb',
+    heightMeters: 3.6,
+    prompt: 'stylized 3D organic layered sandstone and pastel coral cliff wall with smooth rounded mossy turquoise overhang cap, Petit Planet cozy terrain rock'
+  },
+  {
+    key: 'terrain_terrace_hill_slope',
+    outPath: 'assets/models/terrain/terrain_terrace_hill_slope.glb',
+    heightMeters: 2.8,
+    prompt: 'stylized 3D gentle terraced hill slope with carved sandstone stepping stairs and soft aqua sea moss edges, cozy game terrain ramp'
+  },
+  {
+    key: 'terrain_layered_plateau',
+    outPath: 'assets/models/terrain/terrain_layered_plateau.glb',
+    heightMeters: 4.0,
+    prompt: 'stylized 3D natural layered pearl sandstone plateau hill with smooth beveled grassy top and warm pebbles, cozy fantasy island terrain'
+  },
+  {
+    key: 'terrain_arch_rock_bridge',
+    outPath: 'assets/models/terrain/terrain_arch_rock_bridge.glb',
+    heightMeters: 3.4,
+    prompt: 'stylized 3D natural curved coral stone arch bridge decorated with glowing sea moss and star shells, cozy underwater fantasy terrain'
   }
 ];
 

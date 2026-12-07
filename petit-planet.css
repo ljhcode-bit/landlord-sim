@@ -4667,3 +4667,467 @@ img.pp-postage-3d-cv {
   white-space: nowrap !important;
   flex-shrink: 0 !important;
 }
+
+/* ==========================================================================
+   STEP 1, STEP 4, STEP 7, STEP 8 (v24):
+   1) 캐릭터/아이템 위 플로팅 득템 알약 + 화면 중앙 3D 아이템 클로즈업 스포트라이트 & 가방 젤리 바운스
+   4) 네이티브 <select> 100% 금지 -> 크림베이지 스티치 3D 그림카드 꽃 선택 트레이 (72×84px)
+   7) 화원 자동 안내창 폐지 -> 26px 초소형 [💡 TIP] 알약 버튼
+   8) 모바일 가로 2컬럼 타이틀 화면(1fr 1.15fr) + 첫 화면 무스크롤 flex-start 모달 정렬
+   ========================================================================== */
+
+/* STEP 1: 캐릭터/아이템 위 3D 투영 플로팅 득템 알약 */
+#pp-float-loot-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 82;
+  overflow: hidden;
+}
+.pp-float-loot-badge {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, rgba(16, 46, 68, 0.90), rgba(18, 72, 92, 0.88));
+  border: 1.5px solid rgba(144, 241, 239, 0.85);
+  box-shadow: 0 6px 18px rgba(4, 22, 36, 0.42), 0 0 12px rgba(114, 239, 221, 0.35);
+  color: #FFFDF8;
+  font-family: 'Cafe24Ssurround', 'Jua', sans-serif;
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+  will-change: transform, opacity, left, top;
+}
+.pp-float-loot-badge .ico {
+  font-size: 16px;
+  line-height: 1;
+}
+.pp-float-loot-badge b {
+  color: #FFE66D;
+  margin-left: 2px;
+}
+.pp-float-loot-badge.is-rare {
+  background: linear-gradient(135deg, rgba(84, 34, 128, 0.94), rgba(199, 125, 255, 0.90));
+  border-color: #FFE66D;
+  box-shadow: 0 8px 24px rgba(114, 9, 183, 0.55), 0 0 18px rgba(255, 230, 109, 0.65);
+  font-size: 14px;
+}
+
+/* STEP 1: 화면 중앙 상단 3D 아이템 클로즈업 스포트라이트 + 황금-아쿠아 선버스트 링 + 가방 흡수 */
+#pp-loot-spotlight {
+  position: absolute;
+  left: 50%;
+  top: 33%;
+  width: 118px;
+  height: 118px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 86;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  will-change: left, top, transform, opacity;
+}
+#pp-loot-spotlight.hidden {
+  display: none !important;
+}
+.pp-loot-sunburst {
+  position: absolute;
+  inset: -12px;
+  border-radius: 50%;
+  background: repeating-conic-gradient(
+    from 0deg,
+    rgba(255, 230, 109, 0.62) 0deg 14deg,
+    rgba(114, 239, 221, 0.12) 14deg 30deg
+  );
+  -webkit-mask-image: radial-gradient(circle, rgba(0, 0, 0, 1) 25%, rgba(0, 0, 0, 0) 70%);
+  mask-image: radial-gradient(circle, rgba(0, 0, 0, 1) 25%, rgba(0, 0, 0, 0) 70%);
+  animation: ppSunburstSpin 3.2s linear infinite;
+}
+#pp-loot-spotlight.is-rare .pp-loot-sunburst {
+  background: repeating-conic-gradient(
+    from 0deg,
+    rgba(255, 230, 109, 0.85) 0deg 15deg,
+    rgba(255, 143, 163, 0.35) 15deg 30deg
+  );
+}
+@keyframes ppSunburstSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+.pp-loot-sparkles {
+  position: absolute;
+  inset: -6px;
+  pointer-events: none;
+}
+.pp-loot-sparkles span {
+  position: absolute;
+  color: #FFE66D;
+  font-size: 14px;
+  text-shadow: 0 0 8px rgba(255, 230, 109, 0.9);
+  animation: ppSparkleTwinkle 0.65s ease-in-out infinite alternate;
+}
+.pp-loot-sparkles span:nth-child(1) { top: 4px; left: 10px; }
+.pp-loot-sparkles span:nth-child(2) { top: 8px; right: 6px; animation-delay: 0.2s; }
+.pp-loot-sparkles span:nth-child(3) { bottom: 20px; left: 6px; animation-delay: 0.35s; }
+.pp-loot-sparkles span:nth-child(4) { bottom: 18px; right: 10px; animation-delay: 0.5s; }
+@keyframes ppSparkleTwinkle {
+  from { transform: scale(0.75); opacity: 0.55; }
+  to { transform: scale(1.25); opacity: 1; }
+}
+.pp-loot-orb {
+  position: relative;
+  width: 78px;
+  height: 78px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 28%, #FFFFFF 0%, var(--loot-accent, #72EFDD) 62%, rgba(16, 48, 72, 0.92) 100%);
+  border: 3px solid #FFFDF8;
+  box-shadow: 0 10px 26px rgba(4, 24, 42, 0.45), inset 0 4px 10px rgba(255, 255, 255, 0.72);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2;
+}
+#pp-loot-orb-icon {
+  font-size: 38px;
+  line-height: 1;
+  filter: drop-shadow(0 3px 6px rgba(6, 22, 38, 0.4));
+}
+.pp-loot-caption {
+  position: relative;
+  z-index: 3;
+  margin-top: 4px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgba(14, 38, 56, 0.88);
+  border: 1.5px solid #FFE66D;
+  color: #FFFDF8;
+  font-family: 'Cafe24Ssurround', 'Jua', sans-serif;
+  font-size: 11.5px;
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: 0 3px 10px rgba(4, 18, 32, 0.4);
+}
+@keyframes ppBagJellyPop {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.28) rotate(-6deg); }
+  65% { transform: scale(0.92) rotate(4deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+#pp-top-bag.bag-jelly-pop {
+  animation: ppBagJellyPop 0.38s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* STEP 7: 화원 근처 초소형 26px [💡 TIP] 알약 버튼 (조이스틱과 0px 겹침 — 하단 중앙 고정!) */
+#pp-garden-tip-pill {
+  position: absolute;
+  bottom: calc(max(12px, env(safe-area-inset-bottom)) + 10px);
+  left: 50%;
+  transform: translateX(-50%);
+  height: 26px;
+  min-height: 26px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1.5px solid #FFFDF8;
+  background: rgba(251, 244, 230, 0.92);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  color: #4A3B32;
+  font-family: 'Cafe24Ssurround', 'Jua', sans-serif;
+  font-size: 11px;
+  font-weight: 800;
+  box-shadow: 0 4px 12px rgba(8, 28, 44, 0.28);
+  pointer-events: auto;
+  cursor: pointer;
+  z-index: 75;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+#pp-garden-tip-pill.hidden,
+#game-container.pp-field-hud-hidden #pp-garden-tip-pill {
+  display: none !important;
+}
+
+/* STEP 4 & 7: 커스텀 크림베이지 스티치 3D 그림카드 꽃 선택 트레이 (72×84px, <select> 0%) */
+#pp-garden-guide-bar {
+  bottom: calc(max(10px, env(safe-area-inset-bottom)) + 54px) !important;
+  max-width: min(92vw, 540px) !important;
+  width: min(92vw, 540px) !important;
+  padding: 9px 12px !important;
+  border-radius: 20px !important;
+  background: rgba(251, 245, 232, 0.95) !important;
+  border: 2.5px solid #FFFDF8 !important;
+  outline: 1.5px dashed #D5C0A2 !important;
+  outline-offset: -5px !important;
+  box-shadow: 0 10px 28px rgba(8, 28, 44, 0.36) !important;
+  z-index: 72 !important;
+}
+.pp-gg-head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.pp-gg-head .pp-gg-text {
+  text-align: left;
+  font-size: 11px !important;
+  color: #4A3B32;
+  flex: 1;
+}
+.pp-gg-head-btns {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+#pp-garden-guide-close {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1.5px solid #D4BFA2;
+  background: #FFFDF8;
+  color: #5E4838;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.pp-flower-card-tray {
+  width: 100%;
+  display: flex;
+  align-items: stretch;
+  gap: 7px;
+  overflow-x: auto;
+  padding: 3px 2px 2px;
+  scrollbar-width: thin;
+}
+.pp-flower-card {
+  width: 72px;
+  min-width: 72px;
+  height: 84px;
+  flex-shrink: 0;
+  border-radius: 14px;
+  border: 2px solid #E3D1B8;
+  background: #FFFDF8;
+  box-shadow: 0 3px 0 #DFCBB0;
+  padding: 5px 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  color: #4A3B32;
+  transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+.pp-flower-card:active {
+  transform: translateY(2px);
+}
+.pp-flower-card.active {
+  border-color: #F4A261;
+  background: linear-gradient(180deg, #FFFDF5, #FFF1D6);
+  box-shadow: 0 3px 0 #E09F3E, 0 0 10px rgba(244, 162, 97, 0.45);
+}
+.pp-fc-badge {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 2px solid #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 19px;
+}
+.pp-fc-name {
+  font-size: 9.5px;
+  font-weight: 800;
+  line-height: 1.15;
+  text-align: center;
+  word-break: keep-all;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.pp-fc-tag {
+  font-size: 8.5px;
+  font-weight: 800;
+  color: #0077B6;
+}
+.pp-flower-card.active .pp-fc-tag {
+  color: #D96B27;
+}
+
+/* STEP 8.1: 2컬럼 가로형 타이틀 화면 (1fr 1.15fr — 모바일 Chrome 주소창 포함해도 상하 0px 잘림!) */
+.pp-intro-hero-box {
+  width: min(94vw, 820px) !important;
+  max-width: min(94vw, 820px) !important;
+  padding: 16px 20px !important;
+  transform: none !important;
+}
+.pp-intro-two-col {
+  display: grid;
+  grid-template-columns: 1fr 1.15fr;
+  gap: 16px;
+  align-items: center;
+  width: 100%;
+}
+.pp-intro-col-left {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  gap: 7px;
+}
+.pp-intro-brand-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.pp-intro-brand-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+}
+.pp-intro-col-left .pp-intro-title {
+  margin: 0 !important;
+  text-align: left !important;
+  font-size: clamp(16px, 2.5vw, 24px) !important;
+  line-height: 1.2 !important;
+}
+.pp-intro-col-left .pp-intro-sub {
+  margin: 0 !important;
+  text-align: left !important;
+  font-size: clamp(11px, 1.45vw, 13px) !important;
+  line-height: 1.38 !important;
+}
+.pp-intro-col-left #pp-intro-loader-card,
+.pp-intro-col-left #pp-intro-btn-row {
+  width: 100%;
+  justify-content: flex-start !important;
+  margin-top: 2px !important;
+}
+.pp-intro-col-left .pp-intro-mobile-bar {
+  justify-content: flex-start !important;
+  margin-top: 2px !important;
+}
+.pp-intro-col-right {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.pp-intro-col-right .pp-gender-stage-row {
+  margin: 0 !important;
+  width: 100%;
+  justify-content: center;
+}
+
+@media (max-height: 460px) and (orientation: landscape), (max-width: 930px) and (max-height: 460px) {
+  #pp-intro-overlay {
+    padding: max(6px, env(safe-area-inset-top)) 10px max(6px, env(safe-area-inset-bottom)) !important;
+    align-items: center !important;
+  }
+  .pp-intro-hero-box {
+    padding: 10px 14px !important;
+    border-radius: 22px !important;
+    max-height: 94dvh !important;
+    overflow: hidden !important;
+  }
+  .pp-intro-two-col {
+    grid-template-columns: 1fr 1.15fr !important;
+    gap: 10px !important;
+  }
+  .pp-intro-col-left {
+    gap: 4px !important;
+  }
+  .pp-intro-col-left .pp-emblem-wrap,
+  .pp-intro-col-left .pp-compass-ring {
+    width: 40px !important;
+    height: 40px !important;
+  }
+  .pp-intro-col-left .pp-clam-emblem {
+    width: 30px !important;
+    height: 30px !important;
+  }
+  .pp-intro-col-left .pp-intro-badge {
+    font-size: 9.5px !important;
+    padding: 2px 8px !important;
+  }
+  .pp-intro-col-left .pp-intro-title {
+    font-size: 16px !important;
+  }
+  .pp-intro-col-left .pp-intro-sub {
+    font-size: 10.5px !important;
+    line-height: 1.3 !important;
+  }
+  .pp-intro-col-left .pp-intro-cta {
+    padding: 7px 12px !important;
+    min-height: 34px !important;
+    font-size: 12px !important;
+  }
+  .pp-intro-col-left .pp-intro-util-pill {
+    padding: 4px 10px !important;
+    min-height: 28px !important;
+    font-size: 10.5px !important;
+  }
+  .pp-intro-col-right .pp-gender-stage-row {
+    gap: 8px !important;
+  }
+  .pp-intro-col-right .pp-gender-card {
+    padding: 7px 8px !important;
+    border-radius: 16px !important;
+  }
+  .pp-intro-col-right .pp-3d-slot-wrap {
+    height: 104px !important;
+  }
+}
+
+/* STEP 8.2: 모든 모달 첫 화면 무스크롤 상단 정렬(flex-start) — 상단 제목 잘림 0px! */
+.pp-modal-backdrop,
+#pp-lumiphone-overlay,
+#pp-breed-codex-modal {
+  align-items: flex-start !important;
+  justify-content: center !important;
+  padding-top: max(8px, env(safe-area-inset-top)) !important;
+  padding-bottom: max(8px, env(safe-area-inset-bottom)) !important;
+  overflow-y: auto !important;
+}
+.pp-modal-panel {
+  margin-top: 0 !important;
+  max-height: calc(100dvh - max(16px, env(safe-area-inset-top) + env(safe-area-inset-bottom))) !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+.pp-modal-head {
+  padding: 9px 14px !important;
+  flex-shrink: 0 !important;
+}
+.pp-modal-body {
+  padding: 10px 14px !important;
+  overflow-y: auto !important;
+  flex: 1 1 auto !important;
+}
+@media (max-height: 460px) {
+  .pp-modal-head {
+    padding: 6px 12px !important;
+  }
+  .pp-modal-title {
+    font-size: 14px !important;
+  }
+  .pp-modal-body {
+    padding: 8px 12px !important;
+  }
+  .pp-jumbo-grid {
+    gap: 8px !important;
+  }
+  .pp-jumbo-card {
+    padding: 8px 10px !important;
+    gap: 4px !important;
+  }
+}

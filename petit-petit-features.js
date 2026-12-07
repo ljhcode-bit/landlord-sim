@@ -390,6 +390,132 @@ export function buildKalimbaStageMesh() {
   return g;
 }
 
+// ==================== STEP 5.2: 쁘띠 플래닛 스타일 마을 핵심 건물 7종 3D 빌더 ====================
+export function buildAquaMuseumMesh() {
+  const g = new THREE.Group();
+  g.userData = { interactKind: 'village_museum', solidBuilding: true, padHalf: 0.2 };
+  const cream = mat('#FFF8EE', 0.52, 0.05);
+  const trim = mat('#E2D2B8', 0.60, 0.04);
+  const domeGlass = mat('#48CAE4', 0.14, 0.25, '#72EFDD', 0.42, 0.86);
+  const gold = mat('#FFE66D', 0.25, 0.48, '#F4D35E', 0.35);
+  const doorMat = mat('#2B5876', 0.45, 0.12, '#72EFDD', 0.22);
+
+  // 기단 & 본관
+  addM(g, _box, trim, 0, 0.32, 0, 0, 0, 0, 7.6, 0.64, 6.2);
+  addM(g, _box, cream, 0, 2.15, -0.1, 0, 0, 0, 6.8, 3.1, 5.2);
+  // 전면 아치 기둥 4개
+  for (const cx of [-2.4, -1.0, 1.0, 2.4]) {
+    addM(g, _cyl, cream, cx, 2.1, 2.7, 0, 0, 0, 0.42, 3.0, 0.42);
+    addM(g, _box, gold, cx, 3.62, 2.7, 0, 0, 0, 0.56, 0.22, 0.56);
+  }
+  // 상단 박공 지붕 & 영롱한 아쿠아 글래스 돔
+  addM(g, _box, trim, 0, 3.85, 0.2, 0, 0, 0, 7.2, 0.36, 5.8);
+  addM(g, _sphere, domeGlass, 0, 4.15, -0.1, 0, 0, 0, 4.6, 3.8, 4.4);
+  addM(g, _torus, gold, 0, 4.15, -0.1, Math.PI / 2, 0, 0, 4.65, 4.65, 0.28);
+  addM(g, _oct, gold, 0, 6.25, -0.1, 0, 0, 0, 0.62, 0.82, 0.62);
+  // 출입구 & 빛나는 창문
+  addM(g, _box, doorMat, 0, 1.65, 2.54, 0, 0, 0, 1.45, 2.1, 0.18);
+  addM(g, _sphere, gold, 0, 3.05, 2.72, 0, 0, 0, 0.55, 0.55, 0.16);
+  return g;
+}
+
+export function buildStarlightCafeMesh() {
+  const g = new THREE.Group();
+  g.userData = { interactKind: 'village_cafe', solidBuilding: true, padHalf: 0.2 };
+  const wall = mat('#FFF4E6', 0.56, 0.04);
+  const wood = mat('#B07D52', 0.68, 0.04);
+  const pink = mat('#FF8FA3', 0.42, 0.06, '#FF8FA3', 0.16);
+  const mint = mat('#72EFDD', 0.38, 0.08, '#48CAE4', 0.22);
+  const glow = mat('#FFE66D', 0.22, 0.2, '#FFE66D', 0.68);
+
+  // 우드 테라스 데크 & 카페 본체
+  addM(g, _box, wood, 0, 0.18, 0.4, 0, 0, 0, 7.2, 0.36, 6.4);
+  addM(g, _box, wall, 0, 1.85, -0.6, 0, 0, 0, 5.8, 3.0, 4.0);
+  // 파스텔 라벤더-핑크 지붕 + 줄무늬 차양(Awning)
+  addM(g, _cone, pink, 0, 4.15, -0.6, 0, Math.PI * 0.25, 0, 7.6, 1.85, 5.6);
+  for (let i = 0; i < 6; i++) {
+    const ax = -2.25 + i * 0.9;
+    addM(g, _box, i % 2 === 0 ? pink : mint, ax, 2.62, 1.82, 0.28, 0, 0, 0.88, 0.18, 1.35);
+  }
+  // 커피 카운터 창 & 거대 커피컵 간판
+  addM(g, _box, glow, 0, 1.85, 1.44, 0, 0, 0, 2.4, 1.25, 0.12);
+  addM(g, _cyl, mat('#FFFFFF', 0.35), 0, 4.55, 1.0, 0, 0, 0, 0.85, 0.72, 0.85);
+  addM(g, _torus, mat('#FFFFFF', 0.35), 0.45, 4.55, 1.0, 0, 0, 0, 0.36, 0.36, 0.25);
+  // 앞마당 노천 파라솔 테이블 2개
+  for (const tx of [-2.2, 2.2]) {
+    addM(g, _cyl, wood, tx, 0.68, 2.65, 0, 0, 0, 0.14, 0.88, 0.14);
+    addM(g, _cyl, mat('#FFF8EE', 0.5), tx, 1.08, 2.65, 0, 0, 0, 1.15, 0.12, 1.15);
+    addM(g, _cyl, wood, tx, 1.75, 2.65, 0, 0, 0, 0.08, 1.6, 0.08);
+    addM(g, _cone, tx < 0 ? mint : pink, tx, 2.45, 2.65, 0, 0, 0, 1.95, 0.56, 1.95);
+  }
+  return g;
+}
+
+export function buildNeighborCenterMesh() {
+  const g = new THREE.Group();
+  g.userData = { interactKind: 'village_center', solidBuilding: true, padHalf: 0.2 };
+  const body = mat('#FFF7EB', 0.52, 0.04);
+  const roof = mat('#2AA8B8', 0.42, 0.10, '#48CAE4', 0.15);
+  const gold = mat('#FFE66D', 0.24, 0.42, '#FFD166', 0.36);
+  const wood = mat('#9E6D47', 0.68);
+
+  // 2층 타운홀 본관 + 시계탑
+  addM(g, _box, mat('#E6D6BE', 0.64), 0, 0.28, 0, 0, 0, 0, 7.6, 0.56, 5.8);
+  addM(g, _box, body, 0, 2.15, 0, 0, 0, 0, 6.8, 3.2, 4.9);
+  addM(g, _cone, roof, 0, 4.55, 0, 0, Math.PI * 0.25, 0, 8.6, 2.0, 6.8);
+  // 중앙 시계탑 + 황금 시계판
+  addM(g, _box, body, 0, 5.25, 0.4, 0, 0, 0, 2.1, 2.4, 2.1);
+  addM(g, _cone, roof, 0, 7.05, 0.4, 0, Math.PI * 0.25, 0, 2.8, 1.5, 2.8);
+  addM(g, _cyl, gold, 0, 5.45, 1.52, Math.PI / 2, 0, 0, 1.25, 0.14, 1.25);
+  // 아치 현관 & 창문
+  addM(g, _box, wood, 0, 1.52, 2.48, 0, 0, 0, 1.5, 2.0, 0.18);
+  for (const wx of [-2.1, 2.1]) {
+    addM(g, _box, mat('#72EFDD', 0.2, 0.2, '#72EFDD', 0.45), wx, 2.25, 2.48, 0, 0, 0, 1.15, 1.15, 0.12);
+  }
+  return g;
+}
+
+export function buildSailStationPierMesh() {
+  const g = new THREE.Group();
+  g.userData = { interactKind: 'village_sail_station', solidBuilding: true, padHalf: 0.2 };
+  const wood = mat('#A47148', 0.72);
+  const white = mat('#F7FBFF', 0.46, 0.05);
+  const aqua = mat('#00B4D8', 0.34, 0.14, '#72EFDD', 0.25);
+  const lantern = mat('#FFE66D', 0.16, 0.25, '#FFE66D', 0.82);
+
+  // 선착장 나무 데크 + 대합실 + 등대 탑
+  addM(g, _box, wood, 0, 0.24, 0, 0, 0, 0, 6.0, 0.48, 4.8);
+  addM(g, _box, white, -0.7, 1.65, -0.3, 0, 0, 0, 3.4, 2.4, 3.2);
+  addM(g, _cone, aqua, -0.7, 3.45, -0.3, 0, Math.PI * 0.25, 0, 4.6, 1.4, 4.2);
+  // 미니 등대 탑
+  addM(g, _cyl, white, 1.85, 2.35, -0.3, 0, 0, 0, 1.35, 4.2, 1.35);
+  addM(g, _cyl, aqua, 1.85, 2.35, -0.3, 0, 0, 0, 1.40, 0.75, 1.40);
+  addM(g, _cyl, lantern, 1.85, 4.85, -0.3, 0, 0, 0, 1.05, 0.85, 1.05);
+  addM(g, _cone, aqua, 1.85, 5.75, -0.3, 0, 0, 0, 1.55, 1.0, 1.55);
+  return g;
+}
+
+export function buildNeighborHouseMesh(kind, name, roofHex, wallHex, trimHex) {
+  const g = new THREE.Group();
+  g.userData = { interactKind: kind, neighborName: name, solidBuilding: true, padHalf: 0.2 };
+  const wall = mat(wallHex || '#FFF8EE', 0.56, 0.04);
+  const roof = mat(roofHex || '#FF8FA3', 0.44, 0.08, roofHex, 0.14);
+  const trim = mat(trimHex || '#FFE66D', 0.36, 0.18);
+  const wood = mat('#8D5B3E', 0.68);
+  const winGlow = mat('#FFE66D', 0.2, 0.15, '#FFE66D', 0.55);
+
+  addM(g, _cyl, mat('#E6DAC8', 0.65), 0, 0.22, 0, 0, 0, 0, 4.9, 0.44, 4.9);
+  addM(g, _cyl, wall, 0, 1.65, 0, 0, 0, 0, 4.1, 2.5, 4.1);
+  addM(g, _cone, roof, 0, 3.85, 0, 0, 0, 0, 5.4, 2.2, 5.4);
+  addM(g, _torus, trim, 0, 2.86, 0, Math.PI / 2, 0, 0, 4.4, 4.4, 0.24);
+  // 굴뚝 & 문 & 둥근 창문 2개
+  addM(g, _cyl, wall, 1.25, 4.35, -0.6, 0, 0, 0, 0.52, 1.5, 0.52);
+  addM(g, _box, wood, 0, 1.32, 2.02, 0, 0, 0, 1.05, 1.72, 0.22);
+  addM(g, _sphere, winGlow, -1.25, 1.78, 1.68, 0, 0, 0, 0.68, 0.68, 0.18);
+  addM(g, _sphere, winGlow, 1.25, 1.78, 1.68, 0, 0, 0, 0.68, 0.68, 0.18);
+  return g;
+}
+
 // ==================== PHASE 2 ~ 4 통합 컨트롤러 ====================
 export function createPetitFeaturesController(ctx) {
   const {
@@ -452,6 +578,7 @@ export function createPetitFeaturesController(ctx) {
   let kalimbaStageMesh = null;
   let starBoatMesh = null;
   let surfSpotMarker = null;
+  let villageBuildings = [];
   let deliveryGearAttached = null;
   let activeSurfboardMesh = null;
   let surfWaveGroup = null;
@@ -691,6 +818,7 @@ export function createPetitFeaturesController(ctx) {
     kalimbaStageMesh = null;
     starBoatMesh = null;
     surfSpotMarker = null;
+    villageBuildings = [];
 
     if (state.currentZone !== 'planet') return;
 
@@ -758,6 +886,31 @@ export function createPetitFeaturesController(ctx) {
     kalimbaStageMesh = buildKalimbaStageMesh();
     kalimbaStageMesh.position.set(10.5, getTerrainHeightWorld(10.5, 10.0), 10.0);
     featureWorldGroup.add(kalimbaStageMesh);
+
+    // 8.5) STEP 5.2: 쁘띠 플래닛 스타일 마을 핵심 건물 7종 배치 (6대 컬러 바이옴 전반에 배치 · Box3 물리 충돌 지원!)
+    const buildingSpecs = [
+      { kind: 'village_museum', label: '🏛️ 아쿠아 생태 박물관', x: 16.0, z: -30.0, ry: -0.18, range: 7.6, build: buildAquaMuseumMesh },
+      { kind: 'village_cafe', label: '☕ 스타라이트 노천 카페', x: 36.0, z: 6.0, ry: -0.75, range: 7.6, build: buildStarlightCafeMesh },
+      { kind: 'village_center', label: '🏢 아쿠아 이웃 센터', x: -2.0, z: -28.0, ry: 0.05, range: 7.6, build: buildNeighborCenterMesh },
+      { kind: 'village_sail_station', label: '⛵ 별바다 항해 정거장', x: -16.0, z: 36.0, ry: 0.35, range: 7.2, build: buildSailStationPierMesh },
+      { kind: 'neighbor_house_coco', label: '🏠 코코의 산호 오두막', x: -36.0, z: -12.0, ry: 0.55, range: 6.4, build: () => buildNeighborHouseMesh('neighbor_house_coco', '코코', '#FF8FA3', '#FFF5EE', '#FFE66D') },
+      { kind: 'neighbor_house_toto', label: '🏠 토토의 라벤더 별장', x: 42.0, z: -18.0, ry: -0.65, range: 6.4, build: () => buildNeighborHouseMesh('neighbor_house_toto', '토토', '#B388EB', '#F9F6FF', '#72EFDD') },
+      { kind: 'neighbor_house_saphir', label: '🏠 사피르의 눈꽃 산장', x: -34.0, z: -38.0, ry: 0.45, range: 6.4, build: () => buildNeighborHouseMesh('neighbor_house_saphir', '사피르', '#72EFDD', '#F4FBFF', '#FFD166') }
+    ];
+    for (const sp of buildingSpecs) {
+      const bm = sp.build();
+      bm.position.set(sp.x, getTerrainHeightWorld(sp.x, sp.z), sp.z);
+      bm.rotation.y = sp.ry;
+      featureWorldGroup.add(bm);
+      villageBuildings.push({
+        mesh: bm,
+        kind: sp.kind,
+        label: sp.label,
+        x: sp.x,
+        z: sp.z,
+        range: sp.range
+      });
+    }
 
     // 9) 플래닛 메이커로 칠한 바닥재 타일 복원
     planetTileMeshes.clear();
@@ -1400,6 +1553,88 @@ export function createPetitFeaturesController(ctx) {
         triggerWorkbenchCraftCutscene('사피르의 산호 오두막');
         setTimeout(() => completePhysicalMission('pm_housing', '🏠 사피르 하우스 완공 & 개업식 단체 기념촬영 성공!'), 1900);
       });
+      return;
+    }
+
+    if (view === 'museum') {
+      const inv = state.inventory || {};
+      const donated = state.museumDonated || [];
+      const donatables = [
+        { id: 'wildflower', icon: '🌸', name: '산호꽃 표본', rewardG: 65, luka: 6 },
+        { id: 'glass_shard', icon: '💎', name: '심해 수정 원석', rewardG: 80, luka: 8 },
+        { id: 'pearl_sand', icon: '🐚', name: '고대 진주 조개껍질', rewardG: 50, luka: 5 },
+        { id: 'coral_wood', icon: '🪸', name: '발광 산호 화석', rewardG: 60, luka: 6 }
+      ];
+      body.innerHTML = `
+        <div class="pp-phone-subhead"><button type="button" class="pp-phone-back">◀ 닫기</button><strong>🏛️ 아쿠아 생태 박물관 (기증 ${donated.length}종)</strong></div>
+        <div class="pp-market-list">
+          ${donatables.map((d) => {
+            const cnt = inv[d.id] || 0;
+            const isDone = donated.includes(d.id);
+            return `
+              <div class="pp-mk-row">
+                <div><strong>${d.icon} ${d.name}</strong><small>보유 ${cnt}개 · 보상 +${d.rewardG}G / 루카 +${d.luka}</small></div>
+                <button type="button" class="pp-mk-sell" data-donate-id="${d.id}" ${cnt <= 0 ? 'disabled' : ''}>${isDone ? '추가 기증' : '🏛️ 기증'}</button>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+      body.querySelector('.pp-phone-back')?.addEventListener('click', closeLumiPhone);
+      body.querySelectorAll('[data-donate-id]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.donateId;
+          const spec = donatables.find((x) => x.id === id);
+          if (!spec || (state.inventory[id] || 0) <= 0) return;
+          state.inventory[id]--;
+          if (!Array.isArray(state.museumDonated)) state.museumDonated = [];
+          if (!state.museumDonated.includes(id)) state.museumDonated.push(id);
+          state.gold = (state.gold || 0) + spec.rewardG;
+          state.lukaEnergy = (state.lukaEnergy || 0) + spec.luka;
+          saveState();
+          updateHUD();
+          showToast(`🏛️ [${spec.name}] 박물관 기증 완료! (+${spec.rewardG}G, 루카 +${spec.luka})`);
+          renderLumiPhoneView('museum');
+        });
+      });
+      return;
+    }
+
+    if (view === 'cafe') {
+      const menu = [
+        { id: 'star_latte', icon: '☕', name: '스타라이트 진주 라떼', cost: 25, luka: 5, desc: '향긋한 별빛 우유 거품 · 루카 +5' },
+        { id: 'aqua_parfait', icon: '🍨', name: '아쿠아 산호 베리 파르페', cost: 40, luka: 9, desc: '달콤한 루비 딸기 디저트 · 루카 +9' },
+        { id: 'kelp_tea', icon: '🍵', name: '별다시마 허브 티', cost: 15, luka: 3, desc: '마음이 편안해지는 심해 차 · 루카 +3' }
+      ];
+      body.innerHTML = `
+        <div class="pp-phone-subhead"><button type="button" class="pp-phone-back">◀ 닫기</button><strong>☕ 스타라이트 노천 카페 (보유 ${state.gold || 0}G)</strong></div>
+        <div class="pp-market-list">
+          ${menu.map((m) => `
+            <div class="pp-mk-row">
+              <div><strong>${m.icon} ${m.name}</strong><small>${m.desc}</small></div>
+              <button type="button" class="pp-mk-sell" data-cafe-id="${m.id}">${m.cost}G 주문</button>
+            </div>
+          `).join('')}
+        </div>
+      `;
+      body.querySelector('.pp-phone-back')?.addEventListener('click', closeLumiPhone);
+      body.querySelectorAll('[data-cafe-id]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const spec = menu.find((x) => x.id === btn.dataset.cafeId);
+          if (!spec) return;
+          if ((state.gold || 0) < spec.cost) {
+            showToast('골드가 조금 부족해요! 농사나 채집으로 모아보세요!');
+            return;
+          }
+          state.gold -= spec.cost;
+          state.lukaEnergy = (state.lukaEnergy || 0) + spec.luka;
+          saveState();
+          updateHUD();
+          spawnBurst(player.pos, '#FFE66D', 18);
+          showToast(`${spec.icon} [${spec.name}] 한 모금! 활력 & 루카 +${spec.luka} 충전!`);
+          renderLumiPhoneView('cafe');
+        });
+      });
     }
   }
 
@@ -1482,8 +1717,33 @@ export function createPetitFeaturesController(ctx) {
     });
   }
 
-  // ==================== 신규 프롭/미션 상호작용 처리 ====================
+  // ==================== 신규 프롭/미션/마을 건물 상호작용 처리 ====================
   function tryInteractFeatureObject(kind) {
+    if (kind === 'village_museum') { openLumiPhone('museum'); return true; }
+    if (kind === 'village_cafe') { openLumiPhone('cafe'); return true; }
+    if (kind === 'village_center') { openMorningBroadcast(); return true; }
+    if (kind === 'village_sail_station') { openLumiPhone('home'); showToast('⛵ 별바다 항해 정거장! 보트를 타고 신비의 섬으로 떠날 수 있어요!'); return true; }
+    if (kind === 'neighbor_house_coco') {
+      state.lukaEnergy = (state.lukaEnergy || 0) + 2;
+      saveState(); updateHUD();
+      spawnBurst(player.pos, '#FF8FA3', 14);
+      showToast('🏠 코코: "어서 와! 핑크 산호밭 옆 내 오두막에 놀러 와서 고마워! (+루카 2)"');
+      return true;
+    }
+    if (kind === 'neighbor_house_toto') {
+      state.lukaEnergy = (state.lukaEnergy || 0) + 2;
+      saveState(); updateHUD();
+      spawnBurst(player.pos, '#B388EB', 14);
+      showToast('🏠 토토: "라벤더 별빛 거리의 밤하늘이 최고야! 오늘도 화이팅! (+루카 2)"');
+      return true;
+    }
+    if (kind === 'neighbor_house_saphir') {
+      state.lukaEnergy = (state.lukaEnergy || 0) + 3;
+      saveState(); updateHUD();
+      spawnBurst(player.pos, '#72EFDD', 14);
+      showToast('🏠 사피르: "눈꽃 고원에 내 산장이 생겼어! 모험 준비되면 언제든 불러줘! (+루카 3)"');
+      return true;
+    }
     if (kind === 'surf_challenge') { startWaveSurfingChallenge(); return true; }
     if (kind === 'market_board') { openLumiPhone('market'); return true; }
     if (kind === 'mannequin_tryon') { openLumiPhone('mannequin'); return true; }
@@ -1520,6 +1780,9 @@ export function createPetitFeaturesController(ctx) {
   function getFeatureInteractables() {
     const out = [];
     if (state.currentZone !== 'planet') return out;
+    for (const b of villageBuildings) {
+      out.push({ mesh: b.mesh, x: b.x, y: 2.2, z: b.z, label: b.label, kind: b.kind, range: b.range });
+    }
     if (surfSpotMarker) out.push({ mesh: surfSpotMarker, x: 2.0, y: 0.6, z: 35.5, label: '파도타기 도전', kind: 'surf_challenge', range: 4.5 });
     if (marketBoardMesh) out.push({ mesh: marketBoardMesh, x: 19.2, y: 1.6, z: -10.5, label: '오늘의 채소 시세', kind: 'market_board', range: 4.0 });
     if (mannequinMesh) out.push({ mesh: mannequinMesh, x: 27.2, y: 1.5, z: -10.8, label: '마네킹 입어보기', kind: 'mannequin_tryon', range: 3.8 });
@@ -1528,6 +1791,19 @@ export function createPetitFeaturesController(ctx) {
     if (driftStarMesh) out.push({ mesh: driftStarMesh, x: -28.0, y: 1.1, z: 8.0, label: '여행 표류별', kind: 'drift_star', range: 3.0 });
     if (overfedMesh) out.push({ mesh: overfedMesh, x: -5.5, y: 0.9, z: 16.5, label: '과식한 이웃', kind: 'overfed_neighbor', range: 3.6 });
     if (saphirTreeMesh) out.push({ mesh: saphirTreeMesh, x: 18.0, y: 2.2, z: -2.0, label: '나무 흔들어 구출', kind: 'saphir_rescue', range: 4.2 });
+    return out;
+  }
+
+  function getSolidBuildingMeshes() {
+    const out = [];
+    if (state.currentZone !== 'planet') return out;
+    for (const b of villageBuildings) {
+      if (b.mesh) out.push(b.mesh);
+    }
+    if (marketBoardMesh) out.push(marketBoardMesh);
+    if (mannequinMesh) out.push(mannequinMesh);
+    if (saphirTreeMesh) out.push(saphirTreeMesh);
+    if (snowmanMesh) out.push(snowmanMesh);
     return out;
   }
 
@@ -1793,6 +2069,7 @@ export function createPetitFeaturesController(ctx) {
     closeLumiPhone,
     tryInteractFeatureObject,
     getFeatureInteractables,
+    getSolidBuildingMeshes,
     isPlanetMakerActive: () => planetMaker.active,
     isCutsceneActive: () => growthCutscene.active || trophyCutscene.active || craftCutscene.active || treeTimelineOpen || surfingGame.active
   };

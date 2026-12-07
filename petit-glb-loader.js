@@ -325,7 +325,13 @@ export const GLB_ASSET_SPECS = {
   building_market_board: { url: './assets/models/ux_props/building_market_board.glb', goldenRatio: 1.18, fitMode: 'height', anchorBottom: true, optionalHotSwap: true },
   prop_mannequin_stand: { url: './assets/models/ux_props/prop_mannequin_stand.glb', goldenRatio: 0.88, fitMode: 'height', anchorBottom: true, optionalHotSwap: true },
   npc_trixie_announcer: { url: './assets/models/ux_props/npc_trixie_announcer.glb', goldenRatio: 0.82, fitMode: 'height', anchorBottom: true, optionalHotSwap: true },
-  npc_saphir_lynx: { url: './assets/models/ux_props/npc_saphir_lynx.glb', goldenRatio: 0.88, fitMode: 'height', anchorBottom: true, optionalHotSwap: true }
+  npc_saphir_lynx: { url: './assets/models/ux_props/npc_saphir_lynx.glb', goldenRatio: 0.88, fitMode: 'height', anchorBottom: true, optionalHotSwap: true },
+
+  // STEP 3: 유기적 해저 절벽 & 산호 테라스 언덕 4종 (Hot-Swap)
+  terrain_coral_cliff_wall: { url: './assets/models/terrain/terrain_coral_cliff_wall.glb', goldenRatio: 2.0, fitMode: 'height', anchorBottom: true, optionalHotSwap: true },
+  terrain_terrace_hill_slope: { url: './assets/models/terrain/terrain_terrace_hill_slope.glb', goldenRatio: 1.6, fitMode: 'height', anchorBottom: true, optionalHotSwap: true },
+  terrain_layered_plateau: { url: './assets/models/terrain/terrain_layered_plateau.glb', goldenRatio: 2.2, fitMode: 'height', anchorBottom: true, optionalHotSwap: true },
+  terrain_arch_rock_bridge: { url: './assets/models/terrain/terrain_arch_rock_bridge.glb', goldenRatio: 1.9, fitMode: 'height', anchorBottom: true, optionalHotSwap: true }
 };
 
 const gltfLoader = new GLTFLoader();
