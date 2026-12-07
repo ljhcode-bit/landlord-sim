@@ -16,10 +16,15 @@
 html, body {
   margin: 0;
   padding: 0;
-  width: 100%;
-  height: 100%;
+  width: 100vw;
+  height: 100dvh;
   overflow: hidden;
-  background: #071926;
+  touch-action: none;
+  overscroll-behavior: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  background: #0A2239;
   font-family: 'Gowun Dodum', 'GmarketSansMedium', 'Jua', sans-serif;
   color: #4A3B32;
 }
@@ -47,22 +52,15 @@ body.petit-planet-mode {
 
 #game-container {
   position: relative;
-  aspect-ratio: 16 / 9;
-  width: 100%;
+  width: 100vw;
+  height: 100dvh;
   max-width: 100vw;
-  max-height: 100vh;
-  margin: auto;
+  max-height: 100dvh;
+  margin: 0;
   overflow: hidden;
+  touch-action: none;
   background: #146B8C;
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
   transform: none !important;
-}
-
-@supports (width: min(100vw, calc(100vh * 16 / 9))) {
-  #game-container {
-    width: min(100vw, calc(100vh * 16 / 9));
-    height: min(100vh, calc(100vw * 9 / 16));
-  }
 }
 
 #petit-planet-canvas-wrap {
@@ -1319,7 +1317,7 @@ body.petit-planet-mode {
 .pp-modal-backdrop {
   position: absolute;
   inset: 0;
-  z-index: 80;
+  z-index: 130;
   background: rgba(34, 24, 18, 0.42);
   backdrop-filter: blur(8px);
   display: flex;
@@ -1327,6 +1325,9 @@ body.petit-planet-mode {
   justify-content: center;
   padding-top: 42px;
   pointer-events: auto;
+}
+#pp-intro-overlay.hidden ~ #pp-hud-root .pp-hud-top-right {
+  z-index: 134;
 }
 
 .pp-modal-panel {
@@ -1960,13 +1961,32 @@ canvas.pp-postage-3d-cv {
   opacity: 0.32;
   pointer-events: none;
 }
-canvas.pp-3d-card-canvas {
+canvas.pp-3d-card-canvas,
+img.pp-3d-card-img,
+canvas.pp-title-hero-cv {
   position: relative;
   z-index: 2;
   width: 156px;
   height: 168px;
+  object-fit: contain;
   display: block;
   pointer-events: none;
+}
+img.pp-stamp-3d-cv {
+  width: 54px !important;
+  height: 52px !important;
+}
+.pp-favor-npc-frame img.pp-stamp-3d-cv {
+  width: 74px !important;
+  height: 74px !important;
+}
+.pp-o2-board-3d img.pp-stamp-3d-cv {
+  width: 64px !important;
+  height: 64px !important;
+}
+img.pp-postage-3d-cv {
+  width: 34px !important;
+  height: 34px !important;
 }
 .pp-jumbo-name {
   font-size: 13.5px;
@@ -2083,7 +2103,7 @@ canvas.pp-3d-card-canvas {
   top: 66px;
   left: 50%;
   transform: translateX(-50%);
-  z-index: 110;
+  z-index: 145;
   background: #FFFDF7;
   border: 2.5px solid #E5B968;
   color: #4A3B32;
@@ -2517,12 +2537,220 @@ canvas.pp-3d-card-canvas {
     font-size: 10.5px;
   }
   .pp-hud-bottom-right {
-    right: 10px;
-    bottom: 10px;
+    right: max(10px, env(safe-area-inset-right));
+    bottom: max(10px, env(safe-area-inset-bottom));
     gap: 6px;
   }
   .pp-tool-ring-btn {
     width: 48px;
     height: 48px;
+  }
+}
+
+/* ==================== STEP 2 & STEP 4: 노치(Safe-Area) 보호 · 모바일 가로 풀스크린 48×48px 엄지 UX · 세로 회전 안내 · QR 모달 ==================== */
+.pp-hud-top-left {
+  top: max(12px, env(safe-area-inset-top));
+  left: max(16px, env(safe-area-inset-left));
+}
+.pp-hud-top-right {
+  top: max(12px, env(safe-area-inset-top));
+  right: max(16px, env(safe-area-inset-right));
+}
+.pp-hud-bottom-left {
+  left: max(16px, env(safe-area-inset-left));
+  bottom: max(12px, env(safe-area-inset-bottom));
+}
+.pp-hud-bottom-right {
+  right: max(18px, env(safe-area-inset-right));
+  bottom: max(14px, env(safe-area-inset-bottom));
+}
+#pp-joystick-zone {
+  left: max(12px, env(safe-area-inset-left));
+  bottom: calc(56px + env(safe-area-inset-bottom));
+}
+#pp-farm-step-bar {
+  left: max(18px, env(safe-area-inset-left));
+}
+
+.pp-intro-mobile-bar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+.pp-intro-util-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: rgba(251, 246, 236, 0.92);
+  border: 2px solid #FFFDF8;
+  color: #4A3B32;
+  border-radius: 999px;
+  padding: 6px 14px;
+  min-height: 38px;
+  font-size: 12px;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(10, 34, 52, 0.25);
+}
+
+#pp-portrait-rotate-overlay {
+  display: none;
+  position: absolute;
+  inset: 0;
+  z-index: 155;
+  background: rgba(10, 34, 57, 0.88);
+  backdrop-filter: blur(12px);
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  pointer-events: auto;
+}
+#pp-portrait-rotate-overlay.dismissed {
+  display: none !important;
+}
+@media (orientation: portrait) and (pointer: coarse) and (max-width: 900px) {
+  #pp-portrait-rotate-overlay {
+    display: flex;
+  }
+}
+.pp-rotate-card {
+  background: #FBF6EC;
+  border: 3px solid #FFFDF8;
+  outline: 2px dashed #D8C5AD;
+  outline-offset: -8px;
+  border-radius: 28px;
+  padding: 26px 24px;
+  max-width: 340px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.45);
+}
+.pp-rotate-card strong {
+  font-family: 'Cafe24Ssurround', 'Jua', sans-serif;
+  font-size: 18px;
+  color: #4A3B32;
+}
+.pp-rotate-card span {
+  font-size: 13px;
+  font-weight: 700;
+  color: #7A5C43;
+  line-height: 1.5;
+}
+.pp-rotate-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  margin-top: 6px;
+}
+
+.pp-mobile-qr-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 14px;
+}
+.pp-mobile-qr-card {
+  position: relative;
+  background: #FFFDF9;
+  border: 2px solid #E4D4BE;
+  border-radius: 22px;
+  padding: 16px 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+  box-shadow: 0 5px 0 #E2D1BA;
+}
+.pp-mobile-qr-card strong {
+  font-family: 'Cafe24Ssurround', 'Jua', sans-serif;
+  font-size: 14.5px;
+  color: #4A3B32;
+}
+.pp-mobile-qr-card span {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #7A5C43;
+}
+.pp-qr-svg-box {
+  width: 176px;
+  height: 176px;
+  background: #FFFDF8;
+  border: 2px dashed #D8C5AD;
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+}
+.pp-qr-svg-box svg {
+  width: 100%;
+  height: 100%;
+}
+.pp-qr-url-pill {
+  background: #F4E9D8;
+  color: #4A3B32;
+  font-family: 'Cafe24Ssurround', 'Jua', monospace;
+  font-size: 11.5px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+/* 스마트폰 가로 모드(Landscape, max-height: 520px 또는 max-width: 960px) 최소 터치 영역 48×48px 보장 */
+@media (max-width: 960px) and (orientation: landscape), (max-height: 520px) {
+  .pp-top-icon-btn {
+    min-width: 48px;
+    min-height: 48px;
+    justify-content: center;
+  }
+  .pp-top-medallion {
+    width: 42px;
+    height: 42px;
+  }
+  .pp-mini-pill-btn {
+    min-height: 48px;
+    min-width: 48px;
+    padding: 6px 13px;
+    font-size: 11.5px;
+  }
+  .pp-farm-step-node {
+    width: 48px;
+    height: 48px;
+  }
+  .pp-tool-ring-btn {
+    width: 54px;
+    height: 54px;
+  }
+  #pp-main-action-btn {
+    width: 68px;
+    height: 68px;
+  }
+  .pp-hud-diary-card {
+    padding: 6px 10px 7px;
+    gap: 4px;
+  }
+  .pp-hud-diary-title {
+    font-size: 12px;
+  }
+  .pp-intro-hero-box {
+    transform: scale(0.84);
+    transform-origin: center center;
+  }
+  .pp-qr-svg-box {
+    width: 128px;
+    height: 128px;
+  }
+  .pp-modal-backdrop {
+    padding-top: 46px;
+  }
+  .pp-modal-panel {
+    max-height: 90%;
   }
 }

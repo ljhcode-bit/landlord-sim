@@ -86,8 +86,9 @@ function addPart(parent, geo, mat, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, 
   m.position.set(x, y, z);
   m.rotation.set(rx, ry, rz);
   m.scale.set(sx, sy, sz);
-  m.castShadow = true;
-  m.receiveShadow = true;
+  const isMajorPart = Math.max(Math.abs(sx), Math.abs(sy), Math.abs(sz)) >= 0.48;
+  m.castShadow = isMajorPart;
+  m.receiveShadow = isMajorPart;
   parent.add(m);
   return m;
 }

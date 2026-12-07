@@ -1,17 +1,29 @@
 {
-  "name": "갓물주 라이프 3D: 미니미 타운",
-  "short_name": "갓물주3D",
-  "description": "코지 플로팅 아일랜드 3D 주상복합 & 타운 부동산 경영 타이쿤",
+  "id": "com.starseed.aquaria",
+  "name": "아쿠아리아 : 산호 세계수의 숨결",
+  "short_name": "아쿠아리아",
+  "description": "발광 심해 산호 마을을 가꾸고 산소마스크를 써서 햇살섬과 깊은 바다로 나들이를 떠나는 3D 힐링 게임",
   "start_url": "./index.html",
-  "display": "standalone",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
   "orientation": "landscape",
-  "background_color": "#dff6ff",
-  "theme_color": "#fde68a",
+  "background_color": "#0A2239",
+  "theme_color": "#2A9D8F",
+  "lang": "ko",
+  "categories": ["games", "simulation", "Casual"],
   "icons": [
     {
-      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23fef3c7'/%3E%3Cpolygon points='32,10 56,26 32,40 8,26' fill='%23f97316' stroke='%2378350f' stroke-width='3'/%3E%3Cpolygon points='8,26 32,40 32,56 8,42' fill='%23fde047' stroke='%2378350f' stroke-width='3'/%3E%3Cpolygon points='56,26 32,40 32,56 56,42' fill='%23fbbf24' stroke='%2378350f' stroke-width='3'/%3E%3C/svg%3E",
+      "src": "./assets/icons/icon-192.png",
       "sizes": "192x192",
-      "type": "image/svg+xml"
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./assets/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
     }
   ]
 }

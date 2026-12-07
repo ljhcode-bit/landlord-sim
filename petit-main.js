@@ -86,10 +86,21 @@ import {
   getLoadedGLBStatus,
   PLAYER_UNIT_HEIGHT,
   attachSharedRendererFor3DCards,
-  tickVisible3DCardCanvases
+  tickVisible3DCardCanvases,
+  tickTitleCharacterStage
 } from './petit-glb-loader.js';
 import { createSystemsController, render3DPreviewSlotHtml } from './petit-systems.js';
 import { uiArtIcon, getToolArtName } from './petit-ui-art.js';
+
+// STEP 1.4: 가비지 컬렉션(GC) 제로화를 위한 전역 재사용 수학 객체 풀 & 38m 거리 컬링 상수
+const _tempVec1 = new THREE.Vector3();
+const _tempVec2 = new THREE.Vector3();
+const _tempVec3 = new THREE.Vector3();
+const _tempAimVec = new THREE.Vector3();
+const _tempBestPos = new THREE.Vector3();
+const _tempBox1 = new THREE.Box3();
+const DIST_CULL_SQ = 38 * 38;
+let isWorldPaused = true;
 
 const SAVE_KEY = 'aquaria_coral_sanctuary_v19';
 const STARTER_CABIN_POS = { x: -13.2, z: -6.4 };
@@ -1312,7 +1323,7 @@ function warpToExpeditionZone(targetZone, isEmergencyRescue = false) {
     updateHUD();
     saveState();
     if (!isEmergencyRescue) {
-      showToast('🌺 중앙 산호 세계수 『아쿠아리아』 안전 결계로 복귀했습니다! (산소 100% 충전)');
+      showToast('🌺 중앙 산호 세계수 「아쿠아리아」 안전 결계로 복귀했습니다! (산소 100% 충전)');
     }
     return;
   }
@@ -1340,12 +1351,12 @@ function warpToExpeditionZone(targetZone, isEmergencyRescue = false) {
   saveState();
 
   if (targetZone === 'sky_island') {
-    showToast('🏝️ 수면 상승 물기둥을 타고 『햇살 부유섬』에 상륙! 산소가 줄어드니 곳곳의 [산소 간헐천]을 활용하세요!');
+    showToast('🏝️ 수면 상승 물기둥을 타고 「햇살 부유섬」에 상륙! 산소가 줄어드니 곳곳의 [산소 간헐천]을 활용하세요!');
   } else if (targetZone === 'abyss_trench') {
     const tierNote = (state.oxygenMaskTier >= 2 || state.devMode)
       ? '2단계 프리즘 헬멧 수압 보호 가동!'
       : '주의: 초심해에서는 산소가 빠르게 소모됩니다! [산소 간헐천]을 확인하세요!';
-    showToast(`🌋 『심연의 열수 해구』 잠수 성공! (${tierNote})`);
+    showToast(`🌋 「심연의 열수 해구」 잠수 성공! (${tierNote})`);
   }
 }
 
@@ -1384,7 +1395,10 @@ function mountUI(hadSave) {
   const curGender = state.avatar?.gender === 'female' ? 'female' : 'male';
   const genderCardsHtml = PLAYER_GENDERS.map((g) => `
     <button type="button" class="pp-gender-stage-card ${curGender === g.id ? 'selected' : ''}" data-select-gender="${g.id}">
-      ${render3DPreviewSlotHtml(g.glbKey)}
+      <div class="pp-3d-slot-wrap">
+        <div class="pp-3d-art-underlay">${uiArtIcon(g.id === 'female' ? 'pearl_clam' : 'aqua_compass', 46)}</div>
+        <canvas class="pp-title-hero-cv" width="200" height="230" data-hero-gender="${g.id}"></canvas>
+      </div>
       <span class="pp-gender-name">${g.name}</span>
       <span class="pp-gender-badge">${g.badge}</span>
     </button>
@@ -1392,6 +1406,19 @@ function mountUI(hadSave) {
 
   container.innerHTML = `
     <div id="petit-planet-canvas-wrap"></div>
+
+    <!-- STEP 2.1: 스마트폰 세로 모드 안내 오버레이 & 원탭 가로 풀스크린 전환 -->
+    <div id="pp-portrait-rotate-overlay">
+      <div class="pp-rotate-card">
+        <div class="pp-rotate-icon-wrap">${uiArtIcon('aqua_compass', 44)}</div>
+        <strong>휴대폰을 가로로 돌려주세요!</strong>
+        <span>아쿠아리아는 가로 풀스크린 화면에 가장 예쁘게 맞춰져 있어요</span>
+        <div class="pp-rotate-actions">
+          <button type="button" id="pp-btn-portrait-fs" class="pp-btn pp-btn-sage">${uiArtIcon('pearl_clam', 17)}<span>전체화면 가로 전환</span></button>
+          <button type="button" id="pp-btn-portrait-dismiss" class="pp-btn">이 화면으로 계속 보기</button>
+        </div>
+      </div>
+    </div>
 
     <!-- 산소 20% 이하 아쿠아·코랄 경고 맥동 비네트 -->
     <div id="pp-low-o2-vignette" class="hidden"></div>
@@ -1431,6 +1458,10 @@ function mountUI(hadSave) {
           <button type="button" id="pp-btn-new-game" class="pp-intro-cta new-game">${uiArtIcon('sprout_leaf', 20)}<span>새 바다 마을 시작하기</span></button>
           ${hadSave ? `<button type="button" id="pp-btn-continue-game" class="pp-intro-cta continue-game">${uiArtIcon('pearl_clam', 20)}<span>이어서 하기</span></button>` : ''}
         </div>
+        <div class="pp-intro-mobile-bar">
+          <button type="button" id="pp-btn-title-qr" class="pp-intro-util-pill">${uiArtIcon('island_globe', 16)}<span>모바일 QR 접속</span></button>
+          <button type="button" id="pp-btn-title-fs" class="pp-intro-util-pill">${uiArtIcon('aqua_compass', 16)}<span>전체화면 전환</span></button>
+        </div>
       </div>
     </div>
 
@@ -1447,7 +1478,7 @@ function mountUI(hadSave) {
           <button type="button" id="pp-btn-dev-toggle" title="체험 모드 켜기/끄기">${uiArtIcon('wood_gear', 15)}<span>체험 OFF</span></button>
         </div>
 
-        <!-- 좌상단 미니 『해저 여행 수첩』 스탬프 카드 -->
+        <!-- 좌상단 미니 「해저 여행 수첩」 스탬프 카드 -->
         <div id="pp-mission-tracker" class="pp-mission-guide pp-interactive" title="해저 여행 수첩 열기">
           <div class="pp-hud-diary-card">
             <span class="pp-washi-tape mini"></span>
@@ -1489,6 +1520,10 @@ function mountUI(hadSave) {
         <button type="button" id="pp-top-bag" class="pp-top-icon-btn pastel-peach" title="해저 배낭 (B)">
           <div class="pp-top-medallion"><span class="kcap">B</span><span class="ico">${uiArtIcon('backpack', 25)}</span></div>
           <span class="lbl" id="pp-bag-count-lbl">배낭</span>
+        </button>
+        <button type="button" id="pp-top-mobile-qr" class="pp-top-icon-btn pastel-mint" title="휴대폰 QR 접속 & 앱 설치">
+          <div class="pp-top-medallion"><span class="ico">${uiArtIcon('aqua_compass', 24)}</span></div>
+          <span class="lbl">모바일QR</span>
         </button>
         <button type="button" id="pp-top-settings" class="pp-top-icon-btn" title="수첩 설정">
           <div class="pp-top-medallion"><span class="ico">${uiArtIcon('wood_gear', 24)}</span></div>
@@ -1720,7 +1755,7 @@ function initThree() {
   const dbgExt = glCtx.getExtension('WEBGL_debug_renderer_info');
   const renStr = dbgExt ? String(glCtx.getParameter(dbgExt.UNMASKED_RENDERER_WEBGL) || '') : '';
   const isSwiftShader = /swiftshader|llvmpipe|software/i.test(renStr);
-  const initPR = isSwiftShader ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+  const initPR = isSwiftShader ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
 
   renderer.userData = { isSwiftShader };
   renderer.setPixelRatio(initPR);
@@ -1755,7 +1790,7 @@ function initThree() {
   sunLight = new THREE.DirectionalLight(0xFFFDF0, 2.15);
   sunLight.position.set(26, 46, 22);
   sunLight.castShadow = true;
-  sunLight.shadow.mapSize.set(2048, 2048);
+  sunLight.shadow.mapSize.set(1024, 1024);
   sunLight.shadow.camera.near = 2;
   sunLight.shadow.camera.far = 150;
   const d = 44;
@@ -1823,7 +1858,7 @@ function initThree() {
 function onResize() {
   if (!renderer || !camera) return;
   const vp = getLogicalViewport();
-  const pr = renderer.userData?.isSwiftShader ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+  const pr = renderer.userData?.isSwiftShader ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
   camera.aspect = vp.width / Math.max(1, vp.height);
   camera.updateProjectionMatrix();
   renderer.setPixelRatio(pr);
@@ -2417,7 +2452,7 @@ function summonGoldenAbyssWhale() {
     skyCreaturesRig.userData.goldenWhale.visible = true;
   }
   ambientAudio.playWhaleHorn();
-  showToast('👑 황금 고래 오르골이 울려 퍼지며 상공에 거대한 『황금 발광 대왕고래』가 소환되었습니다!');
+  showToast('👑 황금 고래 오르골이 울려 퍼지며 상공에 거대한 「황금 발광 대왕고래」가 소환되었습니다!');
 }
 
 function spawnGoldCoinParticles(pos) {
@@ -2879,7 +2914,7 @@ function warpToNeighborVillage(villageId) {
   rebuildWorld();
   applyAtmosphere();
   updateHUD();
-  showToast(`🌐 ${vil.ownerName}님의 『${vil.villageName}』 도착!`);
+  showToast(`🌐 ${vil.ownerName}님의 「${vil.villageName}」 도착!`);
 }
 
 function returnToMyVillage() {
@@ -2897,7 +2932,7 @@ function returnToMyVillage() {
   rebuildWorld();
   applyAtmosphere();
   updateHUD();
-  showToast('🌺 내 심해 산호 왕국 『아쿠아리아』로 돌아왔어요!');
+  showToast('🌺 내 심해 산호 왕국 「아쿠아리아」로 돌아왔어요!');
 }
 
 // ==================== STEP 2.1, 2.3 & STEP 5: 산호 나무 흔들기 · 어종 등급별 반항 텐션 낚시 · 45~90초 탄성 리스폰 채집 ====================
@@ -4063,7 +4098,7 @@ function updateQuest3DNavigation(tSec) {
   ud.bounceDiamond.rotation.y = tSec * 2.0;
 
   if (tagEl) {
-    const p2d = new THREE.Vector3(nav.x, ty + 2.8, navZ).project(camera);
+    const p2d = _tempVec1.set(nav.x, ty + 2.8, navZ).project(camera);
     const vp = getLogicalViewport();
     if (p2d.z < 1 && p2d.x >= -0.95 && p2d.x <= 0.95 && p2d.y >= -0.92 && p2d.y <= 0.92) {
       tagEl.style.left = `${(p2d.x * 0.5 + 0.5) * vp.width}px`;
@@ -4119,7 +4154,7 @@ function tickPrompt() {
     const d = Math.hypot(player.pos.x - wx, player.pos.z - wz);
     if (d < maxR && d < bestDist) {
       bestDist = d;
-      best = { mesh, pos: new THREE.Vector3(wx, wy, wz), label, kind, extra };
+      best = { mesh, pos: _tempBestPos.set(wx, wy, wz), label, kind, extra };
     }
   };
 
@@ -4223,7 +4258,7 @@ function tickPrompt() {
       if (d < 8.5 && d < bestDist + 2.5 && (!best || best.kind === 'seawater_scoop')) {
         if (isToolUnlocked('rod') || !best) {
           bestDist = Math.min(bestDist, d);
-          best = { mesh: f.mesh, pos: f.mesh.position.clone().add(new THREE.Vector3(0, 0.5, 0)), label: '🎣 심해 해류 반항 텐션 낚시', kind: 'fish_spot' };
+          best = { mesh: f.mesh, pos: _tempBestPos.set(f.mesh.position.x, f.mesh.position.y + 0.5, f.mesh.position.z), label: '🎣 심해 해류 반항 텐션 낚시', kind: 'fish_spot' };
         }
       }
     }
@@ -4307,7 +4342,7 @@ function tickPrompt() {
       node.classList.toggle('active-step', node.dataset.farmStep === activeStepTool);
     });
 
-    const proj = new THREE.Vector3(focusPlot.x, py + 0.85, focusPlot.z).project(camera);
+    const proj = _tempVec2.set(focusPlot.x, py + 0.85, focusPlot.z).project(camera);
     if (proj.z < 1 && cropCard) {
       const sx = (proj.x * 0.5 + 0.5) * vp.width;
       const sy = (-proj.y * 0.5 + 0.5) * vp.height;
@@ -4770,12 +4805,70 @@ function bindEvents() {
   const joyKnob = document.getElementById('pp-joy-knob');
   const resetJoy = () => {
     joystick.active = false;
+    joystick.pointerId = null;
+    joystick.touchId = null;
     joystick.vecX = 0;
     joystick.vecY = 0;
     if (joyKnob) joyKnob.style.transform = 'translate(0px, 0px)';
   };
+  const updateJoyFromClient = (clientX, clientY) => {
+    const lp = mapClientToLogical(clientX, clientY);
+    let dx = lp.x - joystick.originX;
+    let dy = lp.y - joystick.originY;
+    const dist = Math.hypot(dx, dy);
+    if (dist > joystick.maxRadius) {
+      dx = (dx / dist) * joystick.maxRadius;
+      dy = (dy / dist) * joystick.maxRadius;
+    }
+    if (joyKnob) joyKnob.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`;
+    joystick.vecX = dx / joystick.maxRadius;
+    joystick.vecY = dy / joystick.maxRadius;
+  };
   if (joyZone && joyKnob) {
+    // STEP 2.2: 양손 엄지 멀티터치 완벽 분리 — 조이스틱 전용 touch.identifier 추적
+    joyZone.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      ambientAudio.startIfAllowed();
+      if (cocoCloseupActive) closeCocoPrologueDialog();
+      if (joystick.touchId !== null) return;
+      const t = e.changedTouches[0];
+      if (!t) return;
+      const lp = mapClientToLogical(t.clientX, t.clientY);
+      joystick.active = true;
+      joystick.touchId = t.identifier;
+      joystick.originX = lp.x;
+      joystick.originY = lp.y;
+    }, { passive: false });
+
+    joyZone.addEventListener('touchmove', (e) => {
+      if (!joystick.active || joystick.touchId === null) return;
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        const t = e.changedTouches[i];
+        if (t.identifier === joystick.touchId) {
+          e.preventDefault();
+          e.stopPropagation();
+          updateJoyFromClient(t.clientX, t.clientY);
+          break;
+        }
+      }
+    }, { passive: false });
+
+    const endJoyTouch = (e) => {
+      if (joystick.touchId === null) return;
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        if (e.changedTouches[i].identifier === joystick.touchId) {
+          resetJoy();
+          break;
+        }
+      }
+    };
+    joyZone.addEventListener('touchend', endJoyTouch, { passive: true });
+    joyZone.addEventListener('touchcancel', endJoyTouch, { passive: true });
+
+    // PC 마우스 호환 pointer 이벤트
     joyZone.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'touch') return;
       e.stopPropagation();
       ambientAudio.startIfAllowed();
       if (cocoCloseupActive) closeCocoPrologueDialog();
@@ -4787,31 +4880,101 @@ function bindEvents() {
       joyZone.setPointerCapture?.(e.pointerId);
     });
     joyZone.addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'touch') return;
       if (!joystick.active || e.pointerId !== joystick.pointerId) return;
-      const lp = mapClientToLogical(e.clientX, e.clientY);
-      let dx = lp.x - joystick.originX;
-      let dy = lp.y - joystick.originY;
-      const dist = Math.hypot(dx, dy);
-      if (dist > joystick.maxRadius) {
-        dx = (dx / dist) * joystick.maxRadius;
-        dy = (dy / dist) * joystick.maxRadius;
-      }
-      joyKnob.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`;
-      joystick.vecX = dx / joystick.maxRadius;
-      joystick.vecY = dy / joystick.maxRadius;
+      updateJoyFromClient(e.clientX, e.clientY);
     });
-    joyZone.addEventListener('pointerup', resetJoy);
-    joyZone.addEventListener('pointercancel', resetJoy);
+    joyZone.addEventListener('pointerup', (e) => { if (e.pointerType !== 'touch') resetJoy(); });
+    joyZone.addEventListener('pointercancel', (e) => { if (e.pointerType !== 'touch') resetJoy(); });
   }
 
   let isPointerDownOnCanvas = false;
+  let camTouchId = null;
   wrap.addEventListener('contextmenu', (e) => {
     e.preventDefault();
     if (state.decorateMode) removeAimedPlacedItem();
   });
 
+  // STEP 2.2: 오른손 엄지 카메라 드래그 & 탭 상호작용 (왼손 조이스틱 touchId와 100% 독립 작동!)
+  wrap.addEventListener('touchstart', (e) => {
+    ambientAudio.startIfAllowed();
+    if (fishingMiniGame.active) {
+      fishingMiniGame.holding = true;
+      return;
+    }
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      const t = e.changedTouches[i];
+      if (t.identifier === joystick.touchId) continue;
+      if (camTouchId === null) {
+        camTouchId = t.identifier;
+        isPointerDownOnCanvas = true;
+        const lp = mapClientToLogical(t.clientX, t.clientY);
+        pointerNdc.x = (lp.x / Math.max(1, lp.width)) * 2 - 1;
+        pointerNdc.y = -(lp.y / Math.max(1, lp.height)) * 2 + 1;
+        player.draggingLook = true;
+        player.dragMovedPx = 0;
+        player.lastPointerX = lp.x;
+        player.lastPointerY = lp.y;
+        if (state.decorateMode && (state.builderTab === 'terraform' || state.builderTab === 'trails')) {
+          executeBuilderClick();
+        }
+      }
+    }
+  }, { passive: true });
+
+  window.addEventListener('touchmove', (e) => {
+    if (camTouchId === null) return;
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      const t = e.changedTouches[i];
+      if (t.identifier !== camTouchId) continue;
+      const lp = mapClientToLogical(t.clientX, t.clientY);
+      pointerNdc.x = (lp.x / Math.max(1, lp.width)) * 2 - 1;
+      pointerNdc.y = -(lp.y / Math.max(1, lp.height)) * 2 + 1;
+      const dx = lp.x - player.lastPointerX;
+      const dy = lp.y - player.lastPointerY;
+      player.lastPointerX = lp.x;
+      player.lastPointerY = lp.y;
+      player.dragMovedPx += Math.hypot(dx, dy);
+      if (player.dragMovedPx > 3) lastManualLookAt = performance.now();
+      if (!state.decorateMode || (state.builderTab !== 'terraform' && state.builderTab !== 'trails')) {
+        camRig.targetYaw -= dx * 0.0068;
+        if (photoMode.active) {
+          photoMode.targetPitchDeg = THREE.MathUtils.clamp(photoMode.targetPitchDeg + dy * 0.09, 4.0, 52.0);
+        } else {
+          camRig.targetPitchDeg = THREE.MathUtils.clamp(camRig.targetPitchDeg + dy * 0.06, 10.0, 34.0);
+        }
+      }
+      break;
+    }
+  }, { passive: true });
+
+  const endCamTouch = (e) => {
+    fishingMiniGame.holding = false;
+    if (camTouchId === null) return;
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      const t = e.changedTouches[i];
+      if (t.identifier === camTouchId) {
+        const moved = player.dragMovedPx;
+        camTouchId = null;
+        player.draggingLook = false;
+        if (isPointerDownOnCanvas && moved < 12 && !photoMode.active && !fishingMiniGame.active) {
+          if (state.decorateMode) {
+            if (state.builderTab === 'landscape' || state.builderTab === 'structures') executeBuilderClick();
+          } else {
+            const aimed = getAimedObject(14);
+            if (aimed) handleContextInteraction(aimed);
+          }
+        }
+        isPointerDownOnCanvas = false;
+        break;
+      }
+    }
+  };
+  window.addEventListener('touchend', endCamTouch, { passive: true });
+  window.addEventListener('touchcancel', endCamTouch, { passive: true });
+
   wrap.addEventListener('pointerdown', (e) => {
-    if (e.button === 2) return;
+    if (e.pointerType === 'touch' || e.button === 2) return;
     ambientAudio.startIfAllowed();
     if (fishingMiniGame.active) {
       fishingMiniGame.holding = true;
@@ -4845,6 +5008,7 @@ function bindEvents() {
   });
 
   window.addEventListener('pointermove', (e) => {
+    if (e.pointerType === 'touch') return;
     if (activeTouchPoints.has(e.pointerId)) {
       activeTouchPoints.set(e.pointerId, { x: e.clientX, y: e.clientY });
     }
@@ -4888,6 +5052,7 @@ function bindEvents() {
   });
 
   const endTouchOrPointer = (e) => {
+    if (e.pointerType === 'touch') return;
     fishingMiniGame.holding = false;
     activeTouchPoints.delete(e.pointerId);
     if (activeTouchPoints.size < 2) {
@@ -4966,7 +5131,27 @@ function bindEvents() {
   document.getElementById('pp-top-neighbors')?.addEventListener('click', () => systems.openSubAppModal('neighbor_visit'));
   document.getElementById('pp-top-gallery')?.addEventListener('click', () => systems.openSubAppModal('gallery'));
   document.getElementById('pp-top-bag')?.addEventListener('click', () => systems.openSubAppModal('mat_bag'));
+  document.getElementById('pp-top-mobile-qr')?.addEventListener('click', () => systems.openSubAppModal('mobile_qr'));
   document.getElementById('pp-top-settings')?.addEventListener('click', () => systems.openSubAppModal('settings'));
+
+  const requestLandscapeFullscreen = () => {
+    const el = document.documentElement;
+    if (!document.fullscreenElement) {
+      (el.requestFullscreen || el.webkitRequestFullscreen)?.call(el)?.catch?.(() => {});
+      screen.orientation?.lock?.('landscape').catch?.(() => {});
+    } else {
+      document.exitFullscreen?.().catch?.(() => {});
+    }
+  };
+  document.getElementById('pp-btn-title-fs')?.addEventListener('click', requestLandscapeFullscreen);
+  document.getElementById('pp-btn-portrait-fs')?.addEventListener('click', () => {
+    requestLandscapeFullscreen();
+    document.getElementById('pp-portrait-rotate-overlay')?.classList.add('dismissed');
+  });
+  document.getElementById('pp-btn-portrait-dismiss')?.addEventListener('click', () => {
+    document.getElementById('pp-portrait-rotate-overlay')?.classList.add('dismissed');
+  });
+  document.getElementById('pp-btn-title-qr')?.addEventListener('click', () => systems.openSubAppModal('mobile_qr'));
 
   document.getElementById('pp-btn-compass')?.addEventListener('click', () => {
     if (photoMode.active) togglePhotoMode(false);
@@ -5067,7 +5252,17 @@ function animate(now) {
   lastTime = now;
   const tSec = now * 0.001;
 
-  // STEP 3.1: 비동기 GLB 로드 완료 시 프로시저럴 폴백 아바타 -> 리얼 3D GLB 아바타 즉시 핫스왑!
+  // STEP 1.2: 캐릭터 선택창(introActive) 동안 메인 WebGLRenderer & 월드 연산 100% 일시 정지 (오직 무대 위 남/여 2명만 60FPS 렌더링!)
+  isWorldPaused = Boolean(introActive);
+  if (isWorldPaused) {
+    if (!document.getElementById('pp-modal-subapp')?.classList.contains('hidden')) {
+      tickVisible3DCardCanvases();
+    }
+    tickTitleCharacterStage(now);
+    return;
+  }
+
+  // 비동기 GLB 로드 완료 시 프로시저럴 폴백 아바타 -> 리얼 3D GLB 아바타 즉시 핫스왑
   if (worldAvatarMesh?.userData?.glbRig && !worldAvatarMesh.userData.glbRig.isGLB) {
     const gKey = state.avatar?.gender === 'female' ? 'player_female' : 'player_male';
     if (isGLBReady(gKey) || isGLBReady('player')) {
@@ -5075,8 +5270,10 @@ function animate(now) {
     }
   }
 
-  // 60 FPS 최적화 3D 카드 스냅샷/호버 렌더러
-  tickVisible3DCardCanvases(now);
+  // 열린 모달 내 미베이킹 <img> 3D 스냅샷이 있을 때만 1회 하이드레이션 (평상시 GPU 부하 0%)
+  if (!document.getElementById('pp-modal-subapp')?.classList.contains('hidden') || !document.getElementById('pp-modal-expand')?.classList.contains('hidden')) {
+    tickVisible3DCardCanvases();
+  }
 
   if (toolUnlockStage && !document.getElementById('pp-tool-unlock-modal')?.classList.contains('hidden')) {
     toolUnlockStage.holder.children.forEach((ch, idx) => {
@@ -5217,7 +5414,7 @@ function animate(now) {
       const showHeadO2 = state.currentZone === 'sky_island' || state.currentZone === 'abyss_trench' || o2Int < 99;
       if (showHeadO2 && camera) {
         const vp = getLogicalViewport();
-        const hp = new THREE.Vector3(player.pos.x, player.pos.y + 1.92, player.pos.z).project(camera);
+        const hp = _tempVec1.set(player.pos.x, player.pos.y + 1.92, player.pos.z).project(camera);
         if (hp.z < 1) {
           headBadgeEl.style.left = `${(hp.x * 0.5 + 0.5) * vp.width}px`;
           headBadgeEl.style.top = `${(-hp.y * 0.5 + 0.5) * vp.height}px`;
@@ -5369,12 +5566,12 @@ function animate(now) {
     }, now);
   }
 
-  // 카메라 보간
+  // 카메라 보간 (GC 제로 전역 _tempVec3 / _tempAimVec 재사용)
   const isTacticalOverview = !photoMode.active && (state.decorateMode || state.precisionFarmMode);
   let desiredPitch = camRig.targetPitchDeg;
   let desiredDist = camRig.targetDist;
   let desiredFov = DEFAULT_CAM_FOV;
-  let targetFocus = new THREE.Vector3(player.pos.x, player.pos.y + 0.92, player.pos.z);
+  const targetFocus = _tempVec3.set(player.pos.x, player.pos.y + 0.92, player.pos.z);
 
   if (photoMode.active) {
     desiredPitch = photoMode.targetPitchDeg;
@@ -5420,7 +5617,7 @@ function animate(now) {
     camRig.focus.y + vDist,
     camRig.focus.z + Math.cos(camRig.yaw) * hDist
   );
-  const aimPoint = camRig.focus.clone();
+  const aimPoint = _tempAimVec.copy(camRig.focus);
   if (!isTacticalOverview && !cocoCloseupActive && !photoMode.active && alchemyCloseupTimer <= 0) {
     aimPoint.y = player.pos.y + 1.12;
   }
@@ -5476,7 +5673,34 @@ function animate(now) {
     });
   }
 
+  // STEP 1.4: 주인공으로부터 38m 이상 떨어진 오브젝트·NPC·자원 노드 거리 컬링 (visible = false & 연산 스킵)
+  const px = player.pos.x;
+  const pz = player.pos.z;
+
+  for (const n of resourceNodes) {
+    if (!n.mesh) continue;
+    const dx = n.x - px;
+    const dz = n.z - pz;
+    n.mesh.visible = (dx * dx + dz * dz) <= DIST_CULL_SQ;
+  }
+
+  for (const [uid, pm] of placedMeshes.entries()) {
+    const entry = state.planetPlaced.find((x) => x.uid === uid);
+    if (entry && pm) {
+      const dx = entry.pos[0] - px;
+      const dz = entry.pos[2] - pz;
+      pm.visible = (dx * dx + dz * dz) <= DIST_CULL_SQ;
+    }
+  }
+
   for (const npc of npcEntities) {
+    const dxN = npc.baseX - px;
+    const dzN = npc.baseZ - pz;
+    if (dxN * dxN + dzN * dzN > DIST_CULL_SQ) {
+      npc.mesh.visible = false;
+      continue;
+    }
+    npc.mesh.visible = true;
     if (npc.cfg.patrolRadius) {
       const ang = tSec * 0.32 + npc.phase;
       const nx = npc.baseX + Math.cos(ang) * (npc.cfg.patrolRadius * 0.45);
@@ -5523,8 +5747,24 @@ function animate(now) {
     }
   }
 
-  // 나무 열매도 45~65초 후 물방울 파문과 함께 재결실!
+  // 나무 열매 재결실 + 38m 거리 컬링
   for (const tr of treeEntities) {
+    if (tr.variant === 'deep_green' && tr.fruitCount < 3) {
+      tr.respawnTimer += dt;
+      if (tr.respawnTimer >= 48) {
+        tr.respawnTimer = 0;
+        tr.fruitCount = 3;
+        (tr.mesh?.userData?.fruitMeshes || []).forEach((f) => { f.visible = true; });
+        spawnShockwaveRing(_tempVec1.set(tr.x, tr.baseY, tr.z), '#80FFDB', 0.3, 2.2, 0.65, 0.08);
+      }
+    }
+    const dxT = tr.x - px;
+    const dzT = tr.z - pz;
+    if (dxT * dxT + dzT * dzT > DIST_CULL_SQ) {
+      if (tr.mesh) tr.mesh.visible = false;
+      continue;
+    }
+    if (tr.mesh) tr.mesh.visible = true;
     if (tr.mesh?.userData?.dottedRippleRing?.visible) {
       tr.mesh.userData.dottedRippleRing.rotation.y += dt * 0.45;
     }
@@ -5535,15 +5775,6 @@ function animate(now) {
     } else {
       tr.mesh.rotation.z = THREE.MathUtils.lerp(tr.mesh.rotation.z, Math.sin(tSec * 0.9 + tr.x) * 0.012, dt * 4);
     }
-    if (tr.variant === 'deep_green' && tr.fruitCount < 3) {
-      tr.respawnTimer += dt;
-      if (tr.respawnTimer >= 48) {
-        tr.respawnTimer = 0;
-        tr.fruitCount = 3;
-        (tr.mesh?.userData?.fruitMeshes || []).forEach((f) => { f.visible = true; });
-        spawnShockwaveRing(new THREE.Vector3(tr.x, tr.baseY, tr.z), '#80FFDB', 0.3, 2.2, 0.65, 0.08);
-      }
-    }
   }
 
   if (worldTreeMesh?.userData) {
@@ -5553,6 +5784,13 @@ function animate(now) {
   }
 
   for (const f of fishEntities) {
+    const dxF = f.baseX - px;
+    const dzF = f.baseZ - pz;
+    if (dxF * dxF + dzF * dzF > DIST_CULL_SQ) {
+      f.mesh.visible = false;
+      continue;
+    }
+    f.mesh.visible = true;
     const nx = f.baseX + Math.sin(tSec * 1.0 + f.phase) * 1.3;
     const nz = f.isAbyss
       ? f.baseZ + Math.cos(tSec * 0.85 + f.phase) * 0.85
@@ -5665,12 +5903,19 @@ function setupTwoStageIntro() {
   };
 
   const progTimer = setInterval(() => {
-    if (pct < 88) setPct(pct + 12, '아쿠아 산호 세계수 · 산소마스크 · 남/여 3D 캐릭터 준비 중...');
-  }, 240);
+    if (isGLBReady('player_male') && isGLBReady('player_female')) {
+      clearInterval(progTimer);
+      setPct(100, '바닷속 산호 마을 준비 완료!');
+      loaderCard?.classList.add('hidden');
+      btnRow?.classList.remove('hidden');
+    } else if (pct < 90) {
+      setPct(pct + 15, '카이 & 마린 3D 캐릭터 무대 준비 중...');
+    }
+  }, 160);
 
   preloadPetitGLBModels(() => {
     clearInterval(progTimer);
-    setPct(100, '모든 리얼 3D 아쿠아리아 GLB 에셋 100% 준비 완료!');
+    setPct(100, '바닷속 산호 마을 준비 완료!');
     rebuildWorld();
     refreshAvatarVisuals();
     loaderCard?.classList.add('hidden');
@@ -5684,6 +5929,7 @@ function setupTwoStageIntro() {
   const dismiss = (msg) => {
     ambientAudio.startIfAllowed();
     introActive = false;
+    isWorldPaused = false;
     overlay.classList.add('fade-out');
     setTimeout(() => overlay.classList.add('hidden'), 450);
     if (msg) showToast(msg);
@@ -5704,7 +5950,7 @@ function setupTwoStageIntro() {
     applyAtmosphere();
     ambientAudio.setZoneBiome(state.currentZone);
     updateHUD();
-    dismiss('🌺 저장된 내 심해 산호 왕국 『아쿠아리아』로 돌아왔어요!');
+    dismiss('🌺 저장된 내 심해 산호 왕국 「아쿠아리아」로 돌아왔어요!');
   });
 }
 

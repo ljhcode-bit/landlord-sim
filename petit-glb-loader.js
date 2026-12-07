@@ -567,11 +567,13 @@ function tuneGLBMaterials(rootObj, assetKey = '') {
 
   const restBounds = isCharacter ? computeRestPositionBoundsY(rootObj) : { minY: 0, maxY: 1.8 };
 
+  const isSmallNoShadowProp = /^(crop|fish|item_|fruit_|tool_|hat_|bag_|gear_)/i.test(assetKey);
+
   rootObj.traverse((node) => {
     if (!node.isMesh) return;
-    node.castShadow = true;
-    node.receiveShadow = true;
-    node.frustumCulled = false;
+    node.castShadow = !isSmallNoShadowProp;
+    node.receiveShadow = !isSmallNoShadowProp;
+    node.frustumCulled = !node.isSkinnedMesh;
 
     const rawMats = Array.isArray(node.material) ? node.material : [node.material];
     const clonedMats = rawMats.map((origMat) => {
@@ -579,7 +581,7 @@ function tuneGLBMaterials(rootObj, assetKey = '') {
       const mat = origMat.clone();
       if (mat.map) {
         mat.map.colorSpace = THREE.SRGBColorSpace;
-        mat.map.anisotropy = 4;
+        mat.map.anisotropy = 2;
         mat.map.needsUpdate = true;
       }
       if (mat.emissiveMap) {
@@ -689,56 +691,71 @@ function loadSingleGLTF(url) {
   });
 }
 
+const nextFrameYield = () => new Promise((r) => setTimeout(r, 0));
+
+async function loadOneEntryKey(key, spec, cacheTag, results) {
+  try {
+    const gltf = await loadSingleGLTF(spec.url + cacheTag);
+    const extraClips = [];
+    if (spec.walkClipUrl) {
+      try {
+        const walkGltf = await loadSingleGLTF(spec.walkClipUrl + cacheTag);
+        if (walkGltf?.animations?.length) {
+          walkGltf.animations.forEach((clip, idx) => {
+            const c = clip.clone();
+            c.name = `walk_${idx}_${c.name || 'clip'}`;
+            extraClips.push(c);
+          });
+        }
+      } catch (_) {}
+    }
+    if (spec.runClipUrl) {
+      try {
+        const runGltf = await loadSingleGLTF(spec.runClipUrl + cacheTag);
+        if (runGltf?.animations?.length) {
+          runGltf.animations.forEach((clip, idx) => {
+            const c = clip.clone();
+            c.name = `run_${idx}_${c.name || 'clip'}`;
+            extraClips.push(c);
+          });
+        }
+      } catch (_) {}
+    }
+    glbRegistry.set(key, {
+      key,
+      spec,
+      gltf,
+      animations: [...(gltf.animations || []), ...extraClips]
+    });
+    results.push({ key, loaded: true, clipCount: (gltf.animations?.length || 0) + extraClips.length });
+  } catch (err) {
+    results.push({ key, loaded: false, error: err?.message || String(err) });
+  }
+}
+
 export function preloadPetitGLBModels(onLoadedCallback = null, forceReload = false) {
   if (preloadPromise && !forceReload) return preloadPromise;
 
-  const cacheBust = `?v=${Date.now()}`;
-  const entries = Object.entries(GLB_ASSET_SPECS);
+  const cacheTag = '?v=opt2';
+  const heroPriorityKeys = ['player_male', 'player_female', 'coral_world_tree', 'npc_coco_angler', 'pearl_purifier'];
+  const allEntries = Object.entries(GLB_ASSET_SPECS);
+  const heroEntries = allEntries.filter(([k]) => heroPriorityKeys.includes(k));
+  const restEntries = allEntries.filter(([k]) => !heroPriorityKeys.includes(k));
 
   preloadPromise = (async () => {
     const results = [];
+    // 1단계: 캐릭터 선택 무대용 남/여 주인공 최우선 로딩 (선택 화면 60FPS 즉시 가동)
+    await Promise.all(heroEntries.map(([k, sp]) => loadOneEntryKey(k, sp, cacheTag, results)));
+    await nextFrameYield();
+
+    // 2단계: 나머지 배경·도구 에셋은 프레임 끊김 없이 소규모 병렬 스트리밍
     let cursor = 0;
-    const CONC = 6;
+    const CONC = 3;
     async function worker() {
-      while (cursor < entries.length) {
-        const [key, spec] = entries[cursor++];
-        try {
-          const gltf = await loadSingleGLTF(spec.url + cacheBust);
-          const extraClips = [];
-          if (spec.walkClipUrl) {
-            try {
-              const walkGltf = await loadSingleGLTF(spec.walkClipUrl + cacheBust);
-              if (walkGltf?.animations?.length) {
-                walkGltf.animations.forEach((clip, idx) => {
-                  const c = clip.clone();
-                  c.name = `walk_${idx}_${c.name || 'clip'}`;
-                  extraClips.push(c);
-                });
-              }
-            } catch (_) {}
-          }
-          if (spec.runClipUrl) {
-            try {
-              const runGltf = await loadSingleGLTF(spec.runClipUrl + cacheBust);
-              if (runGltf?.animations?.length) {
-                runGltf.animations.forEach((clip, idx) => {
-                  const c = clip.clone();
-                  c.name = `run_${idx}_${c.name || 'clip'}`;
-                  extraClips.push(c);
-                });
-              }
-            } catch (_) {}
-          }
-          glbRegistry.set(key, {
-            key,
-            spec,
-            gltf,
-            animations: [...(gltf.animations || []), ...extraClips]
-          });
-          results.push({ key, loaded: true, clipCount: (gltf.animations?.length || 0) + extraClips.length });
-        } catch (err) {
-          results.push({ key, loaded: false, error: err?.message || String(err) });
-        }
+      while (cursor < restEntries.length) {
+        const [key, spec] = restEntries[cursor++];
+        await loadOneEntryKey(key, spec, cacheTag, results);
+        await nextFrameYield();
       }
     }
     await Promise.all(Array.from({ length: CONC }, () => worker()));
@@ -830,39 +847,43 @@ export function instantiateGLB(key, customRatioMultiplier = 1.0) {
   };
 }
 
-// ==================== STEP 2 & STEP 3.2: WebGLRenderTarget 기반 초대형 160px × 190px 실시간 3D .glb 카드 프리뷰 엔진 ====================
+// ==================== STEP 1.2: 온디맨드 1회 촬영 투명 PNG(toDataURL) 스냅샷 캐시 & 캐릭터 선택 전용 2인 무대 ====================
 let sharedRendererRef = null;
-let cardRenderTarget = null;
+let snapRenderer = null;
 let cardScene = null;
 let cardCamera = null;
 let cardSubjectHolder = null;
-let cardScratchCanvas = null;
-let cardScratchCtx = null;
-let cardPixelBuf = null;
-const cardFramesCache = new Map(); // glbKey -> ImageBitmap / Canvas[] (12 turntable angles)
+const snapshotPngCache = new Map(); // cacheKey -> png dataURL (평상시 GPU 부하 0%!)
+
+// 캐릭터 선택창 전용 경량 2인 무대 (남/여 주인공 2명만 60FPS 렌더링)
+const titleStageActors = { male: null, female: null };
+let titleStageSceneMale = null;
+let titleStageSceneFemale = null;
+let titleStageCam = null;
 
 export function attachSharedRendererFor3DCards(mainRenderer) {
   sharedRendererRef = mainRenderer;
 }
 
-function ensureCardRenderTargetRig() {
-  if (!sharedRendererRef) return false;
-  if (!cardRenderTarget) {
-    const W = 160;
-    const H = 190;
-    cardRenderTarget = new THREE.WebGLRenderTarget(W, H, {
-      format: THREE.RGBAFormat,
-      type: THREE.UnsignedByteType,
-      depthBuffer: true
+function ensureOffscreenSnapshotRig() {
+  if (typeof document === 'undefined') return false;
+  if (!snapRenderer) {
+    const W = 200;
+    const H = 230;
+    snapRenderer = new THREE.WebGLRenderer({
+      alpha: true,
+      antialias: true,
+      preserveDrawingBuffer: true,
+      powerPreference: 'high-performance'
     });
-    cardPixelBuf = new Uint8Array(W * H * 4);
-    cardScratchCanvas = document.createElement('canvas');
-    cardScratchCanvas.width = W;
-    cardScratchCanvas.height = H;
-    cardScratchCtx = cardScratchCanvas.getContext('2d');
+    snapRenderer.setPixelRatio(1);
+    snapRenderer.setSize(W, H, false);
+    snapRenderer.outputColorSpace = THREE.SRGBColorSpace;
+    snapRenderer.toneMapping = THREE.ACESFilmicToneMapping;
+    snapRenderer.toneMappingExposure = 1.08;
 
     cardScene = new THREE.Scene();
-    cardScene.add(new THREE.AmbientLight(0xFFFFFF, 0.85));
+    cardScene.add(new THREE.AmbientLight(0xFFFFFF, 0.92));
     const kl = new THREE.DirectionalLight(0xFFFDF2, 2.35);
     kl.position.set(2.8, 4.2, 4.0);
     cardScene.add(kl);
@@ -872,7 +893,7 @@ function ensureCardRenderTargetRig() {
     cardScene.add(new THREE.HemisphereLight(0xD8F8FF, 0x2B597A, 0.85));
 
     const pod = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.46, 0.50, 0.05, 32),
+      new THREE.CylinderGeometry(0.46, 0.50, 0.05, 28),
       new THREE.MeshStandardMaterial({ color: '#FFFDF8', roughness: 0.40, metalness: 0.12 })
     );
     pod.position.y = -0.52;
@@ -888,10 +909,14 @@ function ensureCardRenderTargetRig() {
   return true;
 }
 
-export function bakeGLBTurntableFrames(glbKey, tintHex = null) {
+const _snapBox = new THREE.Box3();
+const _snapCenter = new THREE.Vector3();
+const _snapSize = new THREE.Vector3();
+
+export function getGLBSnapshotDataURL(glbKey, tintHex = null) {
   const cacheKey = tintHex ? `${glbKey}:${tintHex}` : glbKey;
-  if (cardFramesCache.has(cacheKey)) return cardFramesCache.get(cacheKey);
-  if (!isGLBReady(glbKey) || !ensureCardRenderTargetRig()) return null;
+  if (snapshotPngCache.has(cacheKey)) return snapshotPngCache.get(cacheKey);
+  if (!isGLBReady(glbKey) || !ensureOffscreenSnapshotRig()) return null;
 
   const inst = instantiateGLB(glbKey, 1.0);
   if (!inst) return null;
@@ -914,117 +939,188 @@ export function bakeGLBTurntableFrames(glbKey, tintHex = null) {
     cardSubjectHolder.remove(cardSubjectHolder.children[0]);
   }
 
-  const box = new THREE.Box3().setFromObject(inst.wrapper);
-  const center = box.getCenter(new THREE.Vector3());
-  const size = box.getSize(new THREE.Vector3());
-  const maxDim = Math.max(size.x, size.y, size.z, 0.25);
-  inst.wrapper.position.sub(center);
+  _snapBox.setFromObject(inst.wrapper);
+  _snapBox.getCenter(_snapCenter);
+  _snapBox.getSize(_snapSize);
+  const maxDim = Math.max(_snapSize.x, _snapSize.y, _snapSize.z, 0.25);
+  inst.wrapper.position.sub(_snapCenter);
+
   const normWrap = new THREE.Group();
   normWrap.add(inst.wrapper);
-  normWrap.scale.setScalar(1.06 / maxDim);
+  normWrap.scale.setScalar(1.08 / maxDim);
   cardSubjectHolder.add(normWrap);
+  cardSubjectHolder.rotation.set(0.13, -0.46, 0);
 
-  const W = 160;
-  const H = 190;
-  const prevTarget = sharedRendererRef.getRenderTarget();
-  const prevClearAlpha = sharedRendererRef.getClearAlpha();
-  const prevClearCol = sharedRendererRef.getClearColor(new THREE.Color());
-  const prevViewport = sharedRendererRef.getViewport(new THREE.Vector4());
+  snapRenderer.setClearColor(0x000000, 0);
+  snapRenderer.clear(true, true, true);
+  snapRenderer.render(cardScene, cardCamera);
+  const pngUrl = snapRenderer.domElement.toDataURL('image/png');
 
-  const frames = [];
-  const ANGLE_COUNT = 12;
-  sharedRendererRef.setRenderTarget(cardRenderTarget);
-  sharedRendererRef.setClearColor(0x000000, 0);
-
-  for (let i = 0; i < ANGLE_COUNT; i++) {
-    cardSubjectHolder.rotation.set(0.14, (i / ANGLE_COUNT) * Math.PI * 2 - 0.45, 0);
-    sharedRendererRef.clear(true, true, true);
-    sharedRendererRef.render(cardScene, cardCamera);
-    sharedRendererRef.readRenderTargetPixels(cardRenderTarget, 0, 0, W, H, cardPixelBuf);
-
-    const fc = document.createElement('canvas');
-    fc.width = W;
-    fc.height = H;
-    const fctx = fc.getContext('2d');
-    const imgData = fctx.createImageData(W, H);
-    // WebGL Y-flip 복원
-    for (let y = 0; y < H; y++) {
-      const srcRow = (H - 1 - y) * W * 4;
-      const dstRow = y * W * 4;
-      imgData.data.set(cardPixelBuf.subarray(srcRow, srcRow + W * 4), dstRow);
-    }
-    fctx.putImageData(imgData, 0, 0);
-    frames.push(fc);
-  }
-
-  sharedRendererRef.setRenderTarget(prevTarget);
-  sharedRendererRef.setViewport(prevViewport);
-  sharedRendererRef.setClearColor(prevClearCol, prevClearAlpha);
   while (cardSubjectHolder.children.length) {
     cardSubjectHolder.remove(cardSubjectHolder.children[0]);
   }
   inst.rawClone.traverse((n) => {
-    if (n.isMesh && tintHex && n.material) {
+    if (n.isMesh && n.material) {
       const mats = Array.isArray(n.material) ? n.material : [n.material];
       mats.forEach((m) => m?.dispose?.());
     }
   });
 
-  cardFramesCache.set(cacheKey, frames);
-  return frames;
+  snapshotPngCache.set(cacheKey, pngUrl);
+  return pngUrl;
+}
+
+export function bakeGLBTurntableFrames(glbKey, tintHex = null) {
+  const url = getGLBSnapshotDataURL(glbKey, tintHex);
+  return url ? [url] : null;
 }
 
 export function clear3DCardFramesCache() {
-  cardFramesCache.clear();
+  snapshotPngCache.clear();
 }
 
 export function disposeCardRenderTargetRig() {
-  if (cardRenderTarget) {
-    cardRenderTarget.dispose();
-    cardRenderTarget = null;
+  if (snapRenderer) {
+    snapRenderer.dispose();
+    snapRenderer = null;
   }
-  cardFramesCache.clear();
+  snapshotPngCache.clear();
 }
 
-// STEP 3.4: 최초 1회 정적 스냅샷 캐싱 + 마우스 호버(또는 타이틀 선택 카드) 시에만 부드럽게 회전 렌더링해 60 FPS 완벽 유지!
-export function tickVisible3DCardCanvases(nowMs = 0) {
+function buildMiniHeroScene(glbKey) {
+  if (!isGLBReady(glbKey)) return null;
+  const inst = instantiateGLB(glbKey, 1.0);
+  if (!inst) return null;
+
+  const sc = new THREE.Scene();
+  sc.add(new THREE.AmbientLight(0xFFFFFF, 0.95));
+  const kl = new THREE.DirectionalLight(0xFFFDF2, 2.25);
+  kl.position.set(2.4, 4.0, 3.8);
+  sc.add(kl);
+  const rl = new THREE.DirectionalLight(0x72EFDD, 1.15);
+  rl.position.set(-2.4, 2.0, -2.8);
+  sc.add(rl);
+
+  const pod = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.46, 0.50, 0.06, 28),
+    new THREE.MeshStandardMaterial({ color: '#E8FCFA', roughness: 0.36, metalness: 0.1 })
+  );
+  pod.position.y = -0.53;
+  sc.add(pod);
+
+  _snapBox.setFromObject(inst.wrapper);
+  _snapBox.getCenter(_snapCenter);
+  _snapBox.getSize(_snapSize);
+  const maxDim = Math.max(_snapSize.x, _snapSize.y, _snapSize.z, 0.25);
+  inst.wrapper.position.sub(_snapCenter);
+
+  const holder = new THREE.Group();
+  const norm = new THREE.Group();
+  norm.add(inst.wrapper);
+  norm.scale.setScalar(1.10 / maxDim);
+  holder.add(norm);
+  sc.add(holder);
+
+  return { scene: sc, holder, inst };
+}
+
+export function tickTitleCharacterStage(nowMs = 0) {
   if (typeof document === 'undefined') return;
-  const canvases = document.querySelectorAll('canvas.pp-3d-card-canvas[data-glb-key]');
-  if (!canvases.length) return;
+  const heroCanvases = document.querySelectorAll('canvas.pp-title-hero-cv[data-hero-gender]');
+  if (!heroCanvases.length || !ensureOffscreenSnapshotRig()) return;
 
-  let bakedThisFrame = 0;
-  const spinAngleIdx = Math.floor((nowMs * 0.0045) % 12);
+  if (!titleStageCam) {
+    titleStageCam = new THREE.PerspectiveCamera(33, 200 / 230, 0.05, 25);
+    titleStageCam.position.set(0, 0.14, 2.32);
+    titleStageCam.lookAt(0, -0.04, 0);
+  }
 
-  canvases.forEach((cv) => {
-    const glbKey = cv.dataset.glbKey;
-    const tint = cv.dataset.glbTint || '';
-    if (!glbKey || !isGLBReady(glbKey)) return;
+  if (!titleStageActors.male && isGLBReady('player_male')) {
+    titleStageActors.male = buildMiniHeroScene('player_male');
+  }
+  if (!titleStageActors.female && isGLBReady('player_female')) {
+    titleStageActors.female = buildMiniHeroScene('player_female');
+  }
 
-    const cacheKey = tint ? `${glbKey}:${tint}` : glbKey;
-    let frames = cardFramesCache.get(cacheKey);
-    if (!frames) {
-      if (bakedThisFrame >= 4) return;
-      frames = bakeGLBTurntableFrames(glbKey, tint || null);
-      bakedThisFrame++;
-    }
-    if (!frames || !frames.length) return;
+  heroCanvases.forEach((cv) => {
+    const g = cv.dataset.heroGender === 'female' ? 'female' : 'male';
+    const actor = titleStageActors[g];
+    if (!actor) return;
 
-    const parentCard = cv.closest('.pp-jumbo-card, .pp-gender-stage-card, .pp-stamp-slot, .pp-favor-ticket, .pp-o2-board-3d');
-    const isHovered = Boolean(parentCard && (parentCard.matches(':hover') || parentCard.classList.contains('selected')));
-    const targetIdx = isHovered ? (spinAngleIdx % frames.length) : 0;
+    const card = cv.closest('.pp-gender-stage-card');
+    const isSelected = Boolean(card && (card.classList.contains('selected') || card.matches(':hover')));
+    actor.holder.rotation.y = isSelected ? Math.sin(nowMs * 0.0022) * 0.62 : -0.24;
+    actor.holder.position.y = Math.sin(nowMs * 0.003 + (g === 'female' ? 1.4 : 0)) * 0.025;
 
-    if (cv.dataset.lastCacheKey === cacheKey && cv.dataset.lastFrameIdx === String(targetIdx)) {
-      return;
-    }
-    cv.dataset.lastCacheKey = cacheKey;
-    cv.dataset.lastFrameIdx = String(targetIdx);
+    snapRenderer.setClearColor(0x000000, 0);
+    snapRenderer.clear(true, true, true);
+    snapRenderer.render(actor.scene, titleStageCam);
 
-    const frame = frames[targetIdx];
-    const ctx = cv.getContext('2d');
-    if (ctx) {
-      ctx.clearRect(0, 0, cv.width, cv.height);
-      ctx.drawImage(frame, 0, 0, cv.width, cv.height);
+    const ctx2d = cv.getContext('2d');
+    if (ctx2d) {
+      ctx2d.clearRect(0, 0, cv.width, cv.height);
+      ctx2d.drawImage(snapRenderer.domElement, 0, 0, cv.width, cv.height);
       cv.parentElement?.classList.add('has-3d');
     }
   });
+}
+
+// STEP 1.2: 모든 UI 카드의 3D 아이콘을 최초 1회만 투명 PNG로 구워 <img>에 세팅 (이후 매 프레임 GPU 부하 0%!)
+export function tickVisible3DCardCanvases() {
+  if (typeof document === 'undefined') return;
+
+  let bakedThisFrame = 0;
+
+  // 1) <img> 기반 제로-오버헤드 스냅샷 슬롯 하이드레이션
+  const imgs = document.querySelectorAll('img.pp-3d-card-img[data-glb-key]:not([data-hydrated="1"])');
+  for (let i = 0; i < imgs.length; i++) {
+    const img = imgs[i];
+    const glbKey = img.dataset.glbKey;
+    const tint = img.dataset.glbTint || '';
+    if (!glbKey || !isGLBReady(glbKey)) continue;
+
+    const cacheKey = tint ? `${glbKey}:${tint}` : glbKey;
+    let pngUrl = snapshotPngCache.get(cacheKey);
+    if (!pngUrl) {
+      if (bakedThisFrame >= 3) break;
+      pngUrl = getGLBSnapshotDataURL(glbKey, tint || null);
+      bakedThisFrame++;
+    }
+    if (pngUrl) {
+      img.src = pngUrl;
+      img.dataset.hydrated = '1';
+      img.classList.remove('hidden');
+      img.parentElement?.classList.add('has-3d');
+    }
+  }
+
+  // 2) 레거시 <canvas class="pp-3d-card-canvas"> 호환 (1회 드로잉 후 완료 마킹)
+  const canvases = document.querySelectorAll('canvas.pp-3d-card-canvas[data-glb-key]:not([data-hydrated="1"])');
+  for (let i = 0; i < canvases.length; i++) {
+    const cv = canvases[i];
+    const glbKey = cv.dataset.glbKey;
+    const tint = cv.dataset.glbTint || '';
+    if (!glbKey || !isGLBReady(glbKey)) continue;
+
+    const cacheKey = tint ? `${glbKey}:${tint}` : glbKey;
+    let pngUrl = snapshotPngCache.get(cacheKey);
+    if (!pngUrl) {
+      if (bakedThisFrame >= 3) break;
+      pngUrl = getGLBSnapshotDataURL(glbKey, tint || null);
+      bakedThisFrame++;
+    }
+    if (pngUrl) {
+      cv.dataset.hydrated = '1';
+      const im = new Image();
+      im.onload = () => {
+        const ctx = cv.getContext('2d');
+        if (ctx) {
+          ctx.clearRect(0, 0, cv.width, cv.height);
+          ctx.drawImage(im, 0, 0, cv.width, cv.height);
+          cv.parentElement?.classList.add('has-3d');
+        }
+      };
+      im.src = pngUrl;
+    }
+  }
 }

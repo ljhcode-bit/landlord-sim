@@ -5,10 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="color-scheme" content="light only" />
   <meta name="supported-color-schemes" content="light" />
-  <meta name="theme-color" content="#4A3B32" />
+  <meta name="theme-color" content="#2A9D8F" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <link rel="icon" type="image/png" href="./assets/ui/cut_luca_tree.png" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="아쿠아리아" />
+  <meta name="application-name" content="아쿠아리아" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./assets/icons/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/apple-touch-icon.png" />
   <link rel="manifest" href="./manifest.json" />
   <title>아쿠아리아 — 산호 세계수의 숨결</title>
 
@@ -44,6 +48,18 @@
 </head>
 <body class="petit-planet-mode">
   <main id="game-container" aria-label="아쿠아리아 해저 산호 마을 화면"></main>
+  <script>
+    window.__aquariaInstallPrompt = null;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      window.__aquariaInstallPrompt = e;
+    });
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
   <script type="module" src="./petit-main.js"></script>
 </body>
 </html>

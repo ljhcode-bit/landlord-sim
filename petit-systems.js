@@ -20,6 +20,7 @@ import {
 } from './petit-catalog.js';
 import { uiArtIcon, renderClamStampSlotSvg, getToolArtName } from './petit-ui-art.js';
 import { getTool3DThumb } from './petit-tools-avatar.js';
+import { getGLBSnapshotDataURL } from './petit-glb-loader.js';
 
 const EXTRA_ITEM_SPECS = {
   golden_rice: { name: '황금 진주해초', artIcon: 'golden_kelp', glbKey: 'crop', dna: 'sea', dnaPts: 26, exp: 32, sellPrice: 115, hex: '#48CAE4', bgHex: '#FBF7EE', isRefined: true, feedCat: 'crop' },
@@ -45,19 +46,21 @@ const TOOL_GLB_KEYS = {
 
 export function render3DPreviewSlotHtml(glbKey, tintHex = '', artFallback = 'pearl_clam') {
   const safeKey = glbKey || 'item_coral_branch';
-  return `<div class="pp-3d-slot-wrap">
+  const cached = getGLBSnapshotDataURL(safeKey, tintHex || null);
+  return `<div class="pp-3d-slot-wrap ${cached ? 'has-3d' : ''}">
     <div class="pp-3d-art-underlay">${uiArtIcon(artFallback, 46)}</div>
-    <canvas class="pp-3d-card-canvas" width="160" height="190" data-glb-key="${safeKey}" data-glb-tint="${tintHex}"></canvas>
+    <img class="pp-3d-card-img ${cached ? '' : 'hidden'}" alt="" data-glb-key="${safeKey}" data-glb-tint="${tintHex}" ${cached ? `src="${cached}" data-hydrated="1"` : ''} />
   </div>`;
 }
 
 function renderVisualStampSlotHtml({ label, countText, glbKey, artIcon = 'pearl_clam', done = false, tintHex = '' }) {
   const safeKey = glbKey || 'item_coral_branch';
+  const cached = getGLBSnapshotDataURL(safeKey, tintHex || null);
   return `
     <div class="pp-stamp-slot ${done ? 'is-done' : ''}">
-      <div class="pp-stamp-art-box">
+      <div class="pp-stamp-art-box ${cached ? 'has-3d' : ''}">
         <div class="pp-stamp-svg-fallback">${uiArtIcon(artIcon, 38)}</div>
-        <canvas class="pp-3d-card-canvas pp-stamp-3d-cv" width="120" height="120" data-glb-key="${safeKey}" data-glb-tint="${tintHex}"></canvas>
+        <img class="pp-3d-card-img pp-stamp-3d-cv ${cached ? '' : 'hidden'}" alt="" data-glb-key="${safeKey}" data-glb-tint="${tintHex}" ${cached ? `src="${cached}" data-hydrated="1"` : ''} />
       </div>
       <span class="pp-stamp-name">${label}</span>
       <span class="pp-stamp-count">${countText}</span>
@@ -72,15 +75,16 @@ function renderRewardPostageHtml({ kind, toolId = '', coins = 0 }) {
     if (!t) return '';
     const thumb = getTool3DThumb(toolId);
     const glbKey = TOOL_GLB_KEYS[toolId] || '';
+    const cached = !thumb && glbKey ? getGLBSnapshotDataURL(glbKey, null) : null;
     const shortName = t.name.replace(/^소라\s+|^산호\s+|^조개\s+|^바다\s+|^꾸미기\s+|^진주\s+/, '');
     return `
       <div class="pp-postage-box tool-reward" title="${t.name}">
         <span class="pp-postage-ribbon">선물</span>
-        <div class="pp-postage-pic">
+        <div class="pp-postage-pic ${cached ? 'has-3d' : ''}">
           ${thumb
             ? `<img src="${thumb}" alt="${t.name}" />`
             : glbKey
-              ? `<div class="pp-stamp-svg-fallback">${uiArtIcon(getToolArtName(toolId), 28)}</div><canvas class="pp-3d-card-canvas pp-postage-3d-cv" width="96" height="96" data-glb-key="${glbKey}"></canvas>`
+              ? `<div class="pp-stamp-svg-fallback">${uiArtIcon(getToolArtName(toolId), 28)}</div><img class="pp-3d-card-img pp-postage-3d-cv ${cached ? '' : 'hidden'}" alt="" data-glb-key="${glbKey}" ${cached ? `src="${cached}" data-hydrated="1"` : ''} />`
               : uiArtIcon(getToolArtName(toolId), 28)
           }
         </div>
@@ -752,6 +756,8 @@ export function createSystemsController(ctx) {
       renderMissionsModal(titleEl, bodyEl);
     } else if (appKey === 'settings') {
       renderSettingsModal(titleEl, bodyEl);
+    } else if (appKey === 'mobile_qr') {
+      renderMobileQrModal(titleEl, bodyEl);
     }
     openModal('pp-modal-subapp');
   }
@@ -804,7 +810,7 @@ export function createSystemsController(ctx) {
         <div class="pp-o2-board-left">
           <div class="pp-o2-board-3d">
             <div class="pp-stamp-svg-fallback">${uiArtIcon('popo_otter', 42)}</div>
-            <canvas class="pp-3d-card-canvas pp-stamp-3d-cv" width="120" height="120" data-glb-key="npc_popo_otter"></canvas>
+            <img class="pp-3d-card-img pp-stamp-3d-cv hidden" alt="" data-glb-key="npc_popo_otter" />
           </div>
           <div class="pp-o2-board-copy">
             <strong>내 금화 주머니 · ${Math.floor(state.coins).toLocaleString()} G</strong>
@@ -1240,7 +1246,7 @@ export function createSystemsController(ctx) {
     });
   }
 
-  // ==================== STEP 2 & STEP 3 & STEP 4: 『해저 여행 수첩』 비주얼 3D 스탬프 & 우표 보상 티켓 UI ====================
+  // ==================== STEP 2 & STEP 3 & STEP 4: 「해저 여행 수첩」 비주얼 3D 스탬프 & 우표 보상 티켓 UI ====================
   function renderMissionsModal(titleEl, bodyEl) {
     setModalTitleWithArt(titleEl, 'pearl_clam', '해저 여행 수첩');
     state.completedStarOrders = Array.isArray(state.completedStarOrders) ? state.completedStarOrders : [];
@@ -1253,7 +1259,7 @@ export function createSystemsController(ctx) {
         <div class="pp-o2-board-left">
           <div class="pp-o2-board-3d ${maskOwned ? 'lit' : ''}">
             <div class="pp-stamp-svg-fallback">${uiArtIcon('oxygen_mask', 44)}</div>
-            <canvas class="pp-3d-card-canvas pp-stamp-3d-cv" width="128" height="128" data-glb-key="gear_oxygen_mask_mk1"></canvas>
+            <img class="pp-3d-card-img pp-stamp-3d-cv hidden" alt="" data-glb-key="gear_oxygen_mask_mk1" />
           </div>
           <div class="pp-o2-board-copy">
             <strong>${maskOwned ? '방울 산소마스크 소장 완료!' : '포포의 진주 조개 도장판'}</strong>
@@ -1325,7 +1331,7 @@ export function createSystemsController(ctx) {
           <span class="pp-washi-tape"></span>
           <div class="pp-favor-npc-frame">
             <div class="pp-stamp-svg-fallback">${uiArtIcon(ord.artIcon || 'popo_otter', 44)}</div>
-            <canvas class="pp-3d-card-canvas pp-stamp-3d-cv" width="128" height="128" data-glb-key="${ord.glbKey}"></canvas>
+            <img class="pp-3d-card-img pp-stamp-3d-cv hidden" alt="" data-glb-key="${ord.glbKey}" />
           </div>
           <div class="pp-favor-center">
             <div class="pp-favor-who">${ord.npcName}</div>
@@ -1442,15 +1448,87 @@ export function createSystemsController(ctx) {
     });
   }
 
+  async function renderMobileQrModal(titleEl, bodyEl) {
+    setModalTitleWithArt(titleEl, 'island_globe', '휴대폰 풀스크린 접속 & 앱 설치');
+    const fallbackUrl = window.location.origin;
+    bodyEl.innerHTML = `
+      <div class="pp-mobile-qr-grid">
+        <div class="pp-mobile-qr-card">
+          <span class="pp-washi-tape"></span>
+          <strong>같은 와이파이 휴대폰 즉시 접속</strong>
+          <div class="pp-qr-svg-box" id="pp-lan-qr-box">QR 불러오는 중...</div>
+          <code class="pp-qr-url-pill" id="pp-lan-url-txt">${fallbackUrl}</code>
+          <span>휴대폰 카메라로 스캔하면 주소창 없는 가로 풀스크린으로 즐길 수 있어요!</span>
+        </div>
+        <div class="pp-mobile-qr-card">
+          <span class="pp-washi-tape"></span>
+          <strong>어디서나 접속 (GitHub 웹앱)</strong>
+          <div class="pp-qr-svg-box" id="pp-gh-qr-box">QR 불러오는 중...</div>
+          <code class="pp-qr-url-pill" id="pp-gh-url-txt">https://ljhcode-bit.github.io/landlord-sim/</code>
+          <span>크롬·사파리 메뉴에서 「홈 화면에 추가」를 누르면 정식 앱 아이콘으로 설치돼요!</span>
+        </div>
+      </div>
+      <div class="pp-pearl-tab-row" style="margin-top:14px;">
+        <button type="button" id="pp-qr-btn-fullscreen" class="pp-btn pp-btn-sage">${uiArtIcon('aqua_compass', 18)}<span>전체화면 전환</span></button>
+        <button type="button" id="pp-qr-btn-pwa" class="pp-btn pp-btn-butter">${uiArtIcon('pearl_clam', 18)}<span>홈 화면 앱으로 설치</span></button>
+      </div>
+    `;
+
+    bodyEl.querySelector('#pp-qr-btn-fullscreen')?.addEventListener('click', () => {
+      const el = document.documentElement;
+      if (!document.fullscreenElement) {
+        (el.requestFullscreen || el.webkitRequestFullscreen)?.call(el)?.catch?.(() => {});
+        screen.orientation?.lock?.('landscape').catch?.(() => {});
+      } else {
+        document.exitFullscreen?.().catch?.(() => {});
+      }
+    });
+
+    bodyEl.querySelector('#pp-qr-btn-pwa')?.addEventListener('click', async () => {
+      const promptEv = window.__aquariaInstallPrompt;
+      if (promptEv) {
+        promptEv.prompt();
+        await promptEv.userChoice.catch(() => {});
+        window.__aquariaInstallPrompt = null;
+      } else {
+        showToast('휴대폰 브라우저 메뉴에서 「홈 화면에 추가」를 누르면 주소창 없는 앱으로 설치돼요!');
+      }
+    });
+
+    try {
+      const res = await fetch('/api/mobile-info');
+      if (res.ok) {
+        const info = await res.json();
+        const lanBox = bodyEl.querySelector('#pp-lan-qr-box');
+        const lanTxt = bodyEl.querySelector('#pp-lan-url-txt');
+        const ghBox = bodyEl.querySelector('#pp-gh-qr-box');
+        const ghTxt = bodyEl.querySelector('#pp-gh-url-txt');
+        if (lanTxt && info.lanUrl) lanTxt.textContent = info.lanUrl;
+        if (ghTxt && info.ghPagesUrl) ghTxt.textContent = info.ghPagesUrl;
+        if (lanBox && info.qrSvg) lanBox.innerHTML = info.qrSvg;
+        if (ghBox && info.ghQrSvg) ghBox.innerHTML = info.ghQrSvg;
+      }
+    } catch {
+      const lanBox = bodyEl.querySelector('#pp-lan-qr-box');
+      const ghBox = bodyEl.querySelector('#pp-gh-qr-box');
+      if (lanBox) lanBox.textContent = '로컬 와이파이 서버에서 QR이 자동 표시됩니다';
+      if (ghBox) ghBox.textContent = 'https://ljhcode-bit.github.io/landlord-sim/';
+    }
+  }
+
   function renderSettingsModal(titleEl, bodyEl) {
     setModalTitleWithArt(titleEl, 'wood_gear', '수첩 설정');
     const curGender = state.avatar?.gender === 'female' ? 'female' : 'male';
     bodyEl.innerHTML = `
-      <div class="pp-pearl-tab-row" style="margin-bottom:18px;">
+      <div class="pp-pearl-tab-row" style="margin-bottom:14px;">
         <button type="button" id="pp-set-male" class="pp-btn ${curGender === 'male' ? 'pp-btn-sage' : ''}">${uiArtIcon('aqua_compass', 18)}<span>소년 탐험가 카이</span></button>
         <button type="button" id="pp-set-female" class="pp-btn ${curGender === 'female' ? 'pp-btn-sage' : ''}">${uiArtIcon('pearl_clam', 18)}<span>소녀 공예가 마린</span></button>
       </div>
-      <div style="display:flex;justify-content:center;padding:12px;">
+      <div class="pp-pearl-tab-row" style="margin-bottom:14px;">
+        <button type="button" id="pp-set-open-qr" class="pp-btn pp-btn-butter">${uiArtIcon('island_globe', 18)}<span>모바일 QR 접속 & 앱 설치</span></button>
+        <button type="button" id="pp-set-fullscreen" class="pp-btn pp-btn-sage">${uiArtIcon('aqua_compass', 18)}<span>전체화면 전환</span></button>
+      </div>
+      <div style="display:flex;justify-content:center;padding:8px;">
         <button type="button" id="pp-btn-hard-reset" class="pp-btn pp-btn-coral-reset">
           ${uiArtIcon('sprout_leaf', 18)}<span>처음부터 새 바다 마을 가꾸기</span>
         </button>
@@ -1467,6 +1545,18 @@ export function createSystemsController(ctx) {
       refreshAvatarVisuals?.();
       saveState();
       renderSettingsModal(titleEl, bodyEl);
+    });
+    bodyEl.querySelector('#pp-set-open-qr')?.addEventListener('click', () => {
+      renderMobileQrModal(titleEl, bodyEl);
+    });
+    bodyEl.querySelector('#pp-set-fullscreen')?.addEventListener('click', () => {
+      const el = document.documentElement;
+      if (!document.fullscreenElement) {
+        (el.requestFullscreen || el.webkitRequestFullscreen)?.call(el)?.catch?.(() => {});
+        screen.orientation?.lock?.('landscape').catch?.(() => {});
+      } else {
+        document.exitFullscreen?.().catch?.(() => {});
+      }
     });
     bodyEl.querySelector('#pp-btn-hard-reset')?.addEventListener('click', () => {
       closeModal('pp-modal-subapp');

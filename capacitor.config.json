@@ -1,0 +1,25 @@
+{
+  "appId": "com.starseed.aquaria",
+  "appName": "Aquaria",
+  "webDir": ".",
+  "bundledWebRuntime": false,
+  "backgroundColor": "#0A2239",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": true,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1200,
+      "launchAutoHide": true,
+      "backgroundColor": "#0A2239",
+      "androidScaleType": "CENTER_CROP",
+      "splashFullScreen": true,
+      "splashImmersive": true
+    }
+  }
+}
