@@ -677,9 +677,20 @@ let nearbyShakeTree = null;
 let toolUnlockStage = null;
 let dressupStudio = null;
 
-const DEFAULT_CAM_FOV = 37.0;
-const DEFAULT_CAM_DIST = 4.3;
-const DEFAULT_CAM_PITCH = 22.0;
+// ==================== STEP 1 ~ STEP 3: 오픈월드 광각 줌아웃 & 전방 시선 리드(Look-Ahead) 카메라 상수 & 프리셋 ====================
+const DEFAULT_CAM_FOV = 50.0;
+const DEFAULT_CAM_DIST = 7.2;
+const DEFAULT_CAM_PITCH = 15.0;
+const MIN_CAM_DIST = 3.5;
+const MAX_CAM_DIST = 16.0;
+const MIN_CAM_PITCH_DEG = 5.0;
+const MAX_CAM_PITCH_DEG = 48.0;
+
+const CAMERA_VIEW_PRESETS = [
+  { id: 'default', label: '기본', fullName: '기본 시야', fov: 50.0, dist: 7.2, pitchDeg: 15.0, cssClass: '' },
+  { id: 'wide', label: '넓게', fullName: '넓게 보기 (축소)', fov: 55.0, dist: 11.5, pitchDeg: 24.0, cssClass: 'preset-wide' },
+  { id: 'horizon', label: '정면', fullName: '정면/하늘 보기', fov: 48.0, dist: 6.0, pitchDeg: 7.0, cssClass: 'preset-horizon' }
+];
 
 const camRig = {
   yaw: 0.0,
@@ -689,8 +700,31 @@ const camRig = {
   dist: DEFAULT_CAM_DIST,
   targetDist: DEFAULT_CAM_DIST,
   fov: DEFAULT_CAM_FOV,
+  targetFov: DEFAULT_CAM_FOV,
+  presetIdx: 0,
   focus: new THREE.Vector3(0, 1.0, 5.2)
 };
+
+function applyCameraViewPreset(nextIdx, withToast = true) {
+  const idx = ((nextIdx % CAMERA_VIEW_PRESETS.length) + CAMERA_VIEW_PRESETS.length) % CAMERA_VIEW_PRESETS.length;
+  const preset = CAMERA_VIEW_PRESETS[idx];
+  camRig.presetIdx = idx;
+  camRig.targetFov = preset.fov;
+  camRig.targetDist = preset.dist;
+  camRig.targetPitchDeg = preset.pitchDeg;
+  lastManualLookAt = performance.now();
+
+  const btn = document.getElementById('pp-btn-cam-preset');
+  if (btn) {
+    btn.classList.remove('preset-wide', 'preset-horizon');
+    if (preset.cssClass) btn.classList.add(preset.cssClass);
+    const lbl = document.getElementById('pp-cam-preset-lbl');
+    if (lbl) lbl.textContent = `시점: ${preset.label}`;
+  }
+  if (withToast) {
+    showToast(`🔭 시점 전환: ${preset.fullName}`);
+  }
+}
 
 const player = {
   pos: new THREE.Vector3(0, 0, 5.2),
@@ -848,9 +882,10 @@ function resetCameraActionState() {
     actionSafetyTimer = null;
   }
   if (!photoMode.active && camera) {
-    camRig.targetDist = THREE.MathUtils.clamp(camRig.targetDist, 2.8, 12.5);
-    camRig.fov = DEFAULT_CAM_FOV;
-    camera.fov = DEFAULT_CAM_FOV;
+    const presetFov = camRig.targetFov || DEFAULT_CAM_FOV;
+    camRig.targetDist = THREE.MathUtils.clamp(camRig.targetDist, MIN_CAM_DIST, MAX_CAM_DIST);
+    camRig.fov = presetFov;
+    camera.fov = presetFov;
     camera.updateProjectionMatrix();
   }
 }
@@ -900,14 +935,16 @@ function togglePhotoMode(forceVal) {
     applyPhotoZoomPercent(photoMode.zoomPct);
     showToast('📷 포토 모드 ON! 1.8m 초근접부터 16m 심해 광각까지 촬영하세요!');
   } else {
-    camRig.targetDist = DEFAULT_CAM_DIST;
-    camRig.targetPitchDeg = DEFAULT_CAM_PITCH;
-    camRig.fov = DEFAULT_CAM_FOV;
+    const curPreset = CAMERA_VIEW_PRESETS[camRig.presetIdx] || CAMERA_VIEW_PRESETS[0];
+    camRig.targetDist = curPreset.dist;
+    camRig.targetPitchDeg = curPreset.pitchDeg;
+    camRig.targetFov = curPreset.fov;
+    camRig.fov = curPreset.fov;
     if (camera) {
-      camera.fov = DEFAULT_CAM_FOV;
+      camera.fov = curPreset.fov;
       camera.updateProjectionMatrix();
     }
-    showToast('📷 포토 모드 종료 · 밀착 3인칭 뷰 복귀');
+    showToast('📷 포토 모드 종료 · 자유 시점 복귀');
   }
   syncJoystickOverlayVisibility();
   updateHUD();
@@ -1681,6 +1718,7 @@ function mountUI(hadSave) {
 
       <div id="pp-play-bottom-bar" class="pp-hud-bottom-left">
         <button type="button" id="pp-btn-snap" class="pp-mini-pill-btn" title="사진기">${uiArtIcon('camera_snap', 17)}<span>사진기</span></button>
+        <button type="button" id="pp-btn-cam-preset" class="pp-mini-pill-btn" title="시점 배율 전환 (기본 / 넓게 / 정면)"><span>🔭</span><span id="pp-cam-preset-lbl">시점: 기본</span></button>
         <button type="button" id="pp-btn-zone-toggle" class="pp-mini-pill-btn hidden">${uiArtIcon('pearl_clam', 15)}<span>마을로</span></button>
       </div>
 
@@ -5022,7 +5060,12 @@ function bindEvents() {
     if (state.decorateMode) removeAimedPlacedItem();
   });
 
-  // 오른손 엄지 카메라 드래그 & 탭 상호작용 (조이스틱 영역 및 joystick.touchId 철저히 제외!)
+  // 오른손 엄지 카메라 드래그(360° 좌우 + 5°~48° 상하) & 두 손가락 핀치 줌(3.5m~16.0m)
+  const activeCamTouches = new Map();
+  let touchPinchStartDist = 0;
+  let touchPinchStartCamDist = DEFAULT_CAM_DIST;
+  let touchPinchStartPhotoPct = 58;
+
   wrap.addEventListener('touchstart', (e) => {
     ambientAudio.startIfAllowed();
     if (fishingMiniGame.active) {
@@ -5032,7 +5075,16 @@ function bindEvents() {
     for (let i = 0; i < e.changedTouches.length; i++) {
       const t = e.changedTouches[i];
       if (t.identifier === joystick.touchId || isClientInsideJoyZone(t.clientX, t.clientY)) continue;
-      if (camTouchId === null) {
+      activeCamTouches.set(t.identifier, { x: t.clientX, y: t.clientY });
+      if (activeCamTouches.size === 2) {
+        const pts = Array.from(activeCamTouches.values());
+        touchPinchStartDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        touchPinchStartCamDist = camRig.targetDist;
+        touchPinchStartPhotoPct = photoMode.zoomPct;
+        player.draggingLook = false;
+        isPointerDownOnCanvas = false;
+        camTouchId = null;
+      } else if (camTouchId === null && activeCamTouches.size === 1) {
         camTouchId = t.identifier;
         isPointerDownOnCanvas = true;
         const lp = mapClientToLogical(t.clientX, t.clientY);
@@ -5050,6 +5102,24 @@ function bindEvents() {
   }, { passive: true });
 
   window.addEventListener('touchmove', (e) => {
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      const t = e.changedTouches[i];
+      if (activeCamTouches.has(t.identifier)) {
+        activeCamTouches.set(t.identifier, { x: t.clientX, y: t.clientY });
+      }
+    }
+    if (activeCamTouches.size >= 2 && touchPinchStartDist > 0) {
+      const pts = Array.from(activeCamTouches.values());
+      const curD = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      const diff = curD - touchPinchStartDist;
+      lastManualLookAt = performance.now();
+      if (photoMode.active) {
+        applyPhotoZoomPercent(touchPinchStartPhotoPct + diff * 0.25);
+      } else {
+        camRig.targetDist = THREE.MathUtils.clamp(touchPinchStartCamDist - diff * 0.028, MIN_CAM_DIST, MAX_CAM_DIST);
+      }
+      return;
+    }
     if (camTouchId === null) return;
     for (let i = 0; i < e.changedTouches.length; i++) {
       const t = e.changedTouches[i];
@@ -5064,11 +5134,11 @@ function bindEvents() {
       player.dragMovedPx += Math.hypot(dx, dy);
       if (player.dragMovedPx > 3) lastManualLookAt = performance.now();
       if (!state.decorateMode || (state.builderTab !== 'terraform' && state.builderTab !== 'trails')) {
-        camRig.targetYaw -= dx * 0.0068;
+        camRig.targetYaw -= dx * 0.007;
         if (photoMode.active) {
-          photoMode.targetPitchDeg = THREE.MathUtils.clamp(photoMode.targetPitchDeg + dy * 0.09, 4.0, 52.0);
+          photoMode.targetPitchDeg = THREE.MathUtils.clamp(photoMode.targetPitchDeg + dy * 0.28, 4.0, 52.0);
         } else {
-          camRig.targetPitchDeg = THREE.MathUtils.clamp(camRig.targetPitchDeg + dy * 0.06, 10.0, 34.0);
+          camRig.targetPitchDeg = THREE.MathUtils.clamp(camRig.targetPitchDeg + dy * 0.34, MIN_CAM_PITCH_DEG, MAX_CAM_PITCH_DEG);
         }
       }
       break;
@@ -5077,9 +5147,12 @@ function bindEvents() {
 
   const endCamTouch = (e) => {
     fishingMiniGame.holding = false;
-    if (camTouchId === null) return;
     for (let i = 0; i < e.changedTouches.length; i++) {
       const t = e.changedTouches[i];
+      activeCamTouches.delete(t.identifier);
+      if (activeCamTouches.size < 2) {
+        touchPinchStartDist = 0;
+      }
       if (t.identifier === camTouchId) {
         const moved = player.dragMovedPx;
         camTouchId = null;
@@ -5093,7 +5166,6 @@ function bindEvents() {
           }
         }
         isPointerDownOnCanvas = false;
-        break;
       }
     }
   };
@@ -5147,7 +5219,7 @@ function bindEvents() {
       if (photoMode.active) {
         applyPhotoZoomPercent(photoMode.pinchStartZoomPct + diff);
       } else {
-        camRig.targetDist = THREE.MathUtils.clamp(camRig.targetDist - diff * 0.03, 2.8, 12.5);
+        camRig.targetDist = THREE.MathUtils.clamp(camRig.targetDist - diff * 0.03, MIN_CAM_DIST, MAX_CAM_DIST);
         photoMode.pinchStartDist = curD;
       }
       return;
@@ -5169,11 +5241,11 @@ function bindEvents() {
       }
 
       if (!state.decorateMode || (state.builderTab !== 'terraform' && state.builderTab !== 'trails')) {
-        camRig.targetYaw -= dx * 0.0068;
+        camRig.targetYaw -= dx * 0.007;
         if (photoMode.active) {
-          photoMode.targetPitchDeg = THREE.MathUtils.clamp(photoMode.targetPitchDeg + dy * 0.09, 4.0, 52.0);
+          photoMode.targetPitchDeg = THREE.MathUtils.clamp(photoMode.targetPitchDeg + dy * 0.28, 4.0, 52.0);
         } else {
-          camRig.targetPitchDeg = THREE.MathUtils.clamp(camRig.targetPitchDeg + dy * 0.06, 10.0, 34.0);
+          camRig.targetPitchDeg = THREE.MathUtils.clamp(camRig.targetPitchDeg + dy * 0.34, MIN_CAM_PITCH_DEG, MAX_CAM_PITCH_DEG);
         }
       }
     }
@@ -5212,10 +5284,17 @@ function bindEvents() {
       applyPhotoZoomPercent(photoMode.zoomPct + stepPct);
     } else {
       resetCameraActionState();
-      const delta = THREE.MathUtils.clamp(e.deltaY * 0.004, -1.1, 1.1);
-      camRig.targetDist = THREE.MathUtils.clamp(camRig.targetDist + delta, 2.8, 12.5);
+      lastManualLookAt = performance.now();
+      const delta = THREE.MathUtils.clamp(e.deltaY * 0.0055, -1.6, 1.6);
+      camRig.targetDist = THREE.MathUtils.clamp(camRig.targetDist + delta, MIN_CAM_DIST, MAX_CAM_DIST);
     }
   }, { passive: true });
+
+  document.getElementById('pp-btn-cam-preset')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (photoMode.active) togglePhotoMode(false);
+    applyCameraViewPreset((camRig.presetIdx || 0) + 1, true);
+  });
 
   const closeMoreDrawer = () => {
     document.getElementById('pp-more-menu-drawer')?.classList.add('hidden');
@@ -5774,11 +5853,11 @@ function animate(now) {
       warpToExpeditionZone('planet');
     }
 
-    if (!player.draggingLook && !photoMode.active && !state.decorateMode && !cocoCloseupActive && alchemyCloseupTimer <= 0 && (now - lastManualLookAt > 900) && nz <= 0.35) {
-      // STEP 2.3: 전방 시선 추종 체이스 카메라 (이동 방향 기준 등 뒤 부드러운 정렬)
+    if (!player.draggingLook && !photoMode.active && !state.decorateMode && !cocoCloseupActive && alchemyCloseupTimer <= 0 && (now - lastManualLookAt > 2500) && nz <= 0.35) {
+      // STEP 3.1: 유저 수동 드래그 후 2.5초 유예 뒤, 걸어갈 때만 진행 방향 등 뒤를 부드럽게 추종
       const behindPlayerYaw = player.facingYaw + Math.PI;
       const yawErr = shortestAngleDiff(camRig.targetYaw, behindPlayerYaw);
-      camRig.targetYaw += yawErr * Math.min(1, dt * 3.2 * Math.min(1, Math.abs(nx) * 0.7 + 0.65));
+      camRig.targetYaw += yawErr * Math.min(1, dt * 2.6 * Math.min(1, Math.abs(nx) * 0.7 + 0.65));
     }
   }
 
@@ -5817,17 +5896,18 @@ function animate(now) {
     }, now);
   }
 
-  // 카메라 보간 (GC 제로 전역 _tempVec3 / _tempAimVec 재사용 + 텃밭 5m 이내 자동 피치 22° -> 32° 상승!)
+  // STEP 1 & STEP 2: 오픈월드 광각 줌아웃(FOV 50° · 7.2m · Pitch 15°) & 전방 2.5m / 높이 +1.6m Look-Ahead 시선 타겟!
   const isTacticalOverview = !photoMode.active && (state.decorateMode || state.precisionFarmMode);
   let desiredPitch = camRig.targetPitchDeg;
   let desiredDist = camRig.targetDist;
-  let desiredFov = DEFAULT_CAM_FOV;
-  const targetFocus = _tempVec3.set(player.pos.x, player.pos.y + 0.92, player.pos.z);
+  let desiredFov = camRig.targetFov || DEFAULT_CAM_FOV;
+  const targetFocus = _tempVec3.set(player.pos.x, player.pos.y + 0.90, player.pos.z);
 
+  // STEP 1.2: 텃밭 근처(5m) 진입 시 바닥으로 꺾지 않고 밭 전체가 넓게 보이도록 부드럽게 줌아웃(8.5m)
   if (state.currentZone === 'planet' && !photoMode.active && !isTacticalOverview && !cocoCloseupActive && alchemyCloseupTimer <= 0) {
     const distToFarm = Math.hypot(player.pos.x - (-9.0), player.pos.z - 6.0);
     if (distToFarm < 5.0) {
-      desiredPitch = Math.max(desiredPitch, 32.0);
+      desiredDist = Math.max(desiredDist, 8.5);
     }
   }
 
@@ -5839,18 +5919,19 @@ function animate(now) {
     targetFocus.set(player.pos.x, player.pos.y + 0.92 + closeupHeadLift, player.pos.z);
   } else if (alchemyCloseupTimer > 0) {
     desiredPitch = 14.0;
-    desiredDist = 3.15;
-    desiredFov = 34.0;
-    targetFocus.set(alchemyCloseupTarget.x, player.pos.y + 1.05, alchemyCloseupTarget.z);
+    desiredDist = 4.2;
+    desiredFov = 42.0;
+    targetFocus.set(alchemyCloseupTarget.x, player.pos.y + 1.15, alchemyCloseupTarget.z);
   } else if (cocoCloseupActive && state.currentZone === 'planet') {
     const cy = getTerrainHeightWorld(COCO_GUIDE_POS.x, COCO_GUIDE_POS.z);
     desiredPitch = 13.5;
-    desiredDist = 3.9;
-    targetFocus.set(COCO_GUIDE_POS.x * 0.65 + player.pos.x * 0.35, cy + 1.08, COCO_GUIDE_POS.z * 0.65 + player.pos.z * 0.35);
+    desiredDist = 5.4;
+    desiredFov = 46.0;
+    targetFocus.set(COCO_GUIDE_POS.x * 0.6 + player.pos.x * 0.4, cy + 1.25, COCO_GUIDE_POS.z * 0.6 + player.pos.z * 0.4);
   } else if (isTacticalOverview) {
-    desiredPitch = 38.0;
-    desiredDist = 10.2;
-    desiredFov = 42.0;
+    desiredPitch = 36.0;
+    desiredDist = 12.2;
+    desiredFov = 52.0;
     targetFocus.set(player.pos.x, player.pos.y + 0.90, player.pos.z);
   }
 
@@ -5869,15 +5950,25 @@ function animate(now) {
   const pitchRad = THREE.MathUtils.degToRad(camRig.pitchDeg);
   const hDist = Math.cos(pitchRad) * camRig.dist;
   const vDist = Math.sin(pitchRad) * camRig.dist;
+  const sinYaw = Math.sin(camRig.yaw);
+  const cosYaw = Math.cos(camRig.yaw);
 
   camera.position.set(
-    camRig.focus.x + Math.sin(camRig.yaw) * hDist,
-    camRig.focus.y + vDist,
-    camRig.focus.z + Math.cos(camRig.yaw) * hDist
+    camRig.focus.x + sinYaw * hDist,
+    Math.max(player.pos.y + 0.85, camRig.focus.y + vDist),
+    camRig.focus.z + cosYaw * hDist
   );
+
+  // STEP 1.1: 전방 시선 리드(Forward Look-Ahead Target) — 캐릭터는 하단 30%, 앞 풍경·건물 지붕·세계수 꼭대기가 상단 70%에 시원하게 전개!
   const aimPoint = _tempAimVec.copy(camRig.focus);
   if (!isTacticalOverview && !cocoCloseupActive && !photoMode.active && alchemyCloseupTimer <= 0) {
-    aimPoint.y = player.pos.y + 1.12;
+    const camFwdX = -sinYaw;
+    const camFwdZ = -cosYaw;
+    aimPoint.set(
+      camRig.focus.x + camFwdX * 2.5,
+      player.pos.y + 1.6,
+      camRig.focus.z + camFwdZ * 2.5
+    );
   }
   camera.lookAt(aimPoint);
 
@@ -6274,6 +6365,8 @@ function bootstrap() {
     ambientAudio,
     camera,
     camRig,
+    CAMERA_VIEW_PRESETS,
+    applyCameraViewPreset,
     scene,
     renderer,
     systems,

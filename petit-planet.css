@@ -3340,3 +3340,39 @@ img.pp-postage-3d-cv {
     font-size: 11px !important;
   }
 }
+
+
+/* STEP 3.2: 좌하단 사진기 옆 [🔭 시점: 기본 / 넓게 / 정면] 원터치 토글 버튼 (height 32px 반투명 캡슐) */
+#pp-btn-cam-preset {
+  height: 32px !important;
+  min-height: 32px !important;
+  min-width: auto !important;
+  padding: 0 10px !important;
+  border-radius: 999px !important;
+  background: rgba(16, 40, 60, 0.48) !important;
+  backdrop-filter: blur(5px) !important;
+  -webkit-backdrop-filter: blur(5px) !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.52) !important;
+  box-shadow: 0 3px 10px rgba(4, 18, 32, 0.32) !important;
+  color: #FFFDF8 !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 4px !important;
+  white-space: nowrap !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55) !important;
+  cursor: pointer;
+}
+#pp-btn-cam-preset:active {
+  transform: scale(0.94);
+}
+#pp-btn-cam-preset.preset-wide {
+  border-color: rgba(114, 239, 221, 0.85) !important;
+  background: rgba(14, 62, 86, 0.62) !important;
+}
+#pp-btn-cam-preset.preset-horizon {
+  border-color: rgba(255, 209, 102, 0.88) !important;
+  background: rgba(34, 52, 82, 0.62) !important;
+}
