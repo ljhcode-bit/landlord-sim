@@ -400,15 +400,15 @@ function buildWardrobeAttachments(cfg, headSlice) {
         hatPivot.position.set(0, maxHeadY * 0.56, (headSlice?.backTorsoZ || -0.14) - 0.03);
         inst.wrapper.rotation.set(0.05, Math.PI, 0);
       } else if (accId === 'jellyfish_hood') {
-        hatPivot.position.set(0, maxHeadY * 0.875, 0.0);
+        hatPivot.position.set(0, maxHeadY * 0.745, 0.0);
         group.userData.jellyHatPivot = hatPivot;
       } else if (accId === 'coral_sprout_hat') {
-        hatPivot.position.set(0, maxHeadY * 0.885, 0.0);
+        hatPivot.position.set(0, maxHeadY * 0.835, 0.0);
         group.userData.coralSpringPivot = hatPivot;
       } else if (accId === 'flower_crown') {
-        hatPivot.position.set(0, maxHeadY * 0.875, 0.015);
+        hatPivot.position.set(0, maxHeadY * 0.855, 0.015);
       } else {
-        hatPivot.position.set(0, maxHeadY * 0.885, -0.01);
+        hatPivot.position.set(0, maxHeadY * 0.865, -0.01);
       }
       hatPivot.add(inst.wrapper);
       group.add(hatPivot);

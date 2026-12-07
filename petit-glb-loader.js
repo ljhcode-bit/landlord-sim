@@ -456,7 +456,8 @@ export function applyVolumetricGradientAO(mat, opts = {}) {
        gl_FragColor.rgb = mix(gl_FragColor.rgb, gl_FragColor.rgb * uAoTopCol * 1.15, crownSun * uAoTopBoost);
 
        if (uRimStrength > 0.001) {
-         float fres = pow(1.0 - clamp(abs(dot(normalize(vWorldNormalAO), normalize(vViewDirAO))), 0.0, 1.0), 2.1);
+         float fresBase = max(0.0, 1.0 - clamp(abs(dot(normalize(vWorldNormalAO), normalize(vViewDirAO))), 0.0, 1.0));
+         float fres = fresBase * fresBase;
          float rimMask = uFoliageOnly > 0.5 ? smoothstep(0.28, 0.50, hNorm) : 1.0;
          gl_FragColor.rgb += uRimCol * fres * uRimStrength * rimMask;
        }
@@ -928,6 +929,7 @@ export function bakeGLBTurntableFrames(glbKey, tintHex = null) {
   const prevTarget = sharedRendererRef.getRenderTarget();
   const prevClearAlpha = sharedRendererRef.getClearAlpha();
   const prevClearCol = sharedRendererRef.getClearColor(new THREE.Color());
+  const prevViewport = sharedRendererRef.getViewport(new THREE.Vector4());
 
   const frames = [];
   const ANGLE_COUNT = 12;
@@ -956,6 +958,7 @@ export function bakeGLBTurntableFrames(glbKey, tintHex = null) {
   }
 
   sharedRendererRef.setRenderTarget(prevTarget);
+  sharedRendererRef.setViewport(prevViewport);
   sharedRendererRef.setClearColor(prevClearCol, prevClearAlpha);
   while (cardSubjectHolder.children.length) {
     cardSubjectHolder.remove(cardSubjectHolder.children[0]);

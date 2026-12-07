@@ -217,11 +217,11 @@ function createSeabedCausticsVelvetMaterial(causticsUniforms) {
        // 일렁이는 수면 물결 빛무늬 (Underwater Caustics Voronoi-Wave Shimmer!)
        float ca1 = smoothNoise(wp * 0.48 + vec2(uWaterTime * 0.28, -uWaterTime * 0.21));
        float ca2 = smoothNoise(wp * 0.52 - vec2(uWaterTime * 0.24, uWaterTime * 0.29));
-       float causticNet = pow(1.0 - abs(ca1 - ca2) * 2.2, 3.2);
-       causticNet = clamp(causticNet, 0.0, 1.0);
-       seabedCol += pow(vec3(0.68, 0.96, 1.0), vec3(2.2)) * causticNet * 0.20;
+       float causticBase = clamp(1.0 - abs(ca1 - ca2) * 2.2, 0.0, 1.0);
+       float causticNet = causticBase * causticBase * causticBase;
+       seabedCol += pow(vec3(0.68, 0.96, 1.0), vec3(2.2)) * causticNet * 0.22;
 
-       vec4 diffuseColor = vec4( seabedCol, opacity );`
+       vec4 diffuseColor = vec4( max(seabedCol, vec3(0.0)), opacity );`
     );
   };
 

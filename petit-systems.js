@@ -50,6 +50,7 @@ export function createSystemsController(ctx) {
     openModal,
     closeModal,
     checkAndTriggerQuestUnlocks,
+    warpToExpeditionZone,
     warpToNeighborVillage,
     returnToMyVillage,
     spawnWorldTreeNutrientParticles,
@@ -640,6 +641,11 @@ export function createSystemsController(ctx) {
         <button type="button" class="pp-btn" data-switch-station="purifier">💧 진주 해수 정제기</button>
         <button type="button" class="pp-btn" data-switch-station="compost">🧪 산호 영양 조합대</button>
       </div>
+      <div class="pp-pearl-tab-row" style="margin-top:-6px;">
+        <button type="button" class="pp-btn pp-btn-butter" data-warp-exp="sky_island">🏝️ 햇살 부유섬 원정 출발</button>
+        <button type="button" class="pp-btn pp-btn-sage" data-warp-exp="abyss_trench">🌋 초심해 열수 해구 잠수</button>
+        ${state.currentZone !== 'planet' ? `<button type="button" class="pp-btn" data-warp-exp="planet">🐚 아쿠아리아 성소 복귀</button>` : ''}
+      </div>
     `;
 
     const uniqueCardsHtml = UNIQUE_ALCHEMY_RECIPES.map((rc) => {
@@ -668,6 +674,12 @@ export function createSystemsController(ctx) {
     bodyEl.querySelectorAll('[data-craft-unique]').forEach((card) => {
       card.addEventListener('click', () => {
         executeUniqueAlchemyCraft(card.dataset.craftUnique);
+      });
+    });
+    bodyEl.querySelectorAll('[data-warp-exp]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        closeModal('pp-modal-subapp');
+        warpToExpeditionZone?.(btn.dataset.warpExp);
       });
     });
   }

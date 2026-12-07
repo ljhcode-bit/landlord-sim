@@ -1686,6 +1686,10 @@ function initThree() {
   }
 
   window.addEventListener('resize', onResize);
+  const gcEl = document.getElementById('game-container');
+  if (gcEl && typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(() => onResize()).observe(gcEl);
+  }
 
   rebuildWorld();
   refreshAvatarVisuals();
@@ -5405,6 +5409,7 @@ function bootstrap() {
     openModal,
     closeModal,
     checkAndTriggerQuestUnlocks,
+    warpToExpeditionZone,
     warpToNeighborVillage,
     returnToMyVillage,
     spawnWorldTreeNutrientParticles,
