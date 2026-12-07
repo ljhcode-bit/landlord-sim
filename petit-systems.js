@@ -1,6 +1,10 @@
-// 쁘띠 플래닛(Petit Planet) — 다단계 해수 여과·정제 설비 · 초대형 재료 그림 카드(줄글 제로) · 세계수 생태계 공명 시스템 컨트롤러
+// 아쿠아리아 (AQUARIA : 산호 세계수의 숨결) — 진주 자개 크림(#F7F5EE) 모눈종이 드로어 UI · WebGLRenderTarget 160x190 실시간 3D .glb 카드 · 산소마스크 해금 & 4대 전설 유니크 연금술 공방 컨트롤러
 import {
   CRAFT_MATERIALS,
+  OXYGEN_MASK_TIERS,
+  AQUARIA_STAR_ORDERS,
+  UNIQUE_ALCHEMY_RECIPES,
+  POPO_SEA_SHOP_ITEMS,
   REFINERY_STATIONS,
   REFINERY_RECIPES,
   RARE_MINERAL_EDITIONS,
@@ -16,47 +20,23 @@ import {
 } from './petit-catalog.js';
 
 const EXTRA_ITEM_SPECS = {
-  golden_rice: { name: '황금 벼', icon: '🌾', dna: 'blossom', dnaPts: 22, exp: 26, sellPrice: 80, hex: '#EAB308', bgHex: '#FEF9C3', isRefined: true },
-  honey_carrot: { name: '꿀당근', icon: '🥕', dna: 'blossom', dnaPts: 24, exp: 28, sellPrice: 95, hex: '#F97316', bgHex: '#FFEDD5', isRefined: true },
-  star_berry: { name: '별빛 산딸기', icon: '🍓', dna: 'blossom', dnaPts: 28, exp: 32, sellPrice: 120, hex: '#E11D48', bgHex: '#FFE4E6', isRefined: true },
-  honey_pumpkin: { name: '황금 단호박', icon: '🎃', dna: 'blossom', dnaPts: 32, exp: 36, sellPrice: 150, hex: '#D97706', bgHex: '#FEF3C7', isRefined: true },
-  fish_cloud_carp: { name: '은빛 강붕어', icon: '🐟', dna: 'sea', dnaPts: 28, exp: 30, sellPrice: 90, hex: '#38BDF8', bgHex: '#E0F2FE', isRefined: true },
-  fish_star_koi: { name: '비단 잉어', icon: '🐠', dna: 'sea', dnaPts: 34, exp: 34, sellPrice: 115, hex: '#FB7185', bgHex: '#FFE4E6', isRefined: true },
-  fish_udon_puffer: { name: '통통 복어', icon: '🐡', dna: 'sea', dnaPts: 30, exp: 32, sellPrice: 100, hex: '#FACC15', bgHex: '#FEF9C3', isRefined: true },
-  fish_coral_clown: { name: '산호 흰동가리', icon: '🐠', dna: 'sea', dnaPts: 32, exp: 32, sellPrice: 110, hex: '#FB923C', bgHex: '#FFEDD5', isRefined: true }
+  golden_rice: { name: '황금 진주해초', icon: '🌾', glbKey: 'crop', dna: 'sea', dnaPts: 22, exp: 26, sellPrice: 85, hex: '#48CAE4', bgHex: '#E8FAFF', isRefined: true },
+  honey_carrot: { name: '발광 코랄초', icon: '🥕', glbKey: 'crop', dna: 'blossom', dnaPts: 24, exp: 28, sellPrice: 100, hex: '#FF9F9B', bgHex: '#FFF0EE', isRefined: true },
+  star_berry: { name: '별빛 바다포도', icon: '🍇', glbKey: 'fruit_abyss_swirl', dna: 'sea', dnaPts: 28, exp: 32, sellPrice: 130, hex: '#72EFDD', bgHex: '#E6FAF5', isRefined: true },
+  honey_pumpkin: { name: '심해 등불호박', icon: '🎃', glbKey: 'fruit_solar_devil', dna: 'blossom', dnaPts: 32, exp: 36, sellPrice: 165, hex: '#F4D35E', bgHex: '#FFF8DB', isRefined: true },
+  fish_cloud_carp: { name: '은빛 해류붕어', icon: '🐟', glbKey: 'fish', dna: 'sea', dnaPts: 28, exp: 30, sellPrice: 95, hex: '#48CAE4', bgHex: '#E0F7FA', isRefined: true },
+  fish_star_koi: { name: '진주 비단잉어', icon: '🐠', glbKey: 'fish', dna: 'sea', dnaPts: 34, exp: 34, sellPrice: 120, hex: '#FF8FA3', bgHex: '#FFE5EC', isRefined: true },
+  fish_udon_puffer: { name: '통통 산호복어', icon: '🐡', glbKey: 'fish', dna: 'sea', dnaPts: 30, exp: 32, sellPrice: 110, hex: '#F4D35E', bgHex: '#FFF8DB', isRefined: true },
+  fish_coral_clown: { name: '산호 흰동가리', icon: '🐠', glbKey: 'fish', dna: 'sea', dnaPts: 32, exp: 32, sellPrice: 115, hex: '#FB8500', bgHex: '#FFEDD5', isRefined: true },
+  fish_abyss_lantern: { name: '심연 초롱심해어', icon: '🐟', glbKey: 'fish', dna: 'sea', dnaPts: 52, exp: 48, sellPrice: 210, hex: '#7209B7', bgHex: '#F3E8FF', isRefined: true }
 };
 
-const artCache = new Map();
-
-// STEP 7.2: 카드 면적 80%를 꽉 채우는 고해상도 3D풍 일러스트 SVG 아트워크 생성기
-export function getLargeItemIllustrationUrl(itemId, icon, mainHex = '#10B981', bgHex = '#ECFDF5') {
-  const key = `${itemId}:${mainHex}`;
-  if (artCache.has(key)) return artCache.get(key);
-
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="220" height="200" viewBox="0 0 220 200">
-    <defs>
-      <radialGradient id="gBg" cx="50%" cy="42%" r="60%">
-        <stop offset="0%" stop-color="#FFFFFF"/>
-        <stop offset="65%" stop-color="${bgHex}"/>
-        <stop offset="100%" stop-color="${mainHex}" stop-opacity="0.26"/>
-      </radialGradient>
-      <linearGradient id="gRing" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stop-color="${mainHex}"/>
-        <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.7"/>
-      </linearGradient>
-    </defs>
-    <rect x="8" y="8" width="204" height="184" rx="28" fill="url(#gBg)" stroke="url(#gRing)" stroke-width="3.5"/>
-    <circle cx="110" cy="98" r="64" fill="${mainHex}" fill-opacity="0.14"/>
-    <circle cx="110" cy="98" r="46" fill="#FFFFFF" fill-opacity="0.72"/>
-    <circle cx="60" cy="48" r="6" fill="${mainHex}" fill-opacity="0.45"/>
-    <circle cx="164" cy="56" r="4.5" fill="${mainHex}" fill-opacity="0.55"/>
-    <circle cx="156" cy="148" r="7" fill="${mainHex}" fill-opacity="0.35"/>
-    <text x="110" y="122" font-size="78" text-anchor="middle">${icon}</text>
-  </svg>`;
-
-  const url = `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
-  artCache.set(key, url);
-  return url;
+// WebGLRenderTarget 160x190 실시간 3D .glb 회전 프리뷰 슬롯 빌더 (줄글·작은 이모지 제로!)
+export function render3DPreviewSlotHtml(glbKey, tintHex = '') {
+  const safeKey = glbKey || 'item_coral_branch';
+  return `<div class="pp-3d-slot-wrap">
+    <canvas class="pp-3d-card-canvas" width="160" height="190" data-glb-key="${safeKey}" data-glb-tint="${tintHex}"></canvas>
+  </div>`;
 }
 
 export function createSystemsController(ctx) {
@@ -65,6 +45,7 @@ export function createSystemsController(ctx) {
     showToast,
     saveState,
     rebuildWorld,
+    refreshAvatarVisuals,
     updateHUD,
     openModal,
     closeModal,
@@ -74,6 +55,8 @@ export function createSystemsController(ctx) {
     spawnWorldTreeNutrientParticles,
     onWorldTreeLevelUp,
     onStationCraftVFX,
+    onOxygenGearUnlockShowcase,
+    onUniqueAlchemyCutscene,
     infuseHouseWithMineral,
     resetToNewGame
   } = ctx;
@@ -86,12 +69,13 @@ export function createSystemsController(ctx) {
         id: cm.id,
         name: cm.name,
         icon: cm.icon,
-        dna: cm.dna || 'forest',
+        glbKey: cm.glbKey || 'item_coral_branch',
+        dna: cm.dna || 'sea',
         dnaPts: cm.dnaPts || 14,
         exp: Math.max(16, Math.round((cm.dnaPts || 14) * expMult)),
         sellPrice: cm.basePrice || 15,
-        hex: cm.hex || '#10B981',
-        bgHex: cm.bgHex || '#ECFDF5',
+        hex: cm.hex || '#38A395',
+        bgHex: cm.bgHex || '#F7F5EE',
         isRawOnly: Boolean(cm.isRawOnly),
         isRefined: Boolean(cm.isRefined)
       };
@@ -99,7 +83,7 @@ export function createSystemsController(ctx) {
     if (EXTRA_ITEM_SPECS[id]) {
       return { id, ...EXTRA_ITEM_SPECS[id] };
     }
-    return { id, name: id, icon: '✨', dna: 'forest', dnaPts: 12, exp: 16, sellPrice: 20, hex: '#10B981', bgHex: '#ECFDF5' };
+    return { id, name: id, icon: '✨', glbKey: 'item_sun_amber', dna: 'sea', dnaPts: 12, exp: 16, sellPrice: 20, hex: '#48CAE4', bgHex: '#F7F5EE' };
   }
 
   function addInv(itemId, qty = 1) {
@@ -135,7 +119,7 @@ export function createSystemsController(ctx) {
       const cur = state.inventory[k] || 0;
       if (cur < need) {
         const meta = getMatMeta(k);
-        missing.push(`${meta.icon}${meta.name} ${cur}/${need}`);
+        missing.push(`${meta.name} ${cur}/${need}`);
       }
     }
     return `재료 부족: ${missing.join(' · ')}`;
@@ -144,20 +128,20 @@ export function createSystemsController(ctx) {
   function renderMatChipsHtml(req = {}) {
     const entries = Object.entries(req);
     if (!entries.length) return '';
-    return `<div style="display:flex;flex-wrap:wrap;gap:5px;justify-content:center;">` + entries.map(([k, need]) => {
-      const cur = state.inventory[k] || 0;
+    return `<div style="display:flex;flex-wrap:wrap;gap:4px;justify-content:center;">` + entries.map(([k, need]) => {
+      const cur = state.devMode ? 99 : (state.inventory[k] || 0);
       const ok = state.devMode || cur >= need;
       const meta = getMatMeta(k);
-      return `<span style="font-size:11px;font-weight:900;padding:3px 8px;border-radius:999px;background:${ok ? '#DCFCE7' : '#FEE2E2'};color:${ok ? '#14532D' : '#991B1B'};">${meta.icon}${cur}/${need}</span>`;
+      return `<span class="pp-jumbo-ing ${ok ? 'ok' : 'lack'}">${meta.name} ${Math.min(cur, 99)}/${need}</span>`;
     }).join('') + `</div>`;
   }
 
   function grantNatureExp(pts = 10, toastMsg = '') {
     state.natureExp = (state.natureExp || 0) + pts;
-    const nextLv = Math.min(30, 1 + Math.floor(state.natureExp / 80));
+    const nextLv = Math.min(30, 1 + Math.floor(state.natureExp / 75));
     if (nextLv > (state.playerLevel || 1)) {
       state.playerLevel = nextLv;
-      showToast(`🌿 Lv.${nextLv} 달성! ${toastMsg}`);
+      showToast(`🫧 Lv.${nextLv} 달성! ${toastMsg}`);
     } else if (toastMsg) {
       showToast(toastMsg);
     }
@@ -165,7 +149,6 @@ export function createSystemsController(ctx) {
     saveState();
   }
 
-  // ==================== STEP 2.1: 맑은 생명수 잔량 검증 및 차감 ====================
   function consumePureWaterCharge() {
     if (state.devMode) {
       state.wateringCanCharges = 5;
@@ -177,27 +160,151 @@ export function createSystemsController(ctx) {
     }
     if ((state.inventory.pure_water || 0) > 0) {
       state.inventory.pure_water--;
-      state.wateringCanCharges = 4; // 5충전 중 1회 즉시 사용
-      showToast('💧 가방의 [맑은 생명수]로 물뿌리개를 재충전했어요! (남은 물: 4/5)');
+      state.wateringCanCharges = 4;
+      showToast('💧 가방의 [정제 생명수]로 소라 물뿌리개를 충전했어요! (남은 물: 4/5)');
       return true;
     }
-    showToast('💧 소금기 없는 [맑은 생명수]가 필요해요! 해변 바닷물 채수 ➔ 해수 정수기에서 여과하세요!');
+    showToast('💧 [정제 생명수]가 필요해요! 심해 원수 채수 ➔ 진주 해수 정제기에서 여과하세요!');
     return false;
   }
 
-  // ==================== STEP 2: 3종 정제·가공 설비 제작 실행 ====================
+  // ==================== STEP 1.1: 산소마스크 1단계 / 2단계 해금 조건 검증 및 장착 ====================
+  function checkOxygenTierRequirements(tierNum = 1) {
+    const cfg = OXYGEN_MASK_TIERS.find((t) => t.tier === tierNum);
+    if (!cfg) return { ok: false, reason: '잘못된 장비 단계' };
+    if (state.devMode) return { ok: true, cfg };
+
+    const curMaxLv = Math.max(state.playerLevel || 1, state.worldTree?.level || 0);
+    const reqMission = PLANET_MISSIONS.find((m) => m.id === cfg.reqMissionId);
+    const missionDone = reqMission ? reqMission.check(state) : true;
+
+    if ((state.oxygenMaskTier || 0) >= tierNum) {
+      return { ok: false, alreadyOwned: true, reason: '이미 해금 완료된 산소 장비입니다!' };
+    }
+    if (tierNum === 2 && (state.oxygenMaskTier || 0) < 1) {
+      return { ok: false, reason: '먼저 1단계 [버블 테더 산소마스크]를 해금해 주세요!' };
+    }
+    if (curMaxLv < cfg.reqLevel || !missionDone) {
+      return {
+        ok: false,
+        reason: `⚠️ 해금 조건 미달: Lv.${cfg.reqLevel} 달성(현재 Lv.${curMaxLv}) + [${reqMission?.title || '선행 임무'}] 완료 필요!`
+      };
+    }
+    if (state.coins < cfg.priceCoins) {
+      return { ok: false, reason: `🪙 골드가 부족합니다! (${cfg.priceCoins.toLocaleString()} G 필요)` };
+    }
+    return { ok: true, cfg };
+  }
+
+  function purchaseAndUnlockOxygenGear(tierNum = 1) {
+    const chk = checkOxygenTierRequirements(tierNum);
+    if (!chk.ok) {
+      showToast(chk.reason);
+      return false;
+    }
+    const cfg = chk.cfg;
+    if (!state.devMode) {
+      state.coins -= cfg.priceCoins;
+    }
+    state.oxygenMaskTier = tierNum;
+    state.oxygenPct = 100;
+    state.avatar.oxygenMaskTier = tierNum;
+    state.avatar.wearOxygenMask = true;
+    if (!state.discoveredIds.includes(cfg.id)) {
+      state.discoveredIds.push(cfg.id);
+    }
+
+    closeModal('pp-modal-subapp');
+    rebuildWorld();
+    refreshAvatarVisuals?.();
+    checkAndTriggerQuestUnlocks();
+    updateHUD();
+    saveState();
+    onOxygenGearUnlockShowcase?.(cfg);
+    return true;
+  }
+
+  // ==================== STEP 1.3: 육지 + 초심해 희귀 재료 융합 ➔ 4대 전설 유니크 아이템 연금술 제작 ====================
+  function executeUniqueAlchemyCraft(recipeId) {
+    if (state.visitingVillageId) return false;
+    const rc = UNIQUE_ALCHEMY_RECIPES.find((r) => r.id === recipeId);
+    if (!rc) return false;
+
+    state.craftedUniques = Array.isArray(state.craftedUniques) ? state.craftedUniques : [];
+    if (state.craftedUniques.includes(rc.uniqueId) && !rc.grantsFurnitureId) {
+      showToast(`✨ [${rc.name}]은(는) 이미 연금술로 완성되어 영구 적용되었습니다!`);
+      return false;
+    }
+
+    if (!hasMaterials(rc.inputs)) {
+      showToast(formatMissingToast(rc.inputs));
+      return false;
+    }
+
+    consumeMaterials(rc.inputs);
+    if (!state.craftedUniques.includes(rc.uniqueId)) {
+      state.craftedUniques.push(rc.uniqueId);
+    }
+    if (!state.discoveredIds.includes(rc.uniqueId)) {
+      state.discoveredIds.push(rc.uniqueId);
+    }
+
+    if (rc.grantsFurnitureId) {
+      // 마당에 즉시 자동 배치하거나 꾸미기 카탈로그 무료 배치 개방!
+      const alreadyPlaced = state.planetPlaced.some((p) => p.catalogId === rc.grantsFurnitureId);
+      if (!alreadyPlaced) {
+        const spot = rc.grantsFurnitureId === 'unique_solar_fountain'
+          ? [-6.2, 0, 8.8]
+          : [5.8, 0, -4.6];
+        state.planetPlaced.push({
+          uid: `unique_${rc.grantsFurnitureId}_${Date.now()}`,
+          catalogId: rc.grantsFurnitureId,
+          pos: spot,
+          rotY: 0,
+          lightOn: true,
+          edition: null,
+          buildProgress: 100
+        });
+      }
+    }
+
+    if (rc.unlocksCostumeId === 'atlantis_royal_wings') {
+      state.unlockedRoyalWings = true;
+      state.avatar.parts.dress = 'atlantis_royal_wings';
+      state.avatar.parts.acc = 'atlantis_royal_cape';
+    }
+
+    if (rc.evolvesCrystalPalace) {
+      addInv('crystal_palace_core', 1);
+      state.cottageBuild.stage = 4;
+      state.cottageBuild.progress = 100;
+      state.cottageBuild.upgraded = true;
+      state.cottageBuild.infusedMineral = 'crystal_palace_2f';
+      state.stageId = 3;
+    }
+
+    closeModal('pp-modal-subapp');
+    rebuildWorld();
+    refreshAvatarVisuals?.();
+    grantNatureExp(85, `👑 전설 유니크 【${rc.name}】 연금술 융합 성공!`);
+    checkAndTriggerQuestUnlocks();
+    updateHUD();
+    saveState();
+    onUniqueAlchemyCutscene?.(rc);
+    return true;
+  }
+
   function checkSpecialRecipeReady(recipe) {
     if (state.devMode) return { ok: true, resolvedInputs: {} };
     if (!recipe.altFishAny) {
       return { ok: hasMaterials(recipe.inputs), resolvedInputs: recipe.inputs };
     }
-    // 심해 활력 에센스: 수확 작물 아무거나 1개 + (물고기 아무거나 1마리 또는 해조류/조개 1개)
     const cropKey = ['golden_rice', 'honey_carrot', 'star_berry', 'honey_pumpkin'].find((k) => (state.inventory[k] || 0) >= 1);
-    const seaKey = ['fish_cloud_carp', 'fish_star_koi', 'fish_udon_puffer', 'fish_coral_clown', 'seaweed', 'star_shell'].find((k) => (state.inventory[k] || 0) >= 1);
+    const seaKey = ['fish_cloud_carp', 'fish_star_koi', 'fish_udon_puffer', 'fish_coral_clown', 'fish_abyss_lantern', 'seaweed', 'star_shell'].find((k) => (state.inventory[k] || 0) >= 1);
     if (cropKey && seaKey) {
       return { ok: true, resolvedInputs: { [cropKey]: 1, [seaKey]: 1 } };
     }
-    return { ok: false, resolvedInputs: { golden_rice: 1, fish_cloud_carp: 1 } };
+    return { ok: false, resolvedInputs: { golden_rice: 1, fish_coral_clown: 1 } };
   }
 
   function executeStationRecipe(recipeId) {
@@ -226,28 +333,21 @@ export function createSystemsController(ctx) {
       state.wateringCanCharges = 5;
       state.craftStats.purifiedWater = (state.craftStats.purifiedWater || 0) + 1;
     }
-    if (recipe.outputId === 'crafted_plank') {
-      state.craftStats.craftedPlank = (state.craftStats.craftedPlank || 0) + 1;
-    }
-    if (recipe.outputId === 'forest_fertilizer') {
-      state.craftStats.craftedFertilizer = (state.craftStats.craftedFertilizer || 0) + 1;
-    }
-    if (recipe.outputId === 'deep_sea_essence') {
-      state.craftStats.craftedSeaEssence = (state.craftStats.craftedSeaEssence || 0) + 1;
-    }
+    if (recipe.outputId === 'crafted_plank') state.craftStats.craftedPlank = (state.craftStats.craftedPlank || 0) + 1;
+    if (recipe.outputId === 'forest_fertilizer') state.craftStats.craftedFertilizer = (state.craftStats.craftedFertilizer || 0) + 1;
+    if (recipe.outputId === 'deep_sea_essence') state.craftStats.craftedSeaEssence = (state.craftStats.craftedSeaEssence || 0) + 1;
     if (['star_crystal', 'moonstone', 'sun_amber'].includes(recipe.outputId)) {
       state.craftStats.forgedPrismCore = (state.craftStats.forgedPrismCore || 0) + 1;
     }
 
     onStationCraftVFX?.(recipe.stationId, recipe.accentHex, recipe.icon);
-    grantNatureExp(26, `${recipe.icon} [${recipe.name}] 정제 완료!`);
+    grantNatureExp(28, `${recipe.icon} [${recipe.name}] 정제 완료!`);
     checkAndTriggerQuestUnlocks();
     updateHUD();
     saveState();
     return true;
   }
 
-  // ==================== STEP 3: 소원의 씨앗 & 주변 나무 생태계 공명 진화 ====================
   function ensureWorldTreeState() {
     if (!state.worldTree) {
       state.worldTree = {
@@ -284,18 +384,18 @@ export function createSystemsController(ctx) {
 
     const hasPurified = state.devMode || (state.craftStats?.purifiedWater || 0) >= 1 || (state.wateringCanCharges || 0) > 0 || (state.inventory.pure_water || 0) > 0;
     if (!hasPurified) {
-      showToast('💧 먼저 해변에서 바닷물을 떠서 [해수 여과 정수기]로 맑은 생명수를 준비해 주세요!');
+      showToast('💧 먼저 심해 원수를 떠서 [진주 해수 정제기]로 정제 생명수를 준비해 주세요!');
       return false;
     }
 
     wt.level = 1;
     wt.exp = 18;
-    wt.dna.forest += 12;
-    wt.dna.sea += 10;
+    wt.dna.sea += 16;
+    wt.dna.forest += 8;
 
-    spawnWorldTreeNutrientParticles?.('#4ADE80');
+    spawnWorldTreeNutrientParticles?.('#48CAE4');
     rebuildWorld();
-    grantNatureExp(30, '🌱 소원의 씨앗 식재 완료! 이제 맑은 생명수를 부어 새싹을 깨워보세요!');
+    grantNatureExp(32, '🪸 진주 산호 씨앗 식재 완료! 이제 정제 생명수를 부어 새싹을 깨워보세요!');
     checkAndTriggerQuestUnlocks();
     saveState();
     return true;
@@ -313,18 +413,18 @@ export function createSystemsController(ctx) {
     }
 
     wt.waterCount = (wt.waterCount || 0) + 1;
-    wt.exp += 22;
-    wt.dna.sea += 12;
+    wt.exp += 24;
+    wt.dna.sea += 14;
     const leveledUp = recalcWorldTreeLevel();
     const prof = computeWorldTreeProfile(wt);
 
-    spawnWorldTreeNutrientParticles?.('#00F5D4');
+    spawnWorldTreeNutrientParticles?.('#80FFDB');
     rebuildWorld();
     if (leveledUp) {
       onWorldTreeLevelUp?.(wt.level, prof);
-      grantNatureExp(45, `🌸 생태계 공명 개화! 【Lv.${wt.level} ${prof.customTitle}】 & 주변 오색 군락 진화!`);
+      grantNatureExp(50, `🪸 산호 세계수 진화! 【Lv.${wt.level} ${prof.customTitle}】 산소 방울 결계가 더욱 찬란해집니다!`);
     } else {
-      grantNatureExp(16, `💧 맑은 생명수 관수 완료! (남은 물: ${state.wateringCanCharges}/5)`);
+      grantNatureExp(18, `💧 정제 생명수 관수 완료! (남은 물: ${state.wateringCanCharges}/5)`);
     }
     checkAndTriggerQuestUnlocks();
     saveState();
@@ -335,12 +435,12 @@ export function createSystemsController(ctx) {
     if (state.visitingVillageId) return false;
     const wt = ensureWorldTreeState();
     if (wt.level <= 0) {
-      showToast('🌱 먼저 중앙 화단에 소원의 씨앗을 심어 주세요!');
+      showToast('🪸 먼저 중앙 제단에 산호 세계수 씨앗을 심어 주세요!');
       return false;
     }
     const meta = getMatMeta(itemId);
     if (meta.isRawOnly && !state.devMode) {
-      showToast(`⚗️ [${meta.name}]은(는) 원자재예요! 주변 정제·세공 설비에서 가공한 뒤 투입해 주세요!`);
+      showToast(`⚗️ [${meta.name}]은(는) 원자재예요! 정제·연금술 설비에서 가공한 뒤 투입해 주세요!`);
       return false;
     }
     const have = state.inventory[itemId] || 0;
@@ -359,26 +459,27 @@ export function createSystemsController(ctx) {
 
     const leveledUp = recalcWorldTreeLevel();
     const prof = computeWorldTreeProfile(wt);
-    const dnaSpec = WORLD_TREE_DNA_SPECS[meta.dna] || WORLD_TREE_DNA_SPECS.forest;
+    const dnaSpec = WORLD_TREE_DNA_SPECS[meta.dna] || WORLD_TREE_DNA_SPECS.sea;
 
     spawnWorldTreeNutrientParticles?.(dnaSpec.auraHex);
     rebuildWorld();
     if (leveledUp) {
       onWorldTreeLevelUp?.(wt.level, prof);
-      grantNatureExp(55, `🌸 생태계 공명 대개화! 【Lv.${wt.level} ${prof.customTitle}】 주변 숲이 오색찬란하게 변이합니다!`);
+      grantNatureExp(58, `🪸 산호 세계수 대개화! 【Lv.${wt.level} ${prof.customTitle}】 달성!`);
     } else {
-      grantNatureExp(18, `${meta.icon} ${meta.name} 투입! (+${gainExp} EXP)`);
+      grantNatureExp(20, `${meta.name} 공명 투입! (+${gainExp} EXP)`);
     }
     checkAndTriggerQuestUnlocks();
     saveState();
     return true;
   }
 
-  // ==================== 출하 상자 원클릭 판매 ====================
   const SHIPPABLE_IDS = [
     'golden_rice', 'honey_carrot', 'star_berry', 'honey_pumpkin',
-    'fish_cloud_carp', 'fish_star_koi', 'fish_udon_puffer', 'fish_coral_clown',
-    'herb_berry', 'acorn', 'clover', 'star_shell'
+    'fish_cloud_carp', 'fish_star_koi', 'fish_udon_puffer', 'fish_coral_clown', 'fish_abyss_lantern',
+    'herb_berry', 'acorn', 'clover', 'star_shell',
+    'solar_amber_crystal', 'windbird_golden_feather', 'solar_devil_fruit',
+    'kraken_black_pearl', 'leviathan_glow_scale', 'abyss_magma_crystal'
   ];
 
   function shipHarvestItems() {
@@ -388,35 +489,36 @@ export function createSystemsController(ctx) {
     const summary = [];
 
     for (const id of SHIPPABLE_IDS) {
+      // 원정 유니크 재료는 실수로 일괄 판매되지 않도록 농작물·어류·일반 채집물 위주로 출하!
+      if (['solar_amber_crystal', 'windbird_golden_feather', 'solar_devil_fruit', 'kraken_black_pearl', 'leviathan_glow_scale', 'abyss_magma_crystal'].includes(id)) {
+        continue;
+      }
       const qty = state.inventory[id] || 0;
       if (qty > 0) {
         const meta = getMatMeta(id);
-        const keepOneForQuest = !state.devMode && id === 'golden_rice' && (state.craftStats?.craftedSeaEssence || 0) < 1 && qty >= 2;
-        const sellQty = keepOneForQuest ? (qty - 1) : qty;
-        if (sellQty <= 0) continue;
-        const earn = meta.sellPrice * sellQty;
-        state.inventory[id] = qty - sellQty;
-        soldCount += sellQty;
+        const earn = meta.sellPrice * qty;
+        state.inventory[id] = 0;
+        soldCount += qty;
         totalGold += earn;
-        summary.push(`${meta.icon}×${sellQty}`);
+        summary.push(`${meta.name}×${qty}`);
       }
     }
 
     if (soldCount === 0) {
-      showToast('📦 출하할 수확 작물·물고기·열매가 가방에 없어요!');
+      showToast('📦 출하할 해초 작물·심해어·열매가 가방에 없어요!');
       return { soldCount: 0, totalGold: 0 };
     }
 
     state.coins += totalGold;
     state.gatherStats.shipped = (state.gatherStats.shipped || 0) + soldCount;
-    grantNatureExp(20, `📦 출하 완료! ${summary.slice(0, 3).join(' ')} ➔ 💰 +${totalGold} G`);
+    grantNatureExp(28, `📦 진주 출하 완료! ${summary.slice(0, 2).join(' · ')} ➔ +${totalGold.toLocaleString()} G`);
     checkAndTriggerQuestUnlocks();
     updateHUD();
     saveState();
     return { soldCount, totalGold };
   }
 
-  // ==================== STEP 7.2: 줄글 없는 초대형 재료 그림 카드(160px × 190px+) 모달 렌더러 ====================
+  // ==================== STEP 3.2: 진주 자개 크림(#F7F5EE) 모눈종이 드로어 UI & 실시간 3D .glb 카드 ====================
   function openSubAppModal(appKey) {
     const titleEl = document.getElementById('pp-subapp-title');
     const bodyEl = document.getElementById('pp-subapp-body');
@@ -424,12 +526,16 @@ export function createSystemsController(ctx) {
 
     if (appKey === 'wish_tree') {
       renderWishTreeModal(titleEl, bodyEl);
+    } else if (appKey === 'sea_shop') {
+      renderPopoSeaShopModal(titleEl, bodyEl);
+    } else if (appKey === 'unique_alchemy') {
+      renderUniqueAlchemyModal(titleEl, bodyEl);
     } else if (appKey === 'station_purifier') {
       renderRefineryModal(titleEl, bodyEl, 'purifier');
     } else if (appKey === 'station_compost') {
       renderRefineryModal(titleEl, bodyEl, 'compost');
     } else if (appKey === 'station_workbench') {
-      renderRefineryModal(titleEl, bodyEl, 'workbench');
+      renderUniqueAlchemyModal(titleEl, bodyEl);
     } else if (appKey === 'neighbor_visit') {
       renderNeighborVisitModal(titleEl, bodyEl);
     } else if (appKey === 'gallery') {
@@ -444,16 +550,139 @@ export function createSystemsController(ctx) {
     openModal('pp-modal-subapp');
   }
 
+  // 🦦 포포의 대합조개 심해 마켓 (산소마스크 1·2단계 해금 + 수중 코디/정제수 구매)
+  function renderPopoSeaShopModal(titleEl, bodyEl) {
+    titleEl.textContent = '🦦 포포의 진주 대합조개 마켓';
+
+    const cardsHtml = POPO_SEA_SHOP_ITEMS.map((item) => {
+      let badgeTxt = `${item.price.toLocaleString()} G`;
+      let ready = state.devMode || state.coins >= item.price;
+      let owned = false;
+
+      if (item.kind === 'oxygen_gear') {
+        owned = (state.oxygenMaskTier || 0) >= item.tier;
+        const chk = checkOxygenTierRequirements(item.tier);
+        ready = chk.ok;
+        badgeTxt = owned ? '장착 완료' : `${item.price.toLocaleString()} G`;
+      } else if (item.kind === 'cosmetic') {
+        owned = (state.ownedCosmetics || []).includes(item.accId);
+        badgeTxt = owned ? '보유 중' : `${item.price.toLocaleString()} G`;
+      }
+
+      return `
+        <button type="button" class="pp-jumbo-card ${owned ? 'ready' : (ready ? 'ready' : 'locked-card')}" data-buy-shop="${item.id}">
+          <span class="pp-jumbo-qty">${badgeTxt}</span>
+          ${render3DPreviewSlotHtml(item.glbKey)}
+          <div class="pp-jumbo-name">${item.name}</div>
+          <span class="pp-jumbo-subtag">${item.badge}</span>
+        </button>
+      `;
+    }).join('');
+
+    bodyEl.innerHTML = `
+      <div class="pp-pearl-tab-row">
+        <span class="pp-pearl-chip">보유 골드: <strong>${Math.floor(state.coins).toLocaleString()} G</strong></span>
+        <span class="pp-pearl-chip">현재 산소 장비: <strong>${(state.oxygenMaskTier || 0) >= 2 ? '2단계 프리즘 헬멧' : (state.oxygenMaskTier || 0) >= 1 ? '1단계 산소마스크' : '미보유 (결계 내 호흡)'}</strong></span>
+      </div>
+      <div class="pp-jumbo-grid">${cardsHtml}</div>
+    `;
+
+    bodyEl.querySelectorAll('[data-buy-shop]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const it = POPO_SEA_SHOP_ITEMS.find((x) => x.id === btn.dataset.buyShop);
+        if (!it) return;
+
+        if (it.kind === 'oxygen_gear') {
+          purchaseAndUnlockOxygenGear(it.tier);
+          return;
+        }
+
+        if (!state.devMode && state.coins < it.price) {
+          showToast(`골드가 부족해요! (${it.price.toLocaleString()} G 필요)`);
+          return;
+        }
+
+        if (it.kind === 'item') {
+          if (!state.devMode) state.coins -= it.price;
+          addInv(it.itemId, it.qty || 1);
+          state.wateringCanCharges = 5;
+          showToast(`✨ [${it.name}] 구매 완료! (물뿌리개 5/5 충전)`);
+        } else if (it.kind === 'cosmetic') {
+          state.ownedCosmetics = Array.isArray(state.ownedCosmetics) ? state.ownedCosmetics : [];
+          if (!state.ownedCosmetics.includes(it.accId) && !state.devMode) {
+            state.coins -= it.price;
+            state.ownedCosmetics.push(it.accId);
+          }
+          state.avatar.parts.acc = it.accId;
+          refreshAvatarVisuals?.();
+          showToast(`🪼 [${it.name}] 구매 및 즉시 착용 완료!`);
+        } else if (it.kind === 'furniture') {
+          if (!state.devMode) state.coins -= it.price;
+          state.selectedCatalogId = it.furnId;
+          showToast(`🐚 [${it.name}] 도면 획득! [꾸미기]에서 배치해 보세요!`);
+        }
+
+        updateHUD();
+        saveState();
+        renderPopoSeaShopModal(titleEl, bodyEl);
+      });
+    });
+  }
+
+  // 🤿 산소마스크 & 전설 유니크 연금술 공방 제작소 (부유섬 + 초심해 재료 융합!)
+  function renderUniqueAlchemyModal(titleEl, bodyEl) {
+    titleEl.textContent = '🤿 산소마스크 & 전설 유니크 연금술 공방';
+
+    const navTabsHtml = `
+      <div class="pp-pearl-tab-row">
+        <button type="button" class="pp-btn pp-btn-sage" data-alchemy-tab="unique">👑 전설 유니크 융합 (4종)</button>
+        <button type="button" class="pp-btn" data-switch-station="workbench">🪚 일반 판재·프리즘 세공</button>
+        <button type="button" class="pp-btn" data-switch-station="purifier">💧 진주 해수 정제기</button>
+        <button type="button" class="pp-btn" data-switch-station="compost">🧪 산호 영양 조합대</button>
+      </div>
+    `;
+
+    const uniqueCardsHtml = UNIQUE_ALCHEMY_RECIPES.map((rc) => {
+      const crafted = (state.craftedUniques || []).includes(rc.uniqueId);
+      const ok = hasMaterials(rc.inputs);
+      return `
+        <button type="button" class="pp-jumbo-card ${crafted || ok ? 'ready' : 'locked-card'}" data-craft-unique="${rc.id}">
+          <span class="pp-jumbo-qty">${crafted ? '완성됨' : '유니크 융합'}</span>
+          ${render3DPreviewSlotHtml(rc.glbKey, rc.accentHex)}
+          <div class="pp-jumbo-name">${rc.name}</div>
+          ${renderMatChipsHtml(rc.inputs)}
+        </button>
+      `;
+    }).join('');
+
+    bodyEl.innerHTML = `
+      ${navTabsHtml}
+      <div class="pp-jumbo-grid">
+        ${uniqueCardsHtml}
+      </div>
+    `;
+
+    bodyEl.querySelectorAll('[data-switch-station]').forEach((b) => {
+      b.addEventListener('click', () => renderRefineryModal(titleEl, bodyEl, b.dataset.switchStation));
+    });
+    bodyEl.querySelectorAll('[data-craft-unique]').forEach((card) => {
+      card.addEventListener('click', () => {
+        executeUniqueAlchemyCraft(card.dataset.craftUnique);
+      });
+    });
+  }
+
   function renderRefineryModal(titleEl, bodyEl, stationId) {
     const stMeta = REFINERY_STATIONS.find((s) => s.id === stationId) || REFINERY_STATIONS[0];
     const recipes = REFINERY_RECIPES.filter((r) => r.stationId === stMeta.id);
 
-    titleEl.textContent = `${stMeta.shortTitle}`;
+    titleEl.textContent = stMeta.shortTitle;
 
     const stationTabsHtml = `
-      <div style="display:flex;gap:8px;margin-bottom:14px;justify-content:center;flex-wrap:wrap;">
+      <div class="pp-pearl-tab-row">
+        <button type="button" class="pp-btn pp-btn-butter" id="pp-goto-unique-tab">👑 전설 유니크 공방</button>
         ${REFINERY_STATIONS.map((s) => `
-          <button type="button" class="pp-btn ${s.id === stMeta.id ? 'pp-btn-sage' : ''}" data-switch-station="${s.id}" style="border-radius:999px;padding:7px 16px;">
+          <button type="button" class="pp-btn ${s.id === stMeta.id ? 'pp-btn-sage' : ''}" data-switch-station="${s.id}">
             ${s.shortTitle}
           </button>
         `).join('')}
@@ -462,21 +691,20 @@ export function createSystemsController(ctx) {
 
     const cardsHtml = recipes.map((rc) => {
       const outMeta = getMatMeta(rc.outputId);
-      const artUrl = getLargeItemIllustrationUrl(rc.outputId, rc.icon || outMeta.icon, rc.accentHex || outMeta.hex, outMeta.bgHex);
       const chk = checkSpecialRecipeReady(rc);
-      const ownedOut = state.inventory[rc.outputId] || 0;
+      const ownedOut = state.devMode ? 99 : (state.inventory[rc.outputId] || 0);
 
       const reqBadges = rc.altFishAny
         ? `<div style="display:flex;gap:4px;justify-content:center;flex-wrap:wrap;">
-            <span class="pp-jumbo-ing ${['golden_rice','honey_carrot','star_berry','honey_pumpkin'].some((k)=>(state.inventory[k]||0)>=1)||state.devMode ? 'ok' : 'lack'}">🌾작물 1</span>
-            <span class="pp-jumbo-ing ${['fish_cloud_carp','fish_star_koi','fish_udon_puffer','fish_coral_clown','seaweed','star_shell'].some((k)=>(state.inventory[k]||0)>=1)||state.devMode ? 'ok' : 'lack'}">🐟어류·해조 1</span>
+            <span class="pp-jumbo-ing ${['golden_rice','honey_carrot','star_berry','honey_pumpkin'].some((k)=>(state.inventory[k]||0)>=1)||state.devMode ? 'ok' : 'lack'}">해초작물 1</span>
+            <span class="pp-jumbo-ing ${['fish_cloud_carp','fish_star_koi','fish_udon_puffer','fish_coral_clown','fish_abyss_lantern','seaweed','star_shell'].some((k)=>(state.inventory[k]||0)>=1)||state.devMode ? 'ok' : 'lack'}">심해어 1</span>
            </div>`
         : renderMatChipsHtml(rc.inputs);
 
       return `
         <button type="button" class="pp-jumbo-card ${chk.ok ? 'ready' : 'locked-card'}" data-craft-recipe="${rc.id}">
-          <span class="pp-jumbo-qty">보유 ×${ownedOut}</span>
-          <img class="pp-jumbo-art" src="${artUrl}" alt="${rc.name}" />
+          <span class="pp-jumbo-qty">×${ownedOut}</span>
+          ${render3DPreviewSlotHtml(rc.glbKey || outMeta.glbKey, rc.accentHex)}
           <div class="pp-jumbo-name">${rc.name}</div>
           ${reqBadges}
         </button>
@@ -485,11 +713,10 @@ export function createSystemsController(ctx) {
 
     bodyEl.innerHTML = `
       ${stationTabsHtml}
-      <div class="pp-jumbo-grid">
-        ${cardsHtml}
-      </div>
+      <div class="pp-jumbo-grid">${cardsHtml}</div>
     `;
 
+    bodyEl.querySelector('#pp-goto-unique-tab')?.addEventListener('click', () => renderUniqueAlchemyModal(titleEl, bodyEl));
     bodyEl.querySelectorAll('[data-switch-station]').forEach((b) => {
       b.addEventListener('click', () => renderRefineryModal(titleEl, bodyEl, b.dataset.switchStation));
     });
@@ -512,71 +739,62 @@ export function createSystemsController(ctx) {
       ? Math.min(100, Math.round((prof.exp / Math.max(1, nextStage.reqExp)) * 100))
       : 100;
 
-    titleEl.textContent = `🌳 ${prof.customTitle}`;
+    titleEl.textContent = `🪸 ${prof.customTitle}`;
 
     const dnaPillsHtml = Object.values(WORLD_TREE_DNA_SPECS).map((sp) => {
       const ratioPct = Math.round((prof.ratios[sp.id] || 0) * 100);
       return `
-        <div style="background:#FFFFFF;border:2px solid ${sp.leafBaseHex};border-radius:999px;padding:5px 12px;display:flex;align-items:center;gap:6px;font-size:12px;font-weight:900;">
+        <div class="pp-pearl-chip" style="border-color:${sp.leafBaseHex};">
           <span>${sp.name}</span>
-          <span style="color:${sp.leafBaseHex};">${ratioPct}%</span>
+          <strong style="color:${sp.leafBaseHex};">${ratioPct}%</strong>
         </div>
       `;
     }).join('');
 
     if (state.visitingVillageId) {
-      bodyEl.innerHTML = `
-        <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;padding:12px;">
-          ${dnaPillsHtml}
-        </div>
-      `;
+      bodyEl.innerHTML = `<div class="pp-pearl-tab-row">${dnaPillsHtml}</div>`;
       return;
     }
 
-    // 투입 가능 정제 영양분·수확물 초대형 그림 카드 (160px x 190px+, 줄글 제로!)
     const feedableIds = [
       'forest_fertilizer', 'crafted_plank', 'deep_sea_essence', 'pure_water',
       'star_crystal', 'moonstone', 'sun_amber',
-      'golden_rice', 'honey_carrot', 'star_berry', 'honey_pumpkin',
-      'fish_cloud_carp', 'fish_star_koi', 'herb_berry', 'acorn', 'clover'
+      'solar_amber_crystal', 'kraken_black_pearl',
+      'golden_rice', 'honey_carrot', 'star_berry', 'herb_berry'
     ];
     const cardsList = feedableIds
       .filter((id) => state.devMode || (state.inventory[id] || 0) > 0 || ['forest_fertilizer', 'crafted_plank', 'deep_sea_essence', 'star_crystal'].includes(id))
       .map((id) => {
-        const qty = state.devMode ? Math.max(99, state.inventory[id] || 0) : (state.inventory[id] || 0);
+        const qty = state.devMode ? 99 : (state.inventory[id] || 0);
         const meta = getMatMeta(id);
-        const artUrl = getLargeItemIllustrationUrl(id, meta.icon, meta.hex, meta.bgHex);
         return `
           <button type="button" class="pp-jumbo-card ${qty > 0 ? 'ready' : 'locked-card'}" data-feed-item="${id}">
             <span class="pp-jumbo-qty">×${qty}</span>
-            <img class="pp-jumbo-art" src="${artUrl}" alt="${meta.name}" />
+            ${render3DPreviewSlotHtml(meta.glbKey, meta.hex)}
             <div class="pp-jumbo-name">${meta.name}</div>
           </button>
         `;
       }).join('');
 
     bodyEl.innerHTML = `
-      <div style="background:linear-gradient(135deg,#ECFDF5,#EFF6FF);border:2px solid #6EE7B7;border-radius:18px;padding:12px 16px;margin-bottom:12px;">
+      <div class="pp-wt-summary-box">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-          <span style="background:#15803D;color:#FFFFFF;font-size:12px;font-weight:900;padding:4px 12px;border-radius:999px;">Lv.${prof.level} / 5</span>
-          <span style="font-size:12.5px;font-weight:900;color:#0F172A;">EXP ${prof.exp}${nextStage ? ` / ${nextStage.reqExp}` : ' MAX'} · 💧물뿌리개 ${state.wateringCanCharges || 0}/5</span>
+          <span class="pp-lv-pill">Lv.${prof.level} / 5</span>
+          <span style="font-size:12.5px;font-weight:900;color:#1D3557;">EXP ${prof.exp}${nextStage ? ` / ${nextStage.reqExp}` : ' MAX'} · 물뿌리개 ${state.devMode ? 5 : (state.wateringCanCharges || 0)}/5</span>
         </div>
-        <div style="height:10px;background:#D1FAE5;border-radius:999px;overflow:hidden;margin-bottom:10px;">
-          <div style="width:${pct}%;height:100%;background:linear-gradient(90deg,#10B981,#0EA5E9,#9B5DE5);border-radius:999px;"></div>
+        <div style="height:10px;background:#D8F3DC;border-radius:999px;overflow:hidden;margin-bottom:10px;">
+          <div style="width:${pct}%;height:100%;background:linear-gradient(90deg,#38A395,#48CAE4,#7209B7);border-radius:999px;"></div>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;align-items:center;">
           <div style="display:flex;gap:6px;flex-wrap:wrap;">${dnaPillsHtml}</div>
           ${prof.level === 0 ? `
-            <button type="button" id="pp-wt-btn-plant" class="pp-btn pp-btn-sage" style="padding:9px 18px;font-size:13.5px;">🌱 소원의 씨앗 심기</button>
+            <button type="button" id="pp-wt-btn-plant" class="pp-btn pp-btn-sage">🪸 산호 씨앗 심기</button>
           ` : `
-            <button type="button" id="pp-wt-btn-water" class="pp-btn pp-btn-sage" style="padding:9px 18px;font-size:13.5px;background:linear-gradient(135deg,#0284C7,#2563EB);">💧 맑은 생명수 주기 (${state.wateringCanCharges || 0}/5)</button>
+            <button type="button" id="pp-wt-btn-water" class="pp-btn pp-btn-sage">💧 정제 생명수 주기 (${state.devMode ? 5 : (state.wateringCanCharges || 0)}/5)</button>
           `}
         </div>
       </div>
-
-      <div class="pp-jumbo-grid">
-        ${cardsList}
-      </div>
+      <div class="pp-jumbo-grid">${cardsList}</div>
     `;
 
     bodyEl.querySelector('#pp-wt-btn-plant')?.addEventListener('click', () => {
@@ -602,23 +820,22 @@ export function createSystemsController(ctx) {
   }
 
   function renderNeighborVisitModal(titleEl, bodyEl) {
-    titleEl.textContent = '🌐 이웃 성소 마을 방문';
+    titleEl.textContent = '🌐 이웃 심해 산호 왕국 방문';
     bodyEl.innerHTML = `
       ${state.visitingVillageId ? `
-        <div style="margin-bottom:12px;display:flex;justify-content:flex-end;">
-          <button type="button" id="pp-btn-return-home-modal" class="pp-btn pp-btn-sage">🏡 내 초원으로 복귀</button>
+        <div class="pp-pearl-tab-row" style="justify-content:flex-end;">
+          <button type="button" id="pp-btn-return-home-modal" class="pp-btn pp-btn-sage">🪸 내 아쿠아리아로 복귀</button>
         </div>
       ` : ''}
       <div class="pp-jumbo-grid">
         ${NEIGHBOR_VILLAGES.map((vil) => {
           const isCur = state.visitingVillageId === vil.id;
-          const artUrl = getLargeItemIllustrationUrl(vil.id, '🌳', '#10B981', '#ECFDF5');
           return `
             <button type="button" class="pp-jumbo-card ${isCur ? 'ready' : ''}" data-warp-vil="${vil.id}">
-              <span class="pp-jumbo-qty">❤️ ${vil.likes}</span>
-              <img class="pp-jumbo-art" src="${artUrl}" alt="${vil.villageName}" />
+              <span class="pp-jumbo-qty">♥ ${vil.likes}</span>
+              ${render3DPreviewSlotHtml('coral_world_tree', vil.waterHex)}
               <div class="pp-jumbo-name">${vil.villageName}</div>
-              <span style="font-size:11px;font-weight:900;color:#2563EB;">${isCur ? '방문 중' : `${vil.ownerName} 방문`}</span>
+              <span class="pp-jumbo-subtag">${isCur ? '방문 중' : `${vil.ownerName} 방문`}</span>
             </button>
           `;
         }).join('')}
@@ -637,17 +854,22 @@ export function createSystemsController(ctx) {
   }
 
   function renderGalleryModal(titleEl, bodyEl) {
-    titleEl.textContent = `📖 생태·정제 도감 (${state.discoveredIds.length}/${OMNI_GALLERY_CATALOG.length})`;
+    titleEl.textContent = `📖 아쿠아리아·부유섬·초심해 3D 도감 (${state.discoveredIds.length}/${OMNI_GALLERY_CATALOG.length})`;
     bodyEl.innerHTML = `
       <div class="pp-jumbo-grid">
         ${OMNI_GALLERY_CATALOG.map((it) => {
-          const found = state.devMode || state.discoveredIds.includes(it.id) || (state.inventory[it.id] || 0) > 0;
+          const found = state.devMode
+            || state.discoveredIds.includes(it.id)
+            || (state.inventory[it.id] || 0) > 0
+            || (it.id === 'gear_oxygen_mask_mk1' && (state.oxygenMaskTier || 0) >= 1)
+            || (it.id === 'gear_abyss_helmet_mk2' && (state.oxygenMaskTier || 0) >= 2);
           const meta = getMatMeta(it.id);
-          const artUrl = getLargeItemIllustrationUrl(it.id, it.emoji, meta.hex, meta.bgHex);
           return `
             <div class="pp-jumbo-card ${found ? 'ready' : 'locked-card'}" style="cursor:default;">
               <span class="pp-jumbo-qty">${it.group}</span>
-              <img class="pp-jumbo-art" src="${artUrl}" alt="${it.name}" style="filter:${found ? 'none' : 'grayscale(1) opacity(0.32)'};" />
+              <div style="filter:${found ? 'none' : 'grayscale(1) opacity(0.35)'};">
+                ${render3DPreviewSlotHtml(it.glbKey || meta.glbKey, meta.hex)}
+              </div>
               <div class="pp-jumbo-name">${found ? it.name : '???'}</div>
             </div>
           `;
@@ -657,33 +879,32 @@ export function createSystemsController(ctx) {
   }
 
   function renderBagModal(titleEl, bodyEl) {
-    titleEl.textContent = '🎒 내 가방 · 프리즘 코어 하우스 진화';
+    titleEl.textContent = '🎒 진주 가방 & 소라 하우스 궁전 진화';
     const entries = Object.entries(state.inventory || {}).filter(([, q]) => q > 0);
 
     bodyEl.innerHTML = `
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;justify-content:center;">
+      <div class="pp-pearl-tab-row">
         ${RARE_MINERAL_EDITIONS.map((ed) => {
           const cnt = state.devMode ? 99 : (state.inventory[ed.mineralId] || 0);
           return `
             <button type="button" class="pp-btn pp-btn-butter" data-bag-infuse="${ed.mineralId}">
-              ${ed.icon} ${ed.editionName} (×${cnt})
+              ${ed.editionName} (×${cnt})
             </button>
           `;
         }).join('')}
       </div>
       ${entries.length === 0 ? `
-        <div style="padding:28px;text-align:center;font-weight:900;color:#64748B;">가방이 비어 있어요</div>
+        <div style="padding:32px;text-align:center;font-weight:900;color:#64748B;">가방이 비어 있어요</div>
       ` : `
         <div class="pp-jumbo-grid">
           ${entries.map(([id, qty]) => {
             const meta = getMatMeta(id);
-            const artUrl = getLargeItemIllustrationUrl(id, meta.icon, meta.hex, meta.bgHex);
             return `
               <button type="button" class="pp-jumbo-card ready" data-sell-item="${id}">
                 <span class="pp-jumbo-qty">×${qty}</span>
-                <img class="pp-jumbo-art" src="${artUrl}" alt="${meta.name}" />
+                ${render3DPreviewSlotHtml(meta.glbKey, meta.hex)}
                 <div class="pp-jumbo-name">${meta.name}</div>
-                <span style="font-size:11px;font-weight:900;color:#B45309;">💰 ${meta.sellPrice} G 판매</span>
+                <span class="pp-jumbo-subtag">${meta.sellPrice} G 판매</span>
               </button>
             `;
           }).join('')}
@@ -706,7 +927,7 @@ export function createSystemsController(ctx) {
           state.coins += meta.sellPrice;
           updateHUD();
           saveState();
-          showToast(`💰 ${meta.icon}${meta.name} 판매 (+${meta.sellPrice} G)`);
+          showToast(`🪙 ${meta.name} 판매 (+${meta.sellPrice} G)`);
           renderBagModal(titleEl, bodyEl);
         }
       });
@@ -714,30 +935,71 @@ export function createSystemsController(ctx) {
   }
 
   function renderMissionsModal(titleEl, bodyEl) {
-    titleEl.textContent = '🧭 다단계 정제 퀘스트 로드맵';
+    titleEl.textContent = '🧭 아쿠아리아 산소마스크 · 원정 퀘스트 & ⭐ 스타 오더';
+    state.completedStarOrders = Array.isArray(state.completedStarOrders) ? state.completedStarOrders : [];
+
+    const starOrderCardsHtml = AQUARIA_STAR_ORDERS.map((ord) => {
+      const done = state.completedStarOrders.includes(ord.id);
+      const ok = hasMaterials(ord.inputs);
+      return `
+        <button type="button" class="pp-jumbo-card ${done || ok ? 'ready' : 'locked-card'}" data-star-order="${ord.id}">
+          <span class="pp-jumbo-qty">${done ? '납품 완료' : `+${ord.rewardCoins} G`}</span>
+          ${render3DPreviewSlotHtml(ord.glbKey)}
+          <div class="pp-jumbo-name">${ord.npcName}</div>
+          <span class="pp-jumbo-subtag">${ord.title.replace(/^⭐ 스타 오더\s*:\s*/, '')}</span>
+          ${!done ? renderMatChipsHtml(ord.inputs) : ''}
+        </button>
+      `;
+    }).join('');
+
     bodyEl.innerHTML = `
-      <div style="display:flex;flex-direction:column;gap:10px;">
+      <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:16px;">
         ${PLANET_MISSIONS.map((m) => {
           const done = m.check(state);
           const unlockBadges = (m.unlocksTools || []).map((tid) => {
             const t = RADIAL_TOOLS.find((x) => x.id === tid);
-            return t ? `<span style="background:#FEF3C7;color:#92400E;padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:900;">🔓 ${t.icon} ${t.name}</span>` : '';
+            return t ? `<span class="pp-jumbo-ing ok">해금: ${t.name}</span>` : '';
           }).join(' ');
           return `
-            <div style="background:${done ? '#F0FDF4' : '#FFFFFF'};border:2px solid ${done ? '#4ADE80' : '#CBD5E1'};border-radius:16px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+            <div style="background:${done ? '#ECFDF5' : '#FFFDF9'};border:2px solid ${done ? '#38A395' : '#D8CFC2'};border-radius:18px;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
               <div>
-                <div style="font-size:14px;font-weight:900;color:#0F172A;">${done ? '✅' : '⦿'} ${m.title}</div>
-                <div style="font-size:12px;font-weight:800;color:#2563EB;margin-top:4px;">${done ? '완료!' : m.progressText(state)}</div>
+                <div style="font-size:14px;font-weight:900;color:#1D3557;">${done ? '✔' : '⦿'} [임무 ${m.stepNum}] ${m.title}</div>
+                <div style="font-size:12px;font-weight:800;color:#0077B6;margin-top:4px;">${done ? '달성 완료!' : m.progressText(state)}</div>
               </div>
               <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
-                <span style="font-size:12px;font-weight:900;color:#B45309;">💰 +${m.rewardCoins} G</span>
+                <span style="font-size:12px;font-weight:900;color:#B45309;">+${m.rewardCoins.toLocaleString()} G</span>
                 ${unlockBadges}
               </div>
             </div>
           `;
         }).join('')}
       </div>
+      <div style="font-size:14px;font-weight:900;color:#1D3557;margin-bottom:8px;">⭐ 심해 주민 아쿠아 스타 오더 의뢰</div>
+      <div class="pp-jumbo-grid">${starOrderCardsHtml}</div>
     `;
+
+    bodyEl.querySelectorAll('[data-star-order]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const ord = AQUARIA_STAR_ORDERS.find((o) => o.id === btn.dataset.starOrder);
+        if (!ord) return;
+        if (state.completedStarOrders.includes(ord.id) && !state.devMode) {
+          showToast('⭐ 이미 완료한 스타 오더 의뢰예요!');
+          return;
+        }
+        if (!hasMaterials(ord.inputs)) {
+          showToast(formatMissingToast(ord.inputs));
+          return;
+        }
+        consumeMaterials(ord.inputs);
+        if (!state.completedStarOrders.includes(ord.id)) {
+          state.completedStarOrders.push(ord.id);
+        }
+        state.coins += ord.rewardCoins;
+        grantNatureExp(ord.rewardExp, `⭐ [${ord.npcName}] 스타 오더 달성! (+${ord.rewardCoins} G)`);
+        checkAndTriggerQuestUnlocks();
+        renderMissionsModal(titleEl, bodyEl);
+      });
+    });
   }
 
   function renderExpandModal() {
@@ -747,11 +1009,10 @@ export function createSystemsController(ctx) {
       <div class="pp-jumbo-grid">
         ${SPACE_STAGES.map((st) => {
           const owned = state.stageId >= st.id;
-          const artUrl = getLargeItemIllustrationUrl(`stage_${st.id}`, '🏡', '#2D7A47', '#ECFDF5');
           return `
             <button type="button" class="pp-jumbo-card ${owned ? 'ready' : ''}" data-expand-stage="${st.id}">
-              <span class="pp-jumbo-qty">${owned ? '적용됨' : `💰 ${st.cost} G`}</span>
-              <img class="pp-jumbo-art" src="${artUrl}" alt="${st.name}" />
+              <span class="pp-jumbo-qty">${owned ? '적용됨' : `${st.cost} G`}</span>
+              ${render3DPreviewSlotHtml('shell_house', '#48CAE4')}
               <div class="pp-jumbo-name">${st.name}</div>
               ${!owned ? renderMatChipsHtml(st.reqMats) : ''}
             </button>
@@ -780,20 +1041,37 @@ export function createSystemsController(ctx) {
         updateHUD();
         saveState();
         renderExpandModal();
-        showToast(`🏡 '${cfg.name}' 확장 완료!`);
+        showToast(`🏰 '${cfg.name}' 확장 완료!`);
       });
     });
   }
 
   function renderSettingsModal(titleEl, bodyEl) {
-    titleEl.textContent = '⚙️ 설정 & 초기화';
+    titleEl.textContent = '⚙️ 아쿠아리아 설정 · 캐릭터 전환 & 초기화';
+    const curGender = state.avatar?.gender === 'female' ? 'female' : 'male';
     bodyEl.innerHTML = `
-      <div style="display:flex;justify-content:center;padding:18px;">
+      <div class="pp-pearl-tab-row" style="margin-bottom:16px;">
+        <button type="button" id="pp-set-male" class="pp-btn ${curGender === 'male' ? 'pp-btn-sage' : ''}">🧜‍♂️ 남자 주인공 '카이'</button>
+        <button type="button" id="pp-set-female" class="pp-btn ${curGender === 'female' ? 'pp-btn-sage' : ''}">🧜‍♀️ 여자 주인공 '마린'</button>
+      </div>
+      <div style="display:flex;justify-content:center;padding:12px;">
         <button type="button" id="pp-btn-hard-reset" class="pp-btn" style="background:#DC2626;color:#FFFFFF;padding:12px 26px;font-size:14px;border-radius:999px;">
-          🌱 처음부터 다시 시작 (0 골드 완전 리셋)
+          🫧 처음부터 다시 시작 (완전 초기화)
         </button>
       </div>
     `;
+    bodyEl.querySelector('#pp-set-male')?.addEventListener('click', () => {
+      state.avatar.gender = 'male';
+      refreshAvatarVisuals?.();
+      saveState();
+      renderSettingsModal(titleEl, bodyEl);
+    });
+    bodyEl.querySelector('#pp-set-female')?.addEventListener('click', () => {
+      state.avatar.gender = 'female';
+      refreshAvatarVisuals?.();
+      saveState();
+      renderSettingsModal(titleEl, bodyEl);
+    });
     bodyEl.querySelector('#pp-btn-hard-reset')?.addEventListener('click', () => {
       closeModal('pp-modal-subapp');
       resetToNewGame?.(true);
@@ -810,7 +1088,11 @@ export function createSystemsController(ctx) {
     renderMatChipsHtml,
     grantNatureExp,
     consumePureWaterCharge,
+    checkOxygenTierRequirements,
+    purchaseAndUnlockOxygenGear,
+    executeUniqueAlchemyCraft,
     executeStationRecipe,
+    ensureWorldTreeState,
     plantWishSeedInBed,
     waterWishTree,
     feedNutrientToWishTree,

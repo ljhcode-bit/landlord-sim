@@ -1,8 +1,8 @@
-// 쁘띠 플래닛(Petit Planet) — 🌱 새싹 후드 & 스타 스카프 힐링 코스튬 · 리얼 .glb 모자/도구 · 정밀 오른손 물뿌리개 파지 & 이동 수납 모듈
+// 아쿠아리아 (AQUARIA : 산호 세계수의 숨결) — 남/여 3D 주인공 · Head-Slice 1:1 산소마스크 & 진주 산소통 · 수중 유체 사인파 망토(30°~55° 질주 양력) · 해파리 스쿼시 & 산호 스프링 모자 모듈
 import * as THREE from 'three';
 import { RADIAL_TOOLS, DRESSUP_PARTS } from './petit-catalog.js';
-import { getSoftShadowTexture } from './petit-textures.js';
-import { instantiateGLB, isGLBReady, PLAYER_UNIT_HEIGHT } from './petit-glb-loader.js';
+import { getSoftShadowTexture, getStardustGlowTexture } from './petit-textures.js';
+import { instantiateGLB, isGLBReady, measureCharacterHeadSlice, PLAYER_UNIT_HEIGHT } from './petit-glb-loader.js';
 
 const TOOL_GLB_KEY_MAP = {
   watering: 'tool_watering_can',
@@ -15,6 +15,10 @@ const TOOL_GLB_KEY_MAP = {
 };
 
 const COSMETIC_GLB_KEY_MAP = {
+  jellyfish_hood: 'hat_jellyfish',
+  coral_sprout_hat: 'hat_sprout_coral',
+  manta_starlight_cape: 'cape_manta_starlight',
+  atlantis_royal_cape: 'cape_manta_starlight',
   straw_bonnet: 'hat_straw',
   sprout_beret: 'hat_beret',
   flower_crown: 'hat_flower',
@@ -25,7 +29,6 @@ export function isTwoHandedTool(toolId) {
   return ['axe', 'shovel', 'pickaxe', 'hammer', 'rod'].includes(toolId);
 }
 
-// ==================== STEP 5.2: 정밀 그립 피벗 정렬 .glb 3D 도구 빌더 ====================
 export function build3DToolMesh(toolId) {
   const g = new THREE.Group();
   g.userData.toolId = toolId;
@@ -41,7 +44,6 @@ export function build3DToolMesh(toolId) {
     if (inst) {
       const h = inst.height || 0.8;
       if (toolId === 'watering') {
-        // 상단 손잡이가 정확히 손 위치(0,0,0)에 오고 주둥이가 앞(+Z)을 향하도록 보정!
         inst.wrapper.position.set(0, -h * 0.34, 0.08);
         inst.wrapper.rotation.set(0.08, Math.PI * 0.5, 0);
       } else if (toolId === 'seed_bag') {
@@ -59,21 +61,22 @@ export function build3DToolMesh(toolId) {
 }
 
 export function normalizeAvatarState(raw = {}) {
+  const gender = raw?.gender === 'female' ? 'female' : 'male';
   const parts = {
-    dress: raw?.parts?.dress || 'sprout_healer',
-    acc: raw?.parts?.acc || 'sprout_hood',
-    hair: raw?.parts?.hair || 'leaf_pixie',
-    face: raw?.parts?.face || 'emerald_forest',
+    dress: raw?.parts?.dress || 'aqua_alchemist',
+    acc: raw?.parts?.acc || 'jellyfish_hood',
+    hair: raw?.parts?.hair || (gender === 'female' ? 'star_twintail' : 'ponytail_ribbon'),
+    face: raw?.parts?.face || 'starry_lens',
     top: raw?.parts?.top || 'vest_shirt',
-    bottom: raw?.parts?.bottom || 'wide_cargo',
+    bottom: raw?.parts?.bottom || 'denim_mini',
     socks: raw?.parts?.socks || 'knee_stripe',
-    shoes: raw?.parts?.shoes || 'chunky_sneakers'
+    shoes: raw?.parts?.shoes || 'ribbon_flats'
   };
 
   const defaultDyes = {};
   for (const cat of Object.keys(DRESSUP_PARTS)) {
     const found = DRESSUP_PARTS[cat].find((p) => p.id === parts[cat]) || DRESSUP_PARTS[cat][0];
-    defaultDyes[cat] = [found?.baseC1 || '#78C248', found?.baseC2 || '#F6E58D'];
+    defaultDyes[cat] = [found?.baseC1 || '#48CAE4', found?.baseC2 || '#F4D35E'];
   }
 
   const dyes = {};
@@ -85,6 +88,9 @@ export function normalizeAvatarState(raw = {}) {
   }
 
   return {
+    gender,
+    wearOxygenMask: raw?.wearOxygenMask !== undefined ? Boolean(raw.wearOxygenMask) : true,
+    oxygenMaskTier: Number(raw?.oxygenMaskTier || 0),
     skinHex: raw?.skinHex || '#FFE4CE',
     parts,
     dyes,
@@ -92,21 +98,217 @@ export function normalizeAvatarState(raw = {}) {
   };
 }
 
-// ==================== STEP 4.2: 레퍼런스 시그니처 『🌱 새싹 방울 후드 & 노란 별 스카프』 3D 메쉬 빌더 ====================
-function buildSproutHoodAndStarScarfMesh(hoodHex = '#78C248', scarfHex = '#F5C842', maxHeadY = 1.8) {
+// ==================== STEP 6.1: 수중 유체 파동 망토 (만타가오리 은하수 망토 & 아틀란티스 로열 윙 아머) ====================
+function buildFluidUnderwaterCapeRig(c1Hex = '#0077B6', c2Hex = '#90E0EF', isRoyalWings = false, headSlice = null) {
+  const rig = new THREE.Group();
+  const shoulderY = headSlice?.shoulderY || PLAYER_UNIT_HEIGHT * 0.665;
+  const backZ = headSlice?.backTorsoZ || -0.135;
+
+  const capePivot = new THREE.Group();
+  capePivot.position.set(0, shoulderY, backZ - 0.015);
+  rig.add(capePivot);
+
+  // 1) Meshy 3D 만타가오리 은하수 망토 .glb 인스턴스 장착
+  const glbCape = instantiateGLB('cape_manta_starlight', isRoyalWings ? 1.12 : 0.96);
+  if (glbCape) {
+    glbCape.wrapper.position.set(0, -0.34, -0.04);
+    glbCape.wrapper.rotation.y = Math.PI;
+    glbCape.rawClone.traverse((n) => {
+      if (!n.isMesh) return;
+      const mats = Array.isArray(n.material) ? n.material : [n.material];
+      mats.forEach((m) => {
+        if (m?.userData?.aoUniforms) {
+          m.userData.aoUniforms.uTintColA.value.set(c1Hex);
+          m.userData.aoUniforms.uTintColB.value.set(c2Hex);
+          m.userData.aoUniforms.uTintMix.value = isRoyalWings ? 0.68 : 0.45;
+          m.userData.aoUniforms.uRimCol.value.set(isRoyalWings ? '#FFD166' : '#80FFDB');
+          m.userData.aoUniforms.uRimStrength.value = 0.42;
+        }
+      });
+    });
+    capePivot.add(glbCape.wrapper);
+  }
+
+  // 2) 수중 해류 유체 사인파 변형 리본 패브릭 베일 (서 있을 때도 해류에 일렁임!)
+  const clothGeo = new THREE.PlaneGeometry(isRoyalWings ? 0.86 : 0.64, isRoyalWings ? 0.92 : 0.78, 12, 16);
+  clothGeo.translate(0, -(isRoyalWings ? 0.46 : 0.39), -0.035);
+  const restPos = Float32Array.from(clothGeo.attributes.position.array);
+
+  const clothMat = new THREE.MeshPhysicalMaterial({
+    color: new THREE.Color(c1Hex),
+    emissive: new THREE.Color(c2Hex),
+    emissiveIntensity: isRoyalWings ? 0.32 : 0.18,
+    roughness: 0.32,
+    metalness: isRoyalWings ? 0.25 : 0.08,
+    transmission: 0.32,
+    transparent: true,
+    opacity: 0.86,
+    side: THREE.DoubleSide
+  });
+  const fluidClothMesh = new THREE.Mesh(clothGeo, clothMat);
+  fluidClothMesh.castShadow = true;
+  capePivot.add(fluidClothMesh);
+
+  // 아틀란티스 로열 윙 세트일 때 황금 날개 깃털 & 머리 위 황금 왕관 추가!
+  let crownMesh = null;
+  if (isRoyalWings) {
+    const goldMat = new THREE.MeshStandardMaterial({
+      color: '#FFD166',
+      emissive: '#F4A261',
+      emissiveIntensity: 0.28,
+      roughness: 0.24,
+      metalness: 0.72
+    });
+    for (const side of [-1, 1]) {
+      for (let f = 0; f < 3; f++) {
+        const feather = new THREE.Mesh(new THREE.ConeGeometry(0.065, 0.42 - f * 0.06, 10), goldMat);
+        feather.position.set(side * (0.24 + f * 0.09), -0.16 - f * 0.09, -0.05);
+        feather.rotation.z = side * (0.55 + f * 0.22);
+        feather.rotation.x = 0.18;
+        capePivot.add(feather);
+      }
+    }
+
+    crownMesh = new THREE.Group();
+    const headTopY = headSlice?.headTopY || PLAYER_UNIT_HEIGHT;
+    crownMesh.position.set(0, headTopY + 0.03, 0.01);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.018, 10, 24), goldMat);
+    ring.rotation.x = Math.PI / 2;
+    crownMesh.add(ring);
+    for (let k = 0; k < 5; k++) {
+      const ang = (k / 5) * Math.PI * 2;
+      const spike = new THREE.Mesh(new THREE.ConeGeometry(0.025, 0.075, 8), goldMat);
+      spike.position.set(Math.cos(ang) * 0.105, 0.042, Math.sin(ang) * 0.105);
+      crownMesh.add(spike);
+    }
+    rig.add(crownMesh);
+  }
+
+  rig.userData = {
+    capePivot,
+    fluidClothMesh,
+    clothRestPos: restPos,
+    crownMesh,
+    isRoyalWings
+  };
+  return rig;
+}
+
+// ==================== STEP 1.1 & STEP 6.1: Head-Slice 1:1 정밀 밀착 『🤿 산소마스크 & 진주 산소통』 장착 빌더 ====================
+function buildOxygenMaskAndTankAttachment(maskTier = 1, headSlice = null) {
+  const group = new THREE.Group();
+  const hs = headSlice || {
+    headTopY: PLAYER_UNIT_HEIGHT,
+    faceCenterY: PLAYER_UNIT_HEIGHT * 0.735,
+    faceFrontZ: 0.145,
+    headWidth: 0.32,
+    backTorsoZ: -0.135,
+    shoulderY: PLAYER_UNIT_HEIGHT * 0.665
+  };
+
+  const isMk2 = maskTier >= 2;
+  const maskGlbKey = isMk2 ? 'gear_abyss_helmet_mk2' : 'gear_oxygen_mask_mk1';
+  const maskSocket = new THREE.Group();
+
+  // 남/여 캐릭터 얼굴 슬라이스(normY: 0.68 ~ 0.78, 정면 z > 0)와 실측 머리 폭에 1:1 밀착!
+  const fitScale = THREE.MathUtils.clamp(hs.headWidth / 0.32, 0.82, 1.24);
+  maskSocket.position.set(
+    0,
+    isMk2 ? hs.faceCenterY + 0.035 : hs.faceCenterY - 0.012,
+    isMk2 ? hs.faceFrontZ * 0.42 : hs.faceFrontZ + 0.018
+  );
+
+  const glbMask = instantiateGLB(maskGlbKey, isMk2 ? 1.05 * fitScale : 0.92 * fitScale);
+  if (glbMask) {
+    maskSocket.add(glbMask.wrapper);
+  } else {
+    // GLB 비동기 로드 직전 즉시 피팅 폴백 고글·레귤레이터 메쉬
+    const trimMat = new THREE.MeshStandardMaterial({ color: isMk2 ? '#F4D35E' : '#F7F5EE', roughness: 0.28, metalness: 0.45 });
+    const glassMat = new THREE.MeshPhysicalMaterial({ color: '#48CAE4', transmission: 0.78, transparent: true, opacity: 0.76, roughness: 0.08 });
+    const visor = new THREE.Mesh(new THREE.SphereGeometry(0.11 * fitScale, 18, 14), glassMat);
+    visor.scale.set(1.25, 0.75, 0.55);
+    maskSocket.add(visor);
+    const reg = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.04, 14), trimMat);
+    reg.rotation.x = Math.PI / 2;
+    reg.position.set(0, -0.045, 0.045);
+    maskSocket.add(reg);
+  }
+  group.add(maskSocket);
+
+  // 등 뒤 1:1 소형 진주 산소통 (Mk.1 단일 진주 실린더 / Mk.2 트윈 프리즘 크리스탈 산소통)
+  const tankGroup = new THREE.Group();
+  tankGroup.position.set(0, hs.shoulderY - 0.14, hs.backTorsoZ - 0.045);
+  const tankBodyMat = new THREE.MeshStandardMaterial({
+    color: isMk2 ? '#F4D35E' : '#F7F5EE',
+    roughness: 0.26,
+    metalness: isMk2 ? 0.55 : 0.22
+  });
+  const glowBandMat = new THREE.MeshStandardMaterial({
+    color: '#48CAE4',
+    emissive: '#00F5D4',
+    emissiveIntensity: 0.65,
+    roughness: 0.2
+  });
+
+  const offsets = isMk2 ? [-0.068, 0.068] : [0];
+  for (const ox of offsets) {
+    const cyl = new THREE.Mesh(new THREE.CapsuleGeometry(0.048, 0.16, 8, 14), tankBodyMat);
+    cyl.position.set(ox, 0, 0);
+    cyl.castShadow = true;
+    tankGroup.add(cyl);
+
+    const band = new THREE.Mesh(new THREE.TorusGeometry(0.050, 0.009, 8, 20), glowBandMat);
+    band.rotation.x = Math.PI / 2;
+    band.position.set(ox, 0.03, 0);
+    tankGroup.add(band);
+  }
+  group.add(tankGroup);
+
+  // 입 주변에서 주기적으로 뽀글뽀글 피어오르는 3D 호흡 공기방울 파티클 풀!
+  const breathBubbles = [];
+  const bubbleMat = new THREE.MeshPhysicalMaterial({
+    color: '#CCFBF1',
+    emissive: '#48CAE4',
+    emissiveIntensity: 0.28,
+    roughness: 0.05,
+    transmission: 0.82,
+    transparent: true,
+    opacity: 0.82
+  });
+  const bubbleGeo = new THREE.SphereGeometry(0.024, 10, 10);
+  for (let b = 0; b < 5; b++) {
+    const bm = new THREE.Mesh(bubbleGeo, bubbleMat);
+    bm.position.set(0, hs.faceCenterY - 0.03, hs.faceFrontZ + 0.07);
+    group.add(bm);
+    breathBubbles.push({
+      mesh: bm,
+      phase: b * 0.22,
+      baseX: (b % 2 === 0 ? 1 : -1) * (0.015 + b * 0.006),
+      originY: hs.faceCenterY - 0.03,
+      originZ: hs.faceFrontZ + 0.07
+    });
+  }
+
+  group.userData = {
+    maskSocket,
+    tankGroup,
+    breathBubbles
+  };
+  return group;
+}
+
+// 진주 산호 방울 후드 & 노란 별 스카프 빌더
+function buildSproutHoodAndStarScarfMesh(hoodHex = '#48CAE4', scarfHex = '#F4D35E', maxHeadY = 1.8) {
   const g = new THREE.Group();
+  const mainMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(hoodHex), roughness: 0.68, metalness: 0.04 });
+  const coralMat = new THREE.MeshStandardMaterial({ color: new THREE.Color('#FF8FA3'), roughness: 0.58 });
+  const creamTrimMat = new THREE.MeshStandardMaterial({ color: new THREE.Color('#F7F5EE'), roughness: 0.72 });
+  const starYellowMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(scarfHex), roughness: 0.58, metalness: 0.08 });
 
-  const greenMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(hoodHex), roughness: 0.72, metalness: 0.02 });
-  const leafMat = new THREE.MeshStandardMaterial({ color: new THREE.Color('#8CE052'), roughness: 0.62, metalness: 0.02 });
-  const stemMat = new THREE.MeshStandardMaterial({ color: new THREE.Color('#5A8F32'), roughness: 0.75 });
-  const creamTrimMat = new THREE.MeshStandardMaterial({ color: new THREE.Color('#FAF6DC'), roughness: 0.74 });
-  const starYellowMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(scarfHex), roughness: 0.64, metalness: 0.04 });
-
-  // 1) 정수리와 뒷머리를 포근하게 감싸되 앞얼굴(+Z)은 시원하게 열어둔 1:1 밀착 새싹 방울 후드
   const headCenterY = maxHeadY * 0.872;
   const hoodShell = new THREE.Mesh(
     new THREE.SphereGeometry(0.215, 24, 20, Math.PI * 0.22, Math.PI * 1.56, 0, Math.PI * 0.80),
-    greenMat
+    mainMat
   );
   hoodShell.position.set(0, headCenterY, -0.015);
   hoodShell.rotation.y = Math.PI * 0.5;
@@ -114,142 +316,123 @@ function buildSproutHoodAndStarScarfMesh(hoodHex = '#78C248', scarfHex = '#F5C84
   hoodShell.castShadow = true;
   g.add(hoodShell);
 
-  // 후드 상단 덮개 캡 (정수리 빈틈 제거)
   const topCrown = new THREE.Mesh(
     new THREE.SphereGeometry(0.205, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.46),
-    greenMat
+    mainMat
   );
   topCrown.position.set(0, headCenterY + 0.018, -0.008);
   topCrown.scale.set(1.04, 0.94, 1.04);
-  topCrown.castShadow = true;
   g.add(topCrown);
 
-  // 얼굴 둘레 크림 아이보리 소프트 테두리 림 (얼굴을 가리지 않고 복스럽게 감싸기)
-  const faceRim = new THREE.Mesh(
-    new THREE.TorusGeometry(0.158, 0.025, 12, 32),
-    creamTrimMat
-  );
+  const faceRim = new THREE.Mesh(new THREE.TorusGeometry(0.158, 0.025, 12, 32), creamTrimMat);
   faceRim.position.set(0, headCenterY - 0.005, 0.112);
   g.add(faceRim);
 
-  // 2) 정수리 갈색 꽃받침 & 두 잎 새싹 (레퍼런스 시그니처 디테일!)
-  const calyxMat = new THREE.MeshStandardMaterial({ color: new THREE.Color('#8C6239'), roughness: 0.76 });
-  const calyxCap = new THREE.Mesh(new THREE.SphereGeometry(0.085, 14, 10), calyxMat);
-  calyxCap.scale.set(1.25, 0.42, 1.15);
-  calyxCap.position.set(0, headCenterY + 0.195, 0.0);
-  g.add(calyxCap);
-
   const sproutPivot = new THREE.Group();
   sproutPivot.position.set(0, headCenterY + 0.205, 0.0);
-
-  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.022, 0.09, 10), stemMat);
-  stem.position.y = 0.04;
-  sproutPivot.add(stem);
-
   for (const side of [-1, 1]) {
-    const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.075, 16, 12), leafMat);
-    leaf.scale.set(1.32, 0.36, 0.78);
-    leaf.position.set(side * 0.082, 0.092, 0.008);
-    leaf.rotation.z = side * -0.32;
-    leaf.rotation.y = side * 0.14;
-    leaf.castShadow = true;
-    sproutPivot.add(leaf);
+    const fin = new THREE.Mesh(new THREE.SphereGeometry(0.075, 16, 12), coralMat);
+    fin.scale.set(1.32, 0.36, 0.78);
+    fin.position.set(side * 0.082, 0.082, 0.008);
+    fin.rotation.z = side * -0.32;
+    sproutPivot.add(fin);
   }
   g.add(sproutPivot);
   g.userData.sproutPivot = sproutPivot;
 
-  // 3) 목 둘레에 딱 맞게 감기는 포근한 노란 별 스카프 & 별 브로치
   const neckY = maxHeadY * 0.758;
   const scarfRing = new THREE.Mesh(new THREE.TorusGeometry(0.115, 0.034, 12, 24), starYellowMat);
   scarfRing.rotation.x = Math.PI * 0.5 + 0.12;
   scarfRing.position.set(0, neckY, 0.015);
-  scarfRing.castShadow = true;
   g.add(scarfRing);
-
-  // 앞가슴 통통한 5각 별 스카프 매듭
-  const starShape = new THREE.Shape();
-  for (let i = 0; i < 10; i++) {
-    const r = i % 2 === 0 ? 0.072 : 0.035;
-    const a = (i / 10) * Math.PI * 2 - Math.PI / 2;
-    if (i === 0) starShape.moveTo(Math.cos(a) * r, Math.sin(a) * r);
-    else starShape.lineTo(Math.cos(a) * r, Math.sin(a) * r);
-  }
-  starShape.closePath();
-  const starBadge = new THREE.Mesh(
-    new THREE.ExtrudeGeometry(starShape, { depth: 0.022, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.006 }),
-    starYellowMat
-  );
-  starBadge.position.set(0, neckY - 0.038, 0.122);
-  g.add(starBadge);
-
-  // 스카프 크림 리본 자락 2갈래
-  for (const sx of [-0.034, 0.034]) {
-    const tail = new THREE.Mesh(new THREE.CapsuleGeometry(0.020, 0.058, 6, 10), creamTrimMat);
-    tail.position.set(sx, neckY - 0.095, 0.118);
-    tail.rotation.z = sx * -3.5;
-    tail.rotation.x = -0.14;
-    g.add(tail);
-  }
 
   return g;
 }
 
-function buildWardrobeAttachments(cfg, charBounds = null) {
+function buildWardrobeAttachments(cfg, headSlice) {
   const group = new THREE.Group();
-  const maxHeadY = charBounds ? charBounds.max.y : PLAYER_UNIT_HEIGHT;
+  const maxHeadY = headSlice?.headTopY || PLAYER_UNIT_HEIGHT;
 
-  // 시그니처 새싹 후드 & 스타 스카프 착용 여부 확인
-  const wearSproutHood = cfg.parts.acc === 'sprout_hood' || (cfg.parts.dress === 'sprout_healer' && cfg.parts.acc === 'explorer_cap');
-  if (wearSproutHood) {
-    const [c1, c2] = cfg.dyes.acc || ['#78C248', '#F5C842'];
+  // 1) 아틀란티스 로열 윙 한벌옷 또는 만타가오리/로열 윙 망토 장착
+  const isRoyalSet = cfg.parts.dress === 'atlantis_royal_wings' || cfg.parts.acc === 'atlantis_royal_cape';
+  const isMantaCape = cfg.parts.acc === 'manta_starlight_cape' || cfg.parts.dress === 'aqua_alchemist';
+
+  if (isRoyalSet || isMantaCape) {
+    const [c1, c2] = isRoyalSet
+      ? (cfg.dyes.dress || ['#00B4D8', '#FFD166'])
+      : (cfg.dyes.acc || ['#0077B6', '#90E0EF']);
+    const capeRig = buildFluidUnderwaterCapeRig(c1, c2, isRoyalSet, headSlice);
+    group.add(capeRig);
+    group.userData.capeRig = capeRig;
+  }
+
+  // 2) 모자 / 배낭 / 해파리 모자(Squash & Stretch) / 아기 산호 모자(Spring Bounce)
+  const accId = cfg.parts.acc;
+  if (accId === 'sprout_hood' || (cfg.parts.dress === 'sprout_healer' && accId === 'none')) {
+    const [c1, c2] = cfg.dyes.acc || ['#48CAE4', '#F4D35E'];
     const sproutMesh = buildSproutHoodAndStarScarfMesh(c1, c2, maxHeadY);
     group.add(sproutMesh);
     group.userData.sproutPivot = sproutMesh.userData.sproutPivot;
-    return group;
+  } else if (accId && accId !== 'none' && accId !== 'manta_starlight_cape' && accId !== 'atlantis_royal_cape') {
+    const glbKey = COSMETIC_GLB_KEY_MAP[accId];
+    const inst = glbKey ? instantiateGLB(glbKey, 1.0) : null;
+
+    if (inst) {
+      const partDef = (DRESSUP_PARTS.acc || []).find((p) => p.id === accId);
+      const [accC1, accC2] = cfg.dyes.acc || [partDef?.baseC1 || '#72EFDD', partDef?.baseC2 || '#FF9F9B'];
+      const dyedAcc = cfg.customDyedCats?.includes('acc') || (partDef && (accC1 !== partDef.baseC1 || accC2 !== partDef.baseC2));
+      if (dyedAcc) {
+        inst.rawClone.traverse((n) => {
+          if (!n.isMesh) return;
+          const mats = Array.isArray(n.material) ? n.material : [n.material];
+          mats.forEach((m) => {
+            if (m?.userData?.aoUniforms) {
+              m.userData.aoUniforms.uTintColA.value.set(accC1);
+              m.userData.aoUniforms.uTintColB.value.set(accC2);
+              m.userData.aoUniforms.uTintMix.value = 0.62;
+            }
+          });
+        });
+      }
+
+      const hatPivot = new THREE.Group();
+      if (accId === 'star_backpack') {
+        hatPivot.position.set(0, maxHeadY * 0.56, (headSlice?.backTorsoZ || -0.14) - 0.03);
+        inst.wrapper.rotation.set(0.05, Math.PI, 0);
+      } else if (accId === 'jellyfish_hood') {
+        hatPivot.position.set(0, maxHeadY * 0.875, 0.0);
+        group.userData.jellyHatPivot = hatPivot;
+      } else if (accId === 'coral_sprout_hat') {
+        hatPivot.position.set(0, maxHeadY * 0.885, 0.0);
+        group.userData.coralSpringPivot = hatPivot;
+      } else if (accId === 'flower_crown') {
+        hatPivot.position.set(0, maxHeadY * 0.875, 0.015);
+      } else {
+        hatPivot.position.set(0, maxHeadY * 0.885, -0.01);
+      }
+      hatPivot.add(inst.wrapper);
+      group.add(hatPivot);
+    } else if (accId === 'jellyfish_hood') {
+      // GLB 비동기 로드 전 즉시 표현되는 발광 해파리 돔 폴백
+      const hatPivot = new THREE.Group();
+      hatPivot.position.set(0, maxHeadY * 0.90, 0);
+      const bell = new THREE.Mesh(
+        new THREE.SphereGeometry(0.19, 20, 16, 0, Math.PI * 2, 0, Math.PI * 0.62),
+        new THREE.MeshPhysicalMaterial({ color: '#72EFDD', emissive: '#48CAE4', emissiveIntensity: 0.25, transmission: 0.45, transparent: true, opacity: 0.88, roughness: 0.18 })
+      );
+      hatPivot.add(bell);
+      group.add(hatPivot);
+      group.userData.jellyHatPivot = hatPivot;
+    }
   }
 
-  const accId = cfg.parts.acc;
-  if (!accId || accId === 'none' || accId === 'explorer_cap') return group;
-
-  const glbKey = COSMETIC_GLB_KEY_MAP[accId];
-  if (!glbKey) return group;
-
-  const inst = instantiateGLB(glbKey, 1.0);
-  if (!inst) return group;
-
-  const partDef = (DRESSUP_PARTS.acc || []).find((p) => p.id === accId);
-  const [accC1, accC2] = cfg.dyes.acc || [partDef?.baseC1 || '#78C248', partDef?.baseC2 || '#FAF4E6'];
-  const dyedAcc = cfg.customDyedCats?.includes('acc') || (partDef && (accC1 !== partDef.baseC1 || accC2 !== partDef.baseC2));
-  if (dyedAcc) {
-    inst.rawClone.traverse((n) => {
-      if (!n.isMesh) return;
-      const mats = Array.isArray(n.material) ? n.material : [n.material];
-      mats.forEach((m) => {
-        if (m?.userData?.aoUniforms) {
-          m.userData.aoUniforms.uTintColA.value.set(accC1);
-          m.userData.aoUniforms.uTintColB.value.set(accC2);
-          m.userData.aoUniforms.uTintMix.value = 0.65;
-        }
-      });
-    });
+  // 3) 산소마스크 해금 & 착용 ON 상태일 때 얼굴 + 등 산소통 1:1 장착!
+  if (cfg.wearOxygenMask && Number(cfg.oxygenMaskTier || 0) >= 1) {
+    const oxyRig = buildOxygenMaskAndTankAttachment(cfg.oxygenMaskTier, headSlice);
+    group.add(oxyRig);
+    group.userData.oxygenRig = oxyRig;
   }
 
-  // 1:1 사이즈로 캐릭터 정수리/등 바운딩 박스에 밀착 장착!
-  if (accId === 'star_backpack') {
-    inst.wrapper.position.set(0, maxHeadY * 0.56, -0.17);
-    inst.wrapper.rotation.set(0.05, Math.PI, 0);
-  } else if (accId === 'flower_crown') {
-    inst.wrapper.position.set(0, maxHeadY * 0.875, 0.015);
-    inst.wrapper.rotation.set(-0.08, 0, 0);
-  } else if (accId === 'sprout_beret') {
-    inst.wrapper.position.set(0.015, maxHeadY * 0.895, -0.01);
-    inst.wrapper.rotation.set(0.06, 0, -0.10);
-  } else {
-    inst.wrapper.position.set(0, maxHeadY * 0.885, -0.01);
-    inst.wrapper.rotation.set(-0.06, 0, 0);
-  }
-
-  group.add(inst.wrapper);
   return group;
 }
 
@@ -279,8 +462,10 @@ export function buildPetitPlanetStylizedAvatar(rawAvatarCfg, worldScale = 1.0, w
   const bodyPivot = new THREE.Group();
   root.add(bodyPivot);
 
-  const preferredKey = isGLBReady('player') ? 'player' : 'player_tpose';
-  const glbInst = instantiateGLB(preferredKey, 1.0) || instantiateGLB('player_tpose', 1.0);
+  const genderKey = cfg.gender === 'female' ? 'player_female' : 'player_male';
+  const glbInst = instantiateGLB(genderKey, 1.0)
+    || instantiateGLB('player', 1.0)
+    || instantiateGLB('player_tpose', 1.0);
 
   const toolCarrier = new THREE.Group();
   toolCarrier.position.set(-0.20, PLAYER_UNIT_HEIGHT * 0.43, 0.28);
@@ -289,21 +474,22 @@ export function buildPetitPlanetStylizedAvatar(rawAvatarCfg, worldScale = 1.0, w
   const overheadPrizeSocket = new THREE.Group();
   overheadPrizeSocket.position.set(0, PLAYER_UNIT_HEIGHT * 1.12, 0.12);
   overheadPrizeSocket.visible = false;
-  const glbCrop = instantiateGLB('crop', 0.75);
-  if (glbCrop) {
-    overheadPrizeSocket.add(glbCrop.wrapper);
+  const glbPrize = instantiateGLB('fruit_abyss_swirl', 0.9) || instantiateGLB('crop', 0.75);
+  if (glbPrize) {
+    overheadPrizeSocket.add(glbPrize.wrapper);
   }
   bodyPivot.add(overheadPrizeSocket);
 
   if (glbInst) {
     bodyPivot.add(glbInst.wrapper);
 
-    const isSproutSet = cfg.parts.dress === 'sprout_healer';
-    const hairDyed = isCatDyed(cfg, 'hair') || isSproutSet || cfg.parts.hair !== 'ponytail_ribbon';
+    const headSlice = measureCharacterHeadSlice(glbInst.wrapper);
+
+    const hairDyed = isCatDyed(cfg, 'hair');
     const topCat = cfg.parts.dress !== 'none' ? 'dress' : 'top';
-    const topDyed = isSproutSet || isCatDyed(cfg, topCat) || cfg.parts.dress !== 'none';
-    const btmDyed = isSproutSet || isCatDyed(cfg, 'bottom') || cfg.parts.bottom !== 'denim_mini';
-    const shoeDyed = isSproutSet || isCatDyed(cfg, 'shoes') || cfg.parts.shoes === 'chunky_sneakers';
+    const topDyed = isCatDyed(cfg, topCat) || cfg.parts.dress === 'atlantis_royal_wings';
+    const btmDyed = isCatDyed(cfg, 'bottom');
+    const shoeDyed = isCatDyed(cfg, 'shoes');
 
     if (hairDyed || topDyed || btmDyed || shoeDyed) {
       glbInst.rawClone.traverse((n) => {
@@ -316,34 +502,28 @@ export function buildPetitPlanetStylizedAvatar(rawAvatarCfg, worldScale = 1.0, w
           if (hairDyed) {
             u.uHairColA.value.set(cfg.dyes.hair[0]);
             u.uHairColB.value.set(cfg.dyes.hair[1]);
-            u.uHairMix.value = 0.70;
+            u.uHairMix.value = 0.68;
           }
           if (topDyed) {
-            const cA = isSproutSet && !isCatDyed(cfg, 'dress') ? '#78C248' : cfg.dyes[topCat][0];
-            const cB = isSproutSet && !isCatDyed(cfg, 'dress') ? '#D8F2B8' : cfg.dyes[topCat][1];
-            u.uTopColA.value.set(cA);
-            u.uTopColB.value.set(cB);
-            u.uTopMix.value = 0.80;
+            u.uTopColA.value.set(cfg.dyes[topCat][0]);
+            u.uTopColB.value.set(cfg.dyes[topCat][1]);
+            u.uTopMix.value = 0.76;
           }
           if (btmDyed) {
-            const bA = isSproutSet && !isCatDyed(cfg, 'bottom') ? '#8FD158' : cfg.dyes.bottom[0];
-            const bB = isSproutSet && !isCatDyed(cfg, 'bottom') ? '#DCF5C0' : cfg.dyes.bottom[1];
-            u.uBottomColA.value.set(bA);
-            u.uBottomColB.value.set(bB);
-            u.uBottomMix.value = 0.78;
+            u.uBottomColA.value.set(cfg.dyes.bottom[0]);
+            u.uBottomColB.value.set(cfg.dyes.bottom[1]);
+            u.uBottomMix.value = 0.74;
           }
           if (shoeDyed) {
-            const sA = isSproutSet && !isCatDyed(cfg, 'shoes') ? '#78C248' : cfg.dyes.shoes[0];
-            const sB = isSproutSet && !isCatDyed(cfg, 'shoes') ? '#8C6239' : cfg.dyes.shoes[1];
-            u.uShoeColA.value.set(sA);
-            u.uShoeColB.value.set(sB);
-            u.uShoeMix.value = 0.74;
+            u.uShoeColA.value.set(cfg.dyes.shoes[0]);
+            u.uShoeColB.value.set(cfg.dyes.shoes[1]);
+            u.uShoeMix.value = 0.72;
           }
         });
       });
     }
 
-    const wardAttach = buildWardrobeAttachments(cfg, glbInst.bounds);
+    const wardAttach = buildWardrobeAttachments(cfg, headSlice);
     bodyPivot.add(wardAttach);
 
     const boneRest = {};
@@ -356,12 +536,15 @@ export function buildPetitPlanetStylizedAvatar(rawAvatarCfg, worldScale = 1.0, w
     root.scale.setScalar(worldScale);
     root.userData.glbRig = {
       isGLB: true,
+      genderKey,
+      headSlice,
       bodyPivot,
       glbInst,
       boneRest,
       wardAttach,
       toolCarrier,
       overheadPrizeSocket,
+      capeLiftRad: 0.08,
       equippedToolId: null,
       equippedWasGLB: false,
       lastAnimMs: 0
@@ -379,6 +562,7 @@ export function buildPetitPlanetStylizedAvatar(rawAvatarCfg, worldScale = 1.0, w
     wardAttach: null,
     toolCarrier,
     overheadPrizeSocket,
+    capeLiftRad: 0.08,
     equippedToolId: null,
     equippedWasGLB: false,
     lastAnimMs: 0
@@ -387,7 +571,7 @@ export function buildPetitPlanetStylizedAvatar(rawAvatarCfg, worldScale = 1.0, w
   return root;
 }
 
-// ==================== STEP 5.2: 정밀 오른손 물뿌리개 파지(이동 중 깔끔 수납!) & 모션 엔진 ====================
+// ==================== STEP 6.1: 수중 해류 사인파 망토 · 30°~55° 질주 양력 · 해파리 스쿼시 · 산호마스크 호흡 방울 모션 엔진 ====================
 export function applyAvatarJointAnimation(avatarMesh, animState = {}, nowMs = 0) {
   const rig = avatarMesh?.userData?.glbRig;
   if (!rig) return;
@@ -398,6 +582,8 @@ export function applyAvatarJointAnimation(avatarMesh, animState = {}, nowMs = 0)
 
   const {
     moving = false,
+    sprinting = false,
+    waterCurrentOn = true,
     actionType = null,
     actionProg = 0,
     studioIdle = false,
@@ -405,10 +591,80 @@ export function applyAvatarJointAnimation(avatarMesh, animState = {}, nowMs = 0)
     activeTool = 'hand'
   } = animState;
 
-  // 정수리 두 잎 새싹 살랑임 애니메이션
+  const effectiveMoving = moving || sprinting;
+
+  // 1) 정수리 산호/새싹 살랑임
   const sproutPivot = rig.wardAttach?.userData?.sproutPivot;
   if (sproutPivot) {
-    sproutPivot.rotation.z = Math.sin(t * (moving ? 9.0 : 2.6)) * (moving ? 0.14 : 0.05);
+    sproutPivot.rotation.z = Math.sin(t * (effectiveMoving ? 9.0 : 2.6)) * (effectiveMoving ? 0.14 : 0.06);
+  }
+
+  // 2) 『🪼 퐁퐁 발광 해파리 모자』 Squash & Stretch + 『🪸 아기 산호 모자』 용수철 통통 바운스!
+  const jellyPivot = rig.wardAttach?.userData?.jellyHatPivot;
+  if (jellyPivot) {
+    const freq = effectiveMoving ? 10.5 : (waterCurrentOn ? 3.2 : 1.2);
+    const amp = effectiveMoving ? 0.16 : (waterCurrentOn ? 0.06 : 0.015);
+    const sY = 1.0 + Math.sin(t * freq) * amp;
+    const sXZ = 1.0 / Math.sqrt(Math.max(0.65, sY));
+    jellyPivot.scale.set(sXZ, sY, sXZ);
+    jellyPivot.position.y = (rig.headSlice?.headTopY || PLAYER_UNIT_HEIGHT) * 0.875 + Math.max(0, Math.sin(t * freq)) * (effectiveMoving ? 0.035 : 0.012);
+  }
+
+  const coralSpring = rig.wardAttach?.userData?.coralSpringPivot;
+  if (coralSpring) {
+    const freq = effectiveMoving ? 13.0 : 3.6;
+    const bounce = Math.abs(Math.sin(t * freq)) * (effectiveMoving ? 0.055 : 0.014);
+    coralSpring.position.y = (rig.headSlice?.headTopY || PLAYER_UNIT_HEIGHT) * 0.885 + bounce;
+    coralSpring.rotation.z = Math.sin(t * freq * 0.5) * (effectiveMoving ? 0.14 : 0.04);
+  }
+
+  // 3) 『🌌 만타가오리 은하수 망토 & 아틀란티스 로열 윙』 수중 유체 사인파 + 해류 질주 시 30°~55° 양력 들림!
+  const capeRig = rig.wardAttach?.userData?.capeRig;
+  if (capeRig?.userData?.capePivot) {
+    const targetLift = sprinting
+      ? THREE.MathUtils.degToRad(48 + Math.sin(t * 9.5) * 6.5) // 41.5° ~ 54.5°!
+      : effectiveMoving
+        ? THREE.MathUtils.degToRad(34 + Math.sin(t * 7.5) * 5.0) // 29° ~ 39°!
+        : (waterCurrentOn ? THREE.MathUtils.degToRad(11 + Math.sin(t * 2.1) * 4.5) : 0.06);
+
+    rig.capeLiftRad = THREE.MathUtils.lerp(rig.capeLiftRad || 0.08, targetLift, 1 - Math.exp(-9.0 * dt));
+    capeRig.userData.capePivot.rotation.x = rig.capeLiftRad;
+    capeRig.userData.capePivot.rotation.y = Math.sin(t * (effectiveMoving ? 5.4 : 1.8)) * (waterCurrentOn ? 0.08 : 0.02);
+
+    const cloth = capeRig.userData.fluidClothMesh;
+    const rest = capeRig.userData.clothRestPos;
+    if (cloth && rest) {
+      const posAttr = cloth.geometry.attributes.position;
+      const waveSpeed = effectiveMoving ? 9.2 : (waterCurrentOn ? 3.1 : 0.6);
+      const waveAmp = effectiveMoving ? 0.085 : (waterCurrentOn ? 0.042 : 0.008);
+      for (let i = 0; i < posAttr.count; i++) {
+        const rx = rest[i * 3];
+        const ry = rest[i * 3 + 1];
+        const rz = rest[i * 3 + 2];
+        const distFromCollar = Math.min(1.0, Math.abs(ry) / 0.82);
+        const rippleZ = Math.sin(t * waveSpeed - distFromCollar * 4.6 + rx * 3.2) * waveAmp * distFromCollar;
+        const rippleX = Math.cos(t * (waveSpeed * 0.7) - distFromCollar * 3.2) * (waveAmp * 0.35) * distFromCollar;
+        posAttr.setXYZ(i, rx + rippleX, ry, rz - Math.abs(rippleZ) * 0.35 + rippleZ);
+      }
+      posAttr.needsUpdate = true;
+      cloth.geometry.computeVertexNormals();
+    }
+  }
+
+  // 4) 『🤿 산소마스크』 입 주변 3D 호흡 공기방울 주기적 상승 애니메이션!
+  const oxyRig = rig.wardAttach?.userData?.oxygenRig;
+  if (oxyRig?.userData?.breathBubbles) {
+    for (const bb of oxyRig.userData.breathBubbles) {
+      const cyc = (t * 0.58 + bb.phase) % 1.0;
+      bb.mesh.visible = waterCurrentOn;
+      bb.mesh.position.set(
+        bb.baseX + Math.sin(t * 4.2 + bb.phase * 9) * 0.025,
+        bb.originY + cyc * 0.48,
+        bb.originZ + cyc * 0.06
+      );
+      const sc = Math.sin(cyc * Math.PI) * 1.15;
+      bb.mesh.scale.setScalar(Math.max(0.01, sc));
+    }
   }
 
   const targetGlbKey = TOOL_GLB_KEY_MAP[activeTool];
@@ -419,7 +675,7 @@ export function applyAvatarJointAnimation(avatarMesh, animState = {}, nowMs = 0)
     while (rig.toolCarrier.children.length) {
       rig.toolCarrier.remove(rig.toolCarrier.children[0]);
     }
-    if (activeTool && activeTool !== 'hand' && !studioIdle) {
+    if (activeTool && activeTool !== 'hand' && (!studioIdle || effectiveMoving)) {
       const tm = build3DToolMesh(activeTool);
       rig.equippedWasGLB = Boolean(tm.userData.isRealGLB);
       rig.toolCarrier.add(tm);
@@ -428,8 +684,7 @@ export function applyAvatarJointAnimation(avatarMesh, animState = {}, nowMs = 0)
     }
   }
 
-  // STEP 5.2: 달리는 도중(미사용 이동 중)에는 도구를 깔끔하게 수납하여 엉덩이 옆 공중 부양 현상 100% 방지!
-  const stowWhileRunning = moving && !actionType;
+  const stowWhileRunning = effectiveMoving && !actionType;
   rig.toolCarrier.visible = Boolean(
     !studioIdle &&
     activeTool &&
@@ -446,7 +701,7 @@ export function applyAvatarJointAnimation(avatarMesh, animState = {}, nowMs = 0)
   const bones = glbInst?.rigBones || {};
 
   if (glbInst?.mixer) {
-    if (studioIdle) {
+    if (studioIdle && !effectiveMoving) {
       if (glbInst.walkAction) {
         glbInst.walkAction.setEffectiveWeight(1.0);
         glbInst.walkAction.setEffectiveTimeScale(0.0);
@@ -454,15 +709,15 @@ export function applyAvatarJointAnimation(avatarMesh, animState = {}, nowMs = 0)
       }
       if (glbInst.runAction) glbInst.runAction.setEffectiveWeight(0.0);
       glbInst.mixer.update(0.0001);
-    } else if (moving && !actionType) {
+    } else if (effectiveMoving && !actionType) {
       if (glbInst.runAction) {
-        glbInst.walkAction?.setEffectiveWeight(0.25);
-        glbInst.walkAction?.setEffectiveTimeScale(1.15);
-        glbInst.runAction.setEffectiveWeight(0.75);
-        glbInst.runAction.setEffectiveTimeScale(1.15);
+        glbInst.walkAction?.setEffectiveWeight(sprinting ? 0.1 : 0.25);
+        glbInst.walkAction?.setEffectiveTimeScale(sprinting ? 1.35 : 1.15);
+        glbInst.runAction.setEffectiveWeight(sprinting ? 0.9 : 0.75);
+        glbInst.runAction.setEffectiveTimeScale(sprinting ? 1.35 : 1.15);
       } else if (glbInst.walkAction) {
         glbInst.walkAction.setEffectiveWeight(1.0);
-        glbInst.walkAction.setEffectiveTimeScale(1.35);
+        glbInst.walkAction.setEffectiveTimeScale(sprinting ? 1.6 : 1.35);
       }
       glbInst.mixer.update(dt);
     } else {
@@ -474,16 +729,22 @@ export function applyAvatarJointAnimation(avatarMesh, animState = {}, nowMs = 0)
       if (glbInst.runAction) glbInst.runAction.setEffectiveWeight(0.0);
       glbInst.mixer.update(0.0001);
     }
+  } else if (effectiveMoving && !actionType) {
+    // 리깅 애니메이션 파일 로드 전/비리깅 메쉬용 귀여운 수중 해류 스윔-바운스 폴백
+    const pace = sprinting ? 13.5 : 10.0;
+    rig.bodyPivot.position.y = Math.abs(Math.sin(t * pace)) * 0.085;
+    rig.bodyPivot.rotation.x = sprinting ? 0.16 : 0.09;
+    rig.bodyPivot.rotation.z = Math.sin(t * pace * 0.5) * 0.06;
   }
 
   for (const [bk, restRot] of Object.entries(rig.boneRest)) {
-    if (bones[bk] && !moving) {
+    if (bones[bk] && !effectiveMoving) {
       bones[bk].rotation.copy(restRot);
     }
   }
 
-  if (studioIdle) {
-    rig.bodyPivot.position.y = Math.sin(t * 2.2) * 0.012;
+  if (studioIdle && !effectiveMoving) {
+    rig.bodyPivot.position.y = Math.sin(t * 2.2) * (waterCurrentOn ? 0.024 : 0.010);
     if (bones.head) {
       bones.head.rotation.y = (rig.boneRest.head?.y || 0) + Math.sin(t * 0.9) * 0.07;
       bones.head.rotation.z = (rig.boneRest.head?.z || 0) + Math.sin(t * 1.4) * 0.035;
@@ -494,12 +755,15 @@ export function applyAvatarJointAnimation(avatarMesh, animState = {}, nowMs = 0)
     return;
   }
 
-  // 기본 도구 파지 자세 (물뿌리개: 오른손이 상단 손잡이를 자연스럽게 쥐고 주둥이가 정면 +Z를 향함!)
+  if (studioIdle && effectiveMoving) {
+    return;
+  }
+
   if (activeTool === 'watering') {
     const bob = Math.sin(t * 2.2) * 0.015;
     rig.toolCarrier.position.set(-0.21, PLAYER_UNIT_HEIGHT * 0.42 + bob, 0.28);
     rig.toolCarrier.rotation.set(0.10, 0, 0);
-    if (!moving && bones.rightArm) {
+    if (!effectiveMoving && bones.rightArm) {
       bones.rightArm.rotation.x = (rig.boneRest.rightArm?.x || 0) - 0.55;
       bones.rightArm.rotation.z = (rig.boneRest.rightArm?.z || 0) - 0.08;
     }
@@ -507,7 +771,7 @@ export function applyAvatarJointAnimation(avatarMesh, animState = {}, nowMs = 0)
     const idleBob = Math.sin(t * 2.4) * 0.02;
     rig.toolCarrier.position.set(0.14, PLAYER_UNIT_HEIGHT * 0.43 + idleBob, 0.28);
     rig.toolCarrier.rotation.set(0.28, -0.24, 0.54);
-    if (!moving && bones.rightArm && bones.leftArm) {
+    if (!effectiveMoving && bones.rightArm && bones.leftArm) {
       bones.rightArm.rotation.x = (rig.boneRest.rightArm?.x || 0) - 0.50;
       bones.leftArm.rotation.x = (rig.boneRest.leftArm?.x || 0) - 0.60;
       bones.leftArm.rotation.y = (rig.boneRest.leftArm?.y || 0) + 0.34;
@@ -541,8 +805,6 @@ export function applyAvatarJointAnimation(avatarMesh, animState = {}, nowMs = 0)
     rig.bodyPivot.rotation.y = sweep;
     rig.toolCarrier.position.set(-0.04 + sweep * 0.24, PLAYER_UNIT_HEIGHT * (0.46 + 0.08 * tilt), 0.44);
     rig.toolCarrier.rotation.set(0.82 * tilt + 0.12, sweep * 0.7, 0);
-    if (bones.rightArm) bones.rightArm.rotation.x = -0.95 * tilt - 0.35;
-    if (bones.leftArm) bones.leftArm.rotation.x = -0.85 * tilt - 0.25;
   } else if (actionType === 'seawater_scoop') {
     if (p < 0.55) {
       const k = Math.sin((p / 0.55) * (Math.PI * 0.5));
@@ -557,12 +819,13 @@ export function applyAvatarJointAnimation(avatarMesh, animState = {}, nowMs = 0)
       rig.toolCarrier.position.set(-0.08, PLAYER_UNIT_HEIGHT * (0.16 + 0.28 * k), 0.48 - 0.16 * k);
       rig.toolCarrier.rotation.set(1.10 * (1 - k) + 0.12, 0, 0);
     }
-  } else if (actionType === 'station_craft') {
-    const pulse = Math.sin(p * Math.PI * 4);
-    rig.bodyPivot.rotation.x = 0.16 * Math.sin(p * Math.PI);
-    rig.bodyPivot.rotation.y = pulse * 0.15;
-    if (bones.rightArm) bones.rightArm.rotation.x = -0.90 + pulse * 0.30;
-    if (bones.leftArm) bones.leftArm.rotation.x = -0.90 - pulse * 0.30;
+  } else if (actionType === 'station_craft' || actionType === 'alchemy_forge') {
+    const pulse = Math.sin(p * Math.PI * 6);
+    rig.bodyPivot.rotation.x = 0.18 * Math.sin(p * Math.PI);
+    rig.bodyPivot.rotation.y = pulse * 0.18;
+    rig.toolCarrier.visible = true;
+    rig.toolCarrier.position.set(0.08, PLAYER_UNIT_HEIGHT * (0.52 - pulse * 0.16), 0.40);
+    rig.toolCarrier.rotation.set(0.55 + pulse * 0.75, -0.1, 0.2);
   } else if (actionType === 'axe_chop') {
     const swing = p < 0.36
       ? -THREE.MathUtils.lerp(0, 1.12, p / 0.36)
@@ -589,6 +852,13 @@ export function applyAvatarJointAnimation(avatarMesh, animState = {}, nowMs = 0)
     rig.bodyPivot.rotation.x = 0.24 * Math.sin(p * Math.PI);
     rig.bodyPivot.rotation.y = sway * 0.20;
     rig.toolCarrier.position.set(-0.10 + sway * 0.18, PLAYER_UNIT_HEIGHT * 0.45, 0.36);
+  } else if (actionType === 'rod_fish_tension') {
+    // 심해 해류 텐션 낚시 중 활처럼 휘어지는 낚싯대 모션!
+    const pull = Math.sin(t * 16.0) * 0.08;
+    rig.bodyPivot.rotation.x = -0.22 + pull;
+    rig.toolCarrier.visible = true;
+    rig.toolCarrier.position.set(0.10, PLAYER_UNIT_HEIGHT * 0.48, 0.38);
+    rig.toolCarrier.rotation.set(0.72 + pull * 1.4, -0.08, 0.18);
   } else if (actionType === 'rod_fish') {
     if (p < 0.34) {
       const k = p / 0.34;
@@ -610,13 +880,13 @@ export function applyAvatarJointAnimation(avatarMesh, animState = {}, nowMs = 0)
   }
 }
 
-// ==================== 오프스크린 리얼 .glb & 새싹 후드 썸네일 생성기 ====================
+// ==================== 오프스크린 리얼 .glb 도구 & 파츠 썸네일 생성기 ====================
 const toolIconDataUrls = new Map();
 const partThumbDataUrls = new Map();
 const generatedPartCats = new Set();
 let thumbsGeneratedWithGLB = false;
 
-function makeSvgBadgeDataUrl(emoji, bg1 = '#FFFDF5', bg2 = '#F6E58D') {
+function makeSvgBadgeDataUrl(emoji, bg1 = '#F7F5EE', bg2 = '#90E0EF') {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
     <defs>
       <radialGradient id="rg" cx="45%" cy="38%" r="60%">
@@ -625,7 +895,7 @@ function makeSvgBadgeDataUrl(emoji, bg1 = '#FFFDF5', bg2 = '#F6E58D') {
       </radialGradient>
     </defs>
     <circle cx="64" cy="64" r="56" fill="url(#rg)" stroke="#FFFFFF" stroke-width="4"/>
-    <text x="64" y="82" font-size="56" text-anchor="middle">${emoji}</text>
+    <text x="64" y="82" font-size="54" text-anchor="middle">${emoji}</text>
   </svg>`;
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
 }
@@ -640,14 +910,14 @@ function withThumbRenderer(fn) {
     ren.setSize(128, 128);
     ren.outputColorSpace = THREE.SRGBColorSpace;
     ren.toneMapping = THREE.ACESFilmicToneMapping;
-    ren.toneMappingExposure = 1.10;
+    ren.toneMappingExposure = 1.12;
 
     const sc = new THREE.Scene();
-    sc.add(new THREE.AmbientLight(0xffffff, 0.68));
-    const key = new THREE.DirectionalLight(0xFFF8EA, 2.2);
+    sc.add(new THREE.AmbientLight(0xffffff, 0.72));
+    const key = new THREE.DirectionalLight(0xFFFDF5, 2.2);
     key.position.set(3, 5, 4);
     sc.add(key);
-    sc.add(new THREE.HemisphereLight(0xBCE2F7, 0x3B7A3E, 0.85));
+    sc.add(new THREE.HemisphereLight(0xCAF0F8, 0x2B597A, 0.85));
 
     const cam = new THREE.PerspectiveCamera(35, 1, 0.05, 25);
     fn(ren, sc, cam, canvas);
@@ -667,7 +937,7 @@ export function ensure3DThumbnailsGenerated(force = false) {
     generatedPartCats.delete('acc');
   }
 
-  toolIconDataUrls.set('hand', makeSvgBadgeDataUrl('✋', '#FFFDF5', '#F6E58D'));
+  toolIconDataUrls.set('hand', makeSvgBadgeDataUrl('✋', '#F7F5EE', '#90E0EF'));
 
   if (glbToolsLoaded) {
     withThumbRenderer((ren, sc, cam, canvas) => {
@@ -677,7 +947,7 @@ export function ensure3DThumbnailsGenerated(force = false) {
         const mesh = build3DToolMesh(tool.id);
         const box = new THREE.Box3().setFromObject(mesh);
         if (box.isEmpty()) {
-          toolIconDataUrls.set(tool.id, makeSvgBadgeDataUrl(tool.icon, '#EBF7FA', '#9CE3DC'));
+          toolIconDataUrls.set(tool.id, makeSvgBadgeDataUrl(tool.icon, '#F7F5EE', '#90E0EF'));
           continue;
         }
         const center = box.getCenter(new THREE.Vector3());
@@ -698,7 +968,7 @@ export function ensure3DThumbnailsGenerated(force = false) {
   } else {
     for (const tool of RADIAL_TOOLS) {
       if (!toolIconDataUrls.has(tool.id)) {
-        toolIconDataUrls.set(tool.id, makeSvgBadgeDataUrl(tool.icon, '#EBF7FA', '#BAEBF2'));
+        toolIconDataUrls.set(tool.id, makeSvgBadgeDataUrl(tool.icon, '#F7F5EE', '#90E0EF'));
       }
     }
   }
@@ -710,17 +980,13 @@ function ensureCategoryPartThumbs(catId) {
   if (!catId || generatedPartCats.has(catId)) return;
   const list = DRESSUP_PARTS[catId] || [];
 
-  if (catId === 'acc' && isGLBReady('hat_straw')) {
+  if (catId === 'acc' && (isGLBReady('hat_jellyfish') || isGLBReady('hat_straw'))) {
     generatedPartCats.add(catId);
     withThumbRenderer((ren, sc, cam, canvas) => {
       for (const part of list) {
-        if (part.id === 'sprout_hood') {
-          partThumbDataUrls.set(`${catId}:${part.id}`, makeSvgBadgeDataUrl('🌱', '#E8F8DC', '#78C248'));
-          continue;
-        }
         const gKey = COSMETIC_GLB_KEY_MAP[part.id];
-        if (!gKey) {
-          partThumbDataUrls.set(`${catId}:${part.id}`, makeSvgBadgeDataUrl(part.isNone ? '✕' : '🧢', part.baseC2, part.baseC1));
+        if (!gKey || !isGLBReady(gKey)) {
+          partThumbDataUrls.set(`${catId}:${part.id}`, makeSvgBadgeDataUrl(part.isNone ? '✕' : '🪼', part.baseC2, part.baseC1));
           continue;
         }
         const inst = instantiateGLB(gKey, 1.0);
@@ -748,18 +1014,18 @@ function ensureCategoryPartThumbs(catId) {
   if (catId !== 'acc') {
     generatedPartCats.add(catId);
   }
-  const catEmoji = { dress: '🌱', hair: '💇', face: '👁️', top: '🧥', bottom: '🩳', socks: '🧦', shoes: '👟', acc: '🧢' }[catId] || '✨';
+  const catEmoji = { dress: '🧜', hair: '💇', face: '👁️', top: '🧥', bottom: '🩳', socks: '🧦', shoes: '👟', acc: '🪼' }[catId] || '✨';
   for (const part of list) {
-    const emoji = part.isSproutSignature ? '🌱' : (part.isNone ? '✕' : catEmoji);
+    const emoji = part.isLegendaryUnique ? '🪽' : part.isAquaSignature ? '🫧' : (part.isNone ? '✕' : catEmoji);
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
       <defs>
         <linearGradient id="lg" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stop-color="${part.baseC1 || '#78C248'}"/>
-          <stop offset="100%" stop-color="${part.baseC2 || '#FAF6DC'}"/>
+          <stop offset="0%" stop-color="${part.baseC1 || '#48CAE4'}"/>
+          <stop offset="100%" stop-color="${part.baseC2 || '#F7F5EE'}"/>
         </linearGradient>
       </defs>
       <rect x="10" y="10" width="108" height="108" rx="28" fill="url(#lg)" stroke="#FFFFFF" stroke-width="4"/>
-      <circle cx="64" cy="64" r="34" fill="#FFFFFF" fill-opacity="0.82"/>
+      <circle cx="64" cy="64" r="34" fill="#FFFFFF" fill-opacity="0.84"/>
       <text x="64" y="79" font-size="44" text-anchor="middle">${emoji}</text>
     </svg>`;
     partThumbDataUrls.set(`${catId}:${part.id}`, `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`);

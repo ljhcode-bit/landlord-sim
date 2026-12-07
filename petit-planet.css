@@ -1,4 +1,4 @@
-/* 쁘띠 플래닛(Petit Planet) — 평화로운 소프트 플로팅 파스텔 UI · 핀 임무 트래커 · 16:9 정방향 레터박스 · 초대형 그림 카드 CSS */
+/* 아쿠아리아 (AQUARIA : 산호 세계수의 숨결) — 진주 자개 크림(#F7F5EE) 모눈종이 드로어 UI · 회전 샴페인 골드 항해 나침반 타이틀 · 산소 게이지(O₂ 100%) · 해저 농사 1-2-3 스텝 바 · 심해 해류 텐션 낚시 CSS */
 *, *::before, *::after {
   box-sizing: border-box;
   user-select: none;
@@ -11,16 +11,16 @@ html, body {
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background: #0F141C;
+  background: #071926;
   font-family: 'Pretendard Variable', 'Pretendard', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-  color: #3A3228;
+  color: #2B333E;
 }
 
 body.petit-planet-mode {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #0F141C;
+  background: #071926;
 }
 
 #game-container {
@@ -31,8 +31,8 @@ body.petit-planet-mode {
   max-height: 100vh;
   margin: auto;
   overflow: hidden;
-  background: #8EC8F8;
-  box-shadow: 0 22px 60px rgba(0, 0, 0, 0.55);
+  background: #146B8C;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
   transform: none !important;
 }
 
@@ -58,7 +58,12 @@ body.petit-planet-mode {
   height: 100% !important;
 }
 
-/* ==================== 평화로운 파스텔 2단계 인트로 ==================== */
+/* ==================== STEP 3.1: 『아쿠아리아 (AQUARIA : 산호 세계수의 숨결)』 회전 샴페인 골드 나침반 & 남/여 3D 캐릭터 선택 타이틀 ==================== */
+@keyframes aquariaCompassSpin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
 #pp-intro-overlay {
   position: absolute;
   inset: 0;
@@ -68,8 +73,8 @@ body.petit-planet-mode {
   align-items: center;
   justify-content: center;
   background:
-    radial-gradient(circle at 50% 24%, rgba(255, 253, 242, 0.42) 0%, transparent 56%),
-    linear-gradient(180deg, #6EB4F2 0%, #A6DCFA 46%, #78C248 76%, #4A9238 100%);
+    radial-gradient(circle at 50% 20%, rgba(168, 249, 255, 0.44) 0%, transparent 56%),
+    linear-gradient(180deg, #1E96B8 0%, #146B8C 52%, #0F455C 100%);
   transition: opacity 0.45s ease;
 }
 #pp-intro-overlay.fade-out {
@@ -81,7 +86,7 @@ body.petit-planet-mode {
   position: absolute;
   inset: 0;
   z-index: 125;
-  background: #FFFDF8;
+  background: #F7F5EE;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -97,66 +102,149 @@ body.petit-planet-mode {
 .pp-intro-hero-box {
   text-align: center;
   color: #FFFFFF;
-  padding: 24px 32px;
-  max-width: 620px;
+  padding: 16px 26px;
+  max-width: 720px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }
+
+.pp-emblem-wrap {
+  position: relative;
+  width: 108px;
+  height: 108px;
+  margin-bottom: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.pp-compass-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2.5px dashed rgba(244, 211, 94, 0.88);
+  box-shadow: 0 0 24px rgba(244, 211, 94, 0.35), inset 0 0 14px rgba(144, 241, 239, 0.32);
+  animation: aquariaCompassSpin 24s linear infinite;
+}
+.pp-clam-emblem {
+  position: relative;
+  z-index: 2;
+  width: 78px;
+  height: 78px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 30%, #FFFDF8 0%, #FFE5EC 48%, #90F1EF 100%);
+  border: 3px solid #F4D35E;
+  box-shadow: 0 8px 24px rgba(8, 36, 52, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 36px;
+}
+
 .pp-intro-badge {
   display: inline-block;
-  background: rgba(255, 253, 245, 0.88);
-  backdrop-filter: blur(8px);
-  border: 2px solid #FFFFFF;
-  color: #3E6B2C;
-  font-size: 12px;
+  background: rgba(247, 245, 238, 0.92);
+  border: 2px solid #F4D35E;
+  color: #145369;
+  font-size: 11.5px;
   font-weight: 900;
-  padding: 5px 16px;
+  padding: 4px 16px;
   border-radius: 999px;
-  margin-bottom: 10px;
-  box-shadow: 0 6px 18px rgba(34, 62, 28, 0.16);
+  margin-bottom: 6px;
+  letter-spacing: 0.04em;
+  box-shadow: 0 6px 18px rgba(8, 32, 46, 0.25);
 }
 .pp-intro-title {
-  font-size: clamp(28px, 4.2vw, 44px);
+  font-size: clamp(26px, 3.8vw, 40px);
   font-weight: 900;
-  margin: 0 0 8px;
+  margin: 0 0 4px;
   letter-spacing: -0.02em;
   color: #FFFDF8;
-  text-shadow: 0 4px 18px rgba(32, 64, 28, 0.42);
+  text-shadow: 0 4px 18px rgba(7, 28, 42, 0.58);
 }
 .pp-intro-sub {
-  font-size: clamp(12.5px, 1.5vw, 15px);
+  font-size: clamp(12px, 1.4vw, 14px);
   font-weight: 800;
-  color: #FFFDF8;
-  margin: 0 0 20px;
-  text-shadow: 0 2px 10px rgba(30, 58, 26, 0.38);
+  color: #E0FBFC;
+  margin: 0 0 12px;
+  text-shadow: 0 2px 10px rgba(7, 28, 42, 0.48);
+}
+
+/* 타이틀 3D 남/여 캐릭터 선택 스테이지 카드 */
+.pp-gender-stage-row {
+  display: flex;
+  gap: 14px;
+  justify-content: center;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+.pp-gender-stage-card {
+  width: 176px;
+  background: rgba(247, 245, 238, 0.94);
+  border: 2.5px solid #D8CFC2;
+  border-radius: 22px;
+  padding: 8px 10px 10px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  color: #1D3557;
+  transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+.pp-gender-stage-card.selected {
+  border-color: #F4D35E;
+  background: #FFFDF8;
+  box-shadow: 0 0 0 4px rgba(244, 211, 94, 0.48), 0 12px 26px rgba(8, 32, 48, 0.34);
+  transform: translateY(-3px);
+}
+.pp-gender-stage-card .pp-3d-slot-wrap {
+  width: 120px;
+  height: 132px;
+}
+.pp-gender-stage-card canvas.pp-3d-card-canvas {
+  width: 120px !important;
+  height: 132px !important;
+}
+.pp-gender-name {
+  font-size: 13px;
+  font-weight: 900;
+  color: #1D3557;
+}
+.pp-gender-badge {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #0077B6;
 }
 
 #pp-intro-loader-card {
-  background: rgba(255, 253, 246, 0.88);
+  background: rgba(247, 245, 238, 0.92);
   backdrop-filter: blur(10px);
   border: 2px solid #FFFFFF;
   border-radius: 20px;
-  padding: 12px 18px;
+  padding: 10px 18px;
   width: min(390px, 84vw);
-  margin: 0 auto 18px;
-  box-shadow: 0 10px 26px rgba(32, 58, 26, 0.18);
+  margin: 0 auto 12px;
+  box-shadow: 0 10px 26px rgba(8, 32, 48, 0.28);
 }
 .pp-intro-load-row {
   display: flex;
   justify-content: space-between;
   font-size: 12px;
   font-weight: 900;
-  color: #3B5328;
+  color: #1D3557;
   margin-bottom: 6px;
 }
 .pp-intro-bar-bg {
   height: 10px;
-  background: rgba(120, 194, 72, 0.22);
+  background: rgba(56, 163, 149, 0.22);
   border-radius: 999px;
   overflow: hidden;
 }
 #pp-intro-load-fill {
   height: 100%;
   width: 20%;
-  background: linear-gradient(90deg, #78C248, #F2C94C);
+  background: linear-gradient(90deg, #38A395, #48CAE4, #F4D35E);
   border-radius: 999px;
   transition: width 0.22s ease;
 }
@@ -170,12 +258,12 @@ body.petit-planet-mode {
 .pp-intro-cta {
   border: 2.5px solid #FFFFFF;
   border-radius: 999px;
-  padding: 12px 28px;
+  padding: 11px 28px;
   font-family: inherit;
   font-size: 14.5px;
   font-weight: 900;
   cursor: pointer;
-  box-shadow: 0 10px 24px rgba(28, 56, 22, 0.28);
+  box-shadow: 0 10px 24px rgba(8, 32, 48, 0.34);
   transition: transform 0.14s ease, filter 0.14s ease;
 }
 .pp-intro-cta:hover {
@@ -183,15 +271,15 @@ body.petit-planet-mode {
   filter: brightness(1.04);
 }
 .pp-intro-cta.new-game {
-  background: linear-gradient(135deg, #78C248 0%, #4E9A36 100%);
+  background: linear-gradient(135deg, #38A395 0%, #0096C7 100%);
   color: #FFFFFF;
 }
 .pp-intro-cta.continue-game {
-  background: linear-gradient(135deg, #FFFDF4 0%, #FCE8A6 100%);
-  color: #4A3A22;
+  background: linear-gradient(135deg, #FFFDF4 0%, #F4D35E 100%);
+  color: #3A2E18;
 }
 
-/* ==================== STEP 4.1: 레퍼런스급 소프트 플로팅 파스텔 HUD ==================== */
+/* ==================== 진주 자개 플로팅 HUD & 산소 잔량 게이지(🫧 O₂ 100%) ==================== */
 #pp-hud-root {
   position: absolute;
   inset: 0;
@@ -210,7 +298,7 @@ body.petit-planet-mode {
   left: 16px;
   display: flex;
   flex-direction: column;
-  gap: 9px;
+  gap: 8px;
   align-items: flex-start;
 }
 .pp-stat-row {
@@ -220,80 +308,103 @@ body.petit-planet-mode {
   flex-wrap: wrap;
 }
 
-/* 따뜻한 크림·파스텔 플로팅 스탯 배지 (시커먼 남색 박스 제거!) */
 .pp-stat-pill {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  background: rgba(255, 252, 242, 0.88);
+  background: rgba(247, 245, 238, 0.92);
   backdrop-filter: blur(10px);
   border: 2px solid #FFFFFF;
-  color: #4A3D2C;
+  color: #1D3557;
   padding: 5px 12px;
   border-radius: 999px;
   font-size: 12px;
   font-weight: 900;
-  box-shadow: 0 4px 14px rgba(36, 54, 28, 0.16);
+  box-shadow: 0 4px 14px rgba(10, 38, 52, 0.20);
 }
 .pp-stat-pill .gold-txt {
-  color: #C27816;
+  color: #B4690E;
 }
+
+/* 둥근 아쿠아 링 형태의 실시간 산소 게이지 (🫧 O₂ 100%) */
+#pp-o2-ring-pill {
+  background: linear-gradient(135deg, rgba(224, 251, 252, 0.95), rgba(144, 241, 239, 0.88));
+  border: 2px solid #FFFFFF;
+  color: #005F73;
+  box-shadow: 0 4px 16px rgba(72, 202, 228, 0.35);
+}
+#pp-o2-ring-pill.low-o2 {
+  background: linear-gradient(135deg, #FFE5EC, #FFB3C1);
+  color: #9B2226;
+}
+
+/* 캐릭터 머리 옆 플로팅 산소 링 배지 */
+#pp-head-o2-badge {
+  position: absolute;
+  z-index: 18;
+  transform: translate(26px, -50%);
+  background: rgba(247, 245, 238, 0.92);
+  border: 2.5px solid #48CAE4;
+  color: #005F73;
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 11px;
+  font-weight: 900;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 4px 12px rgba(10, 42, 58, 0.25);
+}
+
 #pp-water-gauge-pill {
-  background: rgba(235, 250, 253, 0.90);
+  background: rgba(232, 250, 255, 0.92);
   border-color: #FFFFFF;
-  color: #206E88;
+  color: #0077B6;
 }
 #pp-water-gauge-pill.empty {
-  background: rgba(255, 245, 238, 0.90);
+  background: rgba(255, 243, 236, 0.92);
   color: #B4533A;
 }
 
-/* 원클릭 개발자 모드 토글 [🛠️ DEV: OFF / ON] */
 #pp-btn-dev-toggle {
   border: 2px solid #FFFFFF;
-  background: rgba(255, 252, 242, 0.86);
-  backdrop-filter: blur(10px);
-  color: #5A4B38;
+  background: rgba(247, 245, 238, 0.92);
+  color: #1D3557;
   border-radius: 999px;
   padding: 5px 13px;
   font-family: inherit;
   font-size: 11.5px;
   font-weight: 900;
   cursor: pointer;
-  box-shadow: 0 4px 14px rgba(36, 54, 28, 0.16);
+  box-shadow: 0 4px 14px rgba(10, 38, 52, 0.18);
   transition: transform 0.14s ease, background 0.18s ease;
 }
-#pp-btn-dev-toggle:hover {
-  transform: translateY(-1px);
-}
 #pp-btn-dev-toggle.dev-on {
-  background: linear-gradient(135deg, #F2B838 0%, #68B842 100%);
+  background: linear-gradient(135deg, #FFB703 0%, #38A395 100%);
   border-color: #FFFDF5;
   color: #FFFFFF;
-  box-shadow: 0 4px 16px rgba(120, 194, 72, 0.48);
+  box-shadow: 0 4px 16px rgba(56, 163, 149, 0.52);
 }
 
-/* STEP 4.1: 어두운 박스 제거 -> 레퍼런스 좌상단과 동일한 크림 핀(📌) + 배경이 투명하게 비치는 플로팅 임무 트래커! */
 .pp-mission-guide {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 6px;
+  gap: 5px;
   background: transparent;
   border: none;
   padding: 2px 0;
   cursor: pointer;
-  max-width: min(440px, 52vw);
+  max-width: min(460px, 54vw);
 }
 .pp-mission-pin-bar {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  background: rgba(62, 74, 54, 0.34);
+  background: rgba(18, 52, 68, 0.38);
   backdrop-filter: blur(8px);
   border-radius: 999px;
   padding: 3px 14px 3px 4px;
-  border: 1px solid rgba(255, 255, 255, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.42);
 }
 .pp-mission-note-chip {
   display: inline-flex;
@@ -302,14 +413,9 @@ body.petit-planet-mode {
   width: 38px;
   height: 24px;
   border-radius: 999px;
-  background: #FFFDF2;
-  color: #4A3D2C;
+  background: #F7F5EE;
+  color: #1D3557;
   font-size: 13px;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14);
-}
-.pp-mission-pin-ico {
-  font-size: 14px;
-  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.25));
 }
 .pp-mission-float-lines {
   display: flex;
@@ -321,7 +427,7 @@ body.petit-planet-mode {
   font-size: 12.5px;
   font-weight: 900;
   color: #FFFDF8;
-  text-shadow: 0 1.5px 5px rgba(24, 38, 20, 0.85), 0 0 10px rgba(24, 38, 20, 0.45);
+  text-shadow: 0 1.5px 5px rgba(8, 30, 44, 0.88), 0 0 10px rgba(8, 30, 44, 0.48);
   line-height: 1.35;
 }
 .pp-mission-sub-hint {
@@ -331,7 +437,7 @@ body.petit-planet-mode {
   font-size: 11px;
   font-weight: 800;
   color: rgba(255, 253, 245, 0.94);
-  text-shadow: 0 1.5px 4px rgba(24, 38, 20, 0.82);
+  text-shadow: 0 1.5px 4px rgba(8, 30, 44, 0.85);
 }
 .pp-mission-j-key {
   display: inline-flex;
@@ -340,20 +446,156 @@ body.petit-planet-mode {
   width: 17px;
   height: 17px;
   border-radius: 50%;
-  background: rgba(42, 52, 38, 0.58);
+  background: rgba(14, 46, 62, 0.65);
   color: #FFFDF5;
   font-size: 9.5px;
   font-weight: 900;
   border: 1px solid rgba(255, 255, 255, 0.55);
 }
 
-/* STEP 4.1: 우상단 검정 동그라미 완전 제거 -> 따뜻한 크림·골드·파스텔 일러스트 메달리온 + 흰색 그림자 텍스트! */
+/* ==================== STEP 5.1: 좌측 세로 『1(조개삽) - 2(해초 씨앗) - 3(소라 물뿌리개)』 원형 스텝 바 ==================== */
+#pp-farm-step-bar {
+  position: absolute;
+  left: 20px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 22;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  background: rgba(247, 245, 238, 0.86);
+  backdrop-filter: blur(10px);
+  border: 2px solid #FFFFFF;
+  padding: 10px 8px;
+  border-radius: 999px;
+  box-shadow: 0 8px 24px rgba(10, 42, 56, 0.24);
+  pointer-events: auto;
+}
+.pp-farm-step-node {
+  position: relative;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: #FFFDF9;
+  border: 2.5px solid #D8CFC2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.14s ease;
+}
+.pp-farm-step-node img {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+}
+.pp-farm-step-node .step-num {
+  position: absolute;
+  top: -5px;
+  left: -5px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #38A395;
+  color: #FFFFFF;
+  font-size: 10px;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid #FFFFFF;
+}
+.pp-farm-step-node.active-step {
+  border-color: #F4D35E;
+  box-shadow: 0 0 0 4px rgba(244, 211, 94, 0.65), 0 6px 16px rgba(244, 211, 94, 0.35);
+  transform: scale(1.08);
+}
+
+/* ==================== STEP 5.2: 심해 해류 낚시 산호 골드 캡슐 배너 & 중앙 원형 물방울 텐션 게이지 ==================== */
+#pp-fish-tension-hud {
+  position: absolute;
+  inset: 0;
+  z-index: 45;
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  padding-top: 64px;
+}
+.pp-fish-gold-banner {
+  background: linear-gradient(135deg, #FFFDF5 0%, #FFE5B4 55%, #F4D35E 100%);
+  border: 2.5px solid #FFFFFF;
+  color: #4A3214;
+  padding: 9px 24px;
+  border-radius: 999px;
+  font-size: 13.5px;
+  font-weight: 900;
+  box-shadow: 0 10px 28px rgba(10, 38, 52, 0.32);
+  margin-bottom: 36px;
+}
+.pp-fish-tension-ring {
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  background: rgba(247, 245, 238, 0.92);
+  border: 4px solid #FFFFFF;
+  box-shadow: 0 12px 32px rgba(8, 36, 52, 0.38);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  position: relative;
+}
+.pp-fish-tension-fill {
+  position: absolute;
+  inset: 6px;
+  border-radius: 50%;
+  border: 6px solid #48CAE4;
+  transition: transform 0.08s linear;
+}
+.pp-fish-tension-txt {
+  position: relative;
+  z-index: 2;
+  font-size: 13px;
+  font-weight: 900;
+  color: #005F73;
+}
+
+/* 우측 [🪸 산호 나무 흔들기] 크림 알약 버튼 */
+#pp-tree-shake-pill {
+  position: absolute;
+  right: 26px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 24;
+  background: #F7F5EE;
+  border: 2.5px solid #FFFFFF;
+  color: #1D3557;
+  border-radius: 999px;
+  padding: 10px 20px;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 900;
+  cursor: pointer;
+  box-shadow: 0 10px 26px rgba(10, 38, 52, 0.28);
+  pointer-events: auto;
+  transition: transform 0.12s ease;
+}
+#pp-tree-shake-pill:hover {
+  transform: translateY(-50%) scale(1.04);
+  background: #FFFDF8;
+}
+
+/* 우상단 메달리온 */
 .pp-hud-top-right {
   position: absolute;
   top: 12px;
   right: 16px;
   display: flex;
-  gap: 11px;
+  gap: 10px;
   align-items: flex-start;
 }
 .pp-top-icon-btn {
@@ -361,38 +603,37 @@ body.petit-planet-mode {
   background: transparent;
   border: none;
   padding: 0;
-  min-width: 52px;
+  min-width: 50px;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 3px;
   cursor: pointer;
-  transition: transform 0.14s ease, filter 0.14s ease;
+  transition: transform 0.14s ease;
 }
 .pp-top-icon-btn:hover {
   transform: translateY(-2px) scale(1.04);
-  filter: brightness(1.04);
 }
 .pp-top-medallion {
   position: relative;
   width: 44px;
   height: 44px;
   border-radius: 16px;
-  background: radial-gradient(circle at 35% 28%, #FFFDF8 0%, #FCECC4 64%, #ECC97E 100%);
+  background: radial-gradient(circle at 35% 28%, #FFFDF8 0%, #F7F5EE 62%, #E9C46A 100%);
   border: 2.5px solid #FFFDF6;
-  box-shadow: 0 5px 14px rgba(42, 54, 28, 0.24), inset 0 2px 4px rgba(255, 255, 255, 0.9);
+  box-shadow: 0 5px 14px rgba(10, 38, 52, 0.26);
   display: flex;
   align-items: center;
   justify-content: center;
 }
 .pp-top-icon-btn.pastel-mint .pp-top-medallion {
-  background: radial-gradient(circle at 35% 28%, #FFFDF9 0%, #DCF7EE 62%, #98DEC9 100%);
+  background: radial-gradient(circle at 35% 28%, #FFFDF9 0%, #DCF7EE 62%, #72EFDD 100%);
 }
 .pp-top-icon-btn.pastel-sky .pp-top-medallion {
-  background: radial-gradient(circle at 35% 28%, #FFFDF9 0%, #E2F3FE 62%, #A6D4F7 100%);
+  background: radial-gradient(circle at 35% 28%, #FFFDF9 0%, #E0FBFC 62%, #48CAE4 100%);
 }
 .pp-top-icon-btn.pastel-peach .pp-top-medallion {
-  background: radial-gradient(circle at 35% 28%, #FFFDF9 0%, #FDEBD9 62%, #F4C49C 100%);
+  background: radial-gradient(circle at 35% 28%, #FFFDF9 0%, #FFE5EC 62%, #FF9F9B 100%);
 }
 .pp-top-icon-btn.bgm-off .pp-top-medallion {
   opacity: 0.72;
@@ -406,7 +647,7 @@ body.petit-planet-mode {
   height: 16px;
   padding: 0 4px;
   border-radius: 999px;
-  background: rgba(54, 62, 48, 0.76);
+  background: rgba(20, 56, 72, 0.82);
   color: #FFFDF6;
   font-size: 8.5px;
   font-weight: 900;
@@ -416,20 +657,18 @@ body.petit-planet-mode {
   border: 1.5px solid #FFFDF6;
 }
 .pp-top-icon-btn .ico {
-  font-size: 20px;
+  font-size: 19px;
   line-height: 1;
-  filter: drop-shadow(0 2px 3px rgba(68, 48, 20, 0.20));
 }
 .pp-top-icon-btn .lbl {
   font-size: 10px;
   font-weight: 900;
-  letter-spacing: -0.02em;
   white-space: nowrap;
   color: #FFFDF8;
-  text-shadow: 0 1.5px 4px rgba(24, 36, 18, 0.88), 0 0 8px rgba(24, 36, 18, 0.48);
+  text-shadow: 0 1.5px 4px rgba(8, 30, 44, 0.88);
 }
 
-/* 좌하단 조이스틱 & 소프트 파스텔 버튼 */
+/* 좌하단 조이스틱 & 버튼 */
 #pp-joystick-zone {
   position: absolute;
   left: 12px;
@@ -446,8 +685,8 @@ body.petit-planet-mode {
   width: 100px;
   height: 100px;
   border-radius: 50%;
-  background: rgba(255, 253, 246, 0.24);
-  border: 2px solid rgba(255, 255, 255, 0.62);
+  background: rgba(247, 245, 238, 0.26);
+  border: 2px solid rgba(255, 255, 255, 0.68);
   backdrop-filter: blur(6px);
   display: flex;
   align-items: center;
@@ -457,8 +696,8 @@ body.petit-planet-mode {
   width: 42px;
   height: 42px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #FFFDF8 0%, #F5EBD4 100%);
-  box-shadow: 0 4px 12px rgba(32, 48, 24, 0.24);
+  background: radial-gradient(circle at 35% 30%, #FFFDF8 0%, #90F1EF 100%);
+  box-shadow: 0 4px 12px rgba(10, 38, 52, 0.28);
 }
 
 .pp-hud-bottom-left {
@@ -474,27 +713,26 @@ body.petit-planet-mode {
   align-items: center;
   gap: 5px;
   border: 2px solid #FFFFFF;
-  background: rgba(255, 252, 242, 0.88);
+  background: rgba(247, 245, 238, 0.92);
   backdrop-filter: blur(8px);
-  color: #463A2A;
+  color: #1D3557;
   border-radius: 999px;
   padding: 6px 14px;
   font-family: inherit;
   font-size: 12px;
   font-weight: 900;
   cursor: pointer;
-  box-shadow: 0 5px 14px rgba(32, 52, 24, 0.18);
+  box-shadow: 0 5px 14px rgba(10, 38, 52, 0.20);
   transition: transform 0.12s ease, background 0.12s ease;
 }
 .pp-mini-pill-btn:hover,
 .pp-mini-pill-btn.active {
-  background: linear-gradient(135deg, #78C248 0%, #529E38 100%);
+  background: linear-gradient(135deg, #38A395 0%, #0096C7 100%);
   border-color: #FFFDF6;
   color: #FFFFFF;
   transform: translateY(-1px);
 }
 
-/* 우하단: [🌱 코디] · [🔨 꾸미기] + 도구 링 + 스마트 액션 */
 .pp-hud-bottom-right {
   position: absolute;
   right: 18px;
@@ -508,9 +746,9 @@ body.petit-planet-mode {
   width: 58px;
   height: 58px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #FFFDF8 0%, #F7EBD2 100%);
+  background: radial-gradient(circle at 35% 30%, #FFFDF8 0%, #F7F5EE 100%);
   border: 3px solid #FFFFFF;
-  box-shadow: 0 8px 20px rgba(36, 52, 28, 0.26);
+  box-shadow: 0 8px 20px rgba(10, 38, 52, 0.28);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -521,7 +759,7 @@ body.petit-planet-mode {
   position: absolute;
   top: -5px;
   right: -4px;
-  background: #527A3C;
+  background: #0077B6;
   color: #FFFDF4;
   font-size: 8.5px;
   font-weight: 900;
@@ -537,7 +775,7 @@ body.petit-planet-mode {
 .pp-tool-ring-btn .lbl {
   font-size: 9px;
   font-weight: 900;
-  color: #4A3824;
+  color: #1D3557;
   margin-top: -2px;
 }
 
@@ -545,9 +783,9 @@ body.petit-planet-mode {
   width: 80px;
   height: 80px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 28%, #FFFDF9 0%, #FCEFD6 72%, #EFD8AC 100%);
+  background: radial-gradient(circle at 35% 28%, #FFFDF9 0%, #F7F5EE 70%, #90F1EF 100%);
   border: 3.5px solid #FFFFFF;
-  box-shadow: 0 10px 24px rgba(36, 52, 28, 0.28), inset 0 2px 5px rgba(255, 255, 255, 0.92);
+  box-shadow: 0 10px 24px rgba(10, 38, 52, 0.30);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -562,23 +800,21 @@ body.petit-planet-mode {
   width: 43px;
   height: 43px;
   object-fit: contain;
-  filter: drop-shadow(0 3px 5px rgba(56, 42, 24, 0.20));
 }
 #pp-main-action-label {
   font-size: 10px;
   font-weight: 900;
-  color: #463420;
+  color: #1D3557;
   margin-top: 1px;
 }
 
-/* ==================== [📷 포토 모드] 전용 실시간 줌 슬라이더 ==================== */
 #pp-photo-mode-bar {
   position: absolute;
   left: 50%;
   bottom: 18px;
   transform: translateX(-50%);
   z-index: 48;
-  background: rgba(255, 253, 246, 0.92);
+  background: rgba(247, 245, 238, 0.94);
   backdrop-filter: blur(14px);
   border: 2.5px solid #FFFFFF;
   border-radius: 999px;
@@ -587,35 +823,33 @@ body.petit-planet-mode {
   align-items: center;
   gap: 9px;
   white-space: nowrap;
-  color: #3E3428;
-  box-shadow: 0 12px 32px rgba(32, 48, 24, 0.26);
+  color: #1D3557;
+  box-shadow: 0 12px 32px rgba(10, 38, 52, 0.28);
   pointer-events: auto;
 }
 #pp-photo-zoom-slider {
   width: 152px;
-  accent-color: #68B842;
+  accent-color: #38A395;
   cursor: pointer;
 }
 .pp-photo-preset-btn {
-  border: 1.5px solid #DFD4C0;
+  border: 1.5px solid #D8CFC2;
   background: #FFFDF8;
-  color: #4A3D2C;
+  color: #1D3557;
   border-radius: 999px;
   padding: 5px 11px;
   font-family: inherit;
   font-size: 11.5px;
   font-weight: 900;
-  white-space: nowrap;
   cursor: pointer;
 }
 .pp-photo-preset-btn.active,
 .pp-photo-preset-btn:hover {
-  background: #68B842;
-  border-color: #529A34;
+  background: #38A395;
+  border-color: #28857A;
   color: #FFFFFF;
 }
 
-/* ==================== 부드러운 3D 목표 지점 바운스 마커 ==================== */
 @keyframes ppBeaconBounce {
   0%, 100% { transform: translate(-50%, -100%) translateY(0px); }
   50% { transform: translate(-50%, -100%) translateY(-6px); }
@@ -623,17 +857,16 @@ body.petit-planet-mode {
 #pp-quest-beacon-tag {
   position: absolute;
   z-index: 17;
-  background: rgba(255, 253, 244, 0.92);
-  backdrop-filter: blur(8px);
-  border: 2px solid #F2C94C;
-  color: #544224;
+  background: rgba(247, 245, 238, 0.94);
+  border: 2px solid #48CAE4;
+  color: #1D3557;
   padding: 4px 12px;
   border-radius: 999px;
   font-size: 11px;
   font-weight: 900;
   white-space: nowrap;
   pointer-events: none;
-  box-shadow: 0 5px 16px rgba(38, 52, 26, 0.22);
+  box-shadow: 0 5px 16px rgba(10, 38, 52, 0.24);
   animation: ppBeaconBounce 1.5s ease-in-out infinite;
 }
 
@@ -653,8 +886,8 @@ body.petit-planet-mode {
   height: 32px;
   border-radius: 50%;
   border: 3px solid #FFFDF5;
-  background: rgba(246, 216, 96, 0.42);
-  box-shadow: 0 2px 10px rgba(42, 56, 26, 0.28);
+  background: rgba(72, 202, 228, 0.45);
+  box-shadow: 0 2px 10px rgba(10, 38, 52, 0.28);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -666,41 +899,36 @@ body.petit-planet-mode {
   background: #FFFDF8;
 }
 #pp-interact-prompt {
-  background: rgba(255, 253, 245, 0.94);
-  backdrop-filter: blur(8px);
+  background: rgba(247, 245, 238, 0.95);
   border: 2px solid #FFFFFF;
-  color: #463826;
+  color: #1D3557;
   font-size: 11.5px;
   font-weight: 900;
   padding: 4px 12px;
   border-radius: 999px;
   white-space: nowrap;
-  box-shadow: 0 4px 14px rgba(32, 48, 22, 0.20);
+  box-shadow: 0 4px 14px rgba(10, 38, 52, 0.22);
 }
 
+/* STEP 5.1: ⏱ 1일 | 진주 해초 모종 · · · · · 수확: 1/1 캡슐 툴팁 */
 #pp-crop-float-card {
   position: absolute;
   z-index: 19;
   transform: translate(18px, -110%);
-  background: rgba(255, 253, 246, 0.92);
+  background: rgba(247, 245, 238, 0.95);
   backdrop-filter: blur(10px);
-  border: 2px solid #96D668;
-  color: #3E3426;
-  border-radius: 15px;
-  padding: 7px 13px;
+  border: 2.5px solid #48CAE4;
+  color: #1D3557;
+  border-radius: 999px;
+  padding: 7px 16px;
   font-size: 12px;
   font-weight: 900;
   white-space: nowrap;
-  box-shadow: 0 8px 20px rgba(32, 52, 24, 0.20);
+  box-shadow: 0 8px 20px rgba(10, 38, 52, 0.24);
   pointer-events: none;
 }
 #pp-crop-float-card .mint-hl {
-  color: #3F8A2E;
-}
-#pp-crop-float-card .seed-row {
-  font-size: 10.5px;
-  color: #6E6252;
-  margin-top: 2px;
+  color: #0077B6;
 }
 
 #pp-wish-quick-bar,
@@ -710,17 +938,17 @@ body.petit-planet-mode {
   bottom: 18px;
   transform: translateX(-50%);
   z-index: 24;
-  background: rgba(255, 253, 245, 0.94);
+  background: rgba(247, 245, 238, 0.95);
   backdrop-filter: blur(12px);
   border: 2.5px solid #FFFFFF;
   border-radius: 20px;
   padding: 10px 16px;
-  color: #3E3426;
+  color: #1D3557;
   display: flex;
   flex-direction: column;
   gap: 6px;
   min-width: min(440px, 74vw);
-  box-shadow: 0 12px 28px rgba(34, 52, 24, 0.24);
+  box-shadow: 0 12px 28px rgba(10, 38, 52, 0.26);
   pointer-events: auto;
 }
 
@@ -730,36 +958,38 @@ body.petit-planet-mode {
   left: 50%;
   transform: translateX(-50%);
   z-index: 26;
-  background: rgba(255, 253, 245, 0.94);
-  backdrop-filter: blur(12px);
+  background: rgba(247, 245, 238, 0.95);
   border: 2px solid #FFFFFF;
   border-radius: 999px;
   padding: 7px 18px;
-  color: #3E3426;
+  color: #1D3557;
   display: flex;
   align-items: center;
   gap: 10px;
   font-size: 12.5px;
   font-weight: 900;
-  box-shadow: 0 8px 22px rgba(32, 48, 24, 0.22);
+  box-shadow: 0 8px 22px rgba(10, 38, 52, 0.24);
   pointer-events: auto;
 }
 
-/* ==================== 코지 크림 글래스 [🔨 꾸미기] 독 ==================== */
+/* ==================== 진주 자개 [🔨 꾸미기] 독 ==================== */
 #pp-builder-dock {
   position: absolute;
   left: 50%;
   bottom: 10px;
   transform: translateX(-50%);
-  width: min(820px, 92%);
+  width: min(840px, 92%);
   z-index: 30;
-  background: rgba(255, 253, 245, 0.92);
-  backdrop-filter: blur(16px);
+  background: #F7F5EE;
+  background-image:
+    linear-gradient(rgba(180, 172, 156, 0.16) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(180, 172, 156, 0.16) 1px, transparent 1px);
+  background-size: 18px 18px;
   border: 2.5px solid #FFFFFF;
   border-radius: 22px;
   padding: 8px 14px;
-  color: #3E3426;
-  box-shadow: 0 12px 32px rgba(32, 48, 24, 0.26);
+  color: #1D3557;
+  box-shadow: 0 12px 32px rgba(10, 38, 52, 0.30);
   pointer-events: auto;
 }
 .pp-bd-header {
@@ -776,9 +1006,9 @@ body.petit-planet-mode {
   flex-wrap: wrap;
 }
 .pp-bd-tab {
-  border: 1.5px solid #E4DAC8;
-  background: #FAF5E8;
-  color: #5C4E3C;
+  border: 1.5px solid #D8CFC2;
+  background: #FFFDF9;
+  color: #3A4B5C;
   border-radius: 999px;
   padding: 6px 13px;
   font-family: inherit;
@@ -787,7 +1017,7 @@ body.petit-planet-mode {
   cursor: pointer;
 }
 .pp-bd-tab.active {
-  background: linear-gradient(135deg, #78C248, #4E9A36);
+  background: linear-gradient(135deg, #38A395, #0096C7);
   border-color: #FFFFFF;
   color: #FFFFFF;
 }
@@ -799,10 +1029,10 @@ body.petit-planet-mode {
   scrollbar-width: thin;
 }
 .pp-bd-card {
-  flex: 0 0 148px;
-  background: #FFFFFF;
-  color: #3A3024;
-  border: 2px solid #E8DFCE;
+  flex: 0 0 156px;
+  background: #FFFDF9;
+  color: #1D3557;
+  border: 2px solid #E2DBD0;
   border-radius: 14px;
   padding: 7px 9px;
   cursor: pointer;
@@ -814,12 +1044,12 @@ body.petit-planet-mode {
 }
 .pp-bd-card:hover {
   transform: translateY(-2px);
-  border-color: #78C248;
+  border-color: #48CAE4;
 }
 .pp-bd-card.selected {
-  border-color: #E8B838;
-  background: #FFFDF0;
-  box-shadow: 0 0 0 3px rgba(232, 184, 56, 0.32);
+  border-color: #F4D35E;
+  background: #FFFDF4;
+  box-shadow: 0 0 0 3px rgba(244, 211, 94, 0.38);
 }
 
 #pp-coco-dialog {
@@ -829,13 +1059,13 @@ body.petit-planet-mode {
   transform: translateX(-50%);
   width: min(640px, 88%);
   z-index: 55;
-  background: rgba(255, 253, 245, 0.95);
+  background: rgba(247, 245, 238, 0.96);
   backdrop-filter: blur(16px);
   border: 2.5px solid #FFFFFF;
   border-radius: 24px;
   padding: 15px 22px;
-  color: #3E3326;
-  box-shadow: 0 16px 40px rgba(32, 48, 24, 0.28);
+  color: #1D3557;
+  box-shadow: 0 16px 40px rgba(10, 38, 52, 0.32);
   pointer-events: auto;
 }
 
@@ -844,7 +1074,7 @@ body.petit-planet-mode {
   position: absolute;
   inset: 0;
   z-index: 65;
-  background: rgba(34, 48, 30, 0.36);
+  background: rgba(10, 34, 48, 0.42);
   backdrop-filter: blur(5px);
   display: none;
   align-items: center;
@@ -861,7 +1091,7 @@ body.petit-planet-mode {
   width: 288px;
   height: 288px;
   border-radius: 50%;
-  background: radial-gradient(circle, transparent 34%, rgba(255, 253, 245, 0.34) 35%, rgba(255, 253, 245, 0.24) 72%, transparent 74%);
+  background: radial-gradient(circle, transparent 34%, rgba(247, 245, 238, 0.34) 35%, rgba(247, 245, 238, 0.24) 72%, transparent 74%);
 }
 .pp-radial-slot {
   position: absolute;
@@ -872,9 +1102,9 @@ body.petit-planet-mode {
   margin-left: -30px;
   margin-top: -30px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #FFFDF9 0%, #F5EAD2 100%);
+  background: radial-gradient(circle at 35% 30%, #FFFDF9 0%, #F7F5EE 100%);
   border: 3px solid #FFFFFF;
-  box-shadow: 0 6px 16px rgba(34, 48, 26, 0.26);
+  box-shadow: 0 6px 16px rgba(10, 38, 52, 0.28);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -887,9 +1117,9 @@ body.petit-planet-mode {
   pointer-events: none;
 }
 .pp-radial-slot.active {
-  background: radial-gradient(circle at 35% 30%, #FFFDF2 0%, #FCE28B 100%);
+  background: radial-gradient(circle at 35% 30%, #FFFDF2 0%, #90F1EF 100%);
   border-color: #FFFFFF;
-  box-shadow: 0 0 0 4px rgba(242, 201, 76, 0.55);
+  box-shadow: 0 0 0 4px rgba(72, 202, 228, 0.58);
 }
 .pp-radial-slot.locked {
   background: rgba(226, 222, 214, 0.88);
@@ -915,7 +1145,7 @@ body.petit-planet-mode {
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: #527A3C;
+  background: #0077B6;
   color: #FFFFFF;
   font-size: 9.5px;
   font-weight: 900;
@@ -925,17 +1155,17 @@ body.petit-planet-mode {
   border: 1.5px solid #FFFFFF;
 }
 #pp-radial-center-pill {
-  background: rgba(255, 253, 245, 0.95);
+  background: rgba(247, 245, 238, 0.96);
   border: 2px solid #FFFFFF;
-  color: #463826;
+  color: #1D3557;
   padding: 8px 20px;
   border-radius: 999px;
   font-size: 13px;
   font-weight: 900;
-  box-shadow: 0 6px 18px rgba(32, 48, 24, 0.22);
+  box-shadow: 0 6px 18px rgba(10, 38, 52, 0.24);
 }
 
-/* ==================== 풀스크린 3D 빛줄기(God-Ray) 도구 해금 쇼케이스 ==================== */
+/* ==================== 풀스크린 3D 아쿠아 빛줄기(God-Ray) 산소마스크/도구 해금 쇼케이스 ==================== */
 @keyframes ppGodRaySpin {
   0% { transform: translate(-50%, -50%) rotate(0deg); }
   100% { transform: translate(-50%, -50%) rotate(360deg); }
@@ -944,9 +1174,8 @@ body.petit-planet-mode {
   position: absolute;
   inset: 0;
   z-index: 95;
-  background: radial-gradient(circle at 50% 46%, rgba(44, 68, 42, 0.72) 0%, rgba(18, 28, 20, 0.90) 100%);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  background: radial-gradient(circle at 50% 46%, rgba(16, 68, 88, 0.78) 0%, rgba(7, 24, 38, 0.94) 100%);
+  backdrop-filter: blur(16px);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -964,21 +1193,21 @@ body.petit-planet-mode {
   border-radius: 50%;
   background: conic-gradient(
     from 0deg,
-    rgba(250, 218, 108, 0.36) 0deg 20deg,
-    transparent 20deg 45deg,
-    rgba(140, 224, 130, 0.30) 45deg 65deg,
+    rgba(144, 241, 239, 0.42) 0deg 22deg,
+    transparent 22deg 45deg,
+    rgba(244, 211, 94, 0.34) 45deg 65deg,
     transparent 65deg 90deg,
-    rgba(250, 218, 108, 0.36) 90deg 110deg,
-    transparent 110deg 135deg,
-    rgba(130, 216, 232, 0.28) 135deg 155deg,
+    rgba(72, 202, 228, 0.40) 90deg 112deg,
+    transparent 112deg 135deg,
+    rgba(255, 159, 155, 0.28) 135deg 155deg,
     transparent 155deg 180deg,
-    rgba(250, 218, 108, 0.36) 180deg 200deg,
-    transparent 200deg 225deg,
-    rgba(140, 224, 130, 0.30) 225deg 245deg,
+    rgba(144, 241, 239, 0.42) 180deg 202deg,
+    transparent 202deg 225deg,
+    rgba(244, 211, 94, 0.34) 225deg 245deg,
     transparent 245deg 270deg,
-    rgba(250, 218, 108, 0.36) 270deg 290deg,
-    transparent 290deg 315deg,
-    rgba(130, 216, 232, 0.28) 315deg 335deg,
+    rgba(72, 202, 228, 0.40) 270deg 292deg,
+    transparent 292deg 315deg,
+    rgba(255, 159, 155, 0.28) 315deg 335deg,
     transparent 335deg 360deg
   );
   mask-image: radial-gradient(circle, rgba(0, 0, 0, 1) 12%, rgba(0, 0, 0, 0) 68%);
@@ -989,15 +1218,15 @@ body.petit-planet-mode {
 .pp-unlock-badge-top {
   position: relative;
   z-index: 2;
-  background: linear-gradient(135deg, #FCE89C, #F2B838);
-  color: #423018;
+  background: linear-gradient(135deg, #90F1EF, #F4D35E);
+  color: #143642;
   font-size: 13px;
   font-weight: 900;
   letter-spacing: 0.06em;
   padding: 6px 20px;
   border-radius: 999px;
   border: 2px solid #FFFDF6;
-  box-shadow: 0 0 22px rgba(246, 208, 92, 0.55);
+  box-shadow: 0 0 22px rgba(72, 202, 228, 0.58);
 }
 #pp-tool-unlock-canvas {
   position: relative;
@@ -1010,81 +1239,176 @@ body.petit-planet-mode {
 #pp-unlock-title {
   position: relative;
   z-index: 2;
-  font-size: 26px;
+  font-size: 25px;
   font-weight: 900;
   color: #FFFDF8;
-  text-shadow: 0 4px 18px rgba(242, 201, 76, 0.55);
+  text-shadow: 0 4px 18px rgba(72, 202, 228, 0.65);
 }
 #pp-btn-unlock-confirm {
   position: relative;
   z-index: 2;
   border: 2.5px solid #FFFDF6;
-  background: linear-gradient(135deg, #78C248 0%, #4E9A36 100%);
+  background: linear-gradient(135deg, #38A395 0%, #0096C7 100%);
   color: #FFFFFF;
   border-radius: 999px;
   padding: 12px 36px;
   font-size: 15.5px;
   font-weight: 900;
   cursor: pointer;
-  box-shadow: 0 10px 28px rgba(78, 154, 54, 0.48);
+  box-shadow: 0 10px 28px rgba(0, 150, 199, 0.50);
 }
 
-/* ==================== 초대형 재료 그림 카드 (160px × 190px 이상) ==================== */
+/* ==================== STEP 3.2: 진주 자개 크림색(#F7F5EE) 모눈종이 드로어 UI & 160px × 190px 실시간 3D .glb 카드 ==================== */
+.pp-modal-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 80;
+  background: rgba(10, 32, 46, 0.46);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+}
+.pp-modal-panel {
+  background-color: #F7F5EE;
+  background-image:
+    linear-gradient(rgba(182, 174, 156, 0.20) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(182, 174, 156, 0.20) 1px, transparent 1px);
+  background-size: 20px 20px;
+  border: 2.5px solid #FFFFFF;
+  border-radius: 28px;
+  width: min(820px, 94%);
+  max-height: 88%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 24px 56px rgba(8, 32, 46, 0.40);
+}
+.pp-modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 13px 22px;
+  background: rgba(255, 253, 249, 0.94);
+  border-bottom: 1.5px solid #E4DDD0;
+  font-size: 16px;
+  font-weight: 900;
+  color: #1D3557;
+}
+.pp-modal-body {
+  padding: 16px 20px;
+  overflow-y: auto;
+}
+
+.pp-pearl-tab-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 14px;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.pp-pearl-chip {
+  background: #FFFDF9;
+  border: 2px solid #D8CFC2;
+  border-radius: 999px;
+  padding: 5px 14px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #1D3557;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.pp-wt-summary-box {
+  background: rgba(255, 253, 249, 0.92);
+  border: 2px solid #90F1EF;
+  border-radius: 20px;
+  padding: 12px 16px;
+  margin-bottom: 14px;
+}
+.pp-lv-pill {
+  background: linear-gradient(135deg, #38A395, #0096C7);
+  color: #FFFFFF;
+  font-size: 12px;
+  font-weight: 900;
+  padding: 4px 12px;
+  border-radius: 999px;
+}
+
 .pp-jumbo-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(164px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(174px, 1fr));
   gap: 12px;
 }
 .pp-jumbo-card {
   position: relative;
-  min-width: 160px;
-  min-height: 194px;
-  background: #FFFDF9;
-  border: 2.5px solid #E6DEC8;
+  min-width: 168px;
+  min-height: 236px;
+  background: radial-gradient(circle at 50% 38%, #FFFFFF 0%, #F7F5EE 100%);
+  border: 2.5px solid #E2DBD0;
   border-radius: 22px;
-  padding: 10px 10px 12px;
+  padding: 8px 8px 11px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
+  gap: 5px;
   cursor: pointer;
   transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
 }
 .pp-jumbo-card.ready {
-  border-color: #78C248;
-  box-shadow: 0 8px 20px rgba(120, 194, 72, 0.16);
+  border-color: #48CAE4;
+  box-shadow: 0 8px 20px rgba(72, 202, 228, 0.16);
 }
 .pp-jumbo-card.ready:hover {
   transform: translateY(-3px) scale(1.02);
-  border-color: #E8B838;
-  box-shadow: 0 12px 26px rgba(232, 184, 56, 0.24);
+  border-color: #F4D35E;
+  box-shadow: 0 12px 26px rgba(244, 211, 94, 0.28);
 }
 .pp-jumbo-card.locked-card {
-  opacity: 0.74;
-  background: #F7F4EC;
+  opacity: 0.76;
+  background: #F2EFE6;
 }
-.pp-jumbo-art {
-  width: 86%;
-  height: 128px;
-  object-fit: contain;
+.pp-3d-slot-wrap {
+  width: 160px;
+  height: 190px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 50% 45%, rgba(144, 241, 239, 0.20) 0%, transparent 68%);
+  border-radius: 16px;
+  pointer-events: none;
+}
+canvas.pp-3d-card-canvas {
+  width: 160px;
+  height: 190px;
+  display: block;
   pointer-events: none;
 }
 .pp-jumbo-name {
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 900;
-  color: #3E3326;
+  color: #1D3557;
   text-align: center;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   max-width: 100%;
 }
+.pp-jumbo-subtag {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #0077B6;
+  text-align: center;
+}
 .pp-jumbo-qty {
   position: absolute;
   top: 8px;
   right: 8px;
-  background: #527A3C;
+  z-index: 2;
+  background: #0077B6;
   color: #FFFDF5;
   font-size: 11px;
   font-weight: 900;
@@ -1093,78 +1417,39 @@ body.petit-planet-mode {
   border: 1.5px solid #FFFFFF;
 }
 .pp-jumbo-ing {
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: 900;
   padding: 2px 7px;
   border-radius: 999px;
 }
 .pp-jumbo-ing.ok {
-  background: #E6F7DC;
-  color: #2E6822;
+  background: #DCFCE7;
+  color: #166534;
 }
 .pp-jumbo-ing.lack {
-  background: #FCE8E4;
-  color: #9E3828;
-}
-
-/* ==================== 공통 파스텔 모달 & 토스트 ==================== */
-.pp-modal-backdrop {
-  position: absolute;
-  inset: 0;
-  z-index: 80;
-  background: rgba(36, 48, 32, 0.44);
-  backdrop-filter: blur(8px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  pointer-events: auto;
-}
-.pp-modal-panel {
-  background: #FAF6EC;
-  border: 2.5px solid #FFFFFF;
-  border-radius: 26px;
-  width: min(760px, 92%);
-  max-height: 86%;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  box-shadow: 0 24px 52px rgba(32, 48, 24, 0.34);
-}
-.pp-modal-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 13px 20px;
-  background: #FFFDF8;
-  border-bottom: 1.5px solid #EAE2D0;
-  font-size: 15.5px;
-  font-weight: 900;
-  color: #3E3326;
-}
-.pp-modal-body {
-  padding: 16px 20px;
-  overflow-y: auto;
+  background: #FEE2E2;
+  color: #991B1B;
 }
 
 .pp-btn {
-  border: 1.5px solid #DFD6C4;
-  background: #FFFDF8;
-  color: #463A2A;
-  border-radius: 12px;
-  padding: 7px 14px;
+  border: 1.5px solid #D8CFC2;
+  background: #FFFDF9;
+  color: #1D3557;
+  border-radius: 999px;
+  padding: 7px 15px;
   font-family: inherit;
   font-size: 12.5px;
   font-weight: 900;
   cursor: pointer;
 }
 .pp-btn-sage {
-  background: linear-gradient(135deg, #78C248 0%, #4E9A36 100%);
+  background: linear-gradient(135deg, #38A395 0%, #0096C7 100%);
   color: #FFFFFF;
   border-color: #FFFFFF;
 }
 .pp-btn-butter {
-  background: linear-gradient(135deg, #FFF5C0 0%, #F2C94C 100%);
-  color: #4A381C;
+  background: linear-gradient(135deg, #FFF5C0 0%, #F4D35E 100%);
+  color: #3A2E18;
   border-color: #FFFFFF;
 }
 
@@ -1174,9 +1459,9 @@ body.petit-planet-mode {
   left: 50%;
   transform: translateX(-50%);
   z-index: 110;
-  background: rgba(255, 253, 245, 0.96);
-  border: 2px solid #78C248;
-  color: #3B3224;
+  background: rgba(247, 245, 238, 0.96);
+  border: 2px solid #48CAE4;
+  color: #1D3557;
   padding: 8px 20px;
   border-radius: 999px;
   font-size: 12.5px;
@@ -1184,18 +1469,18 @@ body.petit-planet-mode {
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.22s ease;
-  box-shadow: 0 8px 22px rgba(32, 52, 24, 0.22);
+  box-shadow: 0 8px 22px rgba(10, 38, 52, 0.26);
 }
 #pp-toast.show {
   opacity: 1;
 }
 
-/* ==================== 새싹 후드 & 코디 스튜디오 ==================== */
+/* ==================== STEP 6: 수중 해류 의상·산소마스크 피팅룸 스튜디오 ==================== */
 #pp-dressup-studio {
   position: absolute;
   inset: 0;
   z-index: 90;
-  background: radial-gradient(circle at 50% 42%, #FFFDF8 0%, #F2F7EC 62%, #E2EFE0 100%);
+  background: radial-gradient(circle at 50% 42%, #FFFDF9 0%, #E8F8FA 58%, #CBEBF2 100%);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -1214,24 +1499,24 @@ body.petit-planet-mode {
   z-index: 4;
   display: flex;
   justify-content: center;
-  padding-top: 12px;
+  padding-top: 10px;
   pointer-events: none;
 }
 #pp-du-cat-bar {
   pointer-events: auto;
   display: flex;
   gap: 4px;
-  background: rgba(255, 253, 245, 0.92);
+  background: rgba(247, 245, 238, 0.94);
   backdrop-filter: blur(12px);
   padding: 5px 8px;
   border-radius: 999px;
   border: 2px solid #FFFFFF;
-  box-shadow: 0 8px 22px rgba(34, 52, 26, 0.14);
+  box-shadow: 0 8px 22px rgba(10, 38, 52, 0.14);
 }
 .pp-du-cat-btn {
   border: none;
   background: transparent;
-  color: #645848;
+  color: #4A5868;
   border-radius: 999px;
   padding: 6px 12px;
   font-family: inherit;
@@ -1243,25 +1528,24 @@ body.petit-planet-mode {
   gap: 5px;
 }
 .pp-du-cat-btn.active {
-  background: linear-gradient(135deg, #78C248, #529E38);
+  background: linear-gradient(135deg, #38A395, #0096C7);
   color: #FFFFFF;
 }
 .pp-du-left-panel {
   position: absolute;
   left: 16px;
-  top: 64px;
+  top: 62px;
   bottom: 64px;
   width: min(264px, 28%);
   z-index: 4;
-  background: rgba(255, 253, 246, 0.92);
-  backdrop-filter: blur(14px);
+  background: rgba(247, 245, 238, 0.94);
   border: 2px solid #FFFFFF;
   border-radius: 24px;
   padding: 12px;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  box-shadow: 0 12px 28px rgba(34, 52, 26, 0.12);
+  box-shadow: 0 12px 28px rgba(10, 38, 52, 0.14);
 }
 .pp-du-thumb-grid {
   display: grid;
@@ -1269,7 +1553,6 @@ body.petit-planet-mode {
   gap: 7px;
   align-content: start;
   overflow-y: auto;
-  overflow-x: hidden;
   scrollbar-width: none;
 }
 .pp-du-thumb-grid::-webkit-scrollbar {
@@ -1281,8 +1564,8 @@ body.petit-planet-mode {
   width: 100%;
   aspect-ratio: 1 / 1.08;
   border-radius: 15px;
-  border: 2px solid #E6DEC8;
-  background: radial-gradient(circle at 50% 38%, #FFFFFF 0%, #F7F4EA 100%);
+  border: 2px solid #E2DBD0;
+  background: #FFFDF9;
   padding: 4px;
   display: flex;
   flex-direction: column;
@@ -1291,8 +1574,8 @@ body.petit-planet-mode {
   cursor: pointer;
 }
 .pp-du-part-card.selected {
-  border-color: #78C248;
-  background: #F4FBE8;
+  border-color: #38A395;
+  background: #ECFDF5;
 }
 .pp-du-part-card img {
   width: 84%;
@@ -1302,7 +1585,7 @@ body.petit-planet-mode {
 .pp-du-part-lbl {
   font-size: 9.5px;
   font-weight: 800;
-  color: #463A2A;
+  color: #1D3557;
   width: 100%;
   text-align: center;
   white-space: nowrap;
@@ -1316,7 +1599,7 @@ body.petit-planet-mode {
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: #78C248;
+  background: #38A395;
   color: #FFFFFF;
   border: 1.5px solid #FFFFFF;
   font-size: 10px;
@@ -1328,26 +1611,25 @@ body.petit-planet-mode {
 .pp-du-right-panel {
   position: absolute;
   right: 16px;
-  top: 64px;
+  top: 62px;
   bottom: 64px;
   width: min(238px, 26%);
   z-index: 4;
-  background: rgba(255, 253, 246, 0.92);
-  backdrop-filter: blur(14px);
+  background: rgba(247, 245, 238, 0.94);
   border: 2px solid #FFFFFF;
   border-radius: 24px;
   padding: 12px 14px;
-  color: #3E3326;
+  color: #1D3557;
   display: flex;
   flex-direction: column;
   gap: 10px;
-  box-shadow: 0 12px 28px rgba(34, 52, 26, 0.12);
+  box-shadow: 0 12px 28px rgba(10, 38, 52, 0.14);
 }
 .pp-du-dye-tabs {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 5px;
-  background: #EFE9DA;
+  background: #EAE4D6;
   border-radius: 13px;
   padding: 4px;
 }
@@ -1358,7 +1640,7 @@ body.petit-planet-mode {
   font-family: inherit;
   font-size: 11px;
   font-weight: 900;
-  color: #6E604E;
+  color: #5C6876;
   background: transparent;
   cursor: pointer;
   display: flex;
@@ -1368,15 +1650,13 @@ body.petit-planet-mode {
 }
 .pp-du-dye-tab.active {
   background: #FFFFFF;
-  color: #3A3024;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+  color: #1D3557;
 }
 .pp-du-dye-dot {
   width: 12px;
   height: 12px;
   border-radius: 50%;
   border: 1.5px solid #FFFFFF;
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.14);
 }
 .pp-du-swatch-grid {
   display: grid;
@@ -1392,17 +1672,17 @@ body.petit-planet-mode {
   cursor: pointer;
 }
 .pp-du-swatch.active {
-  border-color: #78C248;
-  box-shadow: 0 0 0 3px rgba(120, 194, 72, 0.42);
+  border-color: #38A395;
+  box-shadow: 0 0 0 3px rgba(56, 163, 149, 0.42);
 }
 .pp-du-ombre-preview {
   margin-top: auto;
   border-radius: 12px;
   padding: 8px 10px;
-  background: #F4EFE2;
+  background: #EFEBE0;
   font-size: 10.5px;
   font-weight: 800;
-  color: #5C4E3C;
+  color: #3A4856;
   display: flex;
   flex-direction: column;
   gap: 5px;
@@ -1417,8 +1697,9 @@ body.petit-planet-mode {
   z-index: 4;
   display: flex;
   justify-content: center;
-  gap: 10px;
-  padding-bottom: 12px;
+  gap: 7px;
+  padding-bottom: 10px;
+  flex-wrap: wrap;
   pointer-events: none;
 }
 .pp-du-bottom-bar > * {
@@ -1426,27 +1707,31 @@ body.petit-planet-mode {
 }
 .pp-du-ctrl-pill {
   border: 2px solid #FFFFFF;
-  background: rgba(255, 253, 245, 0.94);
+  background: rgba(247, 245, 238, 0.96);
   border-radius: 999px;
-  padding: 8px 16px;
+  padding: 7px 13px;
   font-family: inherit;
-  font-size: 12.5px;
+  font-size: 11.5px;
   font-weight: 900;
-  color: #463A2A;
+  color: #1D3557;
   cursor: pointer;
-  box-shadow: 0 4px 12px rgba(32, 48, 24, 0.14);
+  box-shadow: 0 4px 12px rgba(10, 38, 52, 0.15);
+}
+.pp-du-ctrl-pill.active {
+  background: linear-gradient(135deg, #48CAE4, #0077B6);
+  color: #FFFFFF;
 }
 .pp-du-save-btn {
   border: 2.5px solid #FFFFFF;
-  background: linear-gradient(135deg, #78C248 0%, #4E9A36 100%);
+  background: linear-gradient(135deg, #38A395 0%, #0096C7 100%);
   color: #FFFFFF;
   border-radius: 999px;
-  padding: 9px 26px;
+  padding: 8px 22px;
   font-family: inherit;
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 900;
   cursor: pointer;
-  box-shadow: 0 8px 22px rgba(78, 154, 54, 0.34);
+  box-shadow: 0 8px 22px rgba(0, 150, 199, 0.36);
 }
 
 .hidden {
