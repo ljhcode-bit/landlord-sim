@@ -89,6 +89,7 @@ import {
   tickVisible3DCardCanvases
 } from './petit-glb-loader.js';
 import { createSystemsController, render3DPreviewSlotHtml } from './petit-systems.js';
+import { uiArtIcon, getToolArtName } from './petit-ui-art.js';
 
 const SAVE_KEY = 'aquaria_coral_sanctuary_v19';
 const STARTER_CABIN_POS = { x: -13.2, z: -6.4 };
@@ -1105,7 +1106,7 @@ function showOxygenBarrierWarning() {
   const now = performance.now();
   if (now - barrierWarnCooldown < 2200) return;
   barrierWarnCooldown = now;
-  showToast('⚠️ 산소마스크 없이는 산소 결계 밖(육지/초심해)으로 나갈 수 없습니다! [조건: 세계수 Lv.3 + 임무 1~3 + 포포의뢰 3회 + 도면 4,500 G]');
+  showToast('산소마스크가 있어야 먼 섬이나 깊은 바다로 나들이 갈 수 있어요! (포포의 조개상점을 들러 보세요)');
 }
 
 function deductActionOxygen() {
@@ -1348,17 +1349,16 @@ function warpToExpeditionZone(targetZone, isEmergencyRescue = false) {
   }
 }
 
-// ==================== STEP 2.2: 부족한 재료 위치로 발밑 방향 화살표 & 카메라 즉시 정렬 ====================
 function alignCompassToMissingGoal() {
   const m = getActiveTrackedMission();
   const nav = m?.getNavTarget?.(state);
   if (nav) {
     camRig.targetYaw = Math.atan2(player.pos.x - nav.x, player.pos.z - nav.z);
     lastManualLookAt = performance.now();
-    showToast(`🧭 다음 목표 안내: 【${nav.label}】 방향으로 시선과 발밑 화살표를 정렬했어요!`);
+    showToast(`「${nav.label}」 쪽으로 발밑 화살표가 길을 비춰 주어요!`);
   } else {
     camRig.targetYaw = Math.atan2(player.pos.x, player.pos.z);
-    showToast('🧭 중앙 아쿠아 산호 세계수 방향으로 정렬했어요!');
+    showToast('가운데 산호 세계수 쪽으로 방향을 맞추었어요!');
   }
   updateHUD();
 }
@@ -1376,7 +1376,7 @@ function mountUI(hadSave) {
       <button type="button" class="pp-radial-slot" data-rtool="${t.id}" style="transform:translate(${rx}px, ${ry}px);">
         <span class="pp-rs-key">${t.key}</span>
         <img class="pp-rs-thumb" alt="${t.name}" />
-        <span class="pp-rs-lock">🔒</span>
+        <span class="pp-rs-lock"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="3" fill="#D4A373" stroke="#5C4030" stroke-width="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="#5C4030" stroke-width="2.2" stroke-linecap="round"/></svg></span>
       </button>
     `;
   }).join('');
@@ -1401,19 +1401,19 @@ function mountUI(hadSave) {
       <div id="pp-intro-white-splash">
         <div class="pp-emblem-wrap">
           <div class="pp-compass-ring"></div>
-          <div class="pp-clam-emblem">🌺</div>
+          <div class="pp-clam-emblem">${uiArtIcon('coral_tree', 44)}</div>
         </div>
-        <div style="font-size:18px;font-weight:900;color:#145369;letter-spacing:0.08em;">AQUARIA STUDIO</div>
+        <div style="font-size:18px;font-weight:700;color:#4A3B32;letter-spacing:0.08em;">AQUARIA STUDIO</div>
       </div>
 
       <div class="pp-intro-hero-box">
         <div class="pp-emblem-wrap">
           <div class="pp-compass-ring"></div>
-          <div class="pp-clam-emblem">🐚</div>
+          <div class="pp-clam-emblem">${uiArtIcon('pearl_clam', 46)}</div>
         </div>
-        <div class="pp-intro-badge">💧 BIOLUMINESCENT CORAL KINGDOM &amp; SKY-ISLAND EXPEDITION</div>
+        <div class="pp-intro-badge">${uiArtIcon('sprout_leaf', 15)}<span>따스한 바닷속 산호 마을 이야기</span></div>
         <h1 class="pp-intro-title">아쿠아리아 : 산호 세계수의 숨결</h1>
-        <p class="pp-intro-sub">산소마스크 도면·제작 · 햇살 부유섬 &amp; 초심해 열수 해구 원정 · 4대 전설 유니크 연금술</p>
+        <p class="pp-intro-sub">작은 산호 새싹을 돌보고, 산소마스크를 써서 햇살섬과 깊은 바다로 나들이를 떠나 보세요</p>
 
         <div class="pp-gender-stage-row" id="pp-title-gender-row">
           ${genderCardsHtml}
@@ -1421,177 +1421,176 @@ function mountUI(hadSave) {
 
         <div id="pp-intro-loader-card">
           <div class="pp-intro-load-row">
-            <span id="pp-intro-load-txt">리얼 3D 심해 세계수 &amp; 남/여 캐릭터 에셋 준비 중...</span>
+            <span id="pp-intro-load-txt">바닷속 산호 마을을 정성껏 단장하는 중...</span>
             <span id="pp-intro-load-pct">20%</span>
           </div>
           <div class="pp-intro-bar-bg"><div id="pp-intro-load-fill"></div></div>
         </div>
 
         <div id="pp-intro-btn-row" class="hidden">
-          <button type="button" id="pp-btn-new-game" class="pp-intro-cta new-game">🌱 새 해저 성소 개척하기</button>
-          ${hadSave ? `<button type="button" id="pp-btn-continue-game" class="pp-intro-cta continue-game">▶️ 이어서 하기</button>` : ''}
+          <button type="button" id="pp-btn-new-game" class="pp-intro-cta new-game">${uiArtIcon('sprout_leaf', 20)}<span>새 바다 마을 시작하기</span></button>
+          ${hadSave ? `<button type="button" id="pp-btn-continue-game" class="pp-intro-cta continue-game">${uiArtIcon('pearl_clam', 20)}<span>이어서 하기</span></button>` : ''}
         </div>
       </div>
     </div>
 
-    <!-- 진주 자개 플로팅 HUD -->
+    <!-- 핸드크래프트 다이어리 플로팅 HUD -->
     <div id="pp-hud-root">
       <div class="pp-hud-top-left">
         <div class="pp-stat-row">
-          <div class="pp-stat-pill">💰 <span id="pp-coin-val" class="gold-txt">0</span> G</div>
-          <div class="pp-stat-pill">🌺 Lv.<span id="pp-lv-val">1</span></div>
-          <div class="pp-stat-pill hidden" id="pp-o2-ring-pill" title="실시간 산소 잔량 게이지">💧 O₂ <span id="pp-o2-val">100%</span></div>
-          <button type="button" id="pp-o2-potion-btn" class="hidden" title="산소 리필 포션 즉시 사용 (+55% O₂)">💧 포션 ×<span id="pp-o2-potion-cnt">0</span></button>
-          <div class="pp-stat-pill empty" id="pp-water-gauge-pill" title="소라 물뿌리개 정제 생명수 잔량">💧 <span id="pp-water-val">0/5</span></div>
-          <div class="pp-stat-pill pp-interactive" id="pp-tree-title-pill" style="cursor:pointer;">🌺 <span id="pp-wt-short">빈 산호 제단</span></div>
-          <button type="button" id="pp-btn-dev-toggle" title="전 재료 99개 & 산소마스크 1·2단계 즉시 해금">🛠️ DEV: OFF</button>
+          <div class="pp-stat-pill">${uiArtIcon('pearl_coin', 17)}<span id="pp-coin-val" class="gold-txt">0</span> G</div>
+          <div class="pp-stat-pill">${uiArtIcon('coral_tree', 17)}<span>Lv.</span><span id="pp-lv-val">1</span></div>
+          <div class="pp-stat-pill hidden" id="pp-o2-ring-pill" title="바닷속 숨결 잔량">${uiArtIcon('oxygen_mask', 17)}<span>숨결</span> <span id="pp-o2-val">100%</span></div>
+          <button type="button" id="pp-o2-potion-btn" class="hidden" title="숨결 방울 물약 마시기">${uiArtIcon('life_water', 15)}<span>물약 ×</span><span id="pp-o2-potion-cnt">0</span></button>
+          <div class="pp-stat-pill empty" id="pp-water-gauge-pill" title="소라 물뿌리개 남은 생명수">${uiArtIcon('shell_can', 17)}<span id="pp-water-val">0/5</span></div>
+          <div class="pp-stat-pill pp-interactive" id="pp-tree-title-pill" style="cursor:pointer;">${uiArtIcon('sprout_leaf', 17)}<span id="pp-wt-short">잠든 산호터</span></div>
+          <button type="button" id="pp-btn-dev-toggle" title="체험 모드 켜기/끄기">${uiArtIcon('wood_gear', 15)}<span>체험 OFF</span></button>
         </div>
 
-        <!-- STEP 2.2: 마일스톤 단계별 체크리스트(① · ② · ③) & 진행률(%) -->
-        <div id="pp-mission-tracker" class="pp-mission-guide pp-interactive" title="클릭 시 부족한 재료 방향으로 안내 (J: 전체 노트)">
-          <div class="pp-mission-pin-bar">
-            <span class="pp-mission-note-chip">🧭</span>
-            <span style="font-size:11px;font-weight:900;color:#E0FBFC;" id="pp-zone-chip-lbl">심해 성소 · 아쿠아리아</span>
-            <span style="font-size:11px;font-weight:900;color:#F4D35E;" id="pp-mission-pct-lbl">0%</span>
-          </div>
-          <div class="pp-mission-prog-wrap">
-            <div class="pp-mission-prog-fill" id="pp-mission-prog-fill" style="width:0%;"></div>
-          </div>
-          <div class="pp-mission-float-lines">
-            <span id="pp-mission-txt">해수 여과 &amp; 진주 산호 새싹 깨우기</span>
-            <div class="pp-mission-sub-checklist" id="pp-mission-sub-list"></div>
-            <span class="pp-mission-sub-hint"><span class="pp-mission-j-key">J</span> 전체 마일스톤 &amp; ⭐ 스타 오더 열기 · 클릭 시 방향 안내</span>
+        <!-- 좌상단 미니 『해저 여행 수첩』 스탬프 카드 -->
+        <div id="pp-mission-tracker" class="pp-mission-guide pp-interactive" title="해저 여행 수첩 열기">
+          <div class="pp-hud-diary-card">
+            <span class="pp-washi-tape mini"></span>
+            <div class="pp-hud-diary-head">
+              <span class="pp-hud-diary-badge">${uiArtIcon('pearl_clam', 16)}<span id="pp-zone-chip-lbl">아쿠아리아 마을</span></span>
+              <button type="button" id="pp-hud-findway-btn" class="pp-hud-findway-btn">${uiArtIcon('aqua_compass', 15)}<span>길 찾기</span></button>
+            </div>
+            <div class="pp-hud-diary-title" id="pp-mission-txt">잠든 산호 새싹 깨우기</div>
+            <div class="pp-mission-prog-wrap">
+              <div class="pp-mission-prog-fill" id="pp-mission-prog-fill" style="width:0%;"></div>
+            </div>
+            <div class="pp-hud-mini-stamps" id="pp-mission-sub-list"></div>
           </div>
         </div>
       </div>
 
-      <!-- 우상단 메달리온 -->
+      <!-- 우상단 커스텀 일러스트 메달리온 -->
       <div class="pp-hud-top-right">
-        <button type="button" id="pp-top-shop" class="pp-top-icon-btn pastel-peach" title="포포의 대합조개 마켓 & 산소마스크 도면 (P)">
-          <div class="pp-top-medallion"><span class="kcap">P</span><span class="ico">🐚</span></div>
-          <span class="lbl">포포 마켓</span>
+        <button type="button" id="pp-top-shop" class="pp-top-icon-btn pastel-peach" title="포포의 조개상점 (P)">
+          <div class="pp-top-medallion"><span class="kcap">P</span><span class="ico">${uiArtIcon('popo_otter', 26)}</span></div>
+          <span class="lbl">조개상점</span>
         </button>
-        <button type="button" id="pp-top-alchemy" class="pp-top-icon-btn pastel-sky" title="전설 유니크 연금술 공방 (K)">
-          <div class="pp-top-medallion"><span class="kcap">K</span><span class="ico">🤿</span></div>
-          <span class="lbl">유니크 공방</span>
+        <button type="button" id="pp-top-alchemy" class="pp-top-icon-btn pastel-sky" title="진주 보석 공방 (K)">
+          <div class="pp-top-medallion"><span class="kcap">K</span><span class="ico">${uiArtIcon('alchemy_pot', 25)}</span></div>
+          <span class="lbl">보석공방</span>
         </button>
-        <button type="button" id="pp-top-bgm" class="pp-top-icon-btn pastel-mint" title="수중 하프·칼림바 리버브 BGM (M)">
-          <div class="pp-top-medallion"><span class="kcap">M</span><span class="ico" id="pp-bgm-ico">🎵</span></div>
-          <span class="lbl" id="pp-bgm-lbl">수중 BGM</span>
+        <button type="button" id="pp-top-bgm" class="pp-top-icon-btn pastel-mint" title="바닷속 멜로디 (M)">
+          <div class="pp-top-medallion"><span class="kcap">M</span><span class="ico" id="pp-bgm-ico">${uiArtIcon('music_note', 24)}</span></div>
+          <span class="lbl" id="pp-bgm-lbl">멜로디</span>
         </button>
-        <button type="button" id="pp-top-neighbors" class="pp-top-icon-btn pastel-sky" title="이웃 심해 왕국 방문">
-          <div class="pp-top-medallion"><span class="ico">🌐</span></div>
-          <span class="lbl">이웃 왕국</span>
+        <button type="button" id="pp-top-neighbors" class="pp-top-icon-btn pastel-sky" title="이웃 산호섬 나들이">
+          <div class="pp-top-medallion"><span class="ico">${uiArtIcon('island_globe', 25)}</span></div>
+          <span class="lbl">이웃섬</span>
         </button>
-        <button type="button" id="pp-top-gallery" class="pp-top-icon-btn" title="3D 심해·부유섬 도감 (L)">
-          <div class="pp-top-medallion"><span class="kcap">L</span><span class="ico">📖</span></div>
-          <span class="lbl">3D 도감</span>
+        <button type="button" id="pp-top-gallery" class="pp-top-icon-btn" title="바다 그림도감 (L)">
+          <div class="pp-top-medallion"><span class="kcap">L</span><span class="ico">${uiArtIcon('book_pedia', 24)}</span></div>
+          <span class="lbl">그림도감</span>
         </button>
-        <button type="button" id="pp-top-bag" class="pp-top-icon-btn pastel-peach" title="진주 가방 (B)">
-          <div class="pp-top-medallion"><span class="kcap">B</span><span class="ico">🎒</span></div>
-          <span class="lbl" id="pp-bag-count-lbl">가방</span>
+        <button type="button" id="pp-top-bag" class="pp-top-icon-btn pastel-peach" title="해저 배낭 (B)">
+          <div class="pp-top-medallion"><span class="kcap">B</span><span class="ico">${uiArtIcon('backpack', 25)}</span></div>
+          <span class="lbl" id="pp-bag-count-lbl">배낭</span>
         </button>
-        <button type="button" id="pp-top-settings" class="pp-top-icon-btn" title="캐릭터 남/여 전환 & 초기화">
-          <div class="pp-top-medallion"><span class="ico">⚙️</span></div>
+        <button type="button" id="pp-top-settings" class="pp-top-icon-btn" title="수첩 설정">
+          <div class="pp-top-medallion"><span class="ico">${uiArtIcon('wood_gear', 24)}</span></div>
           <span class="lbl">설정</span>
         </button>
       </div>
 
-      <div id="pp-head-o2-badge" class="hidden">💧 O₂ 100%</div>
+      <div id="pp-head-o2-badge" class="hidden">숨결 100%</div>
 
       <!-- 좌측 세로 1-2-3 농사 스텝 바 -->
       <div id="pp-farm-step-bar" class="hidden">
-        <button type="button" class="pp-farm-step-node" data-farm-step="shovel" title="1단계: 조개 모종삽 경작">
+        <button type="button" class="pp-farm-step-node" data-farm-step="shovel" title="조개 모종삽">
           <span class="step-num">1</span>
           <img id="pp-fstep-img-shovel" alt="조개삽" />
         </button>
-        <button type="button" class="pp-farm-step-node" data-farm-step="seed_bag" title="2단계: 진주 해초 씨앗 파종">
+        <button type="button" class="pp-farm-step-node" data-farm-step="seed_bag" title="씨앗 주머니">
           <span class="step-num">2</span>
           <img id="pp-fstep-img-seed" alt="씨앗" />
         </button>
-        <button type="button" class="pp-farm-step-node" data-farm-step="watering" title="3단계: 소라 물뿌리개 관수">
+        <button type="button" class="pp-farm-step-node" data-farm-step="watering" title="소라 물뿌리개">
           <span class="step-num">3</span>
           <img id="pp-fstep-img-water" alt="물뿌리개" />
         </button>
       </div>
 
-      <button type="button" id="pp-tree-shake-pill" class="hidden">🌺 산호 나무 흔들기</button>
+      <button type="button" id="pp-tree-shake-pill" class="hidden">${uiArtIcon('coral_tree', 18)}<span>산호 나무 흔들기</span></button>
 
-      <!-- STEP 2.3: 어종 등급별 반항 패턴(Pull-back Tension) 해류 낚시 HUD -->
+      <!-- 해류 낚시 HUD -->
       <div id="pp-fish-tension-hud" class="hidden">
-        <div class="pp-fish-gold-banner" id="pp-fish-grade-banner">잘하셨어요! 꾹 길게 눌러서 심해어를 낚아 올려 보세요!</div>
-        <div class="pp-fish-surge-badge calm" id="pp-fish-surge-badge">✨ 잔잔한 해류 타이밍! 지금 길게 당기세요!</div>
+        <div class="pp-fish-gold-banner" id="pp-fish-grade-banner">꾹 길게 눌러 물고기를 낚아 올려 보세요!</div>
+        <div class="pp-fish-surge-badge calm" id="pp-fish-surge-badge">잔잔한 물결! 지금 부드럽게 당기세요!</div>
         <button type="button" class="pp-fish-tension-ring" id="pp-fish-reel-btn">
           <div class="pp-fish-tension-fill" id="pp-fish-tension-fill"></div>
-          <span class="pp-fish-tension-txt" id="pp-fish-tension-pct">💧 24%</span>
+          <span class="pp-fish-tension-txt" id="pp-fish-tension-pct">24%</span>
         </button>
       </div>
 
       <div id="pp-neighbor-visit-banner" class="hidden">
-        <span id="pp-nv-label">🌺 이웃 심해 왕국 방문 중</span>
-        <button type="button" id="pp-btn-cheer-village" class="pp-btn pp-btn-butter" style="padding:4px 11px;font-size:11.5px;">💛 응원하기</button>
-        <button type="button" id="pp-btn-return-home" class="pp-btn pp-btn-sage" style="padding:4px 11px;font-size:11.5px;">🌺 내 아쿠아리아 복귀</button>
+        <span id="pp-nv-label">이웃 산호섬 나들이 중</span>
+        <button type="button" id="pp-btn-cheer-village" class="pp-btn pp-btn-butter" style="padding:4px 11px;font-size:11.5px;">${uiArtIcon('love_letter', 15)}<span>인사 남기기</span></button>
+        <button type="button" id="pp-btn-return-home" class="pp-btn pp-btn-sage" style="padding:4px 11px;font-size:11.5px;">${uiArtIcon('pearl_clam', 15)}<span>우리 마을로</span></button>
       </div>
 
       <div id="pp-coco-dialog" class="hidden">
-        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
-          <span id="pp-npc-dialog-badge" style="background:linear-gradient(135deg,#90F1EF,#F4D35E);color:#143642;font-size:11.5px;font-weight:900;padding:3px 12px;border-radius:999px;">🌺 초롱아귀 정령 가이드 · 코코 (Coco)</span>
-          <span style="font-size:11px;font-weight:800;color:#0077B6;">발밑 황금 화살표가 길을 안내해요</span>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;gap:8px;">
+          <span id="pp-npc-dialog-badge" class="pp-coco-name-pill">${uiArtIcon('coco_angler', 18)}<span>초롱아귀 길잡이 코코</span></span>
+          <span style="font-size:11.5px;font-weight:700;color:#7A5C43;">발밑 화살표가 다정히 길을 알려주어요</span>
         </div>
-        <p id="pp-npc-dialog-line" style="margin:0 0 10px;font-size:13px;line-height:1.58;font-weight:700;color:#1D3557;"></p>
+        <p id="pp-npc-dialog-line" style="margin:0 0 10px;font-size:13.5px;line-height:1.62;font-weight:700;color:#4A3B32;"></p>
         <div style="display:flex;justify-content:flex-end;">
-          <button type="button" id="pp-coco-start-btn" class="pp-btn pp-btn-sage" style="padding:7px 18px;font-size:12.5px;">💧 심해 탐험 계속하기</button>
+          <button type="button" id="pp-coco-start-btn" class="pp-btn pp-btn-sage" style="padding:7px 18px;font-size:13px;">${uiArtIcon('sprout_leaf', 17)}<span>산책 시작하기</span></button>
         </div>
       </div>
 
-      <div id="pp-quest-beacon-tag" class="hidden">▼ 15m · 목표</div>
+      <div id="pp-quest-beacon-tag" class="hidden">▼ 15m</div>
 
       <div id="pp-target-marker" class="hidden">
         <div class="pp-tm-ring"><div class="pp-tm-dot"></div></div>
-        <div id="pp-interact-prompt">상호작용</div>
+        <div id="pp-interact-prompt">살펴보기</div>
       </div>
 
       <div id="pp-crop-float-card" class="hidden">
-        <div id="pp-crop-float-main">⏱ 1일 | <span class="mint-hl">진주 해초 모종</span> · · · · · 수확: 1/1</div>
+        <div id="pp-crop-float-main">하루 | <span class="mint-hl">진주 해초 모종</span></div>
       </div>
 
       <div id="pp-photo-mode-bar" class="hidden">
-        <span style="font-size:12.5px;font-weight:900;color:#0077B6;">📷 포토 줌</span>
-        <button type="button" id="pp-photo-zoom-out" class="pp-photo-preset-btn" title="축소">🔍 -</button>
-        <input type="range" id="pp-photo-zoom-slider" min="0" max="100" value="58" aria-label="포토 줌 슬라이더" />
-        <button type="button" id="pp-photo-zoom-in" class="pp-photo-preset-btn" title="확대">+</button>
-        <span id="pp-photo-zoom-lbl" style="font-size:12px;font-weight:900;color:#B47618;min-width:34px;">2.2x</span>
-        <button type="button" class="pp-photo-preset-btn" data-photo-preset="10">1x 광각</button>
-        <button type="button" class="pp-photo-preset-btn active" data-photo-preset="58">2x 표준</button>
-        <button type="button" class="pp-photo-preset-btn" data-photo-preset="96">3x 클로즈업</button>
-        <button type="button" id="pp-photo-exit-btn" class="pp-btn pp-btn-sage" style="border-radius:999px;padding:5px 13px;font-size:11.5px;">✕ 닫기</button>
+        <span style="font-size:12.5px;font-weight:700;color:#4A3B32;display:inline-flex;align-items:center;gap:4px;">${uiArtIcon('camera_snap', 18)}<span>사진기</span></span>
+        <button type="button" id="pp-photo-zoom-out" class="pp-photo-preset-btn" title="멀리">-</button>
+        <input type="range" id="pp-photo-zoom-slider" min="0" max="100" value="58" aria-label="사진 줌 슬라이더" />
+        <button type="button" id="pp-photo-zoom-in" class="pp-photo-preset-btn" title="가까이">+</button>
+        <span id="pp-photo-zoom-lbl" style="font-size:12px;font-weight:700;color:#7A5C43;min-width:34px;">2.2x</span>
+        <button type="button" class="pp-photo-preset-btn" data-photo-preset="10">넓게</button>
+        <button type="button" class="pp-photo-preset-btn active" data-photo-preset="58">기본</button>
+        <button type="button" class="pp-photo-preset-btn" data-photo-preset="96">가까이</button>
+        <button type="button" id="pp-photo-exit-btn" class="pp-wood-close-btn" title="사진기 접기">${uiArtIcon('wood_close_btn', 32)}</button>
       </div>
 
       <div id="pp-wish-quick-bar" class="hidden">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
-          <strong id="pp-wq-title" style="font-size:13px;color:#0077B6;">🌺 빈 산호 제단</strong>
-          <span id="pp-wq-exp" style="font-size:11.5px;font-weight:800;color:#28857A;">💧 생명수 0/5</span>
+          <strong id="pp-wq-title" style="font-size:13.5px;color:#4A3B32;">잠든 산호터</strong>
+          <span id="pp-wq-exp" style="font-size:11.5px;font-weight:700;color:#7A5C43;">생명수 0/5</span>
         </div>
         <div style="display:flex;gap:7px;flex-wrap:wrap;">
-          <button type="button" id="pp-wq-water-btn" class="pp-btn pp-btn-sage" style="padding:5px 12px;font-size:12px;">🌺 산호 씨앗 심기 / 💧 정제 생명수 급수</button>
-          <button type="button" id="pp-wq-dna-btn" class="pp-btn pp-btn-butter" style="padding:5px 12px;font-size:12px;">🧪 복합 재료 투입</button>
+          <button type="button" id="pp-wq-water-btn" class="pp-btn pp-btn-sage" style="padding:5px 12px;font-size:12px;">${uiArtIcon('shell_can', 16)}<span>씨앗 심기 · 물주기</span></button>
+          <button type="button" id="pp-wq-dna-btn" class="pp-btn pp-btn-butter" style="padding:5px 12px;font-size:12px;">${uiArtIcon('pearl_clam', 16)}<span>세계수 선물 주기</span></button>
         </div>
       </div>
 
       <div id="pp-build-infuse-bar" class="hidden">
         <div style="display:flex;justify-content:space-between;align-items:center;">
-          <strong id="pp-bi-title" style="font-size:12.5px;color:#1D3557;">🐚 소라 산호 아틀리에</strong>
-          <span id="pp-bi-edition" style="font-size:11px;font-weight:800;color:#0077B6;">기본 소라 하우스</span>
+          <strong id="pp-bi-title" style="font-size:12.5px;color:#4A3B32;">아담한 소라집</strong>
+          <span id="pp-bi-edition" style="font-size:11px;font-weight:700;color:#7A5C43;">포근한 첫 집</span>
         </div>
-        <div style="height:8px;background:#E2DBD0;border-radius:999px;overflow:hidden;">
-          <div id="pp-bi-fill" style="width:0%;height:100%;background:linear-gradient(90deg,#38A395,#48CAE4,#F4D35E);"></div>
+        <div style="height:8px;background:#E6DCCB;border-radius:999px;overflow:hidden;">
+          <div id="pp-bi-fill" style="width:0%;height:100%;background:linear-gradient(90deg,#F4A261,#E9C46A,#52B788);"></div>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          <button type="button" id="pp-bi-hammer-btn" class="pp-btn pp-btn-butter" style="padding:4px 10px;font-size:11.5px;">🔨 증축 (+25%)</button>
-          <button type="button" id="pp-bi-enter-btn" class="pp-btn pp-btn-sage" style="padding:4px 10px;font-size:11.5px;">🚪 실내 입장</button>
-          <button type="button" class="pp-btn" data-quick-infuse="star_crystal" style="padding:4px 8px;font-size:11px;background:#EBF8FE;">🔮 크리스탈 소라채</button>
-          <button type="button" class="pp-btn" data-quick-infuse="sun_amber" style="padding:4px 8px;font-size:11px;background:#FCF8E6;">☀️ 황금 아틀리에</button>
-          <button type="button" class="pp-btn" data-quick-infuse="crystal_palace_core" style="padding:4px 8px;font-size:11px;background:#E6FFFA;">🏰 2층 해저 궁전</button>
+          <button type="button" id="pp-bi-hammer-btn" class="pp-btn pp-btn-butter" style="padding:4px 10px;font-size:11.5px;">${uiArtIcon('deco_hammer', 15)}<span>집 다듬기 (+25%)</span></button>
+          <button type="button" id="pp-bi-enter-btn" class="pp-btn pp-btn-sage" style="padding:4px 10px;font-size:11.5px;">${uiArtIcon('pearl_clam', 15)}<span>집 안으로</span></button>
+          <button type="button" class="pp-btn" data-quick-infuse="star_crystal" style="padding:4px 8px;font-size:11px;">별빛 별채</button>
+          <button type="button" class="pp-btn" data-quick-infuse="sun_amber" style="padding:4px 8px;font-size:11px;">햇살 별채</button>
+          <button type="button" class="pp-btn" data-quick-infuse="crystal_palace_core" style="padding:4px 8px;font-size:11px;">2층 유리 궁전</button>
         </div>
       </div>
 
@@ -1600,22 +1599,22 @@ function mountUI(hadSave) {
       </div>
 
       <div id="pp-play-bottom-bar" class="pp-hud-bottom-left">
-        <button type="button" id="pp-btn-snap" class="pp-mini-pill-btn" title="포토 줌 카메라 (C)">📷 포토</button>
-        <button type="button" id="pp-btn-compass" class="pp-mini-pill-btn" title="목표 방향 정렬 & 조감도(T)">🧭 나침반 · 조감도(T)</button>
-        <button type="button" id="pp-btn-zone-toggle" class="pp-mini-pill-btn hidden">🌺 아쿠아리아로 복귀</button>
+        <button type="button" id="pp-btn-snap" class="pp-mini-pill-btn" title="사진 찍기 (C)">${uiArtIcon('camera_snap', 17)}<span>사진기</span></button>
+        <button type="button" id="pp-btn-compass" class="pp-mini-pill-btn" title="길 찾기 & 넓은 시선 (T)">${uiArtIcon('aqua_compass', 17)}<span>길 찾기</span></button>
+        <button type="button" id="pp-btn-zone-toggle" class="pp-mini-pill-btn hidden">${uiArtIcon('pearl_clam', 17)}<span>마을로 돌아가기</span></button>
       </div>
 
       <div id="pp-right-cluster" class="pp-hud-bottom-right">
         <div style="display:flex;gap:6px;align-items:center;margin-right:2px;">
-          <button type="button" id="pp-btn-mini-wardrobe" class="pp-mini-pill-btn">🌊 수중 코디</button>
-          <button type="button" id="pp-btn-decorate-open" class="pp-mini-pill-btn">🔨 꾸미기</button>
+          <button type="button" id="pp-btn-mini-wardrobe" class="pp-mini-pill-btn">${uiArtIcon('wardrobe_dress', 17)}<span>옷장</span></button>
+          <button type="button" id="pp-btn-decorate-open" class="pp-mini-pill-btn">${uiArtIcon('deco_hammer', 17)}<span>꾸미기</span></button>
         </div>
-        <button type="button" id="pp-btn-radial-toggle" class="pp-tool-ring-btn" title="8방향 도구 링 (Tab)">
+        <button type="button" id="pp-btn-radial-toggle" class="pp-tool-ring-btn" title="도구 주머니 (Tab)">
           <span class="tab-badge">Tab</span>
           <img id="pp-slot-tool-thumb" alt="도구" />
-          <span class="lbl">도구링</span>
+          <span class="lbl">도구함</span>
         </button>
-        <button type="button" id="pp-main-action-btn" title="스마트 액션 (E)">
+        <button type="button" id="pp-main-action-btn" title="행동하기 (E)">
           <img id="pp-main-action-thumb" alt="액션" />
           <span id="pp-main-action-label">맨손</span>
         </button>
@@ -1625,9 +1624,9 @@ function mountUI(hadSave) {
         <div class="pp-bd-header">
           <div class="pp-bd-tabs" id="pp-bd-tabs"></div>
           <div style="display:flex;gap:6px;align-items:center;">
-            <button type="button" id="pp-bd-rot-btn" class="pp-btn" style="padding:4px 9px;font-size:11px;">🔄 90° 회전(R)</button>
-            <button type="button" id="pp-bd-expand-btn" class="pp-btn" style="padding:4px 9px;font-size:11px;">🏰 궁전 확장</button>
-            <button type="button" id="pp-bd-close-btn" class="pp-btn pp-btn-sage" style="padding:4px 12px;font-size:11.5px;">✔ 완료</button>
+            <button type="button" id="pp-bd-rot-btn" class="pp-btn" style="padding:4px 10px;font-size:11.5px;">돌리기(R)</button>
+            <button type="button" id="pp-bd-expand-btn" class="pp-btn pp-btn-butter" style="padding:4px 10px;font-size:11.5px;">${uiArtIcon('pearl_clam', 15)}<span>집 넓히기</span></button>
+            <button type="button" id="pp-bd-close-btn" class="pp-wood-close-btn" title="꾸미기 마침">${uiArtIcon('wood_close_btn', 32)}</button>
           </div>
         </div>
         <div id="pp-bd-subbar" style="margin-bottom:4px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;"></div>
@@ -1637,32 +1636,32 @@ function mountUI(hadSave) {
 
     <div id="pp-radial-wheel-overlay">
       <div class="pp-radial-ring">${radialSlotsHtml}</div>
-      <div id="pp-radial-center-pill">✋ 맨손</div>
+      <div id="pp-radial-center-pill">맨손</div>
     </div>
 
     <div id="pp-tool-unlock-modal" class="hidden">
       <div class="pp-godray-wheel"></div>
-      <div class="pp-unlock-badge-top" id="pp-unlock-top-badge">✨ NEW GEAR UNLOCKED</div>
+      <div class="pp-unlock-badge-top" id="pp-unlock-top-badge">반가운 새 선물!</div>
       <canvas id="pp-tool-unlock-canvas" width="440" height="300"></canvas>
-      <div id="pp-unlock-title">✨ NEW GEAR UNLOCKED : 아쿠아 브리더 산소마스크</div>
-      <button type="button" id="pp-btn-unlock-confirm">🤿 즉시 착용하기</button>
+      <div id="pp-unlock-title">방울 산소마스크 완성!</div>
+      <button type="button" id="pp-btn-unlock-confirm">기쁘게 받아들기</button>
     </div>
 
     <div id="pp-modal-subapp" class="pp-modal-backdrop hidden">
-      <div class="pp-modal-panel">
+      <div class="pp-modal-panel pp-stitched-diary">
         <div class="pp-modal-head">
-          <span id="pp-subapp-title">공방</span>
-          <button type="button" class="pp-btn" data-close-modal="pp-modal-subapp">✕ 닫기</button>
+          <span id="pp-subapp-title">해저 여행 수첩</span>
+          <button type="button" class="pp-wood-close-btn" data-close-modal="pp-modal-subapp" aria-label="수첩 닫기">${uiArtIcon('wood_close_btn', 36)}</button>
         </div>
         <div id="pp-subapp-body" class="pp-modal-body"></div>
       </div>
     </div>
 
     <div id="pp-modal-expand" class="pp-modal-backdrop hidden">
-      <div class="pp-modal-panel">
+      <div class="pp-modal-panel pp-stitched-diary">
         <div class="pp-modal-head">
-          <span>🏰 소라 하우스 &amp; 2층 크리스탈 궁전 공간 확장</span>
-          <button type="button" class="pp-btn" data-close-modal="pp-modal-expand">✕ 닫기</button>
+          <span class="pp-modal-head-title-wrap">${uiArtIcon('pearl_clam', 24)}<span>소라집 넓히기</span></span>
+          <button type="button" class="pp-wood-close-btn" data-close-modal="pp-modal-expand" aria-label="창 닫기">${uiArtIcon('wood_close_btn', 36)}</button>
         </div>
         <div id="pp-expand-body" class="pp-modal-body"></div>
       </div>
@@ -1673,31 +1672,31 @@ function mountUI(hadSave) {
       <div class="pp-du-top-wrap">
         <div id="pp-du-cat-bar"></div>
       </div>
-      <div class="pp-du-left-panel">
+      <div class="pp-du-left-panel pp-stitched-mini">
         <div style="display:flex;justify-content:space-between;align-items:center;">
-          <strong id="pp-du-cat-title" style="font-size:13px;color:#1D3557;">🌊 심해 한벌옷</strong>
-          <span style="font-size:10.5px;color:#0077B6;">360° 회전</span>
+          <strong id="pp-du-cat-title" style="font-size:13.5px;color:#4A3B32;display:inline-flex;align-items:center;gap:5px;">한벌옷</strong>
+          <span style="font-size:10.5px;color:#7A5C43;">돌려보기</span>
         </div>
         <div id="pp-du-thumb-grid" class="pp-du-thumb-grid"></div>
       </div>
-      <div class="pp-du-right-panel">
-        <div style="font-size:12.5px;font-weight:900;">🎨 아쿠아 투톤 염색</div>
+      <div class="pp-du-right-panel pp-stitched-mini">
+        <div style="font-size:13px;font-weight:700;color:#4A3B32;">고운 물빛 물들이기</div>
         <div class="pp-du-dye-tabs">
-          <button type="button" id="pp-du-tab-c1" class="pp-du-dye-tab active"><span id="pp-du-dot-c1" class="pp-du-dye-dot"></span>🎨 1 메인</button>
-          <button type="button" id="pp-du-tab-c2" class="pp-du-dye-tab"><span id="pp-du-dot-c2" class="pp-du-dye-dot"></span>🎨 2 포인트</button>
+          <button type="button" id="pp-du-tab-c1" class="pp-du-dye-tab active"><span id="pp-du-dot-c1" class="pp-du-dye-dot"></span>바탕빛</button>
+          <button type="button" id="pp-du-tab-c2" class="pp-du-dye-tab"><span id="pp-du-dot-c2" class="pp-du-dye-dot"></span>끝물빛</button>
         </div>
         <div id="pp-du-swatch-grid" class="pp-du-swatch-grid"></div>
         <div class="pp-du-ombre-preview">
-          <span>투톤 해류 그라데이션</span>
+          <span>어우러진 물빛</span>
           <div id="pp-du-ombre-bar" class="pp-du-ombre-bar"></div>
         </div>
       </div>
       <div class="pp-du-bottom-bar">
-        <button type="button" id="pp-du-btn-gender" class="pp-du-ctrl-pill">🌊 남 / 🌺 여 전환</button>
-        <button type="button" id="pp-du-btn-mask" class="pp-du-ctrl-pill active">🤿 산소마스크 착용 ON</button>
-        <button type="button" id="pp-du-btn-sprint" class="pp-du-ctrl-pill">🏃 해류 질주 물리 확인</button>
-        <button type="button" id="pp-du-btn-current" class="pp-du-ctrl-pill active">🌊 수중 해류 ON</button>
-        <button type="button" id="pp-du-btn-done" class="pp-du-save-btn">✨ 피팅 적용 &amp; 복귀</button>
+        <button type="button" id="pp-du-btn-gender" class="pp-du-ctrl-pill">카이 / 마린 바꾸기</button>
+        <button type="button" id="pp-du-btn-mask" class="pp-du-ctrl-pill active">산소마스크 써보기</button>
+        <button type="button" id="pp-du-btn-sprint" class="pp-du-ctrl-pill">헤엄 걸음 보기</button>
+        <button type="button" id="pp-du-btn-current" class="pp-du-ctrl-pill active">살랑 물결 켜짐</button>
+        <button type="button" id="pp-du-btn-done" class="pp-du-save-btn">이대로 갈아입기</button>
       </div>
     </div>
 
@@ -2771,7 +2770,7 @@ function checkAndTriggerQuestUnlocks() {
 function advanceCottageConstruction() {
   if (state.visitingVillageId) return;
   if (!isToolUnlocked('hammer')) {
-    showToast('🔒 소라 하우스 증축은 [임무 3] 완료 시 해금되는 🔨 작업 망치로 진행할 수 있어요!');
+    showToast('소라집 다듬기는 첫 해초 텃밭 이야기를 마치고 받는 꾸미기 망치로 할 수 있어요!');
     return;
   }
   if (state.cottageBuild.upgraded) {
@@ -2779,7 +2778,7 @@ function advanceCottageConstruction() {
     return;
   }
   if (!state.devMode && (state.inventory.crafted_plank || 0) < 2) {
-    showToast('⚒️ 각 증축 단계마다 [발광 산호 각목 2개]가 필요해요! (작업대에서 제재)');
+    showToast('집을 다듬으려면 산호 나무판 두 개가 필요해요! (조개 목공 작업대)');
     return;
   }
   selectQuickTool('hammer', true);
@@ -2952,13 +2951,13 @@ function harvestTreeEntity(tree, forceShakeOnly = false) {
 
   systems.addInv('wood', 2);
   state.gatherStats.trees = (state.gatherStats.trees || 0) + 1;
-  systems.grantNatureExp(18, '🪓 해초 거목 벌목! 🌳 원목 +2 획득 (작업대에서 산호 각목으로 제재하세요!)');
+  systems.grantNatureExp(18, '해초 통나무 두 개를 얻었어요! 조개 목공 작업대에서 산호 나무판으로 다듬어 보세요.');
   checkAndTriggerQuestUnlocks();
 }
 
 function startHoldTensionFishing(fishTargetMesh) {
   if (!isToolUnlocked('rod')) {
-    showToast('🔒 심해 해류 낚시는 [임무 2] 완료 시 해금되는 🎣 심해 낚싯대가 필요해요!');
+    showToast('바다 낚시는 초롱 산호 묘목이 자라면 선물로 받는 바다 낚싯대가 필요해요!');
     return;
   }
   closeAllExclusiveDrawers();
@@ -3096,7 +3095,7 @@ function collectResourceNode(node, idx) {
     const isExpeditionRare = skyRares.includes(oreId) || abyssRares.includes(oreId);
 
     if (!isExpeditionRare && !isToolUnlocked('pickaxe')) {
-      showToast('🔒 산호 절벽 원석 채광은 [임무 3] 완료 시 해금되는 ⛏️ 진주 곡괭이가 필요해요!');
+      showToast('보석 바위는 첫 해초 텃밭 이야기를 마치고 받는 진주 곡괭이로 캘 수 있어요!');
       return;
     }
 
@@ -3318,7 +3317,7 @@ function handleContextInteraction(explicitTarget = null) {
 
     if (plot.tilled === false) {
       if (!isToolUnlocked('shovel')) {
-        showToast('🔒 해저 쿠션 밭 경작은 [임무 2] 완료 시 해금되는 🚜 조개 모종삽이 필요해요!');
+        showToast('텃밭 일구기는 초롱 산호 묘목이 자라면 선물로 받는 조개 모종삽이 필요해요!');
         return;
       }
       selectQuickTool('shovel', true);
@@ -3408,7 +3407,7 @@ function toggleBuilderMode(forceVal) {
   }
   const next = typeof forceVal === 'boolean' ? forceVal : !state.decorateMode;
   if (next && !isToolUnlocked('hammer')) {
-    showToast('🔒 [🔨 꾸미기]는 [임무 3] 클리어 시 해금됩니다! (상단 🛠️ DEV: ON 으로 즉시 체험 가능)');
+    showToast('마을 꾸미기는 첫 해초 텃밭 이야기를 마치면 열려요! (상단 체험 버튼으로도 구경할 수 있어요)');
     return;
   }
   if (next) closeAllExclusiveDrawers('builder');
@@ -3881,7 +3880,7 @@ function syncRadialWheelUI(toolId) {
   if (f3) f3.src = getTool3DThumb('watering');
 
   const pill = document.getElementById('pp-radial-center-pill');
-  if (pill) pill.textContent = `${tool.icon} ${tool.name} · ${tool.sub}`;
+  if (pill) pill.innerHTML = `${uiArtIcon(getToolArtName(tool.id), 18)}<span>${tool.name} · ${tool.sub}</span>`;
 
   const activeUrl = getTool3DThumb(tool.id);
   const mainThumb = document.getElementById('pp-main-action-thumb');
@@ -3923,10 +3922,10 @@ function updateHUD() {
   }
 
   const zoneMap = {
-    planet: '🌺 심해 성소 · 아쿠아리아',
-    sky_island: '🏝️ 수면 위 · 햇살 부유섬',
-    abyss_trench: '🌋 초심해 · 심연의 열수 해구',
-    indoor: '🏰 소라 산호 아틀리에 실내'
+    planet: '해저 여행 수첩',
+    sky_island: '햇살섬 나들이',
+    abyss_trench: '깊은 바다 탐험',
+    indoor: '포근한 소라집'
   };
   setTxt('pp-zone-chip-lbl', zoneMap[state.currentZone] || zoneMap.planet);
 
@@ -3940,7 +3939,7 @@ function updateHUD() {
 
   const devBtn = document.getElementById('pp-btn-dev-toggle');
   if (devBtn) {
-    devBtn.textContent = state.devMode ? '🛠️ DEV: ON' : '🛠️ DEV: OFF';
+    devBtn.innerHTML = `${uiArtIcon('wood_gear', 15)}<span>${state.devMode ? '체험 ON' : '체험 OFF'}</span>`;
     devBtn.classList.toggle('dev-on', Boolean(state.devMode));
   }
 
@@ -3948,39 +3947,44 @@ function updateHUD() {
   if (bgmBtn) {
     const on = ambientAudio.isEnabled();
     bgmBtn.classList.toggle('bgm-off', !on);
-    setTxt('pp-bgm-ico', on ? '🎵' : '🔇');
-    setTxt('pp-bgm-lbl', on ? '수중 BGM' : 'BGM 꺼짐');
+    const icoEl = document.getElementById('pp-bgm-ico');
+    if (icoEl) icoEl.innerHTML = uiArtIcon(on ? 'music_note' : 'music_mute', 24);
+    setTxt('pp-bgm-lbl', on ? '멜로디' : '조용히');
   }
 
   const prof = computeWorldTreeProfile(state.worldTree);
   const cleanTitle = String(prof.customTitle || '').replace(/^Lv\.\d+\s*/i, '');
-  setTxt('pp-wt-short', prof.level === 0 ? '빈 산호 제단' : `Lv.${prof.level} ${cleanTitle}`);
+  setTxt('pp-wt-short', prof.level === 0 ? '잠든 산호터' : cleanTitle);
 
-  // STEP 2.2: 마일스톤 체크리스트 & 진행률(%) 실시간 반영!
   const m = getActiveTrackedMission();
   if (m) {
     const done = m.check(state);
     const steps = typeof m.getSubSteps === 'function' ? m.getSubSteps(state) : [];
     const pct = done ? 100 : Math.round((steps.reduce((a, s) => a + Math.min(1, s.ratio || 0), 0) / Math.max(1, steps.length)) * 100);
-    setTxt('pp-mission-pct-lbl', `${pct}%`);
     const fillEl = document.getElementById('pp-mission-prog-fill');
     if (fillEl) fillEl.style.width = `${pct}%`;
-    setTxt('pp-mission-txt', done ? `👑 모든 아쿠아리아 마일스톤 완수!` : `[임무 ${m.stepNum}] ${m.title}`);
+    setTxt('pp-mission-txt', done ? '모든 바다 이야기를 꽃피웠어요!' : m.title);
 
     const subListEl = document.getElementById('pp-mission-sub-list');
     if (subListEl) {
-      subListEl.innerHTML = steps.map((s) => `<span class="pp-ms-item ${s.done ? 'done' : ''}">${s.done ? '✔' : '·'} ${s.label}</span>`).join('');
+      subListEl.innerHTML = steps.map((s) => `
+        <div class="pp-hud-mini-stamp ${s.done ? 'done' : ''}">
+          ${uiArtIcon(s.artIcon || 'pearl_clam', 16)}
+          <span class="nm">${s.label}</span>
+          <strong class="ct">${s.countText}</strong>
+        </div>
+      `).join('');
     }
   }
 
   const totalBag = systems ? systems.getTotalMaterialCount() : 0;
-  setTxt('pp-bag-count-lbl', totalBag > 0 ? `가방(${totalBag})` : '가방');
+  setTxt('pp-bag-count-lbl', totalBag > 0 ? `배낭(${totalBag})` : '배낭');
 
   const nvBanner = document.getElementById('pp-neighbor-visit-banner');
   if (nvBanner) {
     if (state.visitingVillageId) {
       const nv = NEIGHBOR_VILLAGES.find((v) => v.id === state.visitingVillageId);
-      setTxt('pp-nv-label', `🌺 ${nv?.ownerName}님의 『${nv?.villageName}』 방문 중`);
+      setTxt('pp-nv-label', `${nv?.ownerName}네 「${nv?.villageName}」 나들이 중`);
       nvBanner.classList.remove('hidden');
     } else {
       nvBanner.classList.add('hidden');
@@ -4479,7 +4483,7 @@ function ensureDressupStudio() {
   document.getElementById('pp-du-btn-current')?.addEventListener('click', (e) => {
     dressupStudio.waterCurrentOn = !dressupStudio.waterCurrentOn;
     e.currentTarget.classList.toggle('active', dressupStudio.waterCurrentOn);
-    e.currentTarget.textContent = dressupStudio.waterCurrentOn ? '🌊 수중 해류 ON' : '🌊 수중 해류 OFF';
+    e.currentTarget.textContent = dressupStudio.waterCurrentOn ? '살랑 물결 켜짐' : '살랑 물결 꺼짐';
   });
 
   document.getElementById('pp-du-btn-done')?.addEventListener('click', () => {
@@ -4487,7 +4491,7 @@ function ensureDressupStudio() {
       state.avatar.oxygenMaskTier = state.oxygenMaskTier || 0;
     }
     closeDressupStudio();
-    showToast('💧 수중 해류 코디 & 산소마스크 피팅이 적용되었어요!');
+    showToast('새로 고른 옷차림으로 갈아입었어요!');
   });
 
   return dressupStudio;
@@ -4501,7 +4505,7 @@ function renderDressupStudioUI() {
   const maskBtn = document.getElementById('pp-du-btn-mask');
   if (maskBtn) {
     maskBtn.classList.toggle('active', Boolean(state.avatar.wearOxygenMask));
-    maskBtn.textContent = state.avatar.wearOxygenMask ? '🤿 산소마스크 착용 ON' : '🤿 산소마스크 착용 OFF';
+    maskBtn.textContent = state.avatar.wearOxygenMask ? '산소마스크 써보기 ON' : '산소마스크 써보기 OFF';
   }
 
   const catObj = DRESSUP_CATEGORIES.find((c) => c.id === st.activeCat) || DRESSUP_CATEGORIES[0];
@@ -4511,7 +4515,7 @@ function renderDressupStudioUI() {
   if (catBar) {
     catBar.innerHTML = DRESSUP_CATEGORIES.map((c) => `
       <button type="button" class="pp-du-cat-btn ${c.id === st.activeCat ? 'active' : ''}" data-du-cat="${c.id}">
-        <span>${c.icon}</span><span class="pp-du-cat-lbl">${c.label}</span>
+        ${uiArtIcon(c.artIcon || 'wardrobe_dress', 18)}<span class="pp-du-cat-lbl">${c.label}</span>
       </button>
     `).join('');
     catBar.querySelectorAll('[data-du-cat]').forEach((btn) => {
@@ -4524,7 +4528,7 @@ function renderDressupStudioUI() {
   }
 
   const titleEl = document.getElementById('pp-du-cat-title');
-  if (titleEl) titleEl.textContent = `${catObj.icon} ${catObj.label}`;
+  if (titleEl) titleEl.innerHTML = `${uiArtIcon(catObj.artIcon || 'wardrobe_dress', 18)}<span>${catObj.label}</span>`;
 
   const gridEl = document.getElementById('pp-du-thumb-grid');
   const partList = DRESSUP_PARTS[st.activeCat] || [];
@@ -4535,8 +4539,8 @@ function renderDressupStudioUI() {
       const thumbUrl = getPart3DThumb(st.activeCat, p.id);
       return `
         <button type="button" class="pp-du-part-card ${isSel ? 'selected' : ''}" data-du-part="${p.id}">
-          ${isSel ? '<span class="pp-du-check">✔</span>' : ''}
-          ${thumbUrl ? `<img src="${thumbUrl}" alt="${p.name}" />` : `<span style="font-size:24px;margin:auto;">${catObj.icon}</span>`}
+          ${isSel ? `<span class="pp-du-check">${uiArtIcon('golden_starfish', 14)}</span>` : ''}
+          ${thumbUrl ? `<img src="${thumbUrl}" alt="${p.name}" />` : `<span style="margin:auto;">${uiArtIcon(catObj.artIcon || 'wardrobe_dress', 26)}</span>`}
           <span class="pp-du-part-lbl">${p.name}</span>
         </button>
       `;
@@ -4546,7 +4550,7 @@ function renderDressupStudioUI() {
         const picked = card.dataset.duPart;
         const pDef = partList.find((x) => x.id === picked);
         if (pDef?.isLegendaryUnique && !state.devMode && !state.unlockedRoyalWings) {
-          showToast('🔒 [아틀란티스 로열 윙 세트]는 연금술 세공 작업대에서 황금 깃털 + 리바이어던 비늘 융합 시 해금됩니다!');
+          showToast('은하수 날개 예복은 진주 보석 공방에서 바람새 금깃털과 은하수 비늘로 빚을 수 있어요!');
           return;
         }
         state.avatar.parts[st.activeCat] = picked;
@@ -4950,9 +4954,11 @@ function bindEvents() {
     closeCocoPrologueDialog();
   });
 
-  // 좌상단 마일스톤 노트 클릭 시 부족한 재료 방향으로 즉시 카메라·화살표 안내 + 모달 토글!
-  document.getElementById('pp-mission-tracker')?.addEventListener('click', () => {
+  document.getElementById('pp-hud-findway-btn')?.addEventListener('click', (e) => {
+    e.stopPropagation();
     alignCompassToMissingGoal();
+  });
+  document.getElementById('pp-mission-tracker')?.addEventListener('click', () => {
     systems.openSubAppModal('missions');
   });
   document.getElementById('pp-tree-title-pill')?.addEventListener('click', () => systems.openSubAppModal('wish_tree'));

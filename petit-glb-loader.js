@@ -1003,13 +1003,13 @@ export function tickVisible3DCardCanvases(nowMs = 0) {
     const cacheKey = tint ? `${glbKey}:${tint}` : glbKey;
     let frames = cardFramesCache.get(cacheKey);
     if (!frames) {
-      if (bakedThisFrame >= 2) return;
+      if (bakedThisFrame >= 4) return;
       frames = bakeGLBTurntableFrames(glbKey, tint || null);
       bakedThisFrame++;
     }
     if (!frames || !frames.length) return;
 
-    const parentCard = cv.closest('.pp-jumbo-card, .pp-gender-stage-card');
+    const parentCard = cv.closest('.pp-jumbo-card, .pp-gender-stage-card, .pp-stamp-slot, .pp-favor-ticket, .pp-o2-board-3d');
     const isHovered = Boolean(parentCard && (parentCard.matches(':hover') || parentCard.classList.contains('selected')));
     const targetIdx = isHovered ? (spinAngleIdx % frames.length) : 0;
 
@@ -1024,6 +1024,7 @@ export function tickVisible3DCardCanvases(nowMs = 0) {
     if (ctx) {
       ctx.clearRect(0, 0, cv.width, cv.height);
       ctx.drawImage(frame, 0, 0, cv.width, cv.height);
+      cv.parentElement?.classList.add('has-3d');
     }
   });
 }
