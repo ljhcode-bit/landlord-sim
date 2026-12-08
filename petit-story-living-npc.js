@@ -1710,9 +1710,11 @@ export function createStoryAndLivingNPCController(ctx) {
           const err = Math.atan2(Math.sin(targetYaw - npc.yaw), Math.cos(targetYaw - npc.yaw));
           npc.yaw += err * Math.min(1, dt * 7.5);
           npc.mesh.rotation.y = npc.yaw;
-          const greetBounce = Math.abs(Math.sin(tSec * 5.2)) * 0.08;
-          npc.mesh.position.y = getTerrainHeightWorld(npc.x, npc.z) + greetBounce;
-          npc.mesh.rotation.z = Math.sin(tSec * 4.5) * 0.05;
+          // 정지 대화/응시 중 제자리 바운스 0%! 부드러운 Cozy Breathing Idle 호흡만 작동
+          const breath = Math.sin(tSec * 2.1 + npc.homeX) * 0.015;
+          npc.mesh.position.y = getTerrainHeightWorld(npc.x, npc.z) + Math.max(0, breath);
+          npc.mesh.scale.set(1.0 - breath * 0.3, 1.0 + breath * 0.6, 1.0 - breath * 0.3);
+          npc.mesh.rotation.z = THREE.MathUtils.lerp(npc.mesh.rotation.z, Math.sin(tSec * 1.15) * 0.025, Math.min(1, dt * 10));
           continue;
         }
 
@@ -1724,7 +1726,7 @@ export function createStoryAndLivingNPCController(ctx) {
           const d = Math.hypot(dx, dz);
           if (d < 0.55 || npc.modeTimer <= 0) {
             npc.mode = 'idle_emote';
-            npc.modeTimer = npc.archetype === 'energizer_runner' ? 1.6 : npc.archetype === 'busy_short_stepper' ? 2.4 : 3.2;
+            npc.modeTimer = npc.archetype === 'energizer_runner' ? 2.2 : npc.archetype === 'busy_short_stepper' ? 2.6 : 3.4;
             npc.wpIndex = (npc.wpIndex + 1) % npc.waypoints.length;
           } else {
             const nx = dx / d;
@@ -1732,31 +1734,41 @@ export function createStoryAndLivingNPCController(ctx) {
             const step = npc.moveSpeed * dt;
             const candX = npc.x + nx * step;
             const candZ = npc.z + nz * step;
+            const prevX = npc.x;
+            const prevZ = npc.z;
             if (Math.hypot(candX, candZ) > 2.8) {
               npc.x = candX;
               npc.z = candZ;
             } else {
               npc.wpIndex = (npc.wpIndex + 1) % npc.waypoints.length;
             }
+            const actualNpcSpeed = Math.hypot(npc.x - prevX, npc.z - prevZ) / Math.max(0.001, dt);
             const targetYaw = Math.atan2(nx, nz);
             const err = Math.atan2(Math.sin(targetYaw - npc.yaw), Math.cos(targetYaw - npc.yaw));
             npc.yaw += err * Math.min(1, dt * 8.0);
 
-            const isRun = npc.archetype === 'energizer_runner';
-            const isShort = npc.archetype === 'busy_short_stepper';
-            const cycleSpd = isRun ? 13.5 : isShort ? 11.2 : 5.4;
-            npc.animPhase += dt * cycleSpd;
-            const bounce = Math.abs(Math.sin(npc.animPhase)) * (isRun ? 0.20 : isShort ? 0.09 : 0.05);
-            const tiltZ = Math.sin(npc.animPhase) * (isRun ? 0.08 : isShort ? 0.07 : 0.035);
-
-            npc.mesh.position.set(npc.x, getTerrainHeightWorld(npc.x, npc.z) + bounce, npc.z);
-            npc.mesh.rotation.y = npc.yaw;
-            npc.mesh.rotation.z = tiltZ;
+            if (actualNpcSpeed >= 0.05) {
+              const isRun = npc.archetype === 'energizer_runner';
+              const isShort = npc.archetype === 'busy_short_stepper';
+              const cycleSpd = isRun ? 13.0 : isShort ? 10.8 : 5.4;
+              npc.animPhase += dt * cycleSpd;
+              const bounce = Math.abs(Math.sin(npc.animPhase)) * (isRun ? 0.16 : isShort ? 0.08 : 0.045);
+              const tiltZ = Math.sin(npc.animPhase) * (isRun ? 0.07 : isShort ? 0.06 : 0.03);
+              npc.mesh.scale.set(1, 1, 1);
+              npc.mesh.position.set(npc.x, getTerrainHeightWorld(npc.x, npc.z) + bounce, npc.z);
+              npc.mesh.rotation.y = npc.yaw;
+              npc.mesh.rotation.z = tiltZ;
+            } else {
+              npc.mesh.position.set(npc.x, getTerrainHeightWorld(npc.x, npc.z), npc.z);
+              npc.mesh.rotation.z = THREE.MathUtils.lerp(npc.mesh.rotation.z, 0, Math.min(1, dt * 14));
+            }
           }
         } else {
-          const idleBounce = npc.archetype === 'energizer_runner' ? Math.abs(Math.sin(tSec * 6.5)) * 0.18 : Math.sin(tSec * 2.2) * 0.02;
-          npc.mesh.position.y = getTerrainHeightWorld(npc.x, npc.z) + Math.max(0, idleBounce);
-          npc.mesh.rotation.z = Math.sin(tSec * 3.0) * 0.03;
+          // 휴식(idle_emote) 상태: 제자리 달리기/폴짝임 금지 ➔ 부드러운 숨쉬기 & 갸우뚱 호흡 모션!
+          const breath = Math.sin(tSec * 2.15 + npc.homeZ) * 0.014;
+          npc.mesh.position.y = getTerrainHeightWorld(npc.x, npc.z) + Math.max(0, breath);
+          npc.mesh.scale.set(1.0 - breath * 0.3, 1.0 + breath * 0.6, 1.0 - breath * 0.3);
+          npc.mesh.rotation.z = THREE.MathUtils.lerp(npc.mesh.rotation.z, Math.sin(tSec * 0.95 + npc.homeX) * 0.032, Math.min(1, dt * 10));
           if (npc.modeTimer <= 0) {
             npc.mode = 'move';
             npc.modeTimer = npc.archetype === 'energizer_runner' ? 5.2 : 4.0;

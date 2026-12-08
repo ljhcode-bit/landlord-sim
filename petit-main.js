@@ -96,12 +96,14 @@ import { createPetitFeaturesController, buildEvolvingWorldTreeStageMesh } from '
 import { createTerraceFarmPlots, buildSeamlessChocolatePlotMesh, createFarmGardenAndNavController } from './petit-farm-garden-vfx.js';
 import { createStoryAndLivingNPCController, attachDitheredXRaySilhouette } from './petit-story-living-npc.js';
 import { createPhotoStudioAndAlbumController } from './petit-photo-album.js';
+import { createLiveTitleDioramaController, renderAquariaOfficialLogoSVG } from './petit-title-diorama.js';
 import { uiArtIcon, getToolArtName } from './petit-ui-art.js';
 
 let petitFeatures = null;
 let farmGardenNav = null;
 let storyNpcCtrl = null;
 let photoStudioCtrl = null;
+let titleDioramaCtrl = null;
 let wasOutsideCrystalDome = false;
 let headBubbleCooldown = 0;
 const _fishDummy = new THREE.Object3D();
@@ -782,9 +784,11 @@ const joystick = {
 function setFieldHUDVisible(isVisible) {
   const gc = document.getElementById('game-container');
   if (!gc) return;
-  gc.classList.toggle('pp-field-hud-hidden', !isVisible);
-  gc.classList.toggle('pp-ui-modal-open', !isVisible);
-  if (!isVisible) {
+  const shouldHide = !isVisible || Boolean(introActive);
+  gc.classList.toggle('pp-field-hud-hidden', shouldHide);
+  gc.classList.toggle('pp-ui-modal-open', shouldHide);
+  gc.classList.toggle('pp-intro-active', Boolean(introActive));
+  if (shouldHide) {
     document.getElementById('pp-more-menu-drawer')?.classList.add('hidden');
   }
 }
@@ -1629,14 +1633,12 @@ function mountUI(hadSave) {
   }).join('');
 
   const curGender = state.avatar?.gender === 'female' ? 'female' : 'male';
-  const genderCardsHtml = PLAYER_GENDERS.map((g) => `
-    <button type="button" class="pp-gender-stage-card ${curGender === g.id ? 'selected' : ''}" data-select-gender="${g.id}">
-      <div class="pp-3d-slot-wrap">
-        <div class="pp-3d-art-underlay">${uiArtIcon(g.id === 'female' ? 'pearl_clam' : 'aqua_compass', 46)}</div>
-        <canvas class="pp-title-hero-cv" width="200" height="230" data-hero-gender="${g.id}"></canvas>
-      </div>
-      <span class="pp-gender-name">${g.name}</span>
-      <span class="pp-gender-badge">${g.badge}</span>
+  const stageNametagsHtml = PLAYER_GENDERS.map((g) => `
+    <button type="button" id="pp-stage-tag-${g.id}" class="pp-stage-nametag ${curGender === g.id ? 'selected' : ''}" data-select-gender="${g.id}" title="${g.name} (${g.badge}) 캐릭터 선택">
+      <span class="pp-snt-star">✦</span>
+      <span class="pp-snt-name">${g.name}</span>
+      <span class="pp-snt-dot">·</span>
+      <span class="pp-snt-role">${g.badge}</span>
     </button>
   `).join('');
 
@@ -1659,7 +1661,7 @@ function mountUI(hadSave) {
     <!-- 산소 20% 이하 아쿠아·코랄 경고 맥동 비네트 -->
     <div id="pp-low-o2-vignette" class="hidden"></div>
 
-    <!-- 타이틀 화면 -->
+    <!-- STEP 1 (v29): 『살아 움직이는 3D 수중 어항 라이브 디오라마 & 산호·진주 해변 스탠딩 쇼케이스 & 다층 일러스트 로고 타이틀』 -->
     <div id="pp-intro-overlay">
       <div id="pp-intro-white-splash">
         <div class="pp-emblem-wrap">
@@ -1669,45 +1671,52 @@ function mountUI(hadSave) {
         <div style="font-size:18px;font-weight:700;color:#4A3B32;letter-spacing:0.08em;">AQUARIA STUDIO</div>
       </div>
 
-      <div class="pp-intro-hero-box">
-        <div class="pp-intro-two-col">
-          <div class="pp-intro-col-left">
-            <div class="pp-intro-brand-row">
-              <div class="pp-emblem-wrap">
-                <div class="pp-compass-ring"></div>
-                <div class="pp-clam-emblem">${uiArtIcon('pearl_clam', 42)}</div>
-              </div>
-              <div class="pp-intro-brand-copy">
-                <div class="pp-intro-badge">${uiArtIcon('sprout_leaf', 14)}<span>따스한 바닷속 산호 마을 이야기</span></div>
-                <h1 class="pp-intro-title">아쿠아리아 : 산호 세계수의 숨결</h1>
-              </div>
-            </div>
-            <p class="pp-intro-sub">작은 산호 새싹을 돌보고, 산소마스크를 써서 햇살섬과 깊은 바다로 나들이를 떠나 보세요</p>
+      <!-- STEP 1.4: 우측 상단 34×34 투명 원형 유리 유틸리티 아이콘 3종 (모바일 QR · BGM · 전체화면) -->
+      <div class="pp-title-top-utils">
+        <button type="button" id="pp-btn-title-qr" class="pp-title-glass-icon" title="스마트폰 QR 코드 접속" aria-label="스마트폰 QR 코드 접속">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v3M14 20h7"/></svg>
+        </button>
+        <button type="button" id="pp-btn-title-bgm" class="pp-title-glass-icon" title="바닷속 멜로디 켜기/끄기" aria-label="바닷속 멜로디 켜기/끄기">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+        </button>
+        <button type="button" id="pp-btn-title-fs" class="pp-title-glass-icon" title="전체화면 전환" aria-label="전체화면 전환">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+        </button>
+      </div>
 
-            <div id="pp-intro-loader-card">
-              <div class="pp-intro-load-row">
-                <span id="pp-intro-load-txt">바닷속 산호 마을을 정성껏 단장하는 중...</span>
-                <span id="pp-intro-load-pct">20%</span>
-              </div>
-              <div class="pp-intro-bar-bg"><div id="pp-intro-load-fill"></div></div>
-            </div>
-
-            <div id="pp-intro-btn-row" class="hidden">
-              <button type="button" id="pp-btn-new-game" class="pp-intro-cta new-game">${uiArtIcon('sprout_leaf', 18)}<span>새 바다 마을 시작하기</span></button>
-              ${hadSave ? `<button type="button" id="pp-btn-continue-game" class="pp-intro-cta continue-game">${uiArtIcon('pearl_clam', 18)}<span>이어서 하기</span></button>` : ''}
-            </div>
-            <div class="pp-intro-mobile-bar">
-              <button type="button" id="pp-btn-title-qr" class="pp-intro-util-pill">${uiArtIcon('island_globe', 15)}<span>모바일 QR 접속</span></button>
-              <button type="button" id="pp-btn-title-fs" class="pp-intro-util-pill">${uiArtIcon('aqua_compass', 15)}<span>전체화면 전환</span></button>
-            </div>
-          </div>
-
-          <div class="pp-intro-col-right">
-            <div class="pp-gender-stage-row" id="pp-title-gender-row">
-              ${genderCardsHtml}
-            </div>
-          </div>
+      <!-- 좌측 가독성용 은은한 시네마틱 비네팅 + 공식 다층 벡터 일러스트 로고 + 프리미엄 시작 CTA -->
+      <div class="pp-title-left-showcase">
+        <div class="pp-title-logo-art">
+          ${renderAquariaOfficialLogoSVG()}
         </div>
+        <p class="pp-title-tagline">나만의 작은 어항 속 바다 마을 라이프</p>
+
+        <div id="pp-intro-loader-card" class="pp-title-glass-loader">
+          <div class="pp-intro-load-row">
+            <span id="pp-intro-load-txt">바닷속 어항 성소를 깨우는 중...</span>
+            <span id="pp-intro-load-pct">20%</span>
+          </div>
+          <div class="pp-intro-bar-bg"><div id="pp-intro-load-fill"></div></div>
+        </div>
+
+        <div id="pp-intro-btn-row" class="pp-title-cta-stack hidden">
+          <button type="button" id="pp-btn-new-game" class="pp-title-jewel-cta">
+            <span class="pp-cta-shimmer"></span>
+            <span class="pp-cta-shell-ico">${uiArtIcon('pearl_clam', 20)}</span>
+            <span class="pp-cta-main-txt">새 바다 마을 시작하기</span>
+          </button>
+          ${hadSave ? `
+          <button type="button" id="pp-btn-continue-game" class="pp-title-glass-continue">
+            <span class="pp-cont-dot">✦</span>
+            <span>이어서 하기</span>
+          </button>` : ''}
+        </div>
+      </div>
+
+      <!-- STEP 1.2: 우측 3D 산호·진주 해변 원형 단상 발밑에만 가볍게 떠오르는 반투명 유리 플로팅 네임택 -->
+      <div class="pp-title-stage-hint">✦ 무대 위 캐릭터를 터치해 주인공을 골라보세요</div>
+      <div id="pp-title-nametags-layer">
+        ${stageNametagsHtml}
       </div>
     </div>
 
@@ -5131,12 +5140,14 @@ function bindEvents() {
   const wrap = document.getElementById('petit-planet-canvas-wrap');
 
   document.querySelectorAll('[data-select-gender]').forEach((btn) => {
-    btn.addEventListener('click', () => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
       const g = btn.dataset.selectGender === 'female' ? 'female' : 'male';
       state.avatar.gender = g;
       document.querySelectorAll('[data-select-gender]').forEach((b) => {
         b.classList.toggle('selected', b.dataset.selectGender === g);
       });
+      titleDioramaCtrl?.syncSelectedGenderVisuals(g, true);
       refreshAvatarVisuals();
       ambientAudio.playSoftChime(783.99);
     });
@@ -5759,6 +5770,12 @@ function bindEvents() {
     document.getElementById('pp-portrait-rotate-overlay')?.classList.add('dismissed');
   });
   document.getElementById('pp-btn-title-qr')?.addEventListener('click', () => systems.openSubAppModal('mobile_qr'));
+  document.getElementById('pp-btn-title-bgm')?.addEventListener('click', (e) => {
+    const on = ambientAudio.toggle();
+    e.currentTarget.classList.toggle('muted', !on);
+    updateHUD();
+    showToast(on ? '🎵 바닷속 하프·칼림바 멜로디 ON!' : '🔇 멜로디 일시정지');
+  });
 
   document.getElementById('pp-btn-compass')?.addEventListener('click', () => {
     if (photoMode.active) togglePhotoMode(false);
@@ -5961,14 +5978,74 @@ function animate(now) {
   lastTime = now;
   const tSec = now * 0.001;
 
-  // STEP 1.2: 캐릭터 선택창(introActive) 동안 메인 WebGLRenderer & 월드 연산 100% 일시 정지 (오직 무대 위 남/여 2명만 60FPS 렌더링!)
+  // STEP 1 (v29): 타이틀 화면(introActive) 동안 정지된 파란 벽지 대신 메인 3D 캔버스에서 『실시간 3D 라이브 수중 어항 디오라마 & 산호·진주 해변 스탠딩 무대』를 60FPS로 렌더링!
   isWorldPaused = Boolean(introActive);
   if (isWorldPaused) {
     if (!document.getElementById('pp-modal-subapp')?.classList.contains('hidden')) {
       tickVisible3DCardCanvases();
     }
-    tickTitleCharacterStage(now);
+    if (worldAvatarMesh) worldAvatarMesh.visible = false;
+    if (worldTreeMesh) worldTreeMesh.visible = false;
+    if (questNavRig) questNavRig.visible = false;
+    for (const lvNpc of (storyNpcCtrl?.getLivingNPCs?.() || [])) {
+      if (lvNpc.mesh) lvNpc.mesh.visible = false;
+    }
+    if (planetRefs?.waterUniforms) {
+      planetRefs.waterUniforms.uWaterTime.value = tSec;
+      if (planetRefs.waterUniforms.uOchreRatio) {
+        planetRefs.waterUniforms.uOchreRatio.value = 0.0; // 타이틀 디오라마에서는 에메랄드·골드 어항 성소 색감 시연!
+      }
+    }
+    if (oxygenPortalRig?.userData?.domeUniforms?.uTime) {
+      oxygenPortalRig.userData.domeUniforms.uTime.value = tSec;
+    }
+    if (skyCreaturesRig?.userData) {
+      const sc = skyCreaturesRig.userData;
+      if (sc.cyanWhale) {
+        const wAng = tSec * 0.075;
+        sc.cyanWhale.position.set(Math.cos(wAng) * 72, 26 + Math.sin(tSec * 0.5) * 2.2, Math.sin(wAng) * 68);
+        sc.cyanWhale.rotation.y = -wAng;
+      }
+      if (sc.skyOverWhale) {
+        const oAng = -tSec * 0.062 + 1.8;
+        sc.skyOverWhale.position.set(Math.cos(oAng) * 54, 48 + Math.sin(tSec * 0.45 + 1.2) * 2.0, Math.sin(oAng) * 52);
+        sc.skyOverWhale.rotation.y = -oAng + Math.PI;
+      }
+      (sc.mantas || []).forEach((m) => {
+        const ma = tSec * (m.speed || 0.12) + m.phase;
+        m.mesh.position.set(Math.cos(ma) * m.radius, m.height + Math.sin(tSec * 1.2 + m.phase) * 1.1, Math.sin(ma) * m.radius);
+        m.mesh.rotation.y = -ma;
+      });
+      if (sc.tropicalSchoolInstanced && Array.isArray(sc.tropicalFishMeta)) {
+        const inst = sc.tropicalSchoolInstanced;
+        const meta = sc.tropicalFishMeta;
+        for (let i = 0; i < meta.length; i++) {
+          const fm = meta[i];
+          const ang = fm.baseAng + tSec * fm.speed;
+          const wy = fm.baseY + Math.sin(tSec * 2.1 + fm.wobblePhase) * 0.65;
+          _fishDummy.position.set(Math.cos(ang) * fm.rad, wy, Math.sin(ang) * fm.rad);
+          _fishDummy.rotation.set(0, -ang, 0);
+          _fishDummy.scale.setScalar(fm.scale);
+          _fishDummy.updateMatrix();
+          inst.setMatrixAt(i, _fishDummy.matrix);
+        }
+        inst.instanceMatrix.needsUpdate = true;
+      }
+    }
+    if (stardustPoints) stardustPoints.rotation.y += dt * 0.025;
+    titleDioramaCtrl?.tickTitleDiorama(dt, now);
+    if (composer) composer.render();
+    else if (renderer && scene && camera) renderer.render(scene, camera);
     return;
+  }
+  if (worldAvatarMesh && !worldAvatarMesh.visible && !storyNpcCtrl?.isStoryCameraActive?.()) {
+    worldAvatarMesh.visible = true;
+  }
+  if (worldTreeMesh && !worldTreeMesh.visible) {
+    worldTreeMesh.visible = true;
+  }
+  for (const lvNpc of (storyNpcCtrl?.getLivingNPCs?.() || [])) {
+    if (lvNpc.mesh && !lvNpc.mesh.visible) lvNpc.mesh.visible = true;
   }
 
   // 비동기 GLB 로드 완료 시 프로시저럴 폴백 아바타 -> 리얼 3D GLB 아바타 즉시 핫스왑
@@ -6005,6 +6082,7 @@ function animate(now) {
         studioIdle: true,
         moving: dressupStudio.sprintPreview,
         sprinting: dressupStudio.sprintPreview,
+        horizontalSpeed: dressupStudio.sprintPreview ? 7.2 : 0.0,
         waterCurrentOn: dressupStudio.waterCurrentOn,
         waveTimer: dressupStudio.waveTimer
       }, now);
@@ -6183,7 +6261,9 @@ function animate(now) {
     }
   }
 
-  // ==================== 캐릭터 이동 + 4단계 서브스테핑 강체 충돌 + 오토 체이스 카메라 ====================
+  // ==================== 캐릭터 이동 + 실제 이동 속도(horizontalSpeed) 기반 정지/이동 판정 + 4단계 서브스테핑 강체 충돌 ====================
+  const prevPosX = player.pos.x;
+  const prevPosZ = player.pos.z;
   let ix = (player.keys.d ? 1 : 0) - (player.keys.a ? 1 : 0) + joystick.vecX;
   let iz = (player.keys.s ? 1 : 0) - (player.keys.w ? 1 : 0) + joystick.vecY;
   const mag = Math.hypot(ix, iz);
@@ -6191,7 +6271,9 @@ function animate(now) {
 
   const isRoyalSet = state.avatar?.parts?.dress === 'atlantis_royal_wings' || state.avatar?.parts?.acc === 'atlantis_royal_cape';
   const royalSpeedMult = isRoyalSet ? 1.30 : 1.0;
-  player.sprinting = Boolean(player.keys.shift || mag > 0.82 || isRoyalSet);
+  // STEP 2.1 (v29): 실제 이동 입력이 있을 때만 sprinting 판정 (가만히 서 있을 때 복장 때문에 sprinting이 true가 되어 달리던 버그 완전 차단!)
+  const wantsSprint = Boolean(player.keys.shift || mag > 0.82 || isRoyalSet);
+  player.sprinting = false;
 
   if (!introActive && !fishingMiniGame.active && mag > 0.06) {
     moving = true;
@@ -6202,7 +6284,7 @@ function animate(now) {
     const moveX = nx * cosY + nz * sinY;
     const moveZ = -nx * sinY + nz * cosY;
 
-    const effSpeed = player.speed * (player.sprinting ? 1.18 : 1.0) * royalSpeedMult;
+    const effSpeed = player.speed * (wantsSprint ? 1.18 : 1.0) * royalSpeedMult;
 
     const SUBSTEPS = 4;
     const stepDt = dt / SUBSTEPS;
@@ -6256,6 +6338,15 @@ function animate(now) {
   // STEP 1 & STEP 3 & STEP 4: 스마트 자동 보행(수동 입력 시 0.01초 내 즉시 해제) + 화원 점선 라벨 + 4대 3D 수확 VFX
   const autoMoved = farmGardenNav?.tickFarmGardenAndNav(dt, tSec, mag > 0.06);
   if (autoMoved) moving = true;
+
+  // STEP 2.1 (v29): 프레임 간 실제 수평 좌표 이동량 기반 horizontalSpeed 실측!
+  // 벽에 막혀 서 있거나 아무 입력도 안 할 때(actualHorizontalSpeed < 0.05) 즉시 IDLE(정지 대기 숨쉬기 모션)로 전환!
+  const distMovedXZ = Math.hypot(player.pos.x - prevPosX, player.pos.z - prevPosZ);
+  // 순간 포탈/에어락 텔레포트(> 2.5m/frame)는 달리기 속도로 오인하지 않도록 필터링
+  const actualHorizontalSpeed = distMovedXZ > 2.5 ? 0.0 : (distMovedXZ / Math.max(0.001, dt));
+  moving = actualHorizontalSpeed >= 0.05;
+  player.sprinting = moving && Boolean(wantsSprint || autoMoved || actualHorizontalSpeed >= 5.6);
+  player.actualSpeed = actualHorizontalSpeed;
 
   // 다 자란 밭 작물 위 4각 황금 별빛 스파클(✦) 회전 반짝임!
   for (const cm of cropMeshes.values()) {
@@ -6321,6 +6412,7 @@ function animate(now) {
     applyAvatarJointAnimation(worldAvatarMesh, {
       moving,
       sprinting: moving && player.sprinting,
+      horizontalSpeed: actualHorizontalSpeed,
       waterCurrentOn: state.currentZone !== 'sky_island',
       bobPhase: player.bobPhase,
       actionType: player.actionType,
@@ -6735,9 +6827,13 @@ function setupTwoStageIntro() {
     return;
   }
 
+  syncJoystickOverlayVisibility();
+  titleDioramaCtrl?.mountDioramaStage();
+  titleDioramaCtrl?.bindOverlayStageClicks(overlay);
+
   requestAnimationFrame(() => {
     requestAnimationFrame(() => {
-      setTimeout(() => whiteSplash?.classList.add('hide'), 1100);
+      setTimeout(() => whiteSplash?.classList.add('hide'), 750);
     });
   });
 
@@ -6765,6 +6861,9 @@ function setupTwoStageIntro() {
     setPct(100, '바닷속 산호 마을 준비 완료!');
     rebuildWorld();
     refreshAvatarVisuals();
+    if (introActive) {
+      titleDioramaCtrl?.mountDioramaStage();
+    }
     loaderCard?.classList.add('hidden');
     btnRow?.classList.remove('hidden');
     setTimeout(() => {
@@ -6777,6 +6876,9 @@ function setupTwoStageIntro() {
     ambientAudio.startIfAllowed();
     introActive = false;
     isWorldPaused = false;
+    titleDioramaCtrl?.unmountDioramaStage();
+    storyNpcCtrl?.syncOchreGroundUniform?.();
+    if (worldAvatarMesh) worldAvatarMesh.visible = true;
     resetCameraActionState();
     overlay.classList.add('fade-out');
     syncJoystickOverlayVisibility();
@@ -6978,6 +7080,26 @@ function bootstrap() {
   });
   photoStudioCtrl.mountPhotoStudioAndAlbumDOM();
 
+  // STEP 1 (v29): 실시간 3D 라이브 수중 어항 디오라마 & 산호·진주 해변 스탠딩 캐릭터 선택 무대!
+  titleDioramaCtrl = createLiveTitleDioramaController({
+    THREE,
+    scene,
+    camera,
+    state,
+    getTerrainHeightWorld,
+    getLogicalViewport,
+    onSelectGender: (pickedGender) => {
+      const g = pickedGender === 'female' ? 'female' : 'male';
+      state.avatar.gender = g;
+      document.querySelectorAll('[data-select-gender]').forEach((b) => {
+        b.classList.toggle('selected', b.dataset.selectGender === g);
+      });
+      refreshAvatarVisuals();
+      if (introActive && worldAvatarMesh) worldAvatarMesh.visible = false;
+      ambientAudio.playSoftChime(783.99);
+    }
+  });
+
   bindEvents();
   if (!hadSave) {
     player.pos.set(0.4, getTerrainHeightWorld(0.4, 5.2), 5.2);
@@ -7039,6 +7161,7 @@ function bootstrap() {
     petitFeatures,
     storyNpcCtrl,
     photoStudioCtrl,
+    titleDioramaCtrl,
     CRYSTAL_DOME_RADIUS,
     getWorldTreeMesh: () => worldTreeMesh,
     getQuestNavRig: () => questNavRig,

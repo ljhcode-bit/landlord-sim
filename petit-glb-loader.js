@@ -730,26 +730,44 @@ export function findRigBones(rootObj) {
   const bones = {
     hips: null,
     spine: null,
+    neck: null,
     head: null,
+    rightShoulder: null,
+    leftShoulder: null,
     rightArm: null,
     leftArm: null,
     rightForeArm: null,
     leftForeArm: null,
     rightHand: null,
-    leftHand: null
+    leftHand: null,
+    rightUpLeg: null,
+    leftUpLeg: null,
+    rightLeg: null,
+    leftLeg: null,
+    rightFoot: null,
+    leftFoot: null
   };
   rootObj.traverse((n) => {
     if (!n.isBone) return;
     const nm = (n.name || '').toLowerCase();
-    if (!bones.hips && /hips|pelvis|root/i.test(nm)) bones.hips = n;
+    if (!bones.hips && /hips|pelvis|^root$/i.test(nm)) bones.hips = n;
     if (!bones.spine && /spine02|spine2|chest|upperchest|spine1|spine/i.test(nm)) bones.spine = n;
-    if (!bones.head && /^head$|mixamorig.*head$/i.test(nm)) bones.head = n;
-    if (!bones.rightHand && /righthand|hand_r|hand\.r|r_hand/i.test(nm)) bones.rightHand = n;
-    if (!bones.leftHand && /lefthand|hand_l|hand\.l|l_hand/i.test(nm)) bones.leftHand = n;
+    if (!bones.neck && /neck/i.test(nm)) bones.neck = n;
+    if (!bones.head && /(^head$|mixamorig.*:head$|mixamorig_head$)/i.test(nm)) bones.head = n;
+    if (!bones.rightShoulder && /rightshoulder|shoulder_r|shoulder\.r/i.test(nm)) bones.rightShoulder = n;
+    if (!bones.leftShoulder && /leftshoulder|shoulder_l|shoulder\.l/i.test(nm)) bones.leftShoulder = n;
+    if (!bones.rightHand && (/righthand$|hand_r$|hand\.r$|r_hand$/i.test(nm))) bones.rightHand = n;
+    if (!bones.leftHand && (/lefthand$|hand_l$|hand\.l$|l_hand$/i.test(nm))) bones.leftHand = n;
     if (!bones.rightForeArm && /rightforearm|forearm_r|lowerarm_r/i.test(nm)) bones.rightForeArm = n;
     if (!bones.leftForeArm && /leftforearm|forearm_l|lowerarm_l/i.test(nm)) bones.leftForeArm = n;
     if (!bones.rightArm && (/rightarm|upperarm_r|arm_r/i.test(nm) && !/fore/i.test(nm))) bones.rightArm = n;
     if (!bones.leftArm && (/leftarm|upperarm_l|arm_l/i.test(nm) && !/fore/i.test(nm))) bones.leftArm = n;
+    if (!bones.rightUpLeg && /rightupleg|thigh_r|upperleg_r/i.test(nm)) bones.rightUpLeg = n;
+    if (!bones.leftUpLeg && /leftupleg|thigh_l|upperleg_l/i.test(nm)) bones.leftUpLeg = n;
+    if (!bones.rightLeg && (/rightleg|calf_r|shin_r|lowerleg_r/i.test(nm) && !/up/i.test(nm))) bones.rightLeg = n;
+    if (!bones.leftLeg && (/leftleg|calf_l|shin_l|lowerleg_l/i.test(nm) && !/up/i.test(nm))) bones.leftLeg = n;
+    if (!bones.rightFoot && (/rightfoot|foot_r|foot\.r/i.test(nm))) bones.rightFoot = n;
+    if (!bones.leftFoot && (/leftfoot|foot_l|foot\.l/i.test(nm))) bones.leftFoot = n;
   });
   return bones;
 }
@@ -893,27 +911,74 @@ export function instantiateGLB(key, customRatioMultiplier = 1.0) {
   );
 
   const rigBones = hasSkinnedMesh ? findRigBones(clonedScene) : null;
+  // STEP 2 (v29): 1) 먼저 다리·골반·척추·머리가 곧게 선 순수 스탠딩 바인드 본 포즈를 캡처하고,
+  // 2) T-Pose로 저장된 양팔(Shoulder/Arm/ForeArm/Hand)만 걷기 클립의 자연스러운 차렷 프레임(t=0)에서 추출해 중립 팔 내림 포즈로 결합!
+  const allRestBones = [];
+  if (hasSkinnedMesh) {
+    clonedScene.traverse((n) => {
+      if (n.isBone) {
+        allRestBones.push({
+          bone: n,
+          tPoseQuat: n.quaternion.clone(),
+          restQuat: n.quaternion.clone(),
+          restPos: n.position.clone()
+        });
+      }
+    });
+  }
+
   let mixer = null;
+  let idleAction = null;
   let walkAction = null;
   let runAction = null;
 
   if (record.animations.length > 0) {
     mixer = new THREE.AnimationMixer(clonedScene);
-    const walkClip = record.animations.find((c) => /walk/i.test(c.name)) || record.animations[0];
+    const idleClip = record.animations.find((c) => /idle|stand|breath/i.test(c.name)) || null;
+    const walkClip = record.animations.find((c) => /walk/i.test(c.name)) || (!idleClip ? record.animations[0] : null);
     const runClip = record.animations.find((c) => /run/i.test(c.name)) || null;
-    if (walkClip) {
+
+    // 걷기 클립 0.0초에서 자연스럽게 내려온 양팔(Shoulder/Arm/ForeArm/Hand) 쿼터니언만 추출해 T-Pose를 완전히 제거!
+    if (walkClip && hasSkinnedMesh) {
+      const sampleAct = mixer.clipAction(walkClip);
+      sampleAct.play();
+      sampleAct.setEffectiveWeight(1.0);
+      sampleAct.time = 0.0;
+      mixer.update(0.0);
+      for (let i = 0; i < allRestBones.length; i++) {
+        const rb = allRestBones[i];
+        const nm = rb.bone.name || '';
+        if (/(shoulder|arm|forearm|hand)/i.test(nm)) {
+          rb.restQuat.copy(rb.bone.quaternion);
+        }
+      }
+      sampleAct.stop();
+      // 다리·골반은 보폭이 벌어진 0.0초가 아닌 곧게 모아 선 바인드 포즈, 양팔은 방금 추출한 자연스러운 차렷 포즈로 즉시 초기화!
+      for (let i = 0; i < allRestBones.length; i++) {
+        const rb = allRestBones[i];
+        rb.bone.quaternion.copy(rb.restQuat);
+        rb.bone.position.copy(rb.restPos);
+      }
+    }
+
+    if (idleClip) {
+      idleAction = mixer.clipAction(idleClip);
+      idleAction.play();
+      idleAction.setEffectiveWeight(1.0);
+      idleAction.setEffectiveTimeScale(1.0);
+    }
+    if (walkClip && walkClip !== idleClip) {
       walkAction = mixer.clipAction(walkClip);
       walkAction.play();
-      walkAction.setEffectiveWeight(1.0);
+      walkAction.setEffectiveWeight(0.0);
       walkAction.setEffectiveTimeScale(0.0);
     }
-    if (runClip && runClip !== walkClip) {
+    if (runClip && runClip !== walkClip && runClip !== idleClip) {
       runAction = mixer.clipAction(runClip);
       runAction.play();
       runAction.setEffectiveWeight(0.0);
-      runAction.setEffectiveTimeScale(1.15);
+      runAction.setEffectiveTimeScale(0.0);
     }
-    mixer.setTime(0.22);
     clonedScene.updateMatrixWorld(true);
   }
 
@@ -925,8 +990,10 @@ export function instantiateGLB(key, customRatioMultiplier = 1.0) {
     bounds,
     hasSkinnedMesh,
     rigBones,
+    allRestBones,
     handBone: rigBones?.rightHand || null,
     mixer,
+    idleAction,
     walkAction,
     runAction,
     animations: record.animations

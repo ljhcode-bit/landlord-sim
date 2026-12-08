@@ -646,12 +646,18 @@ export function buildPetitPlanetStylizedAvatar(rawAvatarCfg, worldScale = 1.0, w
     const boot = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 0.18), bootMat);
     boot.position.set(sx, 0.06, 0.02);
     procGroup.add(leg, boot);
+    if (!procGroup.userData.legs) procGroup.userData.legs = [];
+    procGroup.userData.legs.push(leg);
   }
   for (const sx of [-0.19, 0.19]) {
     const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.045, 0.26, 6, 12), suitMat);
     arm.position.set(sx, PLAYER_UNIT_HEIGHT * 0.48, 0);
     procGroup.add(arm);
+    if (!procGroup.userData.arms) procGroup.userData.arms = [];
+    procGroup.userData.arms.push(arm);
   }
+  procGroup.userData.headM = headM;
+  procGroup.userData.torsoM = torsoM;
   bodyPivot.add(procGroup);
 
   const wardAttach = buildWardrobeAttachments(cfg, fallbackHeadSlice);
@@ -663,12 +669,14 @@ export function buildPetitPlanetStylizedAvatar(rawAvatarCfg, worldScale = 1.0, w
     genderKey,
     headSlice: fallbackHeadSlice,
     bodyPivot,
+    procGroup,
     glbInst: null,
     boneRest: {},
     wardAttach,
     toolCarrier,
     overheadPrizeSocket,
     capeLiftRad: 0.08,
+    locomotionBlend: 0,
     equippedToolId: null,
     equippedWasGLB: false,
     lastAnimMs: 0
@@ -689,15 +697,23 @@ export function applyAvatarJointAnimation(avatarMesh, animState = {}, nowMs = 0)
   const {
     moving = false,
     sprinting = false,
+    horizontalSpeed = null,
     waterCurrentOn = true,
     actionType = null,
     actionProg = 0,
     studioIdle = false,
     waveTimer = 0,
+    idlePhaseOffset = 0,
     activeTool = 'hand'
   } = animState;
 
-  const effectiveMoving = moving || sprinting;
+  // STEP 2.1 (v29): 실제 수평 이동 속도(horizontalSpeed >= 0.05) 기반 엄격한 IDLE vs WALK vs RUN 상태 판정!
+  // 멈춰 서 있을 때(horizontalSpeed < 0.05)는 sprinting 플래그가 설령 true여도 절대 달리기/걷기가 켜지지 않음!
+  const speedVal = typeof horizontalSpeed === 'number'
+    ? horizontalSpeed
+    : (moving ? (sprinting ? 6.8 : 4.2) : 0.0);
+  const effectiveMoving = speedVal >= 0.05;
+  const effectiveSprinting = effectiveMoving && Boolean(sprinting || speedVal >= 5.6);
 
   // 1) 정수리 산호/새싹 살랑임
   const sproutPivot = rig.wardAttach?.userData?.sproutPivot;
@@ -727,7 +743,7 @@ export function applyAvatarJointAnimation(avatarMesh, animState = {}, nowMs = 0)
   // 3) 『🌌 만타가오리 은하수 망토 & 아틀란티스 로열 윙』 수중 유체 사인파 + 해류 질주 시 30°~55° 양력 들림!
   const capeRig = rig.wardAttach?.userData?.capeRig;
   if (capeRig?.userData?.capePivot) {
-    const targetLift = sprinting
+    const targetLift = effectiveSprinting
       ? THREE.MathUtils.degToRad(48 + Math.sin(t * 9.5) * 6.5) // 41.5° ~ 54.5°!
       : effectiveMoving
         ? THREE.MathUtils.degToRad(34 + Math.sin(t * 7.5) * 5.0) // 29° ~ 39°!
@@ -802,66 +818,151 @@ export function applyAvatarJointAnimation(avatarMesh, animState = {}, nowMs = 0)
 
   rig.bodyPivot.position.set(0, 0, 0);
   rig.bodyPivot.rotation.set(0, 0, 0);
+  rig.bodyPivot.scale.set(1, 1, 1);
 
   const glbInst = rig.glbInst;
   const bones = glbInst?.rigBones || {};
+  // 0.1초 이내에 달리기 보폭에서 자연스러운 스탠딩 대기 자세로 즉시 수렴하도록 빠른 보간 계수(dt * 24) 적용!
+  const lerpBack = Math.min(1.0, dt * 24.0);
+  const tIdle = t + idlePhaseOffset;
 
+  // ==================== STEP 2.1 & 2.2 (v29): AnimationMixer & 본 스탠딩 리셋 + Cozy Breathing Idle ====================
   if (glbInst?.mixer) {
-    if (studioIdle && !effectiveMoving) {
-      if (glbInst.walkAction) {
-        glbInst.walkAction.setEffectiveWeight(1.0);
-        glbInst.walkAction.setEffectiveTimeScale(0.0);
-        glbInst.walkAction.time = 0.22;
-      }
-      if (glbInst.runAction) glbInst.runAction.setEffectiveWeight(0.0);
-      glbInst.mixer.update(0.0001);
-    } else if (effectiveMoving && !actionType) {
+    if (effectiveMoving && !actionType) {
+      rig.locomotionBlend = THREE.MathUtils.lerp(rig.locomotionBlend ?? 0, 1.0, Math.min(1, dt * 12.0));
+      const speedScale = THREE.MathUtils.clamp(speedVal / 5.4, 0.72, 1.45);
+      if (glbInst.idleAction) glbInst.idleAction.setEffectiveWeight(1.0 - rig.locomotionBlend);
+
       if (glbInst.runAction) {
-        glbInst.walkAction?.setEffectiveWeight(sprinting ? 0.1 : 0.25);
-        glbInst.walkAction?.setEffectiveTimeScale(sprinting ? 1.35 : 1.15);
-        glbInst.runAction.setEffectiveWeight(sprinting ? 0.9 : 0.75);
-        glbInst.runAction.setEffectiveTimeScale(sprinting ? 1.35 : 1.15);
+        const runRatio = effectiveSprinting ? 0.88 : 0.35;
+        if (glbInst.walkAction) {
+          glbInst.walkAction.setEffectiveWeight((1.0 - runRatio) * rig.locomotionBlend);
+          glbInst.walkAction.setEffectiveTimeScale(1.12 * speedScale);
+        }
+        glbInst.runAction.setEffectiveWeight(runRatio * rig.locomotionBlend);
+        glbInst.runAction.setEffectiveTimeScale((effectiveSprinting ? 1.32 : 1.08) * speedScale);
       } else if (glbInst.walkAction) {
-        glbInst.walkAction.setEffectiveWeight(1.0);
-        glbInst.walkAction.setEffectiveTimeScale(sprinting ? 1.6 : 1.35);
+        glbInst.walkAction.setEffectiveWeight(rig.locomotionBlend);
+        glbInst.walkAction.setEffectiveTimeScale((effectiveSprinting ? 1.45 : 1.15) * speedScale);
       }
+      glbInst.mixer.timeScale = 1.0;
       glbInst.mixer.update(dt);
     } else {
+      // 정지(IDLE) 시 달리기/걷기 클립 weight를 즉시 0으로 페이드아웃하고 mixer 정지!
+      rig.locomotionBlend = THREE.MathUtils.lerp(rig.locomotionBlend ?? 0, 0.0, lerpBack);
       if (glbInst.walkAction) {
-        glbInst.walkAction.setEffectiveWeight(1.0);
+        glbInst.walkAction.setEffectiveWeight(0.0);
         glbInst.walkAction.setEffectiveTimeScale(0.0);
-        glbInst.walkAction.time = 0.22;
       }
-      if (glbInst.runAction) glbInst.runAction.setEffectiveWeight(0.0);
-      glbInst.mixer.update(0.0001);
+      if (glbInst.runAction) {
+        glbInst.runAction.setEffectiveWeight(0.0);
+        glbInst.runAction.setEffectiveTimeScale(0.0);
+      }
+      if (glbInst.idleAction) {
+        glbInst.idleAction.setEffectiveWeight(1.0);
+        glbInst.mixer.timeScale = 1.0;
+        glbInst.mixer.update(dt);
+      } else {
+        glbInst.mixer.timeScale = 0.0;
+        // 전체 스켈레톤 본(양팔·양다리·발·허리·골반 전체!)을 달리기 보폭에서 순수 중립 스탠딩 바인드 포즈로 부드럽고 빠르게(dt * 14) 복귀!
+        if (Array.isArray(glbInst.allRestBones)) {
+          for (let i = 0; i < glbInst.allRestBones.length; i++) {
+            const rb = glbInst.allRestBones[i];
+            rb.bone.quaternion.slerp(rb.restQuat, lerpBack);
+            rb.bone.position.lerp(rb.restPos, lerpBack);
+          }
+        } else {
+          for (const [bk, restRot] of Object.entries(rig.boneRest)) {
+            if (bones[bk]) {
+              bones[bk].rotation.x = THREE.MathUtils.lerp(bones[bk].rotation.x, restRot.x, lerpBack);
+              bones[bk].rotation.y = THREE.MathUtils.lerp(bones[bk].rotation.y, restRot.y, lerpBack);
+              bones[bk].rotation.z = THREE.MathUtils.lerp(bones[bk].rotation.z, restRot.z, lerpBack);
+            }
+          }
+        }
+      }
     }
-  } else if (effectiveMoving && !actionType) {
-    // 리깅 애니메이션 파일 로드 전/비리깅 메쉬용 귀여운 수중 해류 스윔-바운스 폴백
-    const pace = sprinting ? 13.5 : 10.0;
-    rig.bodyPivot.position.y = Math.abs(Math.sin(t * pace)) * 0.085;
-    rig.bodyPivot.rotation.x = sprinting ? 0.16 : 0.09;
-    rig.bodyPivot.rotation.z = Math.sin(t * pace * 0.5) * 0.06;
+  } else if (rig.procGroup) {
+    // 프로시저럴 파츠 아바타 폴백도 이동 시에만 스윙, 정지 시 즉시 lerp(0, dt * 14) 복귀!
+    const legs = rig.procGroup.userData?.legs || [];
+    const arms = rig.procGroup.userData?.arms || [];
+    if (effectiveMoving && !actionType) {
+      const pace = effectiveSprinting ? 13.0 : 9.5;
+      const swing = Math.sin(t * pace) * (effectiveSprinting ? 0.55 : 0.36);
+      if (legs[0]) legs[0].rotation.x = swing;
+      if (legs[1]) legs[1].rotation.x = -swing;
+      if (arms[0]) arms[0].rotation.x = -swing * 0.8;
+      if (arms[1]) arms[1].rotation.x = swing * 0.8;
+      rig.bodyPivot.position.y = Math.abs(Math.sin(t * pace)) * 0.075;
+      rig.bodyPivot.rotation.x = effectiveSprinting ? 0.14 : 0.08;
+    } else {
+      for (const lg of legs) lg.rotation.x = THREE.MathUtils.lerp(lg.rotation.x, 0, lerpBack);
+      for (const ar of arms) ar.rotation.x = THREE.MathUtils.lerp(ar.rotation.x, 0, lerpBack);
+    }
   }
 
-  for (const [bk, restRot] of Object.entries(rig.boneRest)) {
-    if (bones[bk] && !effectiveMoving) {
-      bones[bk].rotation.copy(restRot);
-    }
-  }
+  // ==================== STEP 2.2: 살아 숨 쉬는 귀염뽀짝 『정지 대기 모션 (Cozy Breathing Idle)』 ====================
+  if (!effectiveMoving && !actionType) {
+    const breathWave = Math.sin(tIdle * 2.15);
+    const swayWave = Math.sin(tIdle * 1.12);
+    // 3.6초 주기로 고개를 살짝 갸우뚱하거나 두리번거리는 귀여운 대기 제스처
+    const lookCycle = Math.sin(tIdle * 0.88) * Math.pow(Math.max(0, Math.sin(tIdle * 0.44)), 2);
+    const tiltCycle = Math.sin(tIdle * 1.35) * Math.pow(Math.max(0, Math.cos(tIdle * 0.48)), 2);
 
-  if (studioIdle && !effectiveMoving) {
-    rig.bodyPivot.position.y = Math.sin(t * 2.2) * (waterCurrentOn ? 0.024 : 0.010);
+    rig.bodyPivot.position.y = breathWave * 0.015;
+    const breathScaleY = 1.0 + breathWave * 0.009;
+    const breathScaleXZ = 1.0 - breathWave * 0.0045;
+    rig.bodyPivot.scale.set(breathScaleXZ, breathScaleY, breathScaleXZ);
+    rig.bodyPivot.rotation.z = swayWave * 0.012;
+
+    if (bones.spine) {
+      bones.spine.rotation.x += breathWave * 0.022;
+      bones.spine.rotation.y += lookCycle * 0.035;
+    }
     if (bones.head) {
-      bones.head.rotation.y = (rig.boneRest.head?.y || 0) + Math.sin(t * 0.9) * 0.07;
-      bones.head.rotation.z = (rig.boneRest.head?.z || 0) + Math.sin(t * 1.4) * 0.035;
+      bones.head.rotation.y += lookCycle * 0.11;
+      bones.head.rotation.z += tiltCycle * 0.065;
+      bones.head.rotation.x += breathWave * 0.018;
     }
-    if (waveTimer > 0 && bones.rightArm) {
-      bones.rightArm.rotation.z = (rig.boneRest.rightArm?.z || 0) + 0.85 + Math.sin(t * 14) * 0.25;
+    // 양팔이 몸 옆에서 살며시 숨 쉬듯 살랑임 (달리기 스윙 0%!)
+    if (bones.leftArm) {
+      bones.leftArm.rotation.z += (breathWave * 0.028);
+      bones.leftArm.rotation.x += (swayWave * 0.018);
     }
-    return;
+    if (bones.rightArm) {
+      bones.rightArm.rotation.z -= (breathWave * 0.028);
+      bones.rightArm.rotation.x -= (swayWave * 0.018);
+    }
+    // 타이틀 무대 / 옷장 선택 리액션: 오른팔을 번쩍 들어 카메라를 향해 반갑게 좌우로 손 흔들기!
+    if (waveTimer > 0) {
+      const waveBlend = Math.min(1.0, waveTimer * 3.5);
+      const rArmEntry = Array.isArray(glbInst?.allRestBones)
+        ? glbInst.allRestBones.find((b) => b.bone === bones.rightArm)
+        : null;
+      const rForeEntry = Array.isArray(glbInst?.allRestBones)
+        ? glbInst.allRestBones.find((b) => b.bone === bones.rightForeArm)
+        : null;
+      if (bones.rightArm && rArmEntry?.tPoseQuat) {
+        const upTilt = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.25, -0.25, 0.38));
+        const goalArmQ = rArmEntry.tPoseQuat.clone().multiply(upTilt);
+        bones.rightArm.quaternion.slerp(goalArmQ, waveBlend * 0.92);
+      } else if (bones.rightArm) {
+        bones.rightArm.rotation.z += (1.15 + Math.sin(t * 13.5) * 0.34) * waveBlend;
+      }
+      if (bones.rightForeArm && rForeEntry?.tPoseQuat) {
+        const swingAng = 1.05 + Math.sin(t * 13.5) * 0.42;
+        const foreBend = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.18, 0.0, swingAng));
+        const goalForeQ = rForeEntry.tPoseQuat.clone().multiply(foreBend);
+        bones.rightForeArm.quaternion.slerp(goalForeQ, waveBlend * 0.95);
+      }
+      if (bones.head) {
+        bones.head.rotation.z += 0.11 * waveBlend;
+      }
+      rig.bodyPivot.position.y += Math.abs(Math.sin(t * 6.8)) * 0.042 * waveBlend;
+    }
   }
 
-  if (studioIdle && effectiveMoving) {
+  if (studioIdle) {
     return;
   }
 
