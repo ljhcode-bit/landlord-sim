@@ -19,6 +19,7 @@ import {
   NEIGHBOR_VILLAGES
 } from './petit-catalog.js';
 import { uiArtIcon, renderClamStampSlotSvg, getToolArtName } from './petit-ui-art.js';
+import { render3DUIIcon } from './petit-glb-icon-studio.js';
 import { getTool3DThumb } from './petit-tools-avatar.js';
 import { getGLBSnapshotDataURL } from './petit-glb-loader.js';
 import { getEdibleMeta } from './petit-stamina-hunger.js';
@@ -1199,7 +1200,7 @@ export function createSystemsController(ctx) {
         </button>
       </div>
       <div class="pp-pearl-tab-row">
-        <button type="button" class="pp-btn pp-btn-sage" id="pp-bag-open-cooking">🍳<span>보양 요리하기</span></button>
+        <button type="button" class="pp-btn pp-btn-sage" id="pp-bag-open-cooking">${render3DUIIcon('cooking', 18)}<span>보양 요리하기</span></button>
         <button type="button" class="pp-btn pp-btn-sage" id="pp-bag-use-o2">${uiArtIcon('life_water', 17)}<span>숨결 방울 물약 마시기 (×${o2Cnt})</span></button>
         ${RARE_MINERAL_EDITIONS.map((ed) => {
           const cnt = state.devMode ? 99 : (state.inventory[ed.mineralId] || 0);
@@ -1228,7 +1229,7 @@ export function createSystemsController(ctx) {
                 <span class="pp-jumbo-qty">×${qty}</span>
                 ${render3DPreviewSlotHtml(meta.glbKey, meta.hex, meta.artIcon)}
                 <div class="pp-jumbo-name">${meta.name}</div>
-                ${edible ? `<button type="button" class="pp-bag-eat-pill" data-eat-bag-item="${id}">🍽️ 냠냠 먹기 (⚡+${edible.energyGain})</button>` : ''}
+                ${edible ? `<button type="button" class="pp-bag-eat-pill" data-eat-bag-item="${id}">${render3DUIIcon(edible.glbKey || 'stamina', 16)} 냠냠 먹기 (+${edible.energyGain})</button>` : ''}
                 <button type="button" class="pp-jumbo-subtag" data-sell-item="${id}" style="border:none;cursor:pointer;">${isBp ? '포포 상점에서 만들기' : `${meta.sellPrice} G 팔기`}</button>
               </div>
             `;

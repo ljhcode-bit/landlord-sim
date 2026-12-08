@@ -5,6 +5,7 @@
 // 4) 행동별 고유 4대 3D 입체 수확 VFX (밭 작물 / 산호 꽃잎 회오리 / 나무 낙엽+3단 바운스 열매 / 광석 파편+물주기 무지개 아크)
 import * as THREE from 'three';
 import { instantiateGLB } from './petit-glb-loader.js';
+import { render3DUIIcon } from './petit-glb-icon-studio.js';
 import {
   CROPS_CATALOG,
   AQUA_MOTHER_FLOWERS,
@@ -578,7 +579,7 @@ export function createFarmGardenAndNavController(ctx) {
       const active = f.id === selId ? 'active' : '';
       return `
         <button type="button" class="pp-flower-card ${active}" data-flower-id="${f.id}">
-          <span class="pp-fc-badge" style="background: radial-gradient(circle at 35% 30%, #FFFFFF, ${f.petalHex}); box-shadow: 0 3px 8px ${f.petalHex}66;">${f.icon}</span>
+          <span class="pp-fc-badge" style="background: radial-gradient(circle at 35% 30%, #FFFFFF, ${f.petalHex}); box-shadow: 0 3px 8px ${f.petalHex}66;">${render3DUIIcon(f.species === 'sun_anemone' ? 'sunflower' : 'flower', 24)}</span>
           <span class="pp-fc-name">${f.name}</span>
           <span class="pp-fc-tag">${active ? '✓ 선택됨' : '교배용'}</span>
         </button>
@@ -593,6 +594,21 @@ export function createFarmGardenAndNavController(ctx) {
         renderFlowerCardPicker();
       });
     });
+  }
+
+  function resolveLoot3DIconKey(iconOrKey = '', name = '') {
+    const s = `${iconOrKey} ${name}`;
+    if (/망고/.test(s)) return 'mango';
+    if (/사과|토마토/.test(s)) return 'apple';
+    if (/복숭아|포도/.test(s)) return 'peach';
+    if (/딸기|열매/.test(s)) return 'star_berry';
+    if (/물고기|흰동가리|잉어|복어|나비돔|가오리|대왕어|어종/.test(s)) return 'fish';
+    if (/원수|바닷물|생명수|물/.test(s)) return 'watering';
+    if (/조개|진주|모래/.test(s)) return 'shell';
+    if (/꽃|말미잘|백합|해파리꽃/.test(s)) return 'flower';
+    if (/통나무|나무판|가지|해조/.test(s)) return 'sprout';
+    if (/광석|결정|보석|호박/.test(s)) return 'sun_amber';
+    return 'star_berry';
   }
 
   function mountNavAndGardenDOM() {
@@ -612,50 +628,51 @@ export function createFarmGardenAndNavController(ctx) {
           <span>✦</span><span>✧</span><span>✦</span><span>✧</span>
         </div>
         <div class="pp-loot-orb">
-          <span id="pp-loot-orb-icon">✨</span>
+          <span id="pp-loot-orb-icon">${render3DUIIcon('star_berry', 42)}</span>
         </div>
         <div class="pp-loot-caption" id="pp-loot-caption">심해 원수 +1</div>
       </div>
 
       <!-- STEP 1.2: 스마트 자동 이동 상태 캡슐 -->
       <div id="pp-autowalk-pill" class="hidden">
-        <span id="pp-autowalk-txt">🏃 자동 이동 중: 진주 샘물 거름대 (12m)</span>
+        ${render3DUIIcon('compass', 18)}
+        <span id="pp-autowalk-txt">자동 이동 중: 진주 샘물 거름대 (12m)</span>
         <button type="button" id="pp-autowalk-stop">정지</button>
       </div>
 
       <!-- STEP 3.3: 레퍼런스 100% 감성 점선 꽃봉오리 라벨 (불투명 박스 없음!) -->
       <div id="pp-flower-dotted-label" class="hidden">
-        <div class="pp-fdl-title" id="pp-fdl-title">💧 노란 유리백합 꽃봉오리</div>
+        <div class="pp-fdl-title" id="pp-fdl-title">노란 유리백합 꽃봉오리</div>
         <div class="pp-fdl-dots">· · · · · · · · · · · ·</div>
       </div>
 
-      <!-- STEP 7: 화원 근처에서도 큰 안내창 자동 팝업 폐지 -> 26px 초소형 [💡 TIP] 알약 버튼만 노출 -->
-      <button type="button" id="pp-garden-tip-pill" class="hidden" aria-label="화원 교배 팁 및 꽃 선택">💡 TIP · 꽃 선택</button>
+      <!-- STEP 7: 화원 근처에서도 큰 안내창 자동 팝업 폐지 -> 26px 초소형 [TIP] 알약 버튼만 노출 -->
+      <button type="button" id="pp-garden-tip-pill" class="hidden" aria-label="화원 교배 팁 및 꽃 선택">${render3DUIIcon('flower', 17)} <span>TIP · 꽃 선택</span></button>
 
-      <!-- STEP 4 & 7: 사용자가 [💡 TIP]을 직접 누를 때만 열리는 커스텀 크림베이지 3D 그림카드 꽃 선택 트레이 -->
+      <!-- STEP 4 & 7: 사용자가 [TIP]을 직접 누를 때만 열리는 커스텀 크림베이지 3D 그림카드 꽃 선택 트레이 -->
       <div id="pp-garden-guide-bar" class="hidden">
         <div class="pp-gg-head">
-          <div class="pp-gg-text">💡 서로 다른 산호꽃을 대각선(X자)으로 심고 물을 주면 희귀 꽃잎이 피어나요!</div>
+          <div class="pp-gg-text">${render3DUIIcon('flower', 18)} <span>서로 다른 산호꽃을 대각선(X자)으로 심고 물을 주면 희귀 꽃잎이 피어나요!</span></div>
           <div class="pp-gg-head-btns">
-            <button type="button" id="pp-btn-breed-codex">🧬 교배 도감</button>
+            <button type="button" id="pp-btn-breed-codex">${render3DUIIcon('encyclopedia', 16)} 교배 도감</button>
             <button type="button" id="pp-garden-guide-close" aria-label="닫기">✕</button>
           </div>
         </div>
         <div id="pp-flower-card-picker" class="pp-flower-card-tray" role="radiogroup" aria-label="심을 산호꽃 선택"></div>
       </div>
 
-      <!-- STEP 3.2: 🧬 교배 레시피 도감 모달 -->
+      <!-- STEP 3.2: 교배 레시피 도감 모달 -->
       <div id="pp-breed-codex-modal" class="hidden">
         <div class="pp-bc-shell">
           <div class="pp-bc-head">
-            <strong>🧬 아쿠아 산호꽃 교차 교배 레시피 도감</strong>
+            <strong style="display:inline-flex;align-items:center;gap:6px;">${render3DUIIcon('encyclopedia', 22)} 아쿠아 산호꽃 교차 교배 레시피 도감</strong>
             <button type="button" id="pp-breed-codex-close">✕</button>
           </div>
           <p class="pp-bc-tip">우측 화원에서 서로 다른 산호꽃 2종을 <strong>대각선(X자) 또는 인접 칸</strong>에 교차해 심고 물을 주면 무지개 수분 광선이 연결되며 희귀 산호 꽃잎이 피어나요!</p>
           <div class="pp-bc-list">
             ${MUTANT_CORAL_PETALS.map((m) => `
               <div class="pp-bc-row">
-                <span class="ico">${m.icon}</span>
+                <span class="ico">${render3DUIIcon('flower', 26)}</span>
                 <div class="meta">
                   <strong>${m.name} <small>(${m.sellPrice} G)</small></strong>
                   <span>${m.recipeLabel}</span>
@@ -710,18 +727,19 @@ export function createFarmGardenAndNavController(ctx) {
   }
 
   // ==================== STEP 1: 캐릭터/아이템 위 플로팅 득템 + 중앙 3D 아이템 클로즈업 쇼케이스 & 가방 흡수 ====================
-  function triggerLootShowcase(worldPos, iconOrEmoji = '✨', name = '아이템', qty = 1, colorHex = '#72EFDD', isRare = false) {
+  function triggerLootShowcase(worldPos, iconOrEmoji = '', name = '아이템', qty = 1, colorHex = '#72EFDD', isRare = false) {
     const layer = document.getElementById('pp-float-loot-layer');
     const vp = getLogicalViewport();
     const wx = worldPos?.x ?? player.pos.x;
     const wy = (worldPos?.y ?? player.pos.y) + 2.1;
     const wz = worldPos?.z ?? player.pos.z;
+    const loot3dKey = resolveLoot3DIconKey(iconOrEmoji, name);
 
     // 1) 캐릭터/아이템 머리 위 3D 투영 플로팅 득템 알약
     if (layer) {
       const badge = document.createElement('div');
       badge.className = `pp-float-loot-badge${isRare ? ' is-rare' : ''}`;
-      badge.innerHTML = `<span class="ico">${iconOrEmoji}</span><span class="txt">${name} <b>+${qty}</b></span>`;
+      badge.innerHTML = `<span class="ico">${render3DUIIcon(loot3dKey, 20)}</span><span class="txt">${name} <b>+${qty}</b></span>`;
       layer.appendChild(badge);
       floatingLootBadges.push({
         el: badge,
@@ -739,8 +757,8 @@ export function createFarmGardenAndNavController(ctx) {
     const orbIcon = document.getElementById('pp-loot-orb-icon');
     const cap = document.getElementById('pp-loot-caption');
     if (spot && orbIcon && cap) {
-      orbIcon.textContent = iconOrEmoji;
-      cap.textContent = isRare ? `🌟 ${name} +${qty}` : `${name} +${qty}`;
+      orbIcon.innerHTML = render3DUIIcon(loot3dKey, 42);
+      cap.textContent = isRare ? `★ ${name} +${qty}` : `${name} +${qty}`;
       spot.style.setProperty('--loot-accent', colorHex || '#72EFDD');
       spot.classList.toggle('is-rare', Boolean(isRare));
       spot.classList.remove('hidden');
@@ -868,7 +886,7 @@ export function createFarmGardenAndNavController(ctx) {
     player.isAutoWalking = true;
     player.autoTargetPos = { x, z };
     document.getElementById('pp-autowalk-pill')?.classList.remove('hidden');
-    showToast(`🧭 [${label}]까지 자동 이동을 시작해요!`);
+    showToast(`[${label}]까지 자동 이동을 시작해요!`);
   }
 
   function cancelAutoWalk(silent = true) {
@@ -1235,12 +1253,12 @@ export function createFarmGardenAndNavController(ctx) {
       const dist = Math.hypot(dx, dz);
 
       const pillTxt = document.getElementById('pp-autowalk-txt');
-      if (pillTxt) pillTxt.textContent = `🏃 자동 이동 중: ${autoNav.label} (${Math.max(1, Math.round(dist))}m)`;
+      if (pillTxt) pillTxt.textContent = `자동 이동 중: ${autoNav.label} (${Math.max(1, Math.round(dist))}m)`;
 
       if (dist <= (autoNav.stopDist || 2.1)) {
         const arrivedLabel = autoNav.label;
         cancelAutoWalk(true);
-        showToast(`✨ [${arrivedLabel}] 도착! 액션 버튼을 눌러보세요!`);
+        showToast(`[${arrivedLabel}] 도착! 액션 버튼을 눌러보세요!`);
       } else {
         autoMoved = true;
         let dirX = dx / dist;
@@ -1320,13 +1338,13 @@ export function createFarmGardenAndNavController(ctx) {
         const vp = getLogicalViewport();
         const p2d = new T.Vector3(nearestFlowerSlot.x, getTerrainHeightWorld(nearestFlowerSlot.x, nearestFlowerSlot.z) + 1.15, nearestFlowerSlot.z).project(camera);
         if (p2d.z < 1) {
-          let labelTxt = '💧 산호꽃';
+          let labelTxt = '산호꽃';
           if (nearestFlowerSlot.mutantId) {
             const mut = MUTANT_CORAL_PETALS.find((m) => m.id === nearestFlowerSlot.mutantId);
-            labelTxt = `${mut?.icon || '✨'} ${mut?.name || '희귀 산호 꽃잎'}`;
+            labelTxt = `★ ${mut?.name || '희귀 산호 꽃잎'}`;
           } else {
             const fl = AQUA_MOTHER_FLOWERS.find((f) => f.id === nearestFlowerSlot.flowerId);
-            labelTxt = nearestFlowerSlot.stage === 1 ? `💧 ${fl?.budName || '유리 산호꽃 봉오리'}` : `${fl?.icon || '🌸'} ${fl?.name || '산호꽃'}`;
+            labelTxt = nearestFlowerSlot.stage === 1 ? `${fl?.budName || '유리 산호꽃 봉오리'}` : `${fl?.name || '산호꽃'}`;
           }
           const tEl = document.getElementById('pp-fdl-title');
           if (tEl) tEl.textContent = labelTxt;

@@ -1,5 +1,6 @@
-// 아쿠아리아 (AQUARIA) — STEP 5: 특별한 순간 기념 촬영 스튜디오 · 웃는 표정(^▽^) & 합동 포즈 · IndexedDB 인게임 『📖 추억 앨범』 엔진 (v28)
+// 아쿠아리아 (AQUARIA) — STEP 5: 특별한 순간 기념 촬영 스튜디오 · 웃는 표정(^▽^) & 합동 포즈 · IndexedDB 인게임 『추억 앨범』 엔진 (v46 3D GLB UI)
 import * as THREE from 'three';
+import { render3DUIIcon } from './petit-glb-icon-studio.js';
 
 const DB_NAME = 'aquaria_memory_album_v28';
 const DB_VERSION = 1;
@@ -7,17 +8,17 @@ const STORE_NAME = 'photos';
 const LS_FALLBACK_KEY = 'aquaria_memory_album_fallback_v28';
 
 const POSE_LIST = [
-  { id: 'v_pose', icon: '✌️', label: '브이 포즈', badge: '✌️ ^▽^' },
-  { id: 'hurray_jump', icon: '🙌', label: '만세 점프', badge: '🙌 야호!' },
-  { id: 'hand_heart', icon: '🫶', label: '손하트', badge: '🫶 ❤️' },
-  { id: 'clap_cheer', icon: '👏', label: '짝짝 박수', badge: '👏 ✨' },
-  { id: 'happy_dance', icon: '💃', label: '신나는 춤', badge: '💃 🎵' }
+  { id: 'v_pose', iconKey: 'hand', label: '브이 포즈', badge: '^▽^ V!' },
+  { id: 'hurray_jump', iconKey: 'sprout', label: '만세 점프', badge: '야호! ^▽^' },
+  { id: 'hand_heart', iconKey: 'gift', label: '손하트', badge: '러브 ^▽^' },
+  { id: 'clap_cheer', iconKey: 'star_berry', label: '짝짝 박수', badge: '짝짝 ^▽^' },
+  { id: 'happy_dance', iconKey: 'music', label: '신나는 춤', badge: '랄랄라 ♪' }
 ];
 
 const FRAME_LIST = [
-  { id: 'polaroid', icon: '🤍', label: '폴라로이드' },
-  { id: 'pearl_shell', icon: '🐚', label: '진주 조개' },
-  { id: 'starlight', icon: '✨', label: '별빛 스탬프' }
+  { id: 'polaroid', iconKey: 'album', label: '폴라로이드' },
+  { id: 'pearl_shell', iconKey: 'shell', label: '진주 조개' },
+  { id: 'starlight', iconKey: 'sun_amber', label: '별빛 스탬프' }
 ];
 
 // ==================== IndexedDB + localStorage 영구 사진첩 저장소 ====================
@@ -253,7 +254,7 @@ export function createPhotoStudioAndAlbumController(ctx) {
     const gc = document.getElementById('game-container');
     if (!gc || document.getElementById('pp-photo-album-root')) return;
 
-    // 우상단 HUD 클러스터에 [🖼️ 앨범] 바로가기 버튼 장착!
+    // 우상단 HUD 클러스터에 [앨범] 3D 폴라로이드 카메라 메달리온 버튼 장착!
     const topRight = gc.querySelector('.pp-hud-top-right');
     if (topRight && !document.getElementById('pp-top-album-btn')) {
       const btn = document.createElement('button');
@@ -262,7 +263,7 @@ export function createPhotoStudioAndAlbumController(ctx) {
       btn.className = 'pp-top-icon-btn';
       btn.title = '추억 앨범 (찍은 기념사진 스크랩북)';
       btn.innerHTML = `
-        <div class="pp-top-medallion"><span class="ico" style="font-size:18px;">🖼️</span></div>
+        <div class="pp-top-medallion"><span class="ico">${render3DUIIcon('album', 30, 'pp-top-3d-pop')}</span></div>
         <span class="lbl" id="pp-top-album-cnt">앨범</span>
       `;
       topRight.insertBefore(btn, topRight.firstChild);
@@ -278,13 +279,13 @@ export function createPhotoStudioAndAlbumController(ctx) {
       <!-- STEP 5.1: 특별한 순간 기념사진 촬영 자동 제안 배너 -->
       <div id="pp-milestone-photo-prompt" class="hidden">
         <div class="pp-mpp-card">
-          <div class="pp-mpp-icon">📸</div>
+          <div class="pp-mpp-icon">${render3DUIIcon('camera', 36)}</div>
           <div class="pp-mpp-copy">
             <strong id="pp-mpp-title">제1장: 뭉치 대장님과 첫 생명 씨앗을 심은 날!</strong>
             <span>뭉치 대장님·해리·도리와 함께 활짝 웃으며 기념사진을 남길까요?</span>
           </div>
           <div class="pp-mpp-btns">
-            <button type="button" id="pp-mpp-accept" class="pp-mpp-btn-yes">📸 다 같이 기념사진 찍기!</button>
+            <button type="button" id="pp-mpp-accept" class="pp-mpp-btn-yes">${render3DUIIcon('camera', 18)} 다 같이 기념사진 찍기!</button>
             <button type="button" id="pp-mpp-later" class="pp-mpp-btn-no">나중에</button>
           </div>
         </div>
@@ -293,10 +294,10 @@ export function createPhotoStudioAndAlbumController(ctx) {
       <!-- STEP 5.2: 황금 구도 기념 촬영 스튜디오 컨트롤 바 -->
       <div id="pp-commem-studio-hud" class="hidden">
         <div class="pp-cs-top-chip">
-          <span>📸 <b id="pp-cs-chapter-lbl">아쿠아리아 기념 촬영</b></span>
+          <span style="display:inline-flex;align-items:center;gap:5px;">${render3DUIIcon('camera', 18)} <b id="pp-cs-chapter-lbl">아쿠아리아 기념 촬영</b></span>
           <span class="sep">·</span>
           <span>모두 카메라를 보며 스마일(^▽^)!</span>
-          <button type="button" id="pp-cs-open-album" class="pp-cs-mini-btn">📖 추억 앨범</button>
+          <button type="button" id="pp-cs-open-album" class="pp-cs-mini-btn">${render3DUIIcon('album', 17)} 추억 앨범</button>
           <button type="button" id="pp-cs-exit" class="pp-cs-close-btn">✕ 닫기</button>
         </div>
 
@@ -305,24 +306,24 @@ export function createPhotoStudioAndAlbumController(ctx) {
             <div class="pp-cs-poses" id="pp-cs-pose-btns">
               ${POSE_LIST.map((p) => `
                 <button type="button" class="pp-cs-pose-pill ${p.id === 'v_pose' ? 'active' : ''}" data-pose-id="${p.id}">
-                  <span>${p.icon}</span><span>${p.label}</span>
+                  ${render3DUIIcon(p.iconKey, 18)}<span>${p.label}</span>
                 </button>
               `).join('')}
             </div>
             <div class="pp-cs-frames" id="pp-cs-frame-btns">
               ${FRAME_LIST.map((f) => `
                 <button type="button" class="pp-cs-frame-pill ${f.id === 'polaroid' ? 'active' : ''}" data-frame-id="${f.id}">
-                  <span>${f.icon}</span><span>${f.label}</span>
+                  ${render3DUIIcon(f.iconKey, 18)}<span>${f.label}</span>
                 </button>
               `).join('')}
             </div>
           </div>
           <div class="pp-cs-shutter-row">
             <label class="pp-cs-zoom-wrap">
-              <span>🔍 거리</span>
+              <span>${render3DUIIcon('compass', 16)} 거리</span>
               <input type="range" id="pp-cs-zoom-range" min="10" max="90" value="48" />
             </label>
-            <button type="button" id="pp-cs-shutter-btn" class="pp-cs-shutter-btn">📸 하나, 둘, 셋 찰칵!</button>
+            <button type="button" id="pp-cs-shutter-btn" class="pp-cs-shutter-btn">${render3DUIIcon('camera', 22)} 하나, 둘, 셋 찰칵!</button>
           </div>
         </div>
       </div>
@@ -330,30 +331,30 @@ export function createPhotoStudioAndAlbumController(ctx) {
       <!-- STEP 5.3: 폴라로이드 사진 현상 모달 (한 줄 일기 메모 즉시 작성!) -->
       <div id="pp-polaroid-develop-modal" class="hidden">
         <div class="pp-pdev-card">
-          <div class="pp-pdev-kicker">✨ 찰칵! 추억 앨범에 새 사진이 인화되었어요!</div>
+          <div class="pp-pdev-kicker">${render3DUIIcon('camera', 20)} 찰칵! 추억 앨범에 새 사진이 인화되었어요!</div>
           <div class="pp-pdev-img-wrap">
             <img id="pp-pdev-img" alt="방금 찍은 기념사진" />
           </div>
-          <input type="text" id="pp-pdev-memo-input" maxlength="60" placeholder="✏️ 오늘의 한 줄 일기를 적어 보세요 (예: 뭉치 대장님과 첫 새싹 성공!)" />
+          <input type="text" id="pp-pdev-memo-input" maxlength="60" placeholder="오늘의 한 줄 일기를 적어 보세요 (예: 뭉치 대장님과 첫 새싹 성공!)" />
           <div class="pp-pdev-actions">
-            <button type="button" id="pp-pdev-save-stay" class="pp-pdev-btn primary">💾 일기 저장 & 계속 찍기</button>
-            <button type="button" id="pp-pdev-open-album" class="pp-pdev-btn accent">📖 추억 앨범 열기</button>
+            <button type="button" id="pp-pdev-save-stay" class="pp-pdev-btn primary">${render3DUIIcon('clipboard', 17)} 일기 저장 & 계속 찍기</button>
+            <button type="button" id="pp-pdev-open-album" class="pp-pdev-btn accent">${render3DUIIcon('album', 17)} 추억 앨범 열기</button>
             <button type="button" id="pp-pdev-finish" class="pp-pdev-btn">마을로 돌아가기</button>
           </div>
         </div>
       </div>
 
-      <!-- STEP 5.3: 인게임 『📖 추억 앨범 (추억 스크랩북)』 전체 모달 -->
+      <!-- STEP 5.3: 인게임 『추억 앨범 (추억 스크랩북)』 전체 모달 -->
       <div id="pp-memory-album-modal" class="hidden">
         <div class="pp-malb-shell">
           <div class="pp-malb-head">
             <div class="pp-malb-title">
-              <span>📖 아쿠아리아 추억 앨범</span>
+              <span style="display:inline-flex;align-items:center;gap:7px;">${render3DUIIcon('album', 26)} 아쿠아리아 추억 앨범</span>
               <small id="pp-malb-count-lbl">0장의 소중한 추억</small>
             </div>
             <div class="pp-malb-head-actions">
-              <button type="button" id="pp-malb-slideshow-btn" class="pp-malb-util-btn">▶️ 슬라이드쇼</button>
-              <button type="button" id="pp-malb-take-new-btn" class="pp-malb-util-btn highlight">📸 새 기념사진 찍기</button>
+              <button type="button" id="pp-malb-slideshow-btn" class="pp-malb-util-btn">▸ 슬라이드쇼</button>
+              <button type="button" id="pp-malb-take-new-btn" class="pp-malb-util-btn highlight">${render3DUIIcon('camera', 18)} 새 기념사진 찍기</button>
               <button type="button" id="pp-malb-close-btn" class="pp-malb-close-btn" aria-label="앨범 닫기">✕</button>
             </div>
           </div>
@@ -365,7 +366,7 @@ export function createPhotoStudioAndAlbumController(ctx) {
             <!-- 우측 선택 사진 크게 보기 & 한 줄 일기 / 즐겨찾기 / 다운로드 / 삭제 -->
             <div class="pp-malb-viewer" id="pp-malb-viewer">
               <div class="pp-malb-empty" id="pp-malb-empty">
-                <div style="font-size:38px;">📸</div>
+                <div>${render3DUIIcon('camera', 54)}</div>
                 <strong>아직 찍은 기념사진이 없어요!</strong>
                 <span>뭉치 대장님, 해리, 도리와 함께 첫 기념사진을 찍어 추억 앨범을 채워 보세요.</span>
               </div>
@@ -378,15 +379,15 @@ export function createPhotoStudioAndAlbumController(ctx) {
                     <strong id="pp-malb-d-title">제1장 기념사진</strong>
                     <small id="pp-malb-d-date">2026.12.08 · 크리스탈 수족관 돔</small>
                   </div>
-                  <button type="button" id="pp-malb-fav-btn" class="pp-malb-icon-btn" title="즐겨찾기">🤍</button>
+                  <button type="button" id="pp-malb-fav-btn" class="pp-malb-icon-btn" title="즐겨찾기">${render3DUIIcon('gift', 22)}</button>
                 </div>
                 <div class="pp-malb-memo-row">
-                  <input type="text" id="pp-malb-memo-edit" maxlength="60" placeholder="✏️ 한 줄 추억 일기를 남겨 보세요..." />
+                  <input type="text" id="pp-malb-memo-edit" maxlength="60" placeholder="한 줄 추억 일기를 남겨 보세요..." />
                   <button type="button" id="pp-malb-memo-save">저장</button>
                 </div>
                 <div class="pp-malb-tool-row">
-                  <button type="button" id="pp-malb-download-btn" class="pp-malb-act-btn">💾 휴대폰/PC 갤러리 저장</button>
-                  <button type="button" id="pp-malb-delete-btn" class="pp-malb-act-btn danger">🗑️ 사진 삭제</button>
+                  <button type="button" id="pp-malb-download-btn" class="pp-malb-act-btn">${render3DUIIcon('album', 18)} 휴대폰/PC 갤러리 저장</button>
+                  <button type="button" id="pp-malb-delete-btn" class="pp-malb-act-btn danger">${render3DUIIcon('toolbox', 18)} 사진 삭제</button>
                 </div>
               </div>
             </div>
@@ -414,7 +415,7 @@ export function createPhotoStudioAndAlbumController(ctx) {
   }
 
   // ==================== STEP 5.1 & 5.2: 황금 구도 자동 세팅(stagePhotoComposition) & 웃는 표정 부착 ====================
-  function attachActorSmileOverlay(meshObj, badgeText = '❤️ ✨') {
+  function attachActorSmileOverlay(meshObj, badgeText = '^▽^ ♪') {
     if (!meshObj) return;
     meshObj.updateMatrixWorld(true);
     const box = new T.Box3().setFromObject(meshObj);
@@ -498,13 +499,13 @@ export function createPhotoStudioAndAlbumController(ctx) {
     studio.savedNpcs = [];
     const npcs = getLivingNPCs?.() || [];
     const slots = [
-      { id: 'mungchi', side: -1.42, back: -0.32, badge: '❤️ ^▽^' },
-      { id: 'haeri', side: 1.42, back: -0.32, badge: '🎵 폴짝!' },
-      { id: 'dori', side: -2.55, back: -0.68, badge: '✨ 최고!' }
+      { id: 'mungchi', side: -1.42, back: -0.32, badge: '^▽^ 최고!' },
+      { id: 'haeri', side: 1.42, back: -0.32, badge: '♪ 폴짝!' },
+      { id: 'dori', side: -2.55, back: -0.68, badge: '★ 뚝딱!' }
     ];
 
     clearSmileAttachments();
-    if (av) attachActorSmileOverlay(av, '✌️ ^▽^');
+    if (av) attachActorSmileOverlay(av, '^▽^ V!');
 
     for (const sl of slots) {
       const npc = npcs.find((n) => n.id === sl.id);
@@ -701,14 +702,15 @@ export function createPhotoStudioAndAlbumController(ctx) {
     ctx2d.roundRect(padX, padTop, picW, picH, 16);
     ctx2d.stroke();
 
-    // 프레임별 코너 스탬프
-    ctx2d.font = '26px sans-serif';
+    // 프레임별 코너 장식 벡터 마크
+    ctx2d.font = 'bold 24px "Jua", sans-serif';
+    ctx2d.fillStyle = frameId === 'starlight' ? '#FFE066' : '#FF8FA3';
     if (frameId === 'pearl_shell') {
-      ctx2d.fillText('🐚', padX + 12, padTop + 34);
-      ctx2d.fillText('🪸', padX + picW - 42, padTop + 34);
+      ctx2d.fillText('✦', padX + 14, padTop + 34);
+      ctx2d.fillText('✦', padX + picW - 36, padTop + 34);
     } else if (frameId === 'starlight') {
-      ctx2d.fillText('✨', padX + 12, padTop + 34);
-      ctx2d.fillText('🌟', padX + picW - 42, padTop + 34);
+      ctx2d.fillText('★', padX + 14, padTop + 34);
+      ctx2d.fillText('★', padX + picW - 36, padTop + 34);
     }
 
     // 하단 폴라로이드 캡션(챕터 타이틀 · 날짜 · 촬영 장소)
@@ -719,13 +721,13 @@ export function createPhotoStudioAndAlbumController(ctx) {
 
     ctx2d.fillStyle = isDarkFrame ? '#90F1EF' : '#8C6D53';
     ctx2d.font = 'bold 16px "Gowun Dodum", sans-serif';
-    ctx2d.fillText(`📍 ${studio.placeLabel}  ·  🗓️ ${dateStr}`, padX + 6, outH - 26);
+    ctx2d.fillText(`${studio.placeLabel}  ·  ${dateStr}`, padX + 6, outH - 26);
 
     const poseSpec = POSE_LIST.find((p) => p.id === studio.poseId) || POSE_LIST[0];
     ctx2d.textAlign = 'right';
     ctx2d.fillStyle = isDarkFrame ? '#FFD166' : '#D9822B';
     ctx2d.font = 'bold 19px "Jua", sans-serif';
-    ctx2d.fillText(`${poseSpec.icon} ${poseSpec.label} · AQUARIA`, outW - padX - 6, outH - 36);
+    ctx2d.fillText(`${poseSpec.label} · AQUARIA`, outW - padX - 6, outH - 36);
     ctx2d.textAlign = 'left';
 
     const jpegDataUrl = cv.toDataURL('image/jpeg', 0.88);
@@ -767,14 +769,14 @@ export function createPhotoStudioAndAlbumController(ctx) {
     }
   }
 
-  // ==================== STEP 5.3: 인게임 『📖 추억 앨범』 렌더링 & 슬라이드쇼 & 갤러리 다운로드 ====================
+  // ==================== STEP 5.3: 인게임 『추억 앨범』 렌더링 & 슬라이드쇼 & 갤러리 다운로드 ====================
   function stopSlideshow() {
     if (slideshowTimer) {
       clearInterval(slideshowTimer);
       slideshowTimer = null;
     }
     const btn = document.getElementById('pp-malb-slideshow-btn');
-    if (btn) btn.textContent = '▶️ 슬라이드쇼';
+    if (btn) btn.textContent = '▸ 슬라이드쇼';
   }
 
   function toggleSlideshow() {
@@ -787,7 +789,7 @@ export function createPhotoStudioAndAlbumController(ctx) {
       return;
     }
     const btn = document.getElementById('pp-malb-slideshow-btn');
-    if (btn) btn.textContent = '⏸️ 슬라이드쇼 정지';
+    if (btn) btn.textContent = '❚❚ 슬라이드쇼 정지';
     slideshowTimer = setInterval(() => {
       if (!cachedPhotos.length) {
         stopSlideshow();
@@ -849,7 +851,7 @@ export function createPhotoStudioAndAlbumController(ctx) {
       <button type="button" class="pp-malb-thumb ${p.id === sel.id ? 'active' : ''}" data-photo-id="${p.id}">
         <div class="thumb-pic">
           <img src="${p.dataUrl}" alt="${p.chapterTitle}" loading="lazy" />
-          ${p.favorite ? '<span class="fav-tag">❤️</span>' : ''}
+          ${p.favorite ? `<span class="fav-tag">${render3DUIIcon('gift', 16)}</span>` : ''}
         </div>
         <div class="thumb-cap">${p.chapterTitle}</div>
         <div class="thumb-sub">${p.memo ? `“${p.memo}”` : p.dateStr}</div>
@@ -871,8 +873,11 @@ export function createPhotoStudioAndAlbumController(ctx) {
 
     if (bigImg) bigImg.src = sel.dataUrl;
     if (dTitle) dTitle.textContent = sel.chapterTitle;
-    if (dDate) dDate.textContent = `📍 ${sel.placeLabel} · 🗓️ ${sel.dateStr}`;
-    if (favBtn) favBtn.textContent = sel.favorite ? '❤️' : '🤍';
+    if (dDate) dDate.textContent = `${sel.placeLabel} · ${sel.dateStr}`;
+    if (favBtn) {
+      favBtn.innerHTML = render3DUIIcon(sel.favorite ? 'gift' : 'shell', 22);
+      favBtn.classList.toggle('active', Boolean(sel.favorite));
+    }
     if (memoEdit) memoEdit.value = sel.memo || '';
   }
 
@@ -930,7 +935,7 @@ export function createPhotoStudioAndAlbumController(ctx) {
     document.getElementById('pp-pdev-save-stay')?.addEventListener('click', async () => {
       await saveDevelopedPhotoMemoIfAny();
       document.getElementById('pp-polaroid-develop-modal')?.classList.add('hidden');
-      showToast('📖 추억 앨범에 사진과 한 줄 일기가 소중히 저장되었어요!');
+      showToast('추억 앨범에 사진과 한 줄 일기가 소중히 저장되었어요!');
     });
     document.getElementById('pp-pdev-open-album')?.addEventListener('click', async () => {
       await saveDevelopedPhotoMemoIfAny();
@@ -939,7 +944,7 @@ export function createPhotoStudioAndAlbumController(ctx) {
     document.getElementById('pp-pdev-finish')?.addEventListener('click', async () => {
       await saveDevelopedPhotoMemoIfAny();
       exitCommemorativeStudio();
-      showToast('📖 추억 앨범에 오늘의 기념사진이 간직되었어요!');
+      showToast('추억 앨범에 오늘의 기념사진이 간직되었어요!');
     });
 
     // 추억 앨범 모달 이벤트
@@ -967,7 +972,7 @@ export function createPhotoStudioAndAlbumController(ctx) {
       await saveAlbumPhotoRecord(sel);
       cachedPhotos = await loadAllAlbumPhotos();
       renderAlbumModalContents();
-      showToast('✏️ 추억 사진에 한 줄 일기를 저장했어요!');
+      showToast('추억 사진에 한 줄 일기를 저장했어요!');
     });
 
     document.getElementById('pp-malb-download-btn')?.addEventListener('click', () => {
@@ -979,7 +984,7 @@ export function createPhotoStudioAndAlbumController(ctx) {
       document.body.appendChild(a);
       a.click();
       a.remove();
-      showToast('💾 기념사진 이미지를 기기에 다운로드했어요!');
+      showToast('기념사진 이미지를 기기에 다운로드했어요!');
     });
 
     document.getElementById('pp-malb-delete-btn')?.addEventListener('click', async () => {
@@ -990,7 +995,7 @@ export function createPhotoStudioAndAlbumController(ctx) {
       selectedPhotoId = cachedPhotos[0]?.id || null;
       updateAlbumBadgeCount();
       renderAlbumModalContents();
-      showToast('🗑️ 선택한 사진을 앨범에서 정리했어요.');
+      showToast('선택한 사진을 앨범에서 정리했어요.');
     });
   }
 

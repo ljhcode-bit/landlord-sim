@@ -5,6 +5,7 @@
 
 import * as THREE from 'three';
 import { instantiateGLB, disposeObject3DTree } from './petit-glb-loader.js';
+import { render3DUIIcon, getBaked3DIconUrl, trigger3DButtonJellyPop } from './petit-glb-icon-studio.js';
 
 export const SUBDOME_CENTER = { x: -85.0, z: 0.0 };
 export const SUBDOME_RADIUS = 26.5;
@@ -13,13 +14,13 @@ export const SUBDOME_DOOR_POS = { x: -58.2, z: 0.0 };
 export const NORTHEAST_DIVE_AIRLOCK_POS = { x: 39.2, z: -39.2 };
 
 export const DEEPSEA_FISH_CATALOG = [
-  { id: 'fish_coral_clown', name: '산호 흰동가리', icon: '🐠', glbKey: 'fish_clown_tropical', scale: 1.05, speed: 2.3, hp: 1, rarity: 'common', preferWeapon: 'bubble_net', exp: 22, luka: 2, tintHex: null },
-  { id: 'fish_golden_tang', name: '황금 나비돔', icon: '🐡', glbKey: 'fish_clown_tropical', scale: 1.22, speed: 2.8, hp: 1, rarity: 'rare', preferWeapon: 'bubble_net', exp: 34, luka: 4, tintHex: '#FFD166' },
-  { id: 'fish_cloud_carp', name: '푸른 구름잉어', icon: '🐟', glbKey: 'fish', scale: 1.25, speed: 2.2, hp: 1, rarity: 'common', preferWeapon: 'bubble_net', exp: 20, luka: 2, tintHex: '#72EFDD' },
-  { id: 'fish_udon_puffer', name: '통통 해초복어', icon: '🐡', glbKey: 'fish_clown_tropical', scale: 1.32, speed: 1.9, hp: 1, rarity: 'common', preferWeapon: 'bubble_net', exp: 24, luka: 3, tintHex: '#A7F3D0' },
-  { id: 'fish_star_koi', name: '별빛 비단잉어', icon: '🐠', glbKey: 'fish', scale: 1.48, speed: 3.1, hp: 1, rarity: 'rare', preferWeapon: 'harpoon', exp: 38, luka: 5, tintHex: '#FF758F' },
-  { id: 'fish_crystal_jelly', name: '은하수 만타가오리', icon: '🐟', glbKey: 'fish_manta_vivid', scale: 1.05, speed: 2.7, hp: 1, rarity: 'epic', preferWeapon: 'harpoon', exp: 55, luka: 9, tintHex: null },
-  { id: 'fish_abyss_lantern', name: '초롱 심해 대왕어', icon: '👑', glbKey: 'fish_manta_vivid', scale: 1.32, speed: 3.3, hp: 1, rarity: 'legendary', preferWeapon: 'harpoon', exp: 72, luka: 14, tintHex: '#FFD166' }
+  { id: 'fish_coral_clown', name: '산호 흰동가리', iconKey: 'fish_clown_tropical', glbKey: 'fish_clown_tropical', scale: 1.05, speed: 2.3, hp: 1, rarity: 'common', preferWeapon: 'bubble_net', exp: 22, luka: 2, tintHex: null },
+  { id: 'fish_golden_tang', name: '황금 나비돔', iconKey: 'fish_clown_tropical', glbKey: 'fish_clown_tropical', scale: 1.22, speed: 2.8, hp: 1, rarity: 'rare', preferWeapon: 'bubble_net', exp: 34, luka: 4, tintHex: '#FFD166' },
+  { id: 'fish_cloud_carp', name: '푸른 구름잉어', iconKey: 'fish', glbKey: 'fish', scale: 1.25, speed: 2.2, hp: 1, rarity: 'common', preferWeapon: 'bubble_net', exp: 20, luka: 2, tintHex: '#72EFDD' },
+  { id: 'fish_udon_puffer', name: '통통 해초복어', iconKey: 'fish_clown_tropical', glbKey: 'fish_clown_tropical', scale: 1.32, speed: 1.9, hp: 1, rarity: 'common', preferWeapon: 'bubble_net', exp: 24, luka: 3, tintHex: '#A7F3D0' },
+  { id: 'fish_star_koi', name: '별빛 비단잉어', iconKey: 'fish', glbKey: 'fish', scale: 1.48, speed: 3.1, hp: 1, rarity: 'rare', preferWeapon: 'harpoon', exp: 38, luka: 5, tintHex: '#FF758F' },
+  { id: 'fish_crystal_jelly', name: '은하수 만타가오리', iconKey: 'fish_manta_vivid', glbKey: 'fish_manta_vivid', scale: 1.05, speed: 2.7, hp: 1, rarity: 'epic', preferWeapon: 'harpoon', exp: 55, luka: 9, tintHex: null },
+  { id: 'fish_abyss_lantern', name: '초롱 심해 대왕어', iconKey: 'fish_manta_vivid', glbKey: 'fish_manta_vivid', scale: 1.32, speed: 3.3, hp: 1, rarity: 'legendary', preferWeapon: 'harpoon', exp: 72, luka: 14, tintHex: '#FFD166' }
 ];
 
 // 플레이어가 메인 어항(R=58), 연결 유리 통로, 또는 서쪽 서브 어항 온실(R=32) 내부에 있는지 판정
@@ -299,41 +300,41 @@ export function createDeepSeaSwimmingHuntingController(ctx) {
       <!-- 3D 물고기 자동 조준 타겟 링 -->
       <div id="pp-deepsea-reticle" class="pp-deepsea-reticle hidden">
         <div class="pp-dsr-ring"></div>
-        <span class="pp-dsr-label" id="pp-dsr-label">🐠 산호 흰동가리</span>
+        <span class="pp-dsr-label">${render3DUIIcon('fish', 16)} <em id="pp-dsr-label" style="font-style:normal;">산호 흰동가리</em></span>
       </div>
 
-      <!-- 독립 심해 수영 사냥 전용 심플 HUD (마을 전용 UI 완전 분리!) -->
+      <!-- 독립 심해 수영 사냥 전용 3D 미니어처 HUD (마을 전용 UI 완전 분리!) -->
       <div id="pp-deepsea-hunt-hud" class="pp-deepsea-hunt-hud hidden">
         <div class="pp-dsh-top-bar">
           <div class="pp-dsh-zone-pill">
-            <span>🤿 심해 산호초 사냥터</span>
+            ${render3DUIIcon('deepsea', 22)}<span>심해 산호초 사냥터</span>
             <strong id="pp-dsh-depth-lbl">수심 12m</strong>
           </div>
-          <button type="button" id="pp-dsh-return-dome" class="pp-dsh-return-btn">🔮 수족관 마을로 복귀</button>
+          <button type="button" id="pp-dsh-return-dome" class="pp-dsh-return-btn">${render3DUIIcon('house', 20)}<span>수족관 마을로 복귀</span></button>
         </div>
 
         <div class="pp-dsh-right-controls">
           <div class="pp-dsh-depth-pad">
-            <button type="button" id="pp-dsh-swim-up" class="pp-dsh-depth-btn" aria-label="위로 헤엄">🔼 수면 쪽</button>
-            <button type="button" id="pp-dsh-swim-down" class="pp-dsh-depth-btn" aria-label="아래로 잠영">🔽 깊은 곳</button>
+            <button type="button" id="pp-dsh-swim-up" class="pp-dsh-depth-btn" aria-label="위로 헤엄">▲ 수면 쪽</button>
+            <button type="button" id="pp-dsh-swim-down" class="pp-dsh-depth-btn" aria-label="아래로 잠영">▼ 깊은 곳</button>
           </div>
 
           <div class="pp-dsh-weapon-switch">
             <button type="button" class="pp-dsh-wpn-btn active" data-ds-wpn="bubble_net">
-              <span class="ico">🫧</span>
+              <span class="ico">${render3DUIIcon('bubble_net', 32, 'pp-br-3d-ico')}</span>
               <div class="txt"><strong>황금 버블 어망</strong><small>넓은 범위 포획</small></div>
             </button>
             <button type="button" class="pp-dsh-wpn-btn" data-ds-wpn="harpoon">
-              <span class="ico">🔱</span>
+              <span class="ico">${render3DUIIcon('harpoon', 32, 'pp-br-3d-ico')}</span>
               <div class="txt"><strong>아쿠아 작살총</strong><small>장거리 대어 사냥</small></div>
             </button>
           </div>
 
           <button type="button" id="pp-dsh-fire-btn" class="pp-dsh-fire-btn">
-            <span class="fire-ico" id="pp-dsh-fire-ico">🫧</span>
+            <span class="fire-ico" id="pp-dsh-fire-ico">${render3DUIIcon('bubble_net', 36, 'pp-br-3d-ico')}</span>
             <div class="fire-col">
               <strong id="pp-dsh-fire-lbl">버블 어망 발사!</strong>
-              <small>⚡ 기운 -7</small>
+              <small>${render3DUIIcon('stamina', 14)} 기운 -7</small>
             </div>
           </button>
         </div>
@@ -346,11 +347,13 @@ export function createDeepSeaSwimmingHuntingController(ctx) {
     document.getElementById('pp-dsh-return-dome')?.addEventListener('click', () => exitDeepSeaToAquarium());
     document.getElementById('pp-dsh-fire-btn')?.addEventListener('click', (e) => {
       e.stopPropagation();
+      trigger3DButtonJellyPop(e.currentTarget);
       fireDeepSeaWeapon();
     });
 
     hudEl.querySelectorAll('[data-ds-wpn]').forEach((btn) => {
       btn.addEventListener('click', () => {
+        trigger3DButtonJellyPop(btn);
         setWeapon(btn.dataset.dsWpn);
       });
     });
@@ -386,7 +389,16 @@ export function createDeepSeaSwimmingHuntingController(ctx) {
     });
     const ico = document.getElementById('pp-dsh-fire-ico');
     const lbl = document.getElementById('pp-dsh-fire-lbl');
-    if (ico) ico.textContent = activeWeapon === 'harpoon' ? '🔱' : '🫧';
+    if (ico) {
+      const img = ico.querySelector('img[data-glb-ui-icon]');
+      if (img) {
+        img.dataset.glbUiIcon = activeWeapon;
+        const url = getBaked3DIconUrl(activeWeapon);
+        if (url) img.setAttribute('src', url);
+      } else {
+        ico.innerHTML = render3DUIIcon(activeWeapon, 36, 'pp-br-3d-ico');
+      }
+    }
     if (lbl) lbl.textContent = activeWeapon === 'harpoon' ? '로프 작살 발사!' : '버블 어망 발사!';
 
     state.activeTool = activeWeapon;
@@ -571,7 +583,7 @@ export function createDeepSeaSwimmingHuntingController(ctx) {
       refreshAvatarVisuals?.();
       applyAtmosphere?.();
       updateHUD?.();
-      showToast('🤿 심해 산호초 사냥터 도착! 팔다리를 저어 수영하며 버블 어망과 작살총으로 물고기를 잡아 보세요!');
+      showToast('심해 산호초 사냥터 도착! 팔다리를 저어 수영하며 버블 어망과 작살총으로 물고기를 잡아 보세요!');
     };
 
     const ld = getLoadingDirector?.();
@@ -646,7 +658,7 @@ export function createDeepSeaSwimmingHuntingController(ctx) {
       setFieldHUDVisible?.(true);
       updateHUD?.();
       saveState?.();
-      showToast('🔮 크리스탈 수족관 마을로 안전하게 돌아왔어요! (산소 100% 충전)');
+      showToast('크리스탈 수족관 마을로 안전하게 돌아왔어요! (산소 100% 충전)');
     };
 
     const ld = getLoadingDirector?.();
@@ -756,7 +768,7 @@ export function createDeepSeaSwimmingHuntingController(ctx) {
     grantNatureExp?.(sp.exp || 28, '');
     onFishHuntedCallback?.(sp, catchPos);
 
-    showToast(`${sp.icon} 명중! 심해에서 싱싱한 「${sp.name}」 1마리를 포획했어요!`);
+    showToast(`명중! 심해에서 싱싱한 「${sp.name}」 1마리를 포획했어요!`);
     updateHUD?.();
     saveState?.();
   }
@@ -857,7 +869,7 @@ export function createDeepSeaSwimmingHuntingController(ctx) {
           reticleEl.style.top = `${(-wp.y * 0.5 + 0.5) * vp.height}px`;
           const lbl = document.getElementById('pp-dsr-label');
           const d = lockedFish.mesh.position.distanceTo(player.pos).toFixed(1);
-          if (lbl) lbl.textContent = `${lockedFish.spec.icon} ${lockedFish.spec.name} (${d}m)`;
+          if (lbl) lbl.textContent = `${lockedFish.spec.name} (${d}m)`;
           reticleEl.classList.remove('hidden');
         } else {
           reticleEl.classList.add('hidden');

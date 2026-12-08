@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { FURNITURE_CATALOG } from './petit-catalog.js';
 import { instantiateGLB, disposeObject3DTree } from './petit-glb-loader.js';
+import { render3DUIIcon } from './petit-glb-icon-studio.js';
 import { clampToConnectedDomes } from './petit-deepsea-hunting.js';
 import { CRYSTAL_DOME_RADIUS } from './petit-mesh-factory.js';
 
@@ -24,15 +25,15 @@ export const DECORATOR_CATEGORIES = [
 
 export const DECORATOR_EXTRA_CATALOG = [
   // 다품종 나무 7종+ (과일나무 3종 + 꽃나무 + 단풍나무 + 침엽수 + 산호나무)
-  { id: 'dec_tree_mango', kind: 'orchard_tree', treeVariant: 'mango', fruitKind: 'mango', name: '황금 망고 과일나무', icon: '🥭', decCat: 'plant', glbKey: 'tree_layered_canopy_base', starterQty: 4 },
-  { id: 'dec_tree_apple', kind: 'orchard_tree', treeVariant: 'apple', fruitKind: 'apple', name: '루비 사과 과일나무', icon: '🍎', decCat: 'plant', glbKey: 'tree_layered_canopy_base', starterQty: 4 },
-  { id: 'dec_tree_peach', kind: 'orchard_tree', treeVariant: 'peach', fruitKind: 'peach', name: '코랄 복숭아 과일나무', icon: '🍑', decCat: 'plant', glbKey: 'tree_layered_canopy_base', starterQty: 4 },
-  { id: 'dec_tree_blossom', kind: 'ornamental_tree', treeVariant: 'yellow_blossom', name: '노란 꽃이 핀 둥근 꽃나무', icon: '🌼', decCat: 'plant', glbKey: 'tree_yellow_blossom', starterQty: 5 },
-  { id: 'dec_tree_autumn', kind: 'ornamental_tree', treeVariant: 'golden_autumn', name: '황금 단풍나무', icon: '🍁', decCat: 'plant', glbKey: 'tree_golden_autumn', starterQty: 5 },
-  { id: 'dec_tree_pine', kind: 'ornamental_tree', treeVariant: 'pine_cone', name: '짙은 청록 원뿔 침엽수', icon: '🌲', decCat: 'plant', glbKey: 'tree_pine_cone_evergreen', starterQty: 5 },
+  { id: 'dec_tree_mango', kind: 'orchard_tree', treeVariant: 'mango', fruitKind: 'mango', name: '황금 망고 과일나무', iconKey: 'fruit_golden_mango', decCat: 'plant', glbKey: 'tree_layered_canopy_base', starterQty: 4 },
+  { id: 'dec_tree_apple', kind: 'orchard_tree', treeVariant: 'apple', fruitKind: 'apple', name: '루비 사과 과일나무', iconKey: 'fruit_ruby_apple', decCat: 'plant', glbKey: 'tree_layered_canopy_base', starterQty: 4 },
+  { id: 'dec_tree_peach', kind: 'orchard_tree', treeVariant: 'peach', fruitKind: 'peach', name: '코랄 복숭아 과일나무', iconKey: 'fruit_coral_peach', decCat: 'plant', glbKey: 'tree_layered_canopy_base', starterQty: 4 },
+  { id: 'dec_tree_blossom', kind: 'ornamental_tree', treeVariant: 'yellow_blossom', name: '노란 꽃이 핀 둥근 꽃나무', iconKey: 'tree_yellow_blossom', decCat: 'plant', glbKey: 'tree_yellow_blossom', starterQty: 5 },
+  { id: 'dec_tree_autumn', kind: 'ornamental_tree', treeVariant: 'golden_autumn', name: '황금 단풍나무', iconKey: 'tree_golden_autumn', decCat: 'plant', glbKey: 'tree_golden_autumn', starterQty: 5 },
+  { id: 'dec_tree_pine', kind: 'ornamental_tree', treeVariant: 'pine_cone', name: '짙은 청록 원뿔 침엽수', iconKey: 'tree_pine_cone_evergreen', decCat: 'plant', glbKey: 'tree_pine_cone_evergreen', starterQty: 5 },
 
   // 시설 / 온실 흙고랑 / 작업대
-  { id: 'dec_soil_furrow', kind: 'farm_plot', name: '빈 흙고랑 텃밭', icon: '🌱', decCat: 'facility', glbKey: 'farm_soil_furrow_bed_v2', starterQty: 6 }
+  { id: 'dec_soil_furrow', kind: 'farm_plot', name: '빈 흙고랑 텃밭', iconKey: 'shovel', decCat: 'facility', glbKey: 'farm_soil_furrow_bed_v2', starterQty: 6 }
 ];
 
 export const TERRAIN_PATH_SWATCHES = [
@@ -145,7 +146,7 @@ export function createAquaMapDecoratorController(ctx) {
       list.push({
         id: ex.id,
         name: ex.name,
-        icon: ex.icon,
+        iconKey: ex.iconKey || ex.glbKey || 'decorator',
         decCat: ex.decCat,
         glbKey: ex.glbKey,
         specialKind: ex.kind,
@@ -155,10 +156,16 @@ export function createAquaMapDecoratorController(ctx) {
       });
     }
     for (const f of FURNITURE_CATALOG) {
+      const fallbackIconKey = /bed|hammock/i.test(f.id) ? 'bed'
+        : /swing|chair|sofa|stool|bench|lounger/i.test(f.id) ? 'swing'
+        : /fountain|purifier/i.test(f.id) ? 'purifier'
+        : /cabin|house|gazebo/i.test(f.id) ? 'house'
+        : /flower|planter/i.test(f.id) ? 'flower'
+        : 'decorator';
       list.push({
         id: f.id,
         name: f.name,
-        icon: f.icon || '🪑',
+        iconKey: f.glbKey || fallbackIconKey,
         decCat: mapFurnitureCategory(f),
         glbKey: f.glbKey,
         specialKind: 'furniture',
@@ -173,7 +180,7 @@ export function createAquaMapDecoratorController(ctx) {
     ensureDecoratorState();
     const gc = document.getElementById('game-container') || document.body;
 
-    // 상단 바에 [🏡 맵 꾸미기] 전용 버튼 추가
+    // 상단 바에 [맵 꾸미기] 3D 하우스·붓 미니어처 메달리온 버튼 추가
     const topRightCluster = document.querySelector('.pp-hud-top-right')
       || document.getElementById('pp-hud-root')
       || gc;
@@ -182,8 +189,12 @@ export function createAquaMapDecoratorController(ctx) {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.id = 'pp-top-map-decorator-btn';
-      btn.className = 'pp-top-decorator-entry-btn';
-      btn.innerHTML = `<span>🏡</span><strong>맵 꾸미기</strong>`;
+      btn.className = 'pp-top-icon-btn pp-top-decorator-entry-btn';
+      btn.title = '3D 맵 꾸미기 & 가구 배치 에디터';
+      btn.innerHTML = `
+        <div class="pp-top-medallion"><span class="ico">${render3DUIIcon('decorator', 30, 'pp-top-3d-pop')}</span></div>
+        <span class="lbl">맵 꾸미기</span>
+      `;
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
         enterMapDecorator();
@@ -206,10 +217,10 @@ export function createAquaMapDecoratorController(ctx) {
       <!-- 상단 좌측: 지형 수정 브러시 & 다중 선택 모드 토글 -->
       <div class="pp-dec-top-left">
         <button type="button" id="pp-dec-terrain-toggle" class="pp-dec-pill-btn">
-          <span>🎨 지형 수정</span><small>▸</small>
+          ${render3DUIIcon('decorator', 18)}<span>지형 수정</span><small>▸</small>
         </button>
         <button type="button" id="pp-dec-multiselect-toggle" class="pp-dec-pill-btn">
-          <span>⊞ 다중 선택 모드</span>
+          ${render3DUIIcon('toolbox', 18)}<span>다중 선택 모드</span>
         </button>
         <div id="pp-dec-terrain-palette" class="pp-dec-terrain-palette hidden">
           ${TERRAIN_PATH_SWATCHES.map((sw) => `
@@ -221,37 +232,37 @@ export function createAquaMapDecoratorController(ctx) {
         </div>
       </div>
 
-      <!-- 상단 우측: 구역 부하 🟢 도넛 게이지 + 1층 ⬍ + [✖] -->
+      <!-- 상단 우측: 구역 부하 도넛 게이지 + 1층 + [✕] -->
       <div class="pp-dec-top-right">
         <div class="pp-dec-load-pill" title="구역 배치 부하 (기운 소모 0 · 자유 이동)">
           <span class="pp-dec-donut" id="pp-dec-load-donut"></span>
           <span>구역 부하</span>
-          <strong id="pp-dec-load-txt">🟢 쾌적</strong>
+          <strong id="pp-dec-load-txt">쾌적</strong>
         </div>
-        <button type="button" class="pp-dec-floor-pill" id="pp-dec-floor-btn">1층 ⬍</button>
-        <button type="button" class="pp-dec-close-x" id="pp-dec-close-x" aria-label="맵 꾸미기 닫기">✖</button>
+        <button type="button" class="pp-dec-floor-pill" id="pp-dec-floor-btn">${render3DUIIcon('compass', 15)} <span>시야 전환</span></button>
+        <button type="button" class="pp-dec-close-x" id="pp-dec-close-x" aria-label="맵 꾸미기 닫기">✕</button>
       </div>
 
       <!-- 우측 세로 액션 바: 나가기 / 회전 / 커스텀 저장 / 모두 접기 -->
       <div class="pp-dec-right-rail">
         <button type="button" class="pp-dec-rail-btn" id="pp-dec-act-exit">
-          <span class="ico">🚪</span><span>나가기</span>
+          <span class="ico">${render3DUIIcon('house', 24)}</span><span>나가기</span>
         </button>
         <button type="button" class="pp-dec-rail-btn" id="pp-dec-act-rotate">
-          <span class="ico">🔄</span><span>회전</span>
+          <span class="ico">${render3DUIIcon('compass', 24)}</span><span>회전</span>
         </button>
         <button type="button" class="pp-dec-rail-btn" id="pp-dec-act-save">
-          <span class="ico">💾</span><span>커스텀 저장</span>
+          <span class="ico">${render3DUIIcon('clipboard', 24)}</span><span>커스텀 저장</span>
         </button>
         <button type="button" class="pp-dec-rail-btn warn" id="pp-dec-act-fold-all">
-          <span class="ico">📦</span><span>모두 접기</span>
+          <span class="ico">${render3DUIIcon('toolbox', 24)}</span><span>모두 접기</span>
         </button>
       </div>
 
-      <!-- 우하단 선택된 가구 개수 표시 캡슐 (1000022072.jpg 고증) -->
+      <!-- 우하단 선택된 가구 개수 표시 캡슐 -->
       <div id="pp-dec-selected-badge" class="pp-dec-selected-badge hidden">
         <span id="pp-dec-selected-cnt">선택한 가구: 1개</span>
-        <button type="button" id="pp-dec-clear-sel" title="선택 해제">⏯</button>
+        <button type="button" id="pp-dec-clear-sel" title="선택 해제">✕</button>
       </div>
 
       <!-- 하단 9개 카테고리 탭 & 보유 수량 가구 슬롯 도크 -->
@@ -274,7 +285,7 @@ export function createAquaMapDecoratorController(ctx) {
     document.getElementById('pp-dec-act-save')?.addEventListener('click', () => {
       onSyncWorldColliders?.();
       saveState?.();
-      showToast('💾 나만의 수족관 맵 꾸미기 배치를 커스텀 저장했어요! (기운 소모 0)');
+      showToast('나만의 수족관 맵 꾸미기 배치를 커스텀 저장했어요! (기운 소모 0)');
     });
     document.getElementById('pp-dec-act-fold-all')?.addEventListener('click', () => foldSelectedOrAllItems());
     document.getElementById('pp-dec-clear-sel')?.addEventListener('click', () => {
@@ -284,7 +295,7 @@ export function createAquaMapDecoratorController(ctx) {
 
     document.getElementById('pp-dec-floor-btn')?.addEventListener('click', () => {
       decCam.dist = decCam.dist > 28 ? 18.0 : 34.0;
-      showToast(decCam.dist > 28 ? '🔭 광역 조감 시점으로 전환했어요!' : '🏡 1층 정밀 배치 시점으로 전환했어요!');
+      showToast(decCam.dist > 28 ? '광역 조감 시점으로 전환했어요!' : '1층 정밀 배치 시점으로 전환했어요!');
     });
 
     document.getElementById('pp-dec-multiselect-toggle')?.addEventListener('click', (e) => {
@@ -292,7 +303,7 @@ export function createAquaMapDecoratorController(ctx) {
       activeTerrainSwatchId = null;
       e.currentTarget.classList.toggle('active', multiSelectMode);
       showToast(multiSelectMode
-        ? '⊞ 다중 선택 모드 ON! 화면을 드래그해 여러 나무·꽃·가구를 한꺼번에 묶어 옮겨 보세요!'
+        ? '다중 선택 모드 ON! 화면을 드래그해 여러 나무·꽃·가구를 한꺼번에 묶어 옮겨 보세요!'
         : '단일 선택 & 자유 패닝 모드로 전환했어요.');
     });
 
@@ -311,7 +322,7 @@ export function createAquaMapDecoratorController(ctx) {
         document.getElementById('pp-dec-multiselect-toggle')?.classList.remove('active');
         rootOverlayEl.querySelectorAll('[data-swatch-id]').forEach((b) => b.classList.toggle('active', b.dataset.swatchId === activeTerrainSwatchId));
         if (activeTerrainSwatchId) {
-          showToast('🎨 바닥 타일 브러시 선택! 원하는 땅을 터치·드래그해 예쁜 길과 타일을 깔아 보세요!');
+          showToast('바닥 타일 브러시 선택! 원하는 땅을 터치·드래그해 예쁜 길과 타일을 깔아 보세요!');
         }
       });
     });
@@ -585,10 +596,12 @@ export function createAquaMapDecoratorController(ctx) {
     const txt = document.getElementById('pp-dec-load-txt');
     const donut = document.getElementById('pp-dec-load-donut');
     if (txt) {
-      txt.textContent = pct < 70 ? `🟢 ${pct}%` : (pct < 90 ? `🟠 ${pct}%` : `🔴 ${pct}%`);
+      txt.textContent = pct < 70 ? `쾌적 ${pct}%` : (pct < 90 ? `보통 ${pct}%` : `혼잡 ${pct}%`);
+      txt.style.color = pct < 70 ? '#72EFDD' : (pct < 90 ? '#FFD166' : '#FF758F');
     }
     if (donut) {
-      donut.style.background = `conic-gradient(#16C79A 0% ${pct}%, rgba(255,255,255,0.22) ${pct}% 100%)`;
+      const col = pct < 70 ? '#16C79A' : (pct < 90 ? '#FFB703' : '#EF476F');
+      donut.style.background = `conic-gradient(${col} 0% ${pct}%, rgba(255,255,255,0.22) ${pct}% 100%)`;
     }
   }
 
@@ -603,7 +616,7 @@ export function createAquaMapDecoratorController(ctx) {
     strip.innerHTML = filtered.map((it) => `
       <button type="button" class="pp-dec-slot-card ${it.stock <= 0 ? 'empty' : ''}" data-place-dock-id="${it.id}">
         <span class="qty-badge">×${it.stock}</span>
-        <span class="slot-ico">${it.icon}</span>
+        <span class="slot-ico">${render3DUIIcon(it.iconKey || it.glbKey || 'decorator', 36)}</span>
         <strong class="slot-name">${it.name}</strong>
       </button>
     `).join('');
@@ -680,7 +693,7 @@ export function createAquaMapDecoratorController(ctx) {
     refreshSelectionVisuals();
     onSyncWorldColliders?.();
     saveState?.();
-    showToast(`✨ 「${spec.name}」 배치 완료! 드래그해 원하는 타일로 옮겨 보세요 (기운 소모 0)`);
+    showToast(`「${spec.name}」 배치 완료! 드래그해 원하는 타일로 옮겨 보세요 (기운 소모 0)`);
   }
 
   function rotateSelectedItems() {
@@ -712,7 +725,7 @@ export function createAquaMapDecoratorController(ctx) {
       refreshSelectionVisuals();
       onSyncWorldColliders?.();
       saveState?.();
-      showToast(`📦 선택한 ${count}개의 가구와 조경을 보관함 도크로 깔끔하게 접었어요!`);
+      showToast(`선택한 ${count}개의 가구와 조경을 보관함 도크로 깔끔하게 접었어요!`);
       return;
     }
 
@@ -728,7 +741,7 @@ export function createAquaMapDecoratorController(ctx) {
     refreshSelectionVisuals();
     onSyncWorldColliders?.();
     saveState?.();
-    showToast(`📦 배치된 가구 ${placedOnly.length}개를 모두 보관함으로 접었어요!`);
+    showToast(`배치된 가구 ${placedOnly.length}개를 모두 보관함으로 접었어요!`);
   }
 
   // ==================== 레이캐스트 & 드래그 이동 / 마퀴 다중 선택 / 타일 페인팅 ====================
@@ -987,7 +1000,7 @@ export function createAquaMapDecoratorController(ctx) {
   function enterMapDecorator() {
     if (active) return;
     if (state.currentZone !== 'planet') {
-      showToast('🏡 맵 꾸미기는 크리스탈 수족관 마을 및 온실 어항에서 사용할 수 있어요!');
+      showToast('맵 꾸미기는 크리스탈 수족관 마을 및 온실 어항에서 사용할 수 있어요!');
       return;
     }
     ensureDecoratorState();
@@ -1014,7 +1027,7 @@ export function createAquaMapDecoratorController(ctx) {
     refreshSelectionVisuals();
     rootOverlayEl?.classList.remove('hidden');
 
-    showToast('🏡 맵 꾸미기 모드! 기운 소모 없이 나무·꽃·텃밭·침대를 자유롭게 옮기고 다중 선택해 보세요!');
+    showToast('맵 꾸미기 모드! 기운 소모 없이 나무·꽃·텃밭·침대를 자유롭게 옮기고 다중 선택해 보세요!');
   }
 
   function exitMapDecorator() {

@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { instantiateGLB, disposeObject3DTree } from './petit-glb-loader.js';
 import { CRYSTAL_DOME_RADIUS } from './petit-mesh-factory.js';
 import { createNormalizedRig, createSmartCameraDirector } from './petit-director-qol.js';
+import { render3DUIIcon } from './petit-glb-icon-studio.js';
 
 // ==================== STEP 1 ~ STEP 3: 리얼 Meshy .glb 100% 바인딩 스토리 프롭 & NPC 빌더 ====================
 export function buildYellowAquaVanMesh() {
@@ -489,16 +490,16 @@ export function createStoryAndLivingNPCController(ctx) {
       <div id="pp-petit-tl-cluster">
         <div class="pp-petit-tl-row">
           <button type="button" id="pp-petit-phone-btn" class="pp-petit-phone-btn" title="휴대폰 & 추억 앨범 열기">
-            <span class="ph-ico">📱</span>
-            <span class="ph-gift-dot" id="pp-phone-gift-dot">🎁</span>
+            <span class="ph-ico">${render3DUIIcon('phone', 30, 'pp-tl-3d-pop')}</span>
+            <span class="ph-gift-dot" id="pp-phone-gift-dot">${render3DUIIcon('gift', 13)}</span>
           </button>
           <div class="pp-petit-pill-switch">
-            <button type="button" id="pp-petit-journal-btn" class="pp-sw-book" title="임무 수첩 열기">📋</button>
-            <button type="button" id="pp-petit-pin-btn" class="pp-sw-pin active" title="임무 고정 및 길 안내">📌</button>
+            <button type="button" id="pp-petit-journal-btn" class="pp-sw-book" title="임무 수첩 열기">${render3DUIIcon('clipboard', 26, 'pp-tl-3d-pop')}</button>
+            <button type="button" id="pp-petit-pin-btn" class="pp-sw-pin active" title="임무 고정 및 길 안내">${render3DUIIcon('pin', 22, 'pp-tl-3d-pop')}</button>
           </div>
           <div class="pp-petit-mini-wallet">
-            <span>🪙 <b id="pp-pt-gold">0</b></span>
-            <button type="button" id="pp-pt-lv-btn" title="산호 세계수 성장 타임라인 보기">🌱 Lv.<b id="pp-pt-lv">1</b></button>
+            <span class="pp-wallet-chip">${render3DUIIcon('coin', 18)}<b id="pp-pt-gold">0</b></span>
+            <button type="button" id="pp-pt-lv-btn" class="pp-wallet-chip" title="산호 세계수 성장 타임라인 보기">${render3DUIIcon('world_tree', 18)}<span>Lv.</span><b id="pp-pt-lv">1</b></button>
           </div>
         </div>
         <div id="pp-floating-quest-tracker" title="클릭하면 목표 지점으로 자동 안내해요">
@@ -509,19 +510,19 @@ export function createStoryAndLivingNPCController(ctx) {
           <div class="pp-fqt-steps" id="pp-fqt-steps"></div>
         </div>
         <div id="pp-self-expand-bar" class="hidden">
-          <button type="button" id="pp-btn-plant-tree-here">🌳 여기 나무 심기</button>
-          <button type="button" id="pp-btn-expand-farm-here">🌾 여기 밭 넓히기</button>
-          <button type="button" id="pp-btn-open-cafe-here" class="hidden">🍰 딸기 카페 열기</button>
+          <button type="button" id="pp-btn-plant-tree-here">${render3DUIIcon('world_tree', 18)}<span>여기 나무 심기</span></button>
+          <button type="button" id="pp-btn-expand-farm-here">${render3DUIIcon('shovel', 18)}<span>여기 밭 넓히기</span></button>
+          <button type="button" id="pp-btn-open-cafe-here" class="hidden">${render3DUIIcon('cafe', 18)}<span>딸기 카페 열기</span></button>
         </div>
       </div>
 
       <div id="pp-phone-feature-toast" class="hidden">
-        <span class="ico">📱</span>
+        <span class="ico">${render3DUIIcon('phone', 20)}</span>
         <span id="pp-phone-feature-txt">새로운 기능! 휴대폰에 [추억 앨범]이 열렸어요!</span>
       </div>
 
       <div id="pp-chapter-cloud-banner" class="hidden">
-        <span class="cloud-ico" id="pp-cloud-ico">🔓</span>
+        <span class="cloud-ico" id="pp-cloud-ico">${render3DUIIcon('star_berry', 22)}</span>
         <span class="cloud-txt" id="pp-cloud-txt">제1장 · 텅 빈 수족관 돔의 첫 씨앗</span>
       </div>
 
@@ -532,12 +533,12 @@ export function createStoryAndLivingNPCController(ctx) {
       </button>
 
       <button type="button" id="pp-npc-talk-capsule" class="hidden">
-        <span class="ntc-bubble">💬</span>
+        <span class="ntc-bubble">${render3DUIIcon('gift', 15)}</span>
         <span class="ntc-pill" id="pp-ntc-name">뭉치 대장</span>
       </button>
 
       <div id="pp-finger-walk-guide" class="hidden">
-        <div class="pp-fg-hand">👆</div>
+        <div class="pp-fg-hand">${render3DUIIcon('hand', 30)}</div>
         <div class="pp-fg-tip">조이스틱이나 방향키로 뭉치 대장님께 다가가거나 노란 과녁을 눌러 보세요!</div>
       </div>
 
@@ -545,23 +546,23 @@ export function createStoryAndLivingNPCController(ctx) {
       <div id="pp-opening-prologue" class="hidden">
         <div class="pp-op-card">
           <div class="pp-op-stars">✦ ✧ ★ ✧ ✦</div>
-          <div class="pp-op-emblem">🚌🫧🐋</div>
+          <div class="pp-op-emblem">${render3DUIIcon('van', 44)}${render3DUIIcon('whale', 38)}</div>
           <h2 class="pp-op-title">심해 크리스탈 수족관 돔으로 출발!</h2>
           <p class="pp-op-desc">귀여운 노란 잠수 버스를 타고 혹등고래가 헤엄치는 깊은 바다를 지나, 해달 대장 뭉치·해리·도리와 함께 텅 빈 수족관 돔을 보석처럼 빛나는 마을로 가꾸어 보아요!</p>
           <div class="pp-op-actions">
-            <button type="button" id="pp-op-start-drive" class="pp-op-btn-main">🚌 노란 잠수 버스 타고 출발! (26초 시네마틱)</button>
-            <button type="button" id="pp-op-skip-all" class="pp-op-btn-sub">바로 돔 광장 도착하기 ⏭</button>
+            <button type="button" id="pp-op-start-drive" class="pp-op-btn-main">${render3DUIIcon('van', 22)}<span>노란 잠수 버스 타고 출발! (26초 시네마틱)</span></button>
+            <button type="button" id="pp-op-skip-all" class="pp-op-btn-sub">바로 돔 광장 도착하기 ▸▸</button>
           </div>
         </div>
       </div>
 
-      <button type="button" id="pp-story-cs-skip" class="hidden">건너뛰기 ⏭</button>
+      <button type="button" id="pp-story-cs-skip" class="hidden">건너뛰기 ▸▸</button>
 
       <!-- 풀 3D 스토리 대화창 + 주인공 우측 다크 캡슐 대화 선택지 -->
       <div id="pp-story-dialog-root" class="hidden">
         <div id="pp-story-choices-col" class="hidden"></div>
         <div class="pp-sd-box" id="pp-sd-box">
-          <div class="pp-sd-speaker" id="pp-sd-speaker">🦦 뭉치 대장</div>
+          <div class="pp-sd-speaker" id="pp-sd-speaker">뭉치 대장</div>
           <div class="pp-sd-text" id="pp-sd-text">어서 와요! 여기가 우리가 함께 가꿀 바닷속 크리스탈 수족관 돔이랍니다!</div>
           <div class="pp-sd-next-hint" id="pp-sd-next-hint">터치해서 계속 ▼</div>
         </div>
@@ -572,28 +573,28 @@ export function createStoryAndLivingNPCController(ctx) {
         <div class="pp-pj-shell">
           <div class="pp-pj-left-tabs">
             <button type="button" class="pp-pj-tab active" data-jtab="story">
-              <span class="ico">📖</span>
+              <span class="ico">${render3DUIIcon('encyclopedia', 24)}</span>
               <span>개척<br/>이야기</span>
             </button>
             <button type="button" class="pp-pj-tab" data-jtab="daily">
-              <span class="ico">📝</span>
+              <span class="ico">${render3DUIIcon('clipboard', 24)}</span>
               <span>매일<br/>임무</span>
             </button>
           </div>
           <div class="pp-pj-mid-list">
-            <div class="pp-pj-chapter-pill" id="pp-pj-chapter-pill">🦦 수족관 돔 개척 일지 ▼</div>
+            <div class="pp-pj-chapter-pill" id="pp-pj-chapter-pill">${render3DUIIcon('npc_mungchi', 17)}<span>수족관 돔 개척 일지 ▼</span></div>
             <div class="pp-pj-cards" id="pp-pj-cards"></div>
           </div>
           <div class="pp-pj-right-detail">
-            <button type="button" id="pp-pj-close" class="pp-pj-close" aria-label="임무 수첩 닫기">✖</button>
+            <button type="button" id="pp-pj-close" class="pp-pj-close" aria-label="임무 수첩 닫기">✕</button>
             <div class="pp-pj-detail-head">
               <h3 id="pp-pj-d-title">뭉치 대장님과 첫 보석 씨앗 심기</h3>
-              <div class="pp-pj-loc" id="pp-pj-d-loc">📍 수족관 돔 중앙 화단</div>
+              <div class="pp-pj-loc" id="pp-pj-d-loc">◆ 수족관 돔 중앙 화단</div>
             </div>
             <div class="pp-pj-checklist" id="pp-pj-d-steps"></div>
             <p class="pp-pj-summary" id="pp-pj-d-summary"></p>
             <div class="pp-pj-detail-foot">
-              <button type="button" id="pp-pj-track-btn" class="pp-pj-track-btn">🎯 목표 지점 자동 이동</button>
+              <button type="button" id="pp-pj-track-btn" class="pp-pj-track-btn">${render3DUIIcon('compass', 18)}<span>목표 지점 자동 이동</span></button>
             </div>
           </div>
         </div>
@@ -711,7 +712,8 @@ export function createStoryAndLivingNPCController(ctx) {
     const iEl = document.getElementById('pp-cloud-ico');
     const tEl = document.getElementById('pp-cloud-txt');
     if (!el || !iEl || !tEl) return;
-    iEl.textContent = ico;
+    const iconKey = ico === '✔' ? 'gift' : 'star_berry';
+    iEl.innerHTML = render3DUIIcon(iconKey, 22);
     tEl.textContent = text;
     el.classList.remove('hidden');
     clearTimeout(cloudTimer);
@@ -792,7 +794,11 @@ export function createStoryAndLivingNPCController(ctx) {
 
     const list = tab === 'daily' ? dailyQuests : storyQuests;
     const chapPill = document.getElementById('pp-pj-chapter-pill');
-    if (chapPill) chapPill.textContent = tab === 'daily' ? '☀️ 매일 생활 임무 ▼' : '🦦 수족관 돔 개척 일지 ▼';
+    if (chapPill) {
+      chapPill.innerHTML = tab === 'daily'
+        ? `${render3DUIIcon('sun_amber', 17)}<span>매일 생활 임무 ▼</span>`
+        : `${render3DUIIcon('npc_mungchi', 17)}<span>수족관 돔 개척 일지 ▼</span>`;
+    }
 
     const sel = list.find((q) => q.id === selectedJournalQuestId) || list.find((q) => !q.done) || list[0];
     selectedJournalQuestId = sel?.id;
@@ -803,9 +809,9 @@ export function createStoryAndLivingNPCController(ctx) {
         <button type="button" class="pp-pj-card ${q.id === sel.id ? 'active' : ''} ${q.done ? 'done' : ''}" data-qid="${q.id}">
           <div class="c-top">
             <span class="c-title">${q.title}</span>
-            <span class="c-dot">${q.done ? '✔' : '🎯'}</span>
+            <span class="c-dot">${q.done ? '✔' : render3DUIIcon('compass', 15)}</span>
           </div>
-          <div class="c-loc">📍 ${q.location}</div>
+          <div class="c-loc">◆ ${q.location}</div>
         </button>
       `).join('');
       cardsEl.querySelectorAll('.pp-pj-card').forEach((btn) => {
@@ -823,7 +829,7 @@ export function createStoryAndLivingNPCController(ctx) {
       const sumEl = document.getElementById('pp-pj-d-summary');
       const trkBtn = document.getElementById('pp-pj-track-btn');
       if (tEl) tEl.textContent = sel.title;
-      if (lEl) lEl.textContent = `📍 ${sel.location}`;
+      if (lEl) lEl.textContent = `◆ ${sel.location}`;
       if (sEl) {
         sEl.innerHTML = sel.steps.map((st) => `
           <div class="pp-pj-check-row ${st.done ? 'done' : ''}">
@@ -835,7 +841,9 @@ export function createStoryAndLivingNPCController(ctx) {
       if (sumEl) sumEl.textContent = sel.summary;
       if (trkBtn) {
         const walking = farmGardenNav?.isAutoWalking?.();
-        trkBtn.textContent = walking ? '🛑 자동 이동 멈추기' : '🎯 목표 지점 자동 이동';
+        trkBtn.innerHTML = walking
+          ? `${render3DUIIcon('compass', 18)}<span>자동 이동 멈추기</span>`
+          : `${render3DUIIcon('compass', 18)}<span>목표 지점 자동 이동</span>`;
         trkBtn.onclick = () => {
           if (farmGardenNav?.isAutoWalking?.()) {
             farmGardenNav.cancelAutoWalk(false);

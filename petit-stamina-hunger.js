@@ -6,6 +6,7 @@
 
 import * as THREE from 'three';
 import { instantiateGLB, disposeObject3DTree } from './petit-glb-loader.js';
+import { render3DUIIcon, getBaked3DIconUrl } from './petit-glb-icon-studio.js';
 import { clampToConnectedDomes } from './petit-deepsea-hunting.js';
 import { CRYSTAL_DOME_RADIUS } from './petit-mesh-factory.js';
 
@@ -20,22 +21,22 @@ export const ENERGY_COSTS = {
 
 export const EDIBLE_ITEMS_CATALOG = [
   // 1) 생과일 (+18 기운 회복)
-  { id: 'fruit_golden_mango', name: '황금 망고', icon: '🥭', energyGain: 18, speedBuffSec: 0, glbKey: 'fruit_golden_mango', kind: 'fruit', desc: '달콤한 과즙이 가득한 황금 망고' },
-  { id: 'fruit_ruby_apple', name: '루비 사과', icon: '🍎', energyGain: 18, speedBuffSec: 0, glbKey: 'fruit_ruby_apple', kind: 'fruit', desc: '아삭아삭 상큼한 루비 사과' },
-  { id: 'fruit_coral_peach', name: '코랄 복숭아', icon: '🍑', energyGain: 18, speedBuffSec: 0, glbKey: 'fruit_coral_peach', kind: 'fruit', desc: '폭신하고 향긋한 코랄 복숭아' },
-  { id: 'herb_berry', name: '별빛 산호열매', icon: '🍓', energyGain: 18, speedBuffSec: 0, glbKey: 'item_star_berry', kind: 'fruit', desc: '입안에서 톡톡 튀는 별빛 산호열매' },
+  { id: 'fruit_golden_mango', name: '황금 망고', iconKey: 'fruit_golden_mango', energyGain: 18, speedBuffSec: 0, glbKey: 'fruit_golden_mango', kind: 'fruit', desc: '달콤한 과즙이 가득한 황금 망고' },
+  { id: 'fruit_ruby_apple', name: '루비 사과', iconKey: 'fruit_ruby_apple', energyGain: 18, speedBuffSec: 0, glbKey: 'fruit_ruby_apple', kind: 'fruit', desc: '아삭아삭 상큼한 루비 사과' },
+  { id: 'fruit_coral_peach', name: '코랄 복숭아', iconKey: 'fruit_coral_peach', energyGain: 18, speedBuffSec: 0, glbKey: 'fruit_coral_peach', kind: 'fruit', desc: '폭신하고 향긋한 코랄 복숭아' },
+  { id: 'herb_berry', name: '별빛 산호열매', iconKey: 'item_star_berry', energyGain: 18, speedBuffSec: 0, glbKey: 'item_star_berry', kind: 'fruit', desc: '입안에서 톡톡 튀는 별빛 산호열매' },
 
   // 2) 온실 텃밭 농작물 (+15 기운 회복)
-  { id: 'golden_rice', name: '루비 산호 딸기', icon: '🍓', energyGain: 15, speedBuffSec: 0, glbKey: 'item_star_berry', kind: 'crop', desc: '온실에서 갓 수확한 산호 딸기' },
-  { id: 'honey_carrot', name: '황금 진주 옥수수', icon: '🌽', energyGain: 15, speedBuffSec: 0, glbKey: 'fruit_golden_mango', kind: 'crop', desc: '고소하게 톡톡 터지는 진주 옥수수' },
-  { id: 'star_berry', name: '태양 불꽃 토마토', icon: '🍅', energyGain: 15, speedBuffSec: 0, glbKey: 'fruit_ruby_apple', kind: 'crop', desc: '영양 만점 통통한 해저 토마토' },
-  { id: 'honey_pumpkin', name: '오로라 버블 포도', icon: '🍇', energyGain: 15, speedBuffSec: 0, glbKey: 'fruit_coral_peach', kind: 'crop', desc: '새콤달콤 시원한 버블 포도송이' },
+  { id: 'golden_rice', name: '루비 산호 딸기', iconKey: 'item_star_berry', energyGain: 15, speedBuffSec: 0, glbKey: 'item_star_berry', kind: 'crop', desc: '온실에서 갓 수확한 산호 딸기' },
+  { id: 'honey_carrot', name: '황금 진주 옥수수', iconKey: 'fruit_golden_mango', energyGain: 15, speedBuffSec: 0, glbKey: 'fruit_golden_mango', kind: 'crop', desc: '고소하게 톡톡 터지는 진주 옥수수' },
+  { id: 'star_berry', name: '태양 불꽃 토마토', iconKey: 'fruit_ruby_apple', energyGain: 15, speedBuffSec: 0, glbKey: 'fruit_ruby_apple', kind: 'crop', desc: '영양 만점 통통한 해저 토마토' },
+  { id: 'honey_pumpkin', name: '오로라 버블 포도', iconKey: 'fruit_coral_peach', energyGain: 15, speedBuffSec: 0, glbKey: 'fruit_coral_peach', kind: 'crop', desc: '새콤달콤 시원한 버블 포도송이' },
 
   // 3) 노천 카페 화덕 특제 요리 (+40 / +65 / +100 + 속도 25% 버프!)
-  { id: 'food_seaweed_onigiri', name: '따끈한 해초 주먹밥', icon: '🍙', energyGain: 40, speedBuffSec: 0, glbKey: 'seed_jewel_heart', kind: 'dish', desc: '뭉치 대장님표 든든한 해초 주먹밥' },
-  { id: 'sea_kelp_stew', name: '해초 보양 수프', icon: '🍲', energyGain: 50, speedBuffSec: 0, glbKey: 'item_rainbow_shell', kind: 'dish', desc: '속이 확 풀리는 따끈한 해초 보양 수프' },
-  { id: 'food_fruit_cream_tart', name: '달콤 과일 생크림 타르트', icon: '🥧', energyGain: 65, speedBuffSec: 0, glbKey: 'fruit_coral_peach', kind: 'dish', desc: '생크림 위에 과일을 듬뿍 올린 타르트' },
-  { id: 'food_golden_seafood_porridge', name: '황금 복어 해물 영양죽', icon: '🥘', energyGain: 100, speedBuffSec: 180, glbKey: 'fruit_golden_mango', kind: 'dish', desc: '기운 100 완충 + 3분간 이동·수영 속도 25% 증가!' }
+  { id: 'food_seaweed_onigiri', name: '따끈한 해초 주먹밥', iconKey: 'seed_jewel_heart', energyGain: 40, speedBuffSec: 0, glbKey: 'seed_jewel_heart', kind: 'dish', desc: '뭉치 대장님표 든든한 해초 주먹밥' },
+  { id: 'sea_kelp_stew', name: '해초 보양 수프', iconKey: 'item_rainbow_shell', energyGain: 50, speedBuffSec: 0, glbKey: 'item_rainbow_shell', kind: 'dish', desc: '속이 확 풀리는 따끈한 해초 보양 수프' },
+  { id: 'food_fruit_cream_tart', name: '달콤 과일 생크림 타르트', iconKey: 'fruit_coral_peach', energyGain: 65, speedBuffSec: 0, glbKey: 'fruit_coral_peach', kind: 'dish', desc: '생크림 위에 과일을 듬뿍 올린 타르트' },
+  { id: 'food_golden_seafood_porridge', name: '황금 복어 해물 영양죽', iconKey: 'fruit_golden_mango', energyGain: 100, speedBuffSec: 180, glbKey: 'fruit_golden_mango', kind: 'dish', desc: '기운 100 완충 + 3분간 이동·수영 속도 25% 증가!' }
 ];
 
 export const CAFE_COOKING_RECIPES = [
@@ -43,8 +44,8 @@ export const CAFE_COOKING_RECIPES = [
     id: 'cook_onigiri',
     outputId: 'food_seaweed_onigiri',
     name: '따끈한 해초 주먹밥',
-    icon: '🍙',
-    badge: '⚡ 기운 +40 회복',
+    glbKey: 'seed_jewel_heart',
+    badge: '기운 +40 회복',
     desc: '푸른 해초와 신선한 온실 작물로 빚은 든든한 주먹밥이에요.',
     reqs: [
       { label: '푸른 해조 1개', matchIds: ['seaweed'], qty: 1 },
@@ -55,8 +56,8 @@ export const CAFE_COOKING_RECIPES = [
     id: 'cook_fruit_tart',
     outputId: 'food_fruit_cream_tart',
     name: '달콤 과일 생크림 타르트',
-    icon: '🥧',
-    badge: '⚡ 기운 +65 회복',
+    glbKey: 'fruit_coral_peach',
+    badge: '기운 +65 회복',
     desc: '나무에서 딴 달콤한 과일 두 알과 산호 딸기를 얹어 구웠어요!',
     reqs: [
       { label: '과일나무 열매 2개', matchIds: ['fruit_golden_mango', 'fruit_ruby_apple', 'fruit_coral_peach', 'herb_berry'], qty: 2 },
@@ -67,8 +68,8 @@ export const CAFE_COOKING_RECIPES = [
     id: 'cook_seafood_porridge',
     outputId: 'food_golden_seafood_porridge',
     name: '황금 복어 해물 영양죽',
-    icon: '🥘',
-    badge: '⚡ 기운 +100 완충 · 💨 3분간 속도 +25%',
+    glbKey: 'fruit_golden_mango',
+    badge: '기운 +100 완충 · 3분간 속도 +25%',
     desc: '심해에서 사냥한 싱싱한 물고기와 과일·해조를 푹 고아 만든 최고급 보양식!',
     reqs: [
       { label: '심해 물고기 1마리', matchIds: ['fish_cloud_carp', 'fish_udon_puffer', 'fish_coral_clown', 'fish_star_koi', 'fish_abyss_lantern', 'fish_golden_tang', 'fish_crystal_jelly'], qty: 1 },
@@ -190,7 +191,7 @@ export function createStaminaAndHungerController(ctx) {
       hudCapsuleEl.className = 'pp-stamina-capsule state-healthy';
       hudCapsuleEl.setAttribute('aria-label', '현재 기운 및 간식 먹기');
       hudCapsuleEl.innerHTML = `
-        <span class="pp-st-ico" id="pp-st-ico">🍎</span>
+        <span class="pp-st-ico" id="pp-st-ico">${render3DUIIcon('stamina', 26, 'pp-tl-3d-pop')}</span>
         <div class="pp-st-bar-col">
           <div class="pp-st-top-line">
             <span class="pp-st-lbl">기운</span>
@@ -200,7 +201,7 @@ export function createStaminaAndHungerController(ctx) {
             <div class="pp-st-fill" id="pp-st-fill" style="width:100%;"></div>
           </div>
         </div>
-        <span class="pp-st-buff hidden" id="pp-st-buff">💨</span>
+        <span class="pp-st-buff hidden" id="pp-st-buff">${render3DUIIcon('speed_buff', 15)} <em id="pp-st-buff-txt">0:00</em></span>
       `;
       hudCapsuleEl.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -211,18 +212,18 @@ export function createStaminaAndHungerController(ctx) {
       hudCapsuleEl = document.getElementById('pp-stamina-capsule');
     }
 
-    // 2) 머리 위 꼬르륵 배고픔 플로팅 말풍선 + 하단 [🍑 맛있는 간식 먹고 힘내기!] 퀵 회복 트레이 + 침대 휴식 배너 + 카페 화덕 요리 모달
+    // 2) 머리 위 꼬르륵 배고픔 플로팅 말풍선 + 하단 [맛있는 간식 먹고 힘내기!] 퀵 회복 트레이 + 침대 휴식 배너 + 카페 화덕 요리 모달
     if (!document.getElementById('pp-stamina-ux-layer')) {
       const layer = document.createElement('div');
       layer.id = 'pp-stamina-ux-layer';
       layer.innerHTML = `
         <div id="pp-hungry-speech-bubble" class="pp-hungry-speech-bubble hidden">
-          <span>🍖 꼬르륵... 배가 고파서 힘이 없어요!</span>
+          <span>${render3DUIIcon('stamina_low', 18)} 꼬르륵... 배가 고파서 힘이 없어요!</span>
         </div>
 
         <div id="pp-rest-status-banner" class="pp-rest-status-banner hidden">
           <div class="pp-rsb-left">
-            <span class="pp-rsb-zzz">💤 Zzz...</span>
+            <span class="pp-rsb-zzz">${render3DUIIcon('bed', 22)} Zzz...</span>
             <strong id="pp-rsb-title">포근한 침대에서 쉬는 중 (+8/초)</strong>
           </div>
           <button type="button" id="pp-rsb-wake-btn" class="pp-rsb-wake-btn">일어나기</button>
@@ -230,9 +231,9 @@ export function createStaminaAndHungerController(ctx) {
 
         <div id="pp-quick-snack-tray" class="pp-quick-snack-tray hidden">
           <div class="pp-qst-head">
-            <span class="pp-qst-title">🍑 맛있는 간식 먹고 힘내기!</span>
+            <span class="pp-qst-title">${render3DUIIcon('peach', 22)} 맛있는 간식 먹고 힘내기!</span>
             <div class="pp-qst-actions">
-              <button type="button" id="pp-qst-open-cook" class="pp-qst-cook-btn">🍳 요리하기</button>
+              <button type="button" id="pp-qst-open-cook" class="pp-qst-cook-btn">${render3DUIIcon('cooking', 18)} 요리하기</button>
               <button type="button" id="pp-qst-close" class="pp-qst-close" aria-label="닫기">✕</button>
             </div>
           </div>
@@ -244,7 +245,7 @@ export function createStaminaAndHungerController(ctx) {
             <div class="pp-ccm-head">
               <div>
                 <span class="pp-ccm-kicker">노천 카페 따끈한 화덕</span>
-                <h3>🍳 아쿠아리아 보양 요리 공방</h3>
+                <h3>${render3DUIIcon('cooking', 24)} 아쿠아리아 보양 요리 공방</h3>
               </div>
               <button type="button" id="pp-ccm-close" class="pp-ccm-close" aria-label="닫기">✕</button>
             </div>
@@ -285,6 +286,7 @@ export function createStaminaAndHungerController(ctx) {
     const fillEl = document.getElementById('pp-st-fill');
     const icoEl = document.getElementById('pp-st-ico');
     const buffEl = document.getElementById('pp-st-buff');
+    const buffTxtEl = document.getElementById('pp-st-buff-txt');
     const cap = document.getElementById('pp-stamina-capsule');
 
     if (valEl) valEl.textContent = `${cur} / ${max}`;
@@ -292,15 +294,26 @@ export function createStaminaAndHungerController(ctx) {
 
     if (cap) {
       cap.classList.remove('state-healthy', 'state-warn', 'state-critical');
+      let targetKey = 'stamina';
       if (cur <= 10) {
         cap.classList.add('state-critical');
-        if (icoEl) icoEl.textContent = '🥵';
+        targetKey = 'stamina_low';
       } else if (cur <= 30) {
         cap.classList.add('state-warn');
-        if (icoEl) icoEl.textContent = '🍊';
+        targetKey = 'stamina_warn';
       } else {
         cap.classList.add('state-healthy');
-        if (icoEl) icoEl.textContent = '🍎';
+        targetKey = 'stamina';
+      }
+      const img = icoEl?.querySelector('img[data-glb-ui-icon]');
+      if (img) {
+        if (img.dataset.glbUiIcon !== targetKey) {
+          img.dataset.glbUiIcon = targetKey;
+          const baked = getBaked3DIconUrl(targetKey);
+          if (baked) img.setAttribute('src', baked);
+        }
+      } else if (icoEl) {
+        icoEl.innerHTML = render3DUIIcon(targetKey, 26, 'pp-tl-3d-pop');
       }
     }
 
@@ -309,7 +322,7 @@ export function createStaminaAndHungerController(ctx) {
       if (rem > 0) {
         const m = Math.floor(rem / 60);
         const s = String(rem % 60).padStart(2, '0');
-        buffEl.textContent = `💨 ${m}:${s}`;
+        if (buffTxtEl) buffTxtEl.textContent = `${m}:${s}`;
         buffEl.classList.remove('hidden');
       } else {
         buffEl.classList.add('hidden');
@@ -341,7 +354,7 @@ export function createStaminaAndHungerController(ctx) {
       listEl.innerHTML = `
         <div class="pp-qst-empty">
           <span>가방에 바로 먹을 간식이 없어요! 침대에 누워 쉬거나 뭉치 대장님께 비상 주먹밥을 받아 보세요.</span>
-          <button type="button" id="pp-qst-emergency-onigiri" class="pp-qst-emerg-btn">🦦 뭉치 대장님 비상 주먹밥 받기 (+1)</button>
+          <button type="button" id="pp-qst-emergency-onigiri" class="pp-qst-emerg-btn">${render3DUIIcon('npc_mungchi', 22)} 뭉치 대장님 비상 주먹밥 받기 (+1)</button>
         </div>
       `;
       document.getElementById('pp-qst-emergency-onigiri')?.addEventListener('click', () => {
@@ -353,10 +366,10 @@ export function createStaminaAndHungerController(ctx) {
 
     listEl.innerHTML = edibles.map((ed) => `
       <button type="button" class="pp-qst-item-btn" data-eat-id="${ed.id}">
-        <span class="ico">${ed.icon}</span>
+        <span class="ico">${render3DUIIcon(ed.glbKey || ed.iconKey, 30)}</span>
         <div class="meta">
           <strong>${ed.name} <small>×${ed.count}</small></strong>
-          <span class="gain">⚡ 기운 +${ed.energyGain}${ed.speedBuffSec > 0 ? ' · 💨속도+25%' : ''}</span>
+          <span class="gain">${render3DUIIcon('stamina', 14)} 기운 +${ed.energyGain}${ed.speedBuffSec > 0 ? ' · 속도+25%' : ''}</span>
         </div>
         <span class="eat-pill">냠냠 먹기</span>
       </button>
@@ -399,13 +412,13 @@ export function createStaminaAndHungerController(ctx) {
     state.inventory = state.inventory || {};
     const edibles = getAvailableEdibleEntries();
     if (edibles.length > 0) {
-      showToast('🍙 가방에 아직 먹을 수 있는 간식이 남아 있어요!');
+      showToast('가방에 아직 먹을 수 있는 간식이 남아 있어요!');
       return false;
     }
     state.inventory.food_seaweed_onigiri = (state.inventory.food_seaweed_onigiri || 0) + 1;
     updateHUD?.();
     saveState?.();
-    showToast('🦦 뭉치 대장: "배가 많이 고프구나! 여기 비상용 따끈한 주먹밥 하나 먹고 힘내렴!"');
+    showToast('뭉치 대장: "배가 많이 고프구나! 여기 비상용 따끈한 주먹밥 하나 먹고 힘내렴!"');
     return true;
   }
 
@@ -414,7 +427,7 @@ export function createStaminaAndHungerController(ctx) {
     hungryBubbleEl?.classList.remove('hidden');
     triggerPlayerAction?.('hungry_slump', 1.35);
     showQuickSnackTray();
-    showToast(`🍖 꼬르륵... 기운이 부족해요! (현재 ${Math.round(state.energy)} / 필요 ${neededCost}) 과일·요리를 먹거나 침대에서 쉬어 보세요!`);
+    showToast(`꼬르륵... 기운이 부족해요! (현재 ${Math.round(state.energy)} / 필요 ${neededCost}) 과일·요리를 먹거나 침대에서 쉬어 보세요!`);
   }
 
   function tryConsumeEnergy(cost, _actionName = '') {
@@ -500,8 +513,8 @@ export function createStaminaAndHungerController(ctx) {
       spawnShockwaveRing?.(new THREE.Vector3(player.pos.x, player.pos.y + 0.08, player.pos.z), '#16C79A', 0.25, 2.2, 0.7, 0.08);
     }
 
-    const buffText = meta.speedBuffSec > 0 ? ' · 💨 3분간 이동·수영 속도 +25%!' : '';
-    showToast(`${meta.icon} 냠냠! 「${meta.name}」을(를) 먹고 ⚡ 기운 +${meta.energyGain} 회복했어요! (${Math.round(state.energy)}/${state.maxEnergy})${buffText}`);
+    const buffText = meta.speedBuffSec > 0 ? ' · 3분간 이동·수영 속도 +25%!' : '';
+    showToast(`냠냠! 「${meta.name}」을(를) 먹고 기운 +${meta.energyGain} 회복했어요! (${Math.round(state.energy)}/${state.maxEnergy})${buffText}`);
 
     syncEnergyHUD();
     updateHUD?.();
@@ -546,17 +559,17 @@ export function createStaminaAndHungerController(ctx) {
       const ownedDish = Math.floor(Number(state.inventory?.[rc.outputId] || 0));
       return `
         <div class="pp-ccm-row">
-          <div class="pp-ccm-ico">${rc.icon}</div>
+          <div class="pp-ccm-ico">${render3DUIIcon(rc.glbKey || 'cooking', 38)}</div>
           <div class="pp-ccm-info">
             <div class="pp-ccm-title-line">
               <strong>${rc.name}</strong>
-              <span class="pp-ccm-badge">${rc.badge}</span>
+              <span class="pp-ccm-badge">${render3DUIIcon('stamina', 14)} ${rc.badge}</span>
             </div>
             <p>${rc.desc}</p>
             <div class="pp-ccm-req-list">${reqHtml}</div>
           </div>
           <div class="pp-ccm-cta-col">
-            <button type="button" class="pp-ccm-cook-btn" data-cook-id="${rc.id}" ${canCook ? '' : 'disabled'}>🍳 요리하기</button>
+            <button type="button" class="pp-ccm-cook-btn" data-cook-id="${rc.id}" ${canCook ? '' : 'disabled'}>${render3DUIIcon('cooking', 17)} 요리하기</button>
             ${ownedDish > 0 ? `<button type="button" class="pp-ccm-eat-now" data-eat-cooked="${rc.outputId}">바로 먹기 (×${ownedDish})</button>` : ''}
           </div>
         </div>
@@ -580,7 +593,7 @@ export function createStaminaAndHungerController(ctx) {
         if (player?.pos) {
           spawnBurst?.(new THREE.Vector3(player.pos.x, player.pos.y + 1.3, player.pos.z), '#FFD166', 20);
         }
-        showToast(`${rc.icon} 보글보글! 맛있는 「${rc.name}」 1개를 완성했어요!`);
+        showToast(`보글보글! 맛있는 「${rc.name}」 1개를 완성했어요!`);
         updateHUD?.();
         saveState?.();
         renderCafeCookingRecipes();
@@ -629,13 +642,13 @@ export function createStaminaAndHungerController(ctx) {
     const titleEl = document.getElementById('pp-rsb-title');
     if (titleEl) {
       titleEl.textContent = mode === 'bed'
-        ? `🛏️ ${furnitureName}에 누워 새근새근 눈 붙이는 중 (⚡ +8/초)`
-        : `🪑 ${furnitureName}에 앉아 편안히 쉬는 중 (⚡ +8/초)`;
+        ? `${furnitureName}에 누워 새근새근 눈 붙이는 중 (기운 +8/초)`
+        : `${furnitureName}에 앉아 편안히 쉬는 중 (기운 +8/초)`;
     }
     restBannerEl?.classList.remove('hidden');
     showToast(mode === 'bed'
-      ? `🛏️ 「${furnitureName}」에 포근히 누웠어요! 기운이 초당 +8씩 차오릅니다.`
-      : `🪑 「${furnitureName}」에 앉아 숨을 고릅니다! 기운이 초당 +8씩 차오릅니다.`);
+      ? `「${furnitureName}」에 포근히 누웠어요! 기운이 초당 +8씩 차오릅니다.`
+      : `「${furnitureName}」에 앉아 숨을 고릅니다! 기운이 초당 +8씩 차오릅니다.`);
   }
 
   function stopFurnitureRest(restoreStandingPos = true) {
@@ -724,7 +737,7 @@ export function createStaminaAndHungerController(ctx) {
         }
         if (state.energy >= state.maxEnergy) {
           syncEnergyHUD();
-          showToast('⚡ 포근하게 쉬어서 기운이 100 / 100 가득 찼어요!');
+          showToast('포근하게 쉬어서 기운이 100 / 100 가득 찼어요!');
           stopFurnitureRest(true);
           return;
         }
@@ -751,7 +764,7 @@ export function createStaminaAndHungerController(ctx) {
       state.inventory.food_seaweed_onigiri = (state.inventory.food_seaweed_onigiri || 0) + 1;
       updateHUD?.();
       saveState?.();
-      showToast(`🍙 ${npcName}: "배가 많이 고프구나! 여기 비상용 따끈한 주먹밥 하나 먹고 힘내렴!"`);
+      showToast(`${npcName}: "배가 많이 고프구나! 여기 비상용 따끈한 주먹밥 하나 먹고 힘내렴!"`);
       showQuickSnackTray();
       return true;
     }
@@ -777,7 +790,7 @@ export function createStaminaAndHungerController(ctx) {
     renderInventoryEatButtonHtml: (itemId) => {
       const ed = getEdibleMeta(itemId);
       if (!ed) return '';
-      return `<button type="button" class="pp-bag-eat-btn" data-bag-eat="${ed.id}">🍽️ 냠냠 먹기 (⚡+${ed.energyGain})</button>`;
+      return `<button type="button" class="pp-bag-eat-btn" data-bag-eat="${ed.id}">${render3DUIIcon(ed.glbKey || 'stamina', 16)} 냠냠 먹기 (+${ed.energyGain})</button>`;
     }
   };
 }

@@ -103,6 +103,12 @@ import { createPhotoStudioAndAlbumController } from './petit-photo-album.js';
 import { createLiveTitleDioramaController, renderAquariaOfficialLogoSVG } from './petit-title-diorama.js';
 import { uiArtIcon, getToolArtName } from './petit-ui-art.js';
 import {
+  bakeAllGLBUIIcons,
+  installGLBIconDOMObserver,
+  render3DUIIcon,
+  trigger3DButtonJellyPop
+} from './petit-glb-icon-studio.js';
+import {
   createResourceNodeManager,
   createLoadingDirector,
   createOverlaySlideDismissManager,
@@ -2026,13 +2032,14 @@ function mountUI(hadSave) {
         <div id="pp-mission-tracker" class="pp-mission-guide pp-interactive" title="해저 여행 수첩 열기">
           <div class="pp-hud-diary-card">
             <div class="pp-diary-collapsed-pill">
-              <span class="txt" id="pp-diary-collapsed-txt">🐚 잠든 산호 새싹 깨우기</span>
+              ${render3DUIIcon('shell', 16)}
+              <span class="txt" id="pp-diary-collapsed-txt">잠든 산호 새싹 깨우기</span>
               <button type="button" class="pp-diary-collapse-btn" data-toggle-diary="1" aria-label="수첩 펼치기"><svg viewBox="0 0 16 16" width="10" height="10" fill="none" stroke="#FFF8EE" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3,6 8,11 13,6"/></svg></button>
             </div>
             <div class="pp-hud-diary-head">
-              <span class="pp-hud-diary-badge">${uiArtIcon('pearl_clam', 12)}<span id="pp-zone-chip-lbl">해저 여행 수첩</span></span>
+              <span class="pp-hud-diary-badge">${uiArtIcon('pearl_clam', 14)}<span id="pp-zone-chip-lbl">해저 여행 수첩</span></span>
               <div class="pp-diary-head-actions">
-                <button type="button" id="pp-hud-findway-btn" class="pp-hud-findway-btn">${uiArtIcon('aqua_compass', 11)}<span>안내</span></button>
+                <button type="button" id="pp-hud-findway-btn" class="pp-hud-findway-btn">${uiArtIcon('aqua_compass', 13)}<span>안내</span></button>
                 <button type="button" class="pp-diary-collapse-btn" data-toggle-diary="1" aria-label="수첩 접기"><svg viewBox="0 0 16 16" width="10" height="10" fill="none" stroke="#FFF8EE" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3,10 8,5 13,10"/></svg></button>
               </div>
             </div>
@@ -2045,40 +2052,40 @@ function mountUI(hadSave) {
         </div>
       </div>
 
-      <!-- STEP 5.1: 우상단 4개 심플 아이콘 (🎒 가방 · 🦪 조개상점 · 📖 그림도감 · ≡ 메뉴) -->
+      <!-- STEP 5.1 (v46): 우상단 3D 토이 메달리온 아이콘 바 (가방 · 조개상점 · 그림도감 · 메뉴) -->
       <div class="pp-hud-top-right">
         <button type="button" id="pp-top-bag" class="pp-top-icon-btn" title="통합 가방 (소지품 · 옷장 · 꾸미기)">
-          <div class="pp-top-medallion"><span class="ico">${uiArtIcon('backpack', 22)}</span></div>
+          <div class="pp-top-medallion"><span class="ico">${render3DUIIcon('bag', 30, 'pp-top-3d-pop')}</span></div>
           <span class="lbl" id="pp-bag-count-lbl">가방</span>
         </button>
         <button type="button" id="pp-top-shop" class="pp-top-icon-btn" title="포포의 조개상점">
-          <div class="pp-top-medallion"><span class="ico">${uiArtIcon('popo_otter', 22)}</span></div>
+          <div class="pp-top-medallion"><span class="ico">${render3DUIIcon('shop', 30, 'pp-top-3d-pop')}</span></div>
           <span class="lbl">조개상점</span>
         </button>
         <button type="button" id="pp-top-gallery" class="pp-top-icon-btn" title="바다 그림도감">
-          <div class="pp-top-medallion"><span class="ico">${uiArtIcon('book_pedia', 22)}</span></div>
+          <div class="pp-top-medallion"><span class="ico">${render3DUIIcon('encyclopedia', 30, 'pp-top-3d-pop')}</span></div>
           <span class="lbl">그림도감</span>
         </button>
         <button type="button" id="pp-top-more" class="pp-top-icon-btn" title="더보기 메뉴">
-          <div class="pp-top-medallion"><span class="ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#FFFDF8" stroke-width="2.6" stroke-linecap="round"><line x1="4" y1="6.5" x2="20" y2="6.5"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17.5" x2="20" y2="17.5"/></svg></span></div>
+          <div class="pp-top-medallion"><span class="ico">${render3DUIIcon('menu', 30, 'pp-top-3d-pop')}</span></div>
           <span class="lbl">메뉴</span>
         </button>
       </div>
 
-      <!-- STEP 5.2 & PHASE 4: [≡ 메뉴] 진주빛 반투명 팝업 드로어 (루미폰 · 세계수 트리 · 플래닛 메이커 · 아침방송 · 보석공방 · 이웃섬 · 멜로디 · 모바일QR · 설정 · 체험) -->
+      <!-- STEP 5.2 & PHASE 4 (v46): [메뉴] 진주빛 3D 미니어처 팝업 드로어 -->
       <div id="pp-more-menu-drawer" class="hidden" role="menu" aria-label="부가 기능 메뉴">
-        <button type="button" id="pp-top-subdome-warp" class="pp-more-item-btn"><span style="font-size:18px;">🌱</span><span>온실 농장</span></button>
-        <button type="button" id="pp-top-deepsea-dive" class="pp-more-item-btn"><span style="font-size:18px;">🤿</span><span>심해 사냥</span></button>
-        <button type="button" id="pp-top-lumiphone" class="pp-more-item-btn"><span style="font-size:18px;">📱</span><span>루미폰</span></button>
-        <button type="button" id="pp-top-tree-tree" class="pp-more-item-btn"><span style="font-size:18px;">🌳</span><span>세계수 트리</span></button>
-        <button type="button" id="pp-top-planet-maker" class="pp-more-item-btn"><span style="font-size:18px;">🗺️</span><span>섬꾸 건설</span></button>
-        <button type="button" id="pp-top-broadcast" class="pp-more-item-btn"><span style="font-size:18px;">📺</span><span>아침방송</span></button>
-        <button type="button" id="pp-top-alchemy" class="pp-more-item-btn">${uiArtIcon('alchemy_pot', 20)}<span>보석공방</span></button>
-        <button type="button" id="pp-top-neighbors" class="pp-more-item-btn">${uiArtIcon('island_globe', 20)}<span>이웃섬</span></button>
-        <button type="button" id="pp-top-bgm" class="pp-more-item-btn"><span id="pp-bgm-ico">${uiArtIcon('music_note', 20)}</span><span id="pp-bgm-lbl">멜로디</span></button>
-        <button type="button" id="pp-top-mobile-qr" class="pp-more-item-btn">${uiArtIcon('aqua_compass', 20)}<span>모바일QR</span></button>
-        <button type="button" id="pp-top-settings" class="pp-more-item-btn">${uiArtIcon('wood_gear', 20)}<span>설정</span></button>
-        <button type="button" id="pp-btn-dev-toggle" class="pp-more-item-btn">${uiArtIcon('sprout_leaf', 20)}<span>체험 OFF</span></button>
+        <button type="button" id="pp-top-subdome-warp" class="pp-more-item-btn">${render3DUIIcon('subdome', 24)}<span>온실 농장</span></button>
+        <button type="button" id="pp-top-deepsea-dive" class="pp-more-item-btn">${render3DUIIcon('deepsea', 24)}<span>심해 사냥</span></button>
+        <button type="button" id="pp-top-lumiphone" class="pp-more-item-btn">${render3DUIIcon('phone', 24)}<span>루미폰</span></button>
+        <button type="button" id="pp-top-tree-tree" class="pp-more-item-btn">${render3DUIIcon('world_tree', 24)}<span>세계수 트리</span></button>
+        <button type="button" id="pp-top-planet-maker" class="pp-more-item-btn">${render3DUIIcon('decorator', 24)}<span>섬꾸 건설</span></button>
+        <button type="button" id="pp-top-broadcast" class="pp-more-item-btn">${render3DUIIcon('broadcast', 24)}<span>아침방송</span></button>
+        <button type="button" id="pp-top-alchemy" class="pp-more-item-btn">${render3DUIIcon('purifier', 24)}<span>보석공방</span></button>
+        <button type="button" id="pp-top-neighbors" class="pp-more-item-btn">${render3DUIIcon('house', 24)}<span>이웃섬</span></button>
+        <button type="button" id="pp-top-bgm" class="pp-more-item-btn"><span id="pp-bgm-ico">${render3DUIIcon('music', 24)}</span><span id="pp-bgm-lbl">멜로디</span></button>
+        <button type="button" id="pp-top-mobile-qr" class="pp-more-item-btn">${render3DUIIcon('compass', 24)}<span>모바일QR</span></button>
+        <button type="button" id="pp-top-settings" class="pp-more-item-btn">${render3DUIIcon('menu', 24)}<span>설정</span></button>
+        <button type="button" id="pp-btn-dev-toggle" class="pp-more-item-btn">${render3DUIIcon('sprout', 24)}<span>체험 OFF</span></button>
       </div>
 
       <div id="pp-head-o2-badge" class="hidden">숨결 100%</div>
@@ -2179,20 +2186,20 @@ function mountUI(hadSave) {
       </div>
 
       <div id="pp-play-bottom-bar" class="pp-hud-bottom-left">
-        <button type="button" id="pp-btn-snap" class="pp-mini-pill-btn" title="사진기">${uiArtIcon('camera_snap', 17)}<span>사진기</span></button>
-        <button type="button" id="pp-btn-cam-preset" class="pp-mini-pill-btn" title="시점 배율 전환 (기본 / 넓게 / 정면)"><span>🔭</span><span id="pp-cam-preset-lbl">시점: 기본</span></button>
-        <button type="button" id="pp-btn-zone-toggle" class="pp-mini-pill-btn hidden">${uiArtIcon('pearl_clam', 15)}<span>마을로</span></button>
+        <button type="button" id="pp-btn-snap" class="pp-mini-pill-btn" title="사진기">${render3DUIIcon('camera', 19)}<span>사진기</span></button>
+        <button type="button" id="pp-btn-cam-preset" class="pp-mini-pill-btn" title="시점 배율 전환 (기본 / 넓게 / 정면)">${render3DUIIcon('compass', 19)}<span id="pp-cam-preset-lbl">시점: 기본</span></button>
+        <button type="button" id="pp-btn-zone-toggle" class="pp-mini-pill-btn hidden">${render3DUIIcon('house', 18)}<span>마을로</span></button>
       </div>
 
-      <!-- STEP 1.1: 우하단 14px 간격 독립 원형 [🧰 도구변경](48x48) + [현재 도구](54x54) 버튼 분리 배치 -->
+      <!-- STEP 1.1 & v46 STEP 2.2: 우하단 3D 진주 소프트 글래스 쿠션 [도구변경] + [현재 도구] 버튼 분리 배치 -->
       <div id="pp-right-cluster" class="pp-hud-bottom-right">
         <button type="button" id="pp-btn-radial-toggle" class="pp-toolbox-indep-btn" title="도구함 열기 / 도구 바꾸기" aria-label="도구함 열기">
-          <span class="tb-ico">🧰</span>
+          <span class="tb-ico">${render3DUIIcon('toolbox', 38, 'pp-br-3d-ico')}</span>
           <span class="tb-lbl">도구변경</span>
         </button>
         <div class="pp-action-hub-wrap">
           <button type="button" id="pp-main-action-btn" title="행동하기">
-            <img id="pp-main-action-thumb" alt="액션" />
+            <img id="pp-main-action-thumb" class="pp-br-3d-ico" alt="액션" />
             <span id="pp-main-action-label">맨손</span>
           </button>
         </div>
@@ -4463,9 +4470,10 @@ function renderBuilderDock() {
   const cardsEl = document.getElementById('pp-bd-cards');
   if (!tabsEl || !cardsEl || !subEl) return;
 
+  const btabIconMap = { landscape: 'world_tree', terraform: 'shovel', trails: 'shell', structures: 'house' };
   tabsEl.innerHTML = BUILDER_TABS.map((t) => `
     <button type="button" class="pp-bd-tab ${state.builderTab === t.id ? 'active' : ''}" data-btab="${t.id}">
-      ${t.icon} ${t.label}
+      ${render3DUIIcon(btabIconMap[t.id] || 'decorator', 18)} ${t.label}
     </button>
   `).join('');
 
@@ -4480,10 +4488,18 @@ function renderBuilderDock() {
   subEl.innerHTML = '';
 
   if (state.builderTab === 'landscape') {
+    const landGlbMap = {
+      plot_1x1: 'sprout',
+      plot_3x3: 'shovel',
+      tree_giant_oak: 'world_tree',
+      tree_golden_ginkgo: 'tree_pine',
+      bush_round_clump: 'subdome',
+      pot_monstera: 'flower'
+    };
     cardsEl.innerHTML = LANDSCAPE_CATALOG.map((it) => `
       <div class="pp-bd-card ${state.selectedLandscapeId === it.id ? 'selected' : ''}" data-land-id="${it.id}">
-        <div style="font-size:13px;font-weight:900;">${it.icon} ${it.name}</div>
-        <div style="font-size:11px;font-weight:900;color:#0077B6;">💰 ${it.price} G</div>
+        <div style="font-size:13px;font-weight:900;display:flex;align-items:center;gap:5px;">${render3DUIIcon(landGlbMap[it.id] || 'world_tree', 20)} <span>${it.name}</span></div>
+        <div style="font-size:11px;font-weight:900;color:#0077B6;display:flex;align-items:center;gap:4px;">${render3DUIIcon('coin', 14)} <span>${it.price} G</span></div>
       </div>
     `).join('');
     cardsEl.querySelectorAll('[data-land-id]').forEach((c) => {
@@ -4494,9 +4510,10 @@ function renderBuilderDock() {
       });
     });
   } else if (state.builderTab === 'terraform') {
+    const ttoolGlbMap = { raise: 'shovel', lower: 'pickaxe', water: 'watering', waterfall: 'purifier' };
     cardsEl.innerHTML = TERRAFORM_TOOLS.map((t) => `
       <div class="pp-bd-card ${state.makerTool === t.id ? 'selected' : ''}" data-ttool="${t.id}">
-        <div style="font-size:13px;font-weight:900;">${t.icon} ${t.name}</div>
+        <div style="font-size:13px;font-weight:900;display:flex;align-items:center;gap:5px;">${render3DUIIcon(ttoolGlbMap[t.id] || 'shovel', 20)} <span>${t.name}</span></div>
         <div style="font-size:10.5px;color:#0077B6;font-weight:800;">무료</div>
       </div>
     `).join('');
@@ -4507,10 +4524,11 @@ function renderBuilderDock() {
       });
     });
   } else if (state.builderTab === 'trails') {
+    const trailGlbMap = { dirt_path: 'seed_bag', stone_path: 'shell', wood_deck: 'workbench', wood_bridge: 'house', erase_decal: 'sprout' };
     cardsEl.innerHTML = TRAIL_TILES.map((t) => `
       <div class="pp-bd-card ${state.selectedTrailId === t.id ? 'selected' : ''}" data-trail="${t.id}">
-        <div style="font-size:13px;font-weight:900;">${t.icon} ${t.name}</div>
-        <div style="font-size:11px;font-weight:900;color:#9C6828;">${t.cost > 0 ? `💰 ${t.cost} G` : '복원'}</div>
+        <div style="font-size:13px;font-weight:900;display:flex;align-items:center;gap:5px;">${render3DUIIcon(trailGlbMap[t.id] || 'shell', 20)} <span>${t.name}</span></div>
+        <div style="font-size:11px;font-weight:900;color:#9C6828;display:flex;align-items:center;gap:4px;">${t.cost > 0 ? `${render3DUIIcon('coin', 14)} <span>${t.cost} G</span>` : '복원'}</div>
       </div>
     `).join('');
     cardsEl.querySelectorAll('[data-trail]').forEach((c) => {
@@ -4520,9 +4538,10 @@ function renderBuilderDock() {
       });
     });
   } else {
+    const catGlbMap = { all: 'star_berry', unique: 'sun_amber', outdoor: 'shell', signature: 'bed', clutter: 'flower', wall_ceiling: 'house' };
     subEl.innerHTML = ITEM_CATEGORIES.map((cat) => `
       <button type="button" class="pp-btn ${state.selectedCategory === cat.id ? 'pp-btn-butter' : ''}" data-fcat="${cat.id}" style="padding:2px 8px;font-size:10.5px;">
-        ${cat.icon} ${cat.label}
+        ${render3DUIIcon(catGlbMap[cat.id] || 'decorator', 15)} <span>${cat.label}</span>
       </button>
     `).join('') + `<span style="font-size:10.5px;color:#0077B6;margin-left:6px;">우클릭(X): 철거 · R: 회전</span>`;
 
@@ -4538,10 +4557,10 @@ function renderBuilderDock() {
       const uniqueLocked = it.requiresUniqueUnlock && !state.devMode && !(state.craftedUniques || []).includes(it.id);
       return `
         <div class="pp-bd-card ${state.selectedCatalogId === it.id ? 'selected' : ''}" data-furn-id="${it.id}">
-          <div style="font-size:12.5px;font-weight:900;">${it.icon} ${it.name}</div>
-          <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:900;color:${uniqueLocked ? '#B91C1C' : '#0077B6'};">
-            <span>${uniqueLocked ? '🔒연금술 필요' : `💰 ${it.price} G`}</span>
-            <span>${it.requires4StageBuild ? '🏗️4단계' : '젤리배치'}</span>
+          <div style="font-size:12.5px;font-weight:900;display:flex;align-items:center;gap:5px;">${render3DUIIcon(it.glbKey || 'house', 20)} <span>${it.name}</span></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:900;color:${uniqueLocked ? '#B91C1C' : '#0077B6'};">
+            <span style="display:inline-flex;align-items:center;gap:3px;">${uniqueLocked ? '연금술 필요' : `${render3DUIIcon('coin', 13)} ${it.price} G`}</span>
+            <span>${it.requires4StageBuild ? '4단계 건축' : '젤리배치'}</span>
           </div>
         </div>
       `;
@@ -4763,15 +4782,19 @@ function removeAimedPlacedItem() {
 function selectQuickTool(toolId, silent = false, isManual = false) {
   if (!isToolUnlocked(toolId)) {
     const t = RADIAL_TOOLS.find((x) => x.id === toolId) || EXTRA_TOOL_DEFS[toolId];
-    if (!silent) showToast(t?.unlockHint || '🔒 임무 완료 시 해금됩니다!');
+    if (!silent) showToast(t?.unlockHint || '임무 완료 시 해금됩니다!');
     return false;
   }
   if (isManual) {
     manualToolHoldUntil = performance.now() + 6000;
   }
-  if (state.activeTool !== toolId) {
+  const changed = state.activeTool !== toolId;
+  if (changed) {
     state.activeTool = toolId;
     syncRadialWheelUI(toolId);
+  }
+  if (changed || isManual) {
+    trigger3DButtonJellyPop(document.getElementById('pp-main-action-btn'));
   }
   if (toolId === 'surfboard' && isManual) {
     closeRadialWheel();
@@ -4780,7 +4803,7 @@ function selectQuickTool(toolId, silent = false, isManual = false) {
   }
   if (!silent) {
     const t = RADIAL_TOOLS.find((x) => x.id === toolId) || EXTRA_TOOL_DEFS[toolId];
-    if (t) showToast(`${t.icon} [${t.name}] 장착!`);
+    if (t) showToast(`[${t.name}] 장착!`);
   }
   return true;
 }
@@ -4925,7 +4948,7 @@ function updateHUD() {
 
   const devBtn = document.getElementById('pp-btn-dev-toggle');
   if (devBtn) {
-    devBtn.innerHTML = `${uiArtIcon('sprout_leaf', 20)}<span>${state.devMode ? '체험 ON' : '체험 OFF'}</span>`;
+    devBtn.innerHTML = `${render3DUIIcon('sprout', 24)}<span>${state.devMode ? '체험 ON' : '체험 OFF'}</span>`;
     devBtn.classList.toggle('dev-on', Boolean(state.devMode));
   }
 
@@ -4934,7 +4957,7 @@ function updateHUD() {
     const on = ambientAudio.isEnabled();
     bgmBtn.classList.toggle('bgm-off', !on);
     const icoEl = document.getElementById('pp-bgm-ico');
-    if (icoEl) icoEl.innerHTML = uiArtIcon(on ? 'music_note' : 'music_mute', 20);
+    if (icoEl) icoEl.innerHTML = render3DUIIcon(on ? 'music' : 'music_mute', 24);
     setTxt('pp-bgm-lbl', on ? '멜로디' : '조용히');
   }
 
@@ -4952,7 +4975,7 @@ function updateHUD() {
     if (fillEl) fillEl.style.width = `${pct}%`;
     const mTitle = done ? '바다 이야기 완성!' : m.title;
     setTxt('pp-mission-txt', mTitle);
-    setTxt('pp-diary-collapsed-txt', `🐚 ${mTitle} (${doneSteps}/${Math.max(1, steps.length)})`);
+    setTxt('pp-diary-collapsed-txt', `${mTitle} (${doneSteps}/${Math.max(1, steps.length)})`);
 
     const subListEl = document.getElementById('pp-mission-sub-list');
     if (subListEl) {
@@ -5372,18 +5395,19 @@ function tickPrompt() {
       const cMeta = CROPS_CATALOG.find((c) => c.id === (focusPlot.cropId || state.selectedSeedId)) || CROPS_CATALOG[0];
       if (mainLine) {
         if (!focusPlot.tilled) {
-          mainLine.innerHTML = `🚜 <span class="mint-hl">1/4 단계 · 조개삽 경작</span>`;
+          mainLine.innerHTML = `${render3DUIIcon('shovel', 16)} <span class="mint-hl">1/4 단계 · 조개삽 경작</span>`;
         } else if (!focusPlot.cropId) {
-          mainLine.innerHTML = `🌱 <span class="mint-hl">1/4 단계 · ${cMeta.name} 씨앗 심기</span>`;
+          mainLine.innerHTML = `${render3DUIIcon('seed_bag', 16)} <span class="mint-hl">1/4 단계 · ${cMeta.name} 씨앗 심기</span>`;
         } else if (focusPlot.stage >= 2) {
-          mainLine.innerHTML = `✨ <span class="mint-hl">4/4 단계 · ${cMeta.matureName} 수확 가능! (100%)</span>`;
+          const cleanMature = String(cMeta.matureName || cMeta.name).replace(/^[^\p{L}\p{N}]+/u, '');
+          mainLine.innerHTML = `${render3DUIIcon('star_berry', 16)} <span class="mint-hl">4/4 단계 · ${cleanMature} 수확 가능! (100%)</span>`;
         } else if (focusPlot.watered) {
           const growPct = Math.min(99, Math.round(((focusPlot.growTimer || 0) / (cMeta.growSec || 10)) * 100));
           const stNum = growPct < 50 ? 2 : 3;
           const stTxt = stNum === 2 ? '떡잎 자라는 중' : '꽃봉오리 개화 중';
-          mainLine.innerHTML = `🌱 <span class="mint-hl">${stNum}/4 단계 (${stTxt} · ${growPct}%)</span>`;
+          mainLine.innerHTML = `${render3DUIIcon('sprout', 16)} <span class="mint-hl">${stNum}/4 단계 (${stTxt} · ${growPct}%)</span>`;
         } else {
-          mainLine.innerHTML = `💧 <span class="mint-hl">2/4 단계 · ${cMeta.name} 물주기 필요</span>`;
+          mainLine.innerHTML = `${render3DUIIcon('watering', 16)} <span class="mint-hl">2/4 단계 · ${cMeta.name} 물주기 필요</span>`;
         }
       }
       cropCard.classList.remove('hidden');
@@ -6401,7 +6425,8 @@ function bindEvents() {
     if (radialWheelOpen) closeRadialWheel();
     else openRadialWheel();
   });
-  document.getElementById('pp-btn-radial-toggle')?.addEventListener('click', () => {
+  document.getElementById('pp-btn-radial-toggle')?.addEventListener('click', (e) => {
+    trigger3DButtonJellyPop(e.currentTarget);
     if (radialWheelOpen) closeRadialWheel();
     else openRadialWheel();
   });
@@ -6412,7 +6437,11 @@ function bindEvents() {
     slot.addEventListener('pointerenter', () => {
       const t = RADIAL_TOOLS.find((x) => x.id === slot.dataset.rtool);
       const pill = document.getElementById('pp-radial-center-pill');
-      if (t && pill) pill.textContent = isToolUnlocked(t.id) ? `${t.icon} ${t.name} · ${t.sub}` : (t.unlockHint || '');
+      if (t && pill) {
+        pill.innerHTML = isToolUnlocked(t.id)
+          ? `${uiArtIcon(getToolArtName(t.id), 18)}<span>${t.name} · ${t.sub}</span>`
+          : `<span>${t.unlockHint || ''}</span>`;
+      }
     });
     slot.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -6420,7 +6449,10 @@ function bindEvents() {
     });
   });
 
-  document.getElementById('pp-main-action-btn')?.addEventListener('click', () => handleContextInteraction());
+  document.getElementById('pp-main-action-btn')?.addEventListener('click', (e) => {
+    trigger3DButtonJellyPop(e.currentTarget);
+    handleContextInteraction();
+  });
   document.getElementById('pp-target-marker')?.addEventListener('click', () => handleContextInteraction());
 
   document.getElementById('pp-wq-water-btn')?.addEventListener('click', () => {
@@ -7519,8 +7551,10 @@ function setupTwoStageIntro() {
     btnRow?.classList.remove('hidden');
     loadingDirector?.hide();
     setTimeout(() => {
+      bakeAllGLBUIIcons(true);
       ensure3DThumbnailsGenerated(true);
       syncRadialWheelUI(state.activeTool);
+      staminaCtrl?.syncEnergyHUD?.();
     }, 120);
   });
 
@@ -7646,6 +7680,8 @@ function bootstrap() {
   });
 
   initThree();
+  installGLBIconDOMObserver();
+  bakeAllGLBUIIcons(false);
 
   // STEP 1 (v43): 포만감/기운(Stamina & Hunger) 생활 루프 + 3D 과일/요리 시식 + 카페 화덕 요리 + 침대/의자 휴식 컨트롤러!
   staminaCtrl = createStaminaAndHungerController({

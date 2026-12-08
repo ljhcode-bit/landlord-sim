@@ -6,6 +6,7 @@
 
 import * as THREE from 'three';
 import { isGLBReady, instantiateGLB, disposeObject3DTree } from './petit-glb-loader.js';
+import { render3DUIIcon } from './petit-glb-icon-studio.js';
 
 // ==================== 1. CANONICAL +Z FORWARD AXIS & NORMALIZED ACTOR RIG ====================
 // Geometry audit results:
@@ -578,12 +579,7 @@ export function createLoadingDirector({ containerEl }) {
           <div class="pp-ll-track">
             <div class="pp-ll-fill" id="pp-ll-fill" style="width: 6%;"></div>
             <div class="pp-ll-sub-marker" id="pp-ll-sub-marker" style="left: 6%;" aria-hidden="true">
-              <svg viewBox="0 0 36 22" width="28" height="18">
-                <ellipse cx="19" cy="11" rx="12" ry="7.5" fill="#FFD166" stroke="#8C5200" stroke-width="2"/>
-                <circle cx="24" cy="10.5" r="3.8" fill="#72EFDD" stroke="#005F73" stroke-width="1.4"/>
-                <rect x="16" y="1.5" width="3" height="4" rx="1.2" fill="#FF9F1C"/>
-                <path d="M5 11 L2 7 L2 15 Z" fill="#FF758F"/>
-              </svg>
+              ${render3DUIIcon('van', 28)}
             </div>
           </div>
           <div class="pp-ll-pct-row">

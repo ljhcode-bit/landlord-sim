@@ -5,6 +5,7 @@
 // - 트로피 정면 자랑 컷신 · 작업대 대패질 컷신 · 채소 시세판 · 마네킹 입어보기 · 플래닛 메이커 탑뷰 건설 · 트릭시&쿠쿠 아침 방송 · 루미폰 12앱
 import * as THREE from 'three';
 import { instantiateGLB, protectSharedThreeResource, disposeObject3DTree } from './petit-glb-loader.js';
+import { render3DUIIcon } from './petit-glb-icon-studio.js';
 import {
   WORLD_TREE_TIMELINE,
   LUKA_ECOLOGY_ORBS,
@@ -644,7 +645,7 @@ export function createPetitFeaturesController(ctx) {
     wrap.id = 'pp-petit-features-root';
     wrap.innerHTML = `
       <!-- STEP 4.3 (v28): 18초 풀스크린 3D 산호 세계수 성장 진화 시네마틱 엠블럼 & 건너뛰기 버튼 -->
-      <button type="button" id="pp-growth-cs-skip" class="hidden" style="position:fixed;top:14px;right:16px;z-index:10095;padding:8px 16px;border-radius:999px;border:2px solid rgba(255,230,109,0.85);background:rgba(10,36,99,0.84);color:#FFFDF5;font-family:'Jua',sans-serif;font-size:13.5px;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,0.35);">건너뛰기 ⏭</button>
+      <button type="button" id="pp-growth-cs-skip" class="hidden" style="position:fixed;top:14px;right:16px;z-index:10095;padding:8px 16px;border-radius:999px;border:2px solid rgba(255,230,109,0.85);background:rgba(10,36,99,0.84);color:#FFFDF5;font-family:'Jua',sans-serif;font-size:13.5px;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,0.35);">건너뛰기 ▸▸</button>
       <div id="pp-growth-banner" class="hidden">
         <div class="pp-gb-star">✦ 산호 세계수 진화 달성 ✦</div>
         <div class="pp-gb-level" id="pp-gb-level">[ Lv. 2 달성! · 1단계 진화 ]</div>
@@ -661,7 +662,7 @@ export function createPetitFeaturesController(ctx) {
           <div class="pp-tt-kicker">현재 산호 세계수 레벨</div>
           <div class="pp-tt-big-lv" id="pp-tt-lv-val">Lv. 1</div>
           <div class="pp-tt-stage-pill" id="pp-tt-stage-val">1단계 : 아쿠아 루카 새싹</div>
-          <div class="pp-tt-luka-pill">✨ 보유 루카 에너지: <strong id="pp-tt-luka-val">25</strong></div>
+          <div class="pp-tt-luka-pill">${render3DUIIcon('gift', 18)} 보유 루카 에너지: <strong id="pp-tt-luka-val">25</strong></div>
         </div>
         <button type="button" id="pp-tt-close-btn" class="pp-tt-close-btn" aria-label="닫기">✕ 닫기</button>
 
@@ -669,7 +670,7 @@ export function createPetitFeaturesController(ctx) {
           <div class="pp-tt-card-head" id="pp-tt-card-title">Lv.2 · 농사 구역 +3</div>
           <div class="pp-tt-card-desc" id="pp-tt-card-desc">해초 텃밭 경작 속도가 빨라져요</div>
           <div class="pp-tt-card-cost" id="pp-tt-card-cost">필요 루카: 25 / 10</div>
-          <button type="button" id="pp-tt-grow-btn" class="pp-tt-grow-btn">🌱 산호 세계수 성장</button>
+          <button type="button" id="pp-tt-grow-btn" class="pp-tt-grow-btn">${render3DUIIcon('world_tree', 18)} 산호 세계수 성장</button>
         </div>
 
         <div class="pp-tt-right-timeline">
@@ -678,72 +679,72 @@ export function createPetitFeaturesController(ctx) {
         </div>
 
         <div class="pp-tt-orb-dock">
-          <div class="pp-tt-orb-title">🔮 생태 구슬(루카) 편집 — 마을 바닥·날씨 즉시 변화!</div>
+          <div class="pp-tt-orb-title">${render3DUIIcon('abyss_core', 18)} 생태 구슬(루카) 편집 — 마을 바닥·날씨 즉시 변화!</div>
           <div class="pp-tt-orb-row" id="pp-tt-orb-row"></div>
         </div>
       </div>
 
-      <!-- PHASE 3.2: 🌊 아쿠아 서핑 파도 밸런스 아치 게이지 & 점프 HUD -->
+      <!-- PHASE 3.2: 아쿠아 서핑 파도 밸런스 아치 게이지 & 점프 HUD -->
       <div id="pp-surfing-hud" class="hidden">
         <div class="pp-surf-top">
-          <span>🏄 파도타기 챌린지</span>
+          <span>${render3DUIIcon('surfboard', 18)} 파도타기 챌린지</span>
           <strong id="pp-surf-rings-lbl">별빛 고리 0 / 5</strong>
           <button type="button" id="pp-surf-exit-btn">그만하기</button>
         </div>
         <div class="pp-surf-arch-wrap">
           <div class="pp-surf-arch-bar">
             <div class="pp-surf-safe-zone"></div>
-            <div class="pp-surf-needle" id="pp-surf-needle">🏄</div>
+            <div class="pp-surf-needle" id="pp-surf-needle">${render3DUIIcon('surfboard', 20)}</div>
           </div>
           <div class="pp-surf-hint">좌/우 방향키(또는 버튼)로 균형을 잡고 파도 위에서 점프!</div>
         </div>
         <div class="pp-surf-controls">
           <button type="button" id="pp-surf-left-btn">◀ 왼쪽 기울기</button>
-          <button type="button" id="pp-surf-jump-btn" class="jump">⚡ 360° 파도 점프!</button>
+          <button type="button" id="pp-surf-jump-btn" class="jump">${render3DUIIcon('stamina', 16)} 360° 파도 점프!</button>
           <button type="button" id="pp-surf-right-btn">오른쪽 기울기 ▶</button>
         </div>
       </div>
 
-      <!-- PHASE 3.6: 🛵 노란 헬멧 스타 오더 배달 중 상단 HUD -->
+      <!-- PHASE 3.6: 노란 헬멧 스타 오더 배달 중 상단 HUD -->
       <div id="pp-delivery-hud" class="hidden">
-        <span class="badge">📦 스타 오더 배달 중!</span>
+        <span class="badge">${render3DUIIcon('van', 18)} 스타 오더 배달 중!</span>
         <span id="pp-deliv-desc">포포에게 버섯 생선 수프 배달</span>
         <strong id="pp-deliv-timer">45초</strong>
-        <button type="button" id="pp-deliv-complete-btn">🛵 즉시 도착 배달!</button>
+        <button type="button" id="pp-deliv-complete-btn">${render3DUIIcon('van', 18)} 즉시 도착 배달!</button>
       </div>
 
-      <!-- PHASE 4.2: 🏆 정면 클로즈업 트로피 자랑 말풍선 -->
+      <!-- PHASE 4.2: 정면 클로즈업 트로피 자랑 말풍선 -->
       <div id="pp-trophy-dialog" class="hidden">
-        <div class="pp-trophy-badge" id="pp-trophy-badge">✨ 도감 해금!</div>
+        <div class="pp-trophy-badge" id="pp-trophy-badge">✦ 도감 해금!</div>
         <div class="pp-trophy-line" id="pp-trophy-line">포획 성공! 매끈이송편게를 처음으로 잡았다!</div>
       </div>
 
-      <!-- PHASE 4.3: ⚒️ 작업대 정면 클로즈업 대패질/톱질 제작 컷신 바 -->
+      <!-- PHASE 4.3: 작업대 정면 클로즈업 대패질/톱질 제작 컷신 바 -->
       <div id="pp-craft-cutscene-bar" class="hidden">
-        <span id="pp-craft-cs-txt">⚒️ 도면 스케치 & 대패질 제작 중...</span>
-        <button type="button" id="pp-craft-cs-skip">건너뛰기 ⏭</button>
+        <span id="pp-craft-cs-txt">도면 스케치 & 대패질 제작 중...</span>
+        <button type="button" id="pp-craft-cs-skip">건너뛰기 ▸▸</button>
       </div>
 
-      <!-- PHASE 4.5: 🗺️ 플래닛 메이커 탑뷰 그리드 건설 & 바닥재 브러시 독 -->
+      <!-- PHASE 4.5: 플래닛 메이커 탑뷰 그리드 건설 & 바닥재 브러시 독 -->
       <div id="pp-planet-maker-dock" class="hidden">
         <div class="pp-pm-head">
-          <strong>🗺️ 플래닛 메이커 (탑뷰 그리드 섬꾸)</strong>
+          <strong>${render3DUIIcon('decorator', 20)} 플래닛 메이커 (탑뷰 그리드 섬꾸)</strong>
           <span>바닥을 클릭·드래그해 물길·자갈길을 칠하거나 집을 옮겨보세요!</span>
           <button type="button" id="pp-pm-exit-btn">✕ 완료</button>
         </div>
         <div class="pp-pm-tools">
-          <button type="button" class="pp-pm-btn active" data-pm-brush="water_path">🌊 바캉스 파도 물길</button>
-          <button type="button" class="pp-pm-btn" data-pm-brush="pebble_path">🪨 정원 자갈길</button>
-          <button type="button" class="pp-pm-btn" data-pm-brush="sand_path">🏖️ 모래사장 길</button>
-          <button type="button" class="pp-pm-btn" data-pm-brush="erase">🧹 타일 지우기</button>
-          <button type="button" class="pp-pm-btn" id="pp-pm-move-house">🏠 소라집 앞으로 이동</button>
+          <button type="button" class="pp-pm-btn active" data-pm-brush="water_path">${render3DUIIcon('watering', 16)} 바캉스 파도 물길</button>
+          <button type="button" class="pp-pm-btn" data-pm-brush="pebble_path">${render3DUIIcon('shell', 16)} 정원 자갈길</button>
+          <button type="button" class="pp-pm-btn" data-pm-brush="sand_path">${render3DUIIcon('seed_bag', 16)} 모래사장 길</button>
+          <button type="button" class="pp-pm-btn" data-pm-brush="erase">${render3DUIIcon('sprout', 16)} 타일 지우기</button>
+          <button type="button" class="pp-pm-btn" id="pp-pm-move-house">${render3DUIIcon('house', 16)} 소라집 앞으로 이동</button>
         </div>
       </div>
 
-      <!-- PHASE 3.8: 🎵 1~7 도레미 칼림바 & 리듬 댄스 오버레이 -->
+      <!-- PHASE 3.8: 1~7 도레미 칼림바 & 리듬 댄스 오버레이 -->
       <div id="pp-kalimba-bar" class="hidden">
         <div class="pp-kal-head">
-          <span>🎵 별빛 무대 1~7 도레미 칼림바 · 목표 멜로디: <strong>1 - 3 - 5 - 7 - 5</strong></span>
+          <span>${render3DUIIcon('music', 18)} 별빛 무대 1~7 도레미 칼림바 · 목표 멜로디: <strong>1 - 3 - 5 - 7 - 5</strong></span>
           <span id="pp-kal-combo">콤보: 0/5</span>
           <button type="button" id="pp-kal-close">✕</button>
         </div>
@@ -754,33 +755,33 @@ export function createPetitFeaturesController(ctx) {
         </div>
       </div>
 
-      <!-- PHASE 4.6: 📺 트릭시 & 쿠쿠 아침 뉴스 브리핑 오버레이 -->
+      <!-- PHASE 4.6: 트릭시 & 쿠쿠 아침 뉴스 브리핑 오버레이 -->
       <div id="pp-broadcast-overlay" class="hidden">
         <div class="pp-bc-card">
           <div class="pp-bc-live">● LIVE · 아쿠아리아 아침 뉴스</div>
-          <div class="pp-bc-hosts">🧚‍♀️ 아나운서 트릭시 & 🐦 아기새 쿠쿠</div>
+          <div class="pp-bc-hosts">${render3DUIIcon('broadcast', 22)} 아나운서 트릭시 & 아기새 쿠쿠</div>
           <p class="pp-bc-script" id="pp-bc-script"></p>
-          <button type="button" id="pp-bc-close-btn">✨ 기분 좋게 하루 시작하기!</button>
+          <button type="button" id="pp-bc-close-btn">${render3DUIIcon('sprout', 18)} 기분 좋게 하루 시작하기!</button>
         </div>
       </div>
 
-      <!-- PHASE 4.6: 📱 루미폰 (스마트폰 12앱 런처) & 범용 피지컬 미션/시세/하우징 모달 -->
+      <!-- PHASE 4.6: 루미폰 (스마트폰 12앱 런처) & 범용 피지컬 미션/시세/하우징 모달 -->
       <div id="pp-lumiphone-overlay" class="hidden">
         <div class="pp-phone-shell">
-          <div class="pp-phone-notch"><span>📱 루미폰</span><button type="button" id="pp-phone-close">✕</button></div>
+          <div class="pp-phone-notch"><span style="display:inline-flex;align-items:center;gap:6px;">${render3DUIIcon('phone', 20)} 루미폰</span><button type="button" id="pp-phone-close">✕</button></div>
           <div class="pp-phone-body" id="pp-phone-body"></div>
         </div>
       </div>
 
-      <!-- PHASE 3.9: 📸 포토 모드 12종 이모트 패널 & 폴라로이드 스냅샷 모달 -->
+      <!-- PHASE 3.9: 포토 모드 12종 이모트 패널 & 폴라로이드 스냅샷 모달 -->
       <div id="pp-emote-strip" class="hidden">
-        ${EMOTE_12_LIST.map((em) => `<button type="button" class="pp-emote-btn" data-emote-id="${em.id}" title="${em.name}">${em.icon}<span>${em.name}</span></button>`).join('')}
-        <button type="button" id="pp-polaroid-snap-btn" class="pp-emote-snap">📸 찰칵!</button>
+        ${EMOTE_12_LIST.map((em) => `<button type="button" class="pp-emote-btn" data-emote-id="${em.id}" title="${em.name}">${render3DUIIcon('hand', 18)}<span>${em.name}</span></button>`).join('')}
+        <button type="button" id="pp-polaroid-snap-btn" class="pp-emote-snap">${render3DUIIcon('camera', 18)} 찰칵!</button>
       </div>
       <div id="pp-polaroid-modal" class="hidden">
         <div class="pp-pol-frame">
-          <div class="pp-pol-pic" id="pp-pol-pic">📸 기념사진 촬영 완료!</div>
-          <div class="pp-pol-cap" id="pp-pol-cap">✨ 아쿠아리아에서의 반짝이는 추억</div>
+          <div class="pp-pol-pic" id="pp-pol-pic">${render3DUIIcon('camera', 26)} 기념사진 촬영 완료!</div>
+          <div class="pp-pol-cap" id="pp-pol-cap">아쿠아리아에서의 반짝이는 추억</div>
           <button type="button" id="pp-pol-close">앨범에 간직하기</button>
         </div>
       </div>
@@ -885,16 +886,16 @@ export function createPetitFeaturesController(ctx) {
     // 퀘스트 해금 건물들만 등장!
     const buildingSpecs = [];
     if (unlockCafe) {
-      buildingSpecs.push({ kind: 'village_cafe', label: '🍰 딸기 케이크 노천 카페', x: 24.0, z: 12.0, ry: -0.65, range: 7.4, build: buildStarlightCafeMesh });
+      buildingSpecs.push({ kind: 'village_cafe', label: '딸기 케이크 노천 카페', x: 24.0, z: 12.0, ry: -0.65, range: 7.4, build: buildStarlightCafeMesh });
     }
     if (unlockMuseum) {
-      buildingSpecs.push({ kind: 'village_museum', label: '🏛️ 아쿠아 수족관 박물관', x: 16.0, z: -28.0, ry: -0.18, range: 7.6, build: buildAquaMuseumMesh });
+      buildingSpecs.push({ kind: 'village_museum', label: '아쿠아 수족관 박물관', x: 16.0, z: -28.0, ry: -0.18, range: 7.6, build: buildAquaMuseumMesh });
     }
     if (unlockLeisure) {
       buildingSpecs.push(
-        { kind: 'village_center', label: '🏢 아쿠아 이웃 센터', x: -2.0, z: -28.0, ry: 0.05, range: 7.6, build: buildNeighborCenterMesh },
-        { kind: 'neighbor_house_coco', label: '🏠 코코의 산호 오두막', x: -34.0, z: -12.0, ry: 0.55, range: 6.4, build: () => buildNeighborHouseMesh('neighbor_house_coco', '코코', '#FF6B8B', '#FFF5EE', '#FFE66D') },
-        { kind: 'neighbor_house_toto', label: '🏠 토토의 바이올렛 별장', x: 36.0, z: -18.0, ry: -0.65, range: 6.4, build: () => buildNeighborHouseMesh('neighbor_house_toto', '토토', '#9E6BF1', '#F9F6FF', '#16C79A') }
+        { kind: 'village_center', label: '아쿠아 이웃 센터', x: -2.0, z: -28.0, ry: 0.05, range: 7.6, build: buildNeighborCenterMesh },
+        { kind: 'neighbor_house_coco', label: '코코의 산호 오두막', x: -34.0, z: -12.0, ry: 0.55, range: 6.4, build: () => buildNeighborHouseMesh('neighbor_house_coco', '코코', '#FF6B8B', '#FFF5EE', '#FFE66D') },
+        { kind: 'neighbor_house_toto', label: '토토의 바이올렛 별장', x: 36.0, z: -18.0, ry: -0.65, range: 6.4, build: () => buildNeighborHouseMesh('neighbor_house_toto', '토토', '#9E6BF1', '#F9F6FF', '#16C79A') }
       );
     }
     for (const sp of buildingSpecs) {
@@ -1081,9 +1082,10 @@ export function createPetitFeaturesController(ctx) {
       rail.innerHTML = [...WORLD_TREE_TIMELINE].reverse().map((node) => {
         const done = curLv >= node.lv;
         const active = selTl.lv === node.lv;
+        const stageGlb = `worldtree_kawaii_s${Math.max(1, Math.min(5, node.stage || 1))}`;
         return `
           <button type="button" class="pp-tt-node ${done ? 'done' : ''} ${active ? 'active' : ''}" data-tt-lv="${node.lv}">
-            <span class="ico">${node.icon}</span>
+            <span class="ico">${render3DUIIcon(stageGlb, 22)}</span>
             <span class="meta"><strong>Lv.${node.lv}</strong><small>${node.title}</small></span>
           </button>
         `;
@@ -1101,20 +1103,23 @@ export function createPetitFeaturesController(ctx) {
     const cCost = document.getElementById('pp-tt-card-cost');
     const growBtn = document.getElementById('pp-tt-grow-btn');
     const haveLuka = state.devMode ? 999 : (state.lukaEnergy || 0);
-    if (cTitle) cTitle.textContent = `${selTl.icon} Lv.${selTl.lv} · ${selTl.title}`;
+    if (cTitle) cTitle.innerHTML = `${render3DUIIcon(`worldtree_kawaii_s${Math.max(1, Math.min(5, selTl.stage || 1))}`, 20)} <span>Lv.${selTl.lv} · ${selTl.title}</span>`;
     if (cDesc) cDesc.textContent = selTl.reward;
     if (cCost) cCost.textContent = `필요 루카 에너지: ${haveLuka} / ${selTl.needLuka}`;
     if (growBtn) {
       const canGrow = haveLuka >= selTl.needLuka || state.devMode;
       growBtn.disabled = !canGrow;
-      growBtn.textContent = curLv >= selTl.lv ? '✨ 성장 연출 다시 보기' : '🌱 산호 세계수 성장!';
+      growBtn.innerHTML = curLv >= selTl.lv
+        ? `${render3DUIIcon('star_berry', 18)} <span>성장 연출 다시 보기</span>`
+        : `${render3DUIIcon('world_tree', 18)} <span>산호 세계수 성장!</span>`;
     }
 
     const orbRow = document.getElementById('pp-tt-orb-row');
     if (orbRow) {
+      const orbGlbMap = { orb_star_kelp: 'star_berry', orb_pink_sand: 'flower', orb_pearl_snow: 'abyss_core' };
       orbRow.innerHTML = LUKA_ECOLOGY_ORBS.map((orb) => `
         <button type="button" class="pp-tt-orb-btn ${state.equippedOrbId === orb.id ? 'active' : ''}" data-orb-id="${orb.id}">
-          <span>${orb.icon}</span><strong>${orb.name}</strong>
+          ${render3DUIIcon(orbGlbMap[orb.id] || 'abyss_core', 20)}<strong>${orb.name}</strong>
         </button>
       `).join('');
       orbRow.querySelectorAll('[data-orb-id]').forEach((btn) => {
@@ -1159,7 +1164,7 @@ export function createPetitFeaturesController(ctx) {
 
     if (notify) {
       saveState();
-      showToast(`${orb.icon} [${orb.name}] 장착! 마을 바닥과 날씨가 즉시 바뀌었어요!`);
+      showToast(`[${orb.name}] 장착! 마을 바닥과 날씨가 즉시 바뀌었어요!`);
     }
   }
 
@@ -1177,8 +1182,8 @@ export function createPetitFeaturesController(ctx) {
       updateHUD();
     }
     triggerTrophyCloseup(
-      customMsg || `${spec.icon} ${spec.title} 성공! (+${spec.rewardCoins} G · 루카 +${spec.rewardLuka})`,
-      firstTime ? '🏆 피지컬 미션 클리어!' : '✨ 챌린지 성공!'
+      customMsg || `${spec.title} 성공! (+${spec.rewardCoins} G · 루카 +${spec.rewardLuka})`,
+      firstTime ? '★ 피지컬 미션 클리어!' : '✦ 챌린지 성공!'
     );
   }
 
@@ -1224,7 +1229,7 @@ export function createPetitFeaturesController(ctx) {
     const rLbl = document.getElementById('pp-surf-rings-lbl');
     if (rLbl) rLbl.textContent = '별빛 고리 0 / 5';
     document.getElementById('pp-surfing-hud')?.classList.remove('hidden');
-    showToast('🏄 서핑보드 장착! 파도 밸런스를 맞추고 360° 점프로 고리 5개를 통과하세요!');
+    showToast('서핑보드 장착! 파도 밸런스를 맞추고 360° 점프로 고리 5개를 통과하세요!');
   }
 
   function stopWaveSurfingChallenge(won = false) {
@@ -1236,11 +1241,11 @@ export function createPetitFeaturesController(ctx) {
     player.pos.set(2.0, getTerrainHeightWorld(2.0, 33.0), 33.0);
     setFieldHUDVisible(true);
     if (won) {
-      completePhysicalMission('pm_surfing', '🏆 서핑 마스터 성공! 파도 360° 플립 & 별빛 고리 5개 완벽 통과!');
+      completePhysicalMission('pm_surfing', '서핑 마스터 성공! 파도 360° 플립 & 별빛 고리 5개 완벽 통과!');
     }
   }
 
-  // ==================== PHASE 3.6: 🛵 노란 헬멧 스타 오더 배달 ====================
+  // ==================== PHASE 3.6: 노란 헬멧 스타 오더 배달 ====================
   function startStarOrderDelivery(dishName = '버섯 생선 수프', targetName = '포포', targetPos = { x: 21.6, z: -11.4 }) {
     deliveryMission.active = true;
     deliveryMission.remainingSec = 45;
@@ -1258,7 +1263,7 @@ export function createPetitFeaturesController(ctx) {
     const dDesc = document.getElementById('pp-deliv-desc');
     if (dDesc) dDesc.textContent = `${targetName}에게 [${dishName}] 배달 중!`;
     document.getElementById('pp-delivery-hud')?.classList.remove('hidden');
-    showToast('🛵 노란 배달 헬멧 & 보온 가방 착용! 45초 안에 이웃 문 앞까지 배달하세요!');
+    showToast('노란 배달 헬멧 & 보온 가방 착용! 45초 안에 이웃 문 앞까지 배달하세요!');
   }
 
   function finishStarOrderDelivery(success = true) {
@@ -1270,14 +1275,14 @@ export function createPetitFeaturesController(ctx) {
       deliveryGearAttached = null;
     }
     if (success) {
-      completePhysicalMission('pm_delivery', `🛵 ${deliveryMission.targetName}에게 [${deliveryMission.dishName}] 따끈하게 배달 완료!`);
+      completePhysicalMission('pm_delivery', `${deliveryMission.targetName}에게 [${deliveryMission.dishName}] 따끈하게 배달 완료!`);
     } else {
-      showToast('⏱️ 배달 시간이 초과되었어요! 루미폰에서 다시 도전해 보세요!');
+      showToast('배달 시간이 초과되었어요! 루미폰에서 다시 도전해 보세요!');
     }
   }
 
   // ==================== PHASE 4.2 & 4.3: 트로피 정면 자랑 컷신 & 작업대 대패질 컷신 ====================
-  function triggerTrophyCloseup(message, badgeText = '✨ 도감 해금!') {
+  function triggerTrophyCloseup(message, badgeText = '✦ 도감 해금!') {
     trophyCutscene.active = true;
     trophyCutscene.elapsed = 0;
     setFieldHUDVisible(false);
@@ -1294,7 +1299,7 @@ export function createPetitFeaturesController(ctx) {
     craftCutscene.elapsed = 0;
     setFieldHUDVisible(false);
     const tEl = document.getElementById('pp-craft-cs-txt');
-    if (tEl) tEl.textContent = `⚒️ [${itemName}] 도면 스케치 & 대패질 제작 중...`;
+    if (tEl) tEl.textContent = `[${itemName}] 도면 스케치 & 대패질 제작 중...`;
     document.getElementById('pp-craft-cutscene-bar')?.classList.remove('hidden');
     spawnBurst(player.pos, '#F4D35E', 18);
   }
@@ -1305,7 +1310,7 @@ export function createPetitFeaturesController(ctx) {
     setFieldHUDVisible(true);
   }
 
-  // ==================== PHASE 4.5: 🗺️ 플래닛 메이커 탑뷰 그리드 섬꾸 & 바닥재 브러시 ====================
+  // ==================== PHASE 4.5: 플래닛 메이커 탑뷰 그리드 섬꾸 & 바닥재 브러시 ====================
   function togglePlanetMaker(forceVal) {
     const next = typeof forceVal === 'boolean' ? forceVal : !planetMaker.active;
     planetMaker.active = next;
@@ -1320,11 +1325,11 @@ export function createPetitFeaturesController(ctx) {
         planetGridHelper.material.opacity = 0.36;
       }
       scene.add(planetGridHelper);
-      showToast('🗺️ 플래닛 메이커 탑뷰 건설 ON! 바닥을 탭해 물길·자갈길을 그려보세요!');
+      showToast('플래닛 메이커 탑뷰 건설 ON! 바닥을 탭해 물길·자갈길을 그려보세요!');
     } else {
       if (planetGridHelper) scene.remove(planetGridHelper);
       saveState();
-      showToast('🗺️ 플래닛 메이커 저장 완료!');
+      showToast('플래닛 메이커 저장 완료!');
     }
   }
 
@@ -1387,7 +1392,7 @@ export function createPetitFeaturesController(ctx) {
     }
   }
 
-  // ==================== PHASE 4.6: 📺 트릭시 & 쿠쿠 아침 뉴스 & 📱 루미폰 12앱 ====================
+  // ==================== PHASE 4.6: 트릭시 & 쿠쿠 아침 뉴스 & 루미폰 12앱 ====================
   function openMorningBroadcast() {
     ensureFeatureState();
     closeAllExclusiveDrawers?.('broadcast');
@@ -1396,9 +1401,9 @@ export function createPetitFeaturesController(ctx) {
     const orb = LUKA_ECOLOGY_ORBS.find((o) => o.id === state.equippedOrbId) || LUKA_ECOLOGY_ORBS[0];
     const el = document.getElementById('pp-bc-script');
     if (el) {
-      el.innerHTML = `"안녕~ 아쿠아리아 주민 여러분! 🧚‍♀️ 트릭시와 🐦 쿠쿠의 아침 뉴스예요!<br/>
-        📈 오늘의 채소 시세 대박 품목은 <strong>[${bestCrop.name}] (+${bestCrop.pct}% ▲ ${bestCrop.price}G)</strong>랍니다!<br/>
-        ✨ 현재 마을 생태 구슬은 <strong>${orb.icon} ${orb.name}</strong>이며, 진주 눈송이 언덕의 눈사람 굴리기와 해변 파도타기 챌린지가 열려 있어요!"`;
+      el.innerHTML = `"안녕~ 아쿠아리아 주민 여러분! 트릭시와 쿠쿠의 아침 뉴스예요!<br/>
+        오늘의 채소 시세 대박 품목은 <strong>[${bestCrop.name}] (+${bestCrop.pct}% ▲ ${bestCrop.price}G)</strong>랍니다!<br/>
+        현재 마을 생태 구슬은 <strong>${orb.name}</strong>이며, 진주 눈송이 언덕의 눈사람 굴리기와 해변 파도타기 챌린지가 열려 있어요!"`;
     }
     document.getElementById('pp-broadcast-overlay')?.classList.remove('hidden');
   }
@@ -1422,23 +1427,23 @@ export function createPetitFeaturesController(ctx) {
 
     if (view === 'home') {
       const apps = [
-        { id: 'photo_album', icon: '📖', name: '추억 앨범' },
-        { id: 'photo_camera', icon: '📸', name: '기념 사진기' },
-        { id: 'tree', icon: '🌳', name: '세계수 트리' },
-        { id: 'missions', icon: '🎯', name: '피지컬 10미션' },
-        { id: 'planet_maker', icon: '🗺️', name: '플래닛 메이커' },
-        { id: 'market', icon: '📈', name: '채소 시세판' },
-        { id: 'delivery', icon: '🛵', name: '스타 오더 배달' },
-        { id: 'surfing', icon: '🏄', name: '파도타기 도전' },
-        { id: 'kalimba', icon: '🎵', name: '칼림바 무대' },
-        { id: 'mannequin', icon: '👗', name: '루미 쇼핑 코디' },
-        { id: 'housing', icon: '🏠', name: '하우징 계약' },
-        { id: 'broadcast', icon: '📺', name: '트릭시 방송' }
+        { id: 'photo_album', iconKey: 'album', name: '추억 앨범' },
+        { id: 'photo_camera', iconKey: 'camera', name: '기념 사진기' },
+        { id: 'tree', iconKey: 'world_tree', name: '세계수 트리' },
+        { id: 'missions', iconKey: 'clipboard', name: '피지컬 10미션' },
+        { id: 'planet_maker', iconKey: 'decorator', name: '플래닛 메이커' },
+        { id: 'market', iconKey: 'coin', name: '채소 시세판' },
+        { id: 'delivery', iconKey: 'van', name: '스타 오더 배달' },
+        { id: 'surfing', iconKey: 'surfboard', name: '파도타기 도전' },
+        { id: 'kalimba', iconKey: 'music', name: '칼림바 무대' },
+        { id: 'mannequin', iconKey: 'wardrobe', name: '루미 쇼핑 코디' },
+        { id: 'housing', iconKey: 'house', name: '하우징 계약' },
+        { id: 'broadcast', iconKey: 'broadcast', name: '트릭시 방송' }
       ];
       body.innerHTML = `
-        <div class="pp-phone-status">✨ 루카 에너지: <strong>${state.lukaEnergy || 0}</strong> · 완료 미션: <strong>${state.completedPhysicalMissions.length}/10</strong></div>
+        <div class="pp-phone-status">${render3DUIIcon('gift', 16)} 루카 에너지: <strong>${state.lukaEnergy || 0}</strong> · 완료 미션: <strong>${state.completedPhysicalMissions.length}/10</strong></div>
         <div class="pp-phone-grid">
-          ${apps.map((a) => `<button type="button" class="pp-phone-app" data-phone-app="${a.id}"><span class="ico">${a.icon}</span><span class="nm">${a.name}</span></button>`).join('')}
+          ${apps.map((a) => `<button type="button" class="pp-phone-app" data-phone-app="${a.id}"><span class="ico">${render3DUIIcon(a.iconKey, 34)}</span><span class="nm">${a.name}</span></button>`).join('')}
         </div>
       `;
       body.querySelectorAll('[data-phone-app]').forEach((btn) => {
@@ -1459,14 +1464,26 @@ export function createPetitFeaturesController(ctx) {
     }
 
     if (view === 'missions' || view === 'stamps') {
+      const missionIconMap = {
+        pm_snowman: 'abyss_core',
+        pm_surfing: 'surfboard',
+        pm_porridge: 'cooking',
+        pm_saphir: 'world_tree',
+        pm_tonic: 'purifier',
+        pm_delivery: 'van',
+        pm_drift_star: 'star_berry',
+        pm_kalimba: 'music',
+        pm_polaroid: 'camera',
+        pm_housing: 'house'
+      };
       body.innerHTML = `
-        <div class="pp-phone-subhead"><button type="button" class="pp-phone-back">◀ 홈</button><strong>🎯 피지컬 메인/서브 미션 10종</strong></div>
+        <div class="pp-phone-subhead"><button type="button" class="pp-phone-back">◀ 홈</button><strong>${render3DUIIcon('clipboard', 18)} 피지컬 메인/서브 미션 10종</strong></div>
         <div class="pp-phone-list">
           ${PHYSICAL_SIDE_MISSIONS.map((m) => {
             const done = state.completedPhysicalMissions.includes(m.id);
             return `
               <div class="pp-pm-row ${done ? 'done' : ''}">
-                <div class="info"><strong>${m.icon} ${m.num}. ${m.title}</strong><small>${m.desc}</small></div>
+                <div class="info"><strong style="display:flex;align-items:center;gap:6px;">${render3DUIIcon(missionIconMap[m.id] || 'clipboard', 20)} <span>${m.num}. ${m.title}</span></strong><small>${m.desc}</small></div>
                 <button type="button" class="pp-pm-go" data-run-mission="${m.id}">${done ? '완료 ✓' : '도전!'}</button>
               </div>
             `;
@@ -1480,23 +1497,23 @@ export function createPetitFeaturesController(ctx) {
           closeLumiPhone();
           if (mid === 'pm_snowman') {
             player.pos.set(10.0, getTerrainHeightWorld(10.0, 19.2), 19.2);
-            showToast('⛄ 진주 눈송이 언덕 도착! 눈덩이 뒤로 걸어가 밀어 굴린 뒤 두 눈덩이를 합체시키세요!');
+            showToast('진주 눈송이 언덕 도착! 눈덩이 뒤로 걸어가 밀어 굴린 뒤 두 눈덩이를 합체시키세요!');
           } else if (mid === 'pm_surfing') {
             startWaveSurfingChallenge();
           } else if (mid === 'pm_porridge') {
             triggerWorkbenchCraftCutscene('따끈한 곡물 영양죽');
-            setTimeout(() => completePhysicalMission('pm_porridge', '🦊 과식해 쓰러진 이웃에게 영양죽을 먹여 기운을 차리게 했어요!'), 1900);
+            setTimeout(() => completePhysicalMission('pm_porridge', '과식해 쓰러진 이웃에게 영양죽을 먹여 기운을 차리게 했어요!'), 1900);
           } else if (mid === 'pm_saphir') {
             player.pos.set(16.0, getTerrainHeightWorld(16.0, -2.0), -2.0);
-            showToast('🌲 나무에 끼인 모험가 사피르 앞 도착! 나무를 3번 흔들어 구출해 주세요!');
+            showToast('나무에 끼인 모험가 사피르 앞 도착! 나무를 3번 흔들어 구출해 주세요!');
           } else if (mid === 'pm_tonic') {
             triggerWorkbenchCraftCutscene('신비의 보라색 탕약');
-            setTimeout(() => completePhysicalMission('pm_tonic', '🍲 감기 걸린 대장에게 신비의 보라색 탕약을 달여 건강을 되찾아 주었어요!'), 1900);
+            setTimeout(() => completePhysicalMission('pm_tonic', '감기 걸린 대장에게 신비의 보라색 탕약을 달여 건강을 되찾아 주었어요!'), 1900);
           } else if (mid === 'pm_delivery') {
             startStarOrderDelivery();
           } else if (mid === 'pm_drift_star') {
             player.pos.set(-25.5, getTerrainHeightWorld(-25.5, 8.0), 8.0);
-            showToast('🌟 "우거진 풀이 별빛을 품은 서쪽 언덕!" — 반짝이는 여행 표류별을 찾아 줍기!');
+            showToast('"우거진 풀이 별빛을 품은 서쪽 언덕!" — 반짝이는 여행 표류별을 찾아 줍기!');
           } else if (mid === 'pm_kalimba') {
             setFieldHUDVisible(false);
             document.getElementById('pp-kalimba-bar')?.classList.remove('hidden');
@@ -1512,7 +1529,7 @@ export function createPetitFeaturesController(ctx) {
 
     if (view === 'market') {
       body.innerHTML = `
-        <div class="pp-phone-subhead"><button type="button" class="pp-phone-back">◀ 홈</button><strong>📈 오늘의 채소 시세판</strong></div>
+        <div class="pp-phone-subhead"><button type="button" class="pp-phone-back">◀ 홈</button><strong>${render3DUIIcon('coin', 18)} 오늘의 채소 시세판</strong></div>
         <div class="pp-phone-list">
           ${state.marketPrices.map((mp) => {
             const cnt = state.inventory[mp.id] || 0;
@@ -1541,7 +1558,7 @@ export function createPetitFeaturesController(ctx) {
             state.coins += earn;
             saveState();
             updateHUD();
-            showToast(`📈 ${mp.name} ${cnt}개를 오늘 시세(${mp.price}G)로 팔아 +${earn} G 획득!`);
+            showToast(`${mp.name} ${cnt}개를 오늘 시세(${mp.price}G)로 팔아 +${earn} G 획득!`);
             renderLumiPhoneView('market');
           }
         });
@@ -1551,11 +1568,11 @@ export function createPetitFeaturesController(ctx) {
 
     if (view === 'mannequin') {
       body.innerHTML = `
-        <div class="pp-phone-subhead"><button type="button" class="pp-phone-back">◀ 홈</button><strong>👗 마네킹 원클릭 입어보기 & 루미 쇼핑</strong></div>
+        <div class="pp-phone-subhead"><button type="button" class="pp-phone-back">◀ 홈</button><strong>${render3DUIIcon('wardrobe', 18)} 마네킹 원클릭 입어보기 & 루미 쇼핑</strong></div>
         <div class="pp-phone-list">
           ${MANNEQUIN_TRYON_OUTFITS.map((o) => `
             <div class="pp-pm-row">
-              <div class="info"><strong>👗 ${o.name}</strong><small>사기 전에 바로 입어보고 한바퀴 돌려 감상!</small></div>
+              <div class="info"><strong style="display:flex;align-items:center;gap:6px;">${render3DUIIcon('wardrobe', 18)} <span>${o.name}</span></strong><small>사기 전에 바로 입어보고 한바퀴 돌려 감상!</small></div>
               <button type="button" class="pp-pm-go" data-try-outfit="${o.id}">입어보기</button>
             </div>
           `).join('')}
@@ -1572,7 +1589,7 @@ export function createPetitFeaturesController(ctx) {
           state.avatar.dyes.acc = [...o.dyes.acc];
           refreshAvatarVisuals();
           closeLumiPhone();
-          showToast(`👗 [${o.name}] 미리 입어보기 적용 완료! 너무 잘 어울려요!`);
+          showToast(`[${o.name}] 미리 입어보기 적용 완료! 너무 잘 어울려요!`);
         });
       });
       return;
@@ -1581,13 +1598,13 @@ export function createPetitFeaturesController(ctx) {
     if (view === 'housing') {
       const done = state.saphirState?.houseBuilt;
       body.innerHTML = `
-        <div class="pp-phone-subhead"><button type="button" class="pp-phone-back">◀ 홈</button><strong>🏠 새 이웃 하우징 계약 & 자재 납품</strong></div>
+        <div class="pp-phone-subhead"><button type="button" class="pp-phone-back">◀ 홈</button><strong>${render3DUIIcon('house', 18)} 새 이웃 하우징 계약 & 자재 납품</strong></div>
         <div class="pp-housing-box">
           <p>모험가 <strong>사피르</strong>의 전용 하우스를 마을에 지어주세요!</p>
-          <label>🪵 목재 (필요 20): <input type="range" id="pp-hs-wood" min="0" max="20" value="20" /></label>
-          <label>💎 광석 (필요 10): <input type="range" id="pp-hs-ore" min="0" max="10" value="10" /></label>
-          <label>💧 나무 수액 (필요 10): <input type="range" id="pp-hs-sap" min="0" max="10" value="10" /></label>
-          <button type="button" id="pp-hs-build-btn" class="pp-tt-grow-btn">${done ? '🏠 완공 기념사진 다시 찍기!' : '🔨 자재 납품 & 이웃집 완공!'}</button>
+          <label>${render3DUIIcon('workbench', 16)} 목재 (필요 20): <input type="range" id="pp-hs-wood" min="0" max="20" value="20" /></label>
+          <label>${render3DUIIcon('sun_amber', 16)} 광석 (필요 10): <input type="range" id="pp-hs-ore" min="0" max="10" value="10" /></label>
+          <label>${render3DUIIcon('watering', 16)} 나무 수액 (필요 10): <input type="range" id="pp-hs-sap" min="0" max="10" value="10" /></label>
+          <button type="button" id="pp-hs-build-btn" class="pp-tt-grow-btn">${done ? `${render3DUIIcon('house', 18)} 완공 기념사진 다시 찍기!` : `${render3DUIIcon('hammer', 18)} 자재 납품 & 이웃집 완공!`}</button>
         </div>
       `;
       body.querySelector('.pp-phone-back')?.addEventListener('click', () => renderLumiPhoneView('home'));
@@ -1595,7 +1612,7 @@ export function createPetitFeaturesController(ctx) {
         state.saphirState.houseBuilt = true;
         closeLumiPhone();
         triggerWorkbenchCraftCutscene('사피르의 산호 오두막');
-        setTimeout(() => completePhysicalMission('pm_housing', '🏠 사피르 하우스 완공 & 개업식 단체 기념촬영 성공!'), 1900);
+        setTimeout(() => completePhysicalMission('pm_housing', '사피르 하우스 완공 & 개업식 단체 기념촬영 성공!'), 1900);
       });
       return;
     }
@@ -1604,21 +1621,21 @@ export function createPetitFeaturesController(ctx) {
       const inv = state.inventory || {};
       const donated = state.museumDonated || [];
       const donatables = [
-        { id: 'wildflower', icon: '🌸', name: '산호꽃 표본', rewardG: 65, luka: 6 },
-        { id: 'glass_shard', icon: '💎', name: '심해 수정 원석', rewardG: 80, luka: 8 },
-        { id: 'pearl_sand', icon: '🐚', name: '고대 진주 조개껍질', rewardG: 50, luka: 5 },
-        { id: 'coral_wood', icon: '🪸', name: '발광 산호 화석', rewardG: 60, luka: 6 }
+        { id: 'wildflower', iconKey: 'flower', name: '산호꽃 표본', rewardG: 65, luka: 6 },
+        { id: 'glass_shard', iconKey: 'sun_amber', name: '심해 수정 원석', rewardG: 80, luka: 8 },
+        { id: 'pearl_sand', iconKey: 'shell', name: '고대 진주 조개껍질', rewardG: 50, luka: 5 },
+        { id: 'coral_wood', iconKey: 'world_tree', name: '발광 산호 화석', rewardG: 60, luka: 6 }
       ];
       body.innerHTML = `
-        <div class="pp-phone-subhead"><button type="button" class="pp-phone-back">◀ 닫기</button><strong>🏛️ 아쿠아 생태 박물관 (기증 ${donated.length}종)</strong></div>
+        <div class="pp-phone-subhead"><button type="button" class="pp-phone-back">◀ 닫기</button><strong>${render3DUIIcon('encyclopedia', 18)} 아쿠아 생태 박물관 (기증 ${donated.length}종)</strong></div>
         <div class="pp-market-list">
           ${donatables.map((d) => {
             const cnt = inv[d.id] || 0;
             const isDone = donated.includes(d.id);
             return `
               <div class="pp-mk-row">
-                <div><strong>${d.icon} ${d.name}</strong><small>보유 ${cnt}개 · 보상 +${d.rewardG}G / 루카 +${d.luka}</small></div>
-                <button type="button" class="pp-mk-sell" data-donate-id="${d.id}" ${cnt <= 0 ? 'disabled' : ''}>${isDone ? '추가 기증' : '🏛️ 기증'}</button>
+                <div><strong style="display:flex;align-items:center;gap:6px;">${render3DUIIcon(d.iconKey, 20)} <span>${d.name}</span></strong><small>보유 ${cnt}개 · 보상 +${d.rewardG}G / 루카 +${d.luka}</small></div>
+                <button type="button" class="pp-mk-sell" data-donate-id="${d.id}" ${cnt <= 0 ? 'disabled' : ''}>${isDone ? '추가 기증' : '기증하기'}</button>
               </div>
             `;
           }).join('')}
@@ -1637,7 +1654,7 @@ export function createPetitFeaturesController(ctx) {
           state.lukaEnergy = (state.lukaEnergy || 0) + spec.luka;
           saveState();
           updateHUD();
-          showToast(`🏛️ [${spec.name}] 박물관 기증 완료! (+${spec.rewardG}G, 루카 +${spec.luka})`);
+          showToast(`[${spec.name}] 박물관 기증 완료! (+${spec.rewardG}G, 루카 +${spec.luka})`);
           renderLumiPhoneView('museum');
         });
       });
@@ -1646,16 +1663,16 @@ export function createPetitFeaturesController(ctx) {
 
     if (view === 'cafe') {
       const menu = [
-        { id: 'star_latte', icon: '☕', name: '스타라이트 진주 라떼', cost: 25, luka: 5, desc: '향긋한 별빛 우유 거품 · 루카 +5' },
-        { id: 'aqua_parfait', icon: '🍨', name: '아쿠아 산호 베리 파르페', cost: 40, luka: 9, desc: '달콤한 루비 딸기 디저트 · 루카 +9' },
-        { id: 'kelp_tea', icon: '🍵', name: '별다시마 허브 티', cost: 15, luka: 3, desc: '마음이 편안해지는 심해 차 · 루카 +3' }
+        { id: 'star_latte', iconKey: 'cafe', name: '스타라이트 진주 라떼', cost: 25, luka: 5, desc: '향긋한 별빛 우유 거품 · 루카 +5' },
+        { id: 'aqua_parfait', iconKey: 'star_berry', name: '아쿠아 산호 베리 파르페', cost: 40, luka: 9, desc: '달콤한 루비 딸기 디저트 · 루카 +9' },
+        { id: 'kelp_tea', iconKey: 'sprout', name: '별다시마 허브 티', cost: 15, luka: 3, desc: '마음이 편안해지는 심해 차 · 루카 +3' }
       ];
       body.innerHTML = `
-        <div class="pp-phone-subhead"><button type="button" class="pp-phone-back">◀ 닫기</button><strong>☕ 스타라이트 노천 카페 (보유 ${state.gold || 0}G)</strong></div>
+        <div class="pp-phone-subhead"><button type="button" class="pp-phone-back">◀ 닫기</button><strong>${render3DUIIcon('cafe', 18)} 스타라이트 노천 카페 (보유 ${state.gold || 0}G)</strong></div>
         <div class="pp-market-list">
           ${menu.map((m) => `
             <div class="pp-mk-row">
-              <div><strong>${m.icon} ${m.name}</strong><small>${m.desc}</small></div>
+              <div><strong style="display:flex;align-items:center;gap:6px;">${render3DUIIcon(m.iconKey, 20)} <span>${m.name}</span></strong><small>${m.desc}</small></div>
               <button type="button" class="pp-mk-sell" data-cafe-id="${m.id}">${m.cost}G 주문</button>
             </div>
           `).join('')}
@@ -1675,7 +1692,7 @@ export function createPetitFeaturesController(ctx) {
           saveState();
           updateHUD();
           spawnBurst(player.pos, '#FFE66D', 18);
-          showToast(`${spec.icon} [${spec.name}] 한 모금! 활력 & 루카 +${spec.luka} 충전!`);
+          showToast(`[${spec.name}] 한 모금! 활력 & 루카 +${spec.luka} 충전!`);
           renderLumiPhoneView('cafe');
         });
       });
@@ -1719,7 +1736,7 @@ export function createPetitFeaturesController(ctx) {
       });
     });
     document.getElementById('pp-pm-move-house')?.addEventListener('click', () => {
-      showToast('🏠 소라집 위치를 광장 쪽 오솔길에 깔끔하게 정렬했어요!');
+      showToast('소라집 위치를 광장 쪽 오솔길에 깔끔하게 정렬했어요!');
       spawnShockwaveRing(player.pos, '#FFE66D', 0.4, 3.2, 0.75, 0.08);
     });
 
@@ -1747,15 +1764,15 @@ export function createPetitFeaturesController(ctx) {
         activeEmoteTimer = 2.4;
         const em = EMOTE_12_LIST.find((x) => x.id === activeEmoteId);
         spawnBurst(player.pos, '#FFE66D', 14);
-        showToast(`${em?.icon || '✨'} [${em?.name || '포즈'}] 포즈를 취했어요!`);
+        showToast(`[${em?.name || '포즈'}] 포즈를 취했어요!`);
       });
     });
     document.getElementById('pp-polaroid-snap-btn')?.addEventListener('click', () => {
       const cap = document.getElementById('pp-pol-cap');
       const em = EMOTE_12_LIST.find((x) => x.id === activeEmoteId);
-      if (cap) cap.textContent = `${em ? `${em.icon} ${em.name} 포즈!` : '✌️ 브이 포즈!'} · 아쿠아리아 기념사진`;
+      if (cap) cap.textContent = `${em ? `${em.name} 포즈!` : '브이 포즈!'} · 아쿠아리아 기념사진`;
       document.getElementById('pp-polaroid-modal')?.classList.remove('hidden');
-      completePhysicalMission('pm_polaroid', '📸 새 코디와 멋진 포즈로 폴라로이드 기념사진을 남겼어요!');
+      completePhysicalMission('pm_polaroid', '새 코디와 멋진 포즈로 폴라로이드 기념사진을 남겼어요!');
     });
     document.getElementById('pp-pol-close')?.addEventListener('click', () => {
       document.getElementById('pp-polaroid-modal')?.classList.add('hidden');
@@ -1767,43 +1784,43 @@ export function createPetitFeaturesController(ctx) {
     if (kind === 'village_museum') { openLumiPhone('museum'); return true; }
     if (kind === 'village_cafe') { openLumiPhone('cafe'); return true; }
     if (kind === 'village_center') { openMorningBroadcast(); return true; }
-    if (kind === 'village_sail_station') { openLumiPhone('home'); showToast('⛵ 별바다 항해 정거장! 보트를 타고 신비의 섬으로 떠날 수 있어요!'); return true; }
+    if (kind === 'village_sail_station') { openLumiPhone('home'); showToast('별바다 항해 정거장! 보트를 타고 신비의 섬으로 떠날 수 있어요!'); return true; }
     if (kind === 'neighbor_house_coco') {
       state.lukaEnergy = (state.lukaEnergy || 0) + 2;
       saveState(); updateHUD();
       spawnBurst(player.pos, '#FF8FA3', 14);
-      showToast('🏠 코코: "어서 와! 핑크 산호밭 옆 내 오두막에 놀러 와서 고마워! (+루카 2)"');
+      showToast('코코: "어서 와! 핑크 산호밭 옆 내 오두막에 놀러 와서 고마워! (+루카 2)"');
       return true;
     }
     if (kind === 'neighbor_house_toto') {
       state.lukaEnergy = (state.lukaEnergy || 0) + 2;
       saveState(); updateHUD();
       spawnBurst(player.pos, '#B388EB', 14);
-      showToast('🏠 토토: "라벤더 별빛 거리의 밤하늘이 최고야! 오늘도 화이팅! (+루카 2)"');
+      showToast('토토: "라벤더 별빛 거리의 밤하늘이 최고야! 오늘도 화이팅! (+루카 2)"');
       return true;
     }
     if (kind === 'neighbor_house_saphir') {
       state.lukaEnergy = (state.lukaEnergy || 0) + 3;
       saveState(); updateHUD();
       spawnBurst(player.pos, '#72EFDD', 14);
-      showToast('🏠 사피르: "눈꽃 고원에 내 산장이 생겼어! 모험 준비되면 언제든 불러줘! (+루카 3)"');
+      showToast('사피르: "눈꽃 고원에 내 산장이 생겼어! 모험 준비되면 언제든 불러줘! (+루카 3)"');
       return true;
     }
     if (kind === 'surf_challenge') { startWaveSurfingChallenge(); return true; }
     if (kind === 'market_board') { openLumiPhone('market'); return true; }
     if (kind === 'mannequin_tryon') { openLumiPhone('mannequin'); return true; }
     if (kind === 'kalimba_stage') { setFieldHUDVisible(false); document.getElementById('pp-kalimba-bar')?.classList.remove('hidden'); return true; }
-    if (kind === 'star_boat') { openLumiPhone('home'); showToast('⛵ 별바다 목조 보트에서 동행 원정을 떠날 수 있어요!'); return true; }
+    if (kind === 'star_boat') { openLumiPhone('home'); showToast('별바다 목조 보트에서 동행 원정을 떠날 수 있어요!'); return true; }
     if (kind === 'drift_star') {
       if (driftStarMesh) { featureWorldGroup.remove(driftStarMesh); driftStarMesh = null; }
-      completePhysicalMission('pm_drift_star', '🌟 숨겨진 여행 표류별(Drift Star) 발견 및 수집 완료!');
+      completePhysicalMission('pm_drift_star', '숨겨진 여행 표류별(Drift Star) 발견 및 수집 완료!');
       return true;
     }
     if (kind === 'overfed_neighbor') {
       triggerWorkbenchCraftCutscene('따끈한 곡물 영양죽');
       setTimeout(() => {
         if (overfedMesh) { featureWorldGroup.remove(overfedMesh); overfedMesh = null; }
-        completePhysicalMission('pm_porridge', '🦊 과식한 이웃에게 따끈한 영양죽을 먹여 100점 활력을 되찾았어요!');
+        completePhysicalMission('pm_porridge', '과식한 이웃에게 따끈한 영양죽을 먹여 100점 활력을 되찾았어요!');
       }, 1900);
       return true;
     }
@@ -1811,11 +1828,11 @@ export function createPetitFeaturesController(ctx) {
       state.saphirState.shakes = (state.saphirState.shakes || 0) + 1;
       spawnBurst(new T.Vector3(18.0, 3.2, -2.0), '#72EFDD', 14);
       if (state.saphirState.shakes < 3) {
-        showToast(`🌲 나무 흔들기 (${state.saphirState.shakes}/3)! 사피르가 곧 내려와요!`);
+        showToast(`나무 흔들기 (${state.saphirState.shakes}/3)! 사피르가 곧 내려와요!`);
       } else {
         state.saphirState.rescued = true;
         if (saphirTreeMesh) { featureWorldGroup.remove(saphirTreeMesh); saphirTreeMesh = null; }
-        completePhysicalMission('pm_saphir', '🌲 모험가 살쾡이 사피르를 멋지게 구출해 인연을 맺었어요!');
+        completePhysicalMission('pm_saphir', '모험가 살쾡이 사피르를 멋지게 구출해 인연을 맺었어요!');
       }
       return true;
     }
@@ -1921,7 +1938,7 @@ export function createPetitFeaturesController(ctx) {
         featureWorldGroup.add(snowmanMesh);
         spawnShockwaveRing(snowmanMesh.position, '#FFFFFF', 0.4, 3.8, 0.85, 0.1);
         spawnBurst(snowmanMesh.position, '#72EFDD', 32);
-        completePhysicalMission('pm_snowman', '⛄ 대굴대굴 굴려 합체한 따봉 진주 눈사람 완성!');
+        completePhysicalMission('pm_snowman', '대굴대굴 굴려 합체한 따봉 진주 눈사람 완성!');
       }
     }
 

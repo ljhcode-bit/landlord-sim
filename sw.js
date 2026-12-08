@@ -1,11 +1,12 @@
-// sw.js — 아쿠아리아 모바일 풀스크린 PWA Network-First 즉시 갱신 서비스 워커 (aquaria-cache-v44)
-const CACHE_NAME = 'aquaria-cache-v44';
+// sw.js — 아쿠아리아 모바일 풀스크린 PWA Network-First 즉시 갱신 서비스 워커 (aquaria-cache-v46)
+const CACHE_NAME = 'aquaria-cache-v46';
 const CORE_SHELL = [
   './',
   './index.html',
   './manifest.json',
   './petit-planet.css',
   './petit-ui-art.js',
+  './petit-glb-icon-studio.js',
   './petit-catalog.js',
   './petit-textures.js',
   './petit-glb-loader.js',
@@ -23,7 +24,22 @@ const CORE_SHELL = [
   './petit-systems.js',
   './petit-main.js',
   './assets/icons/icon-192.png',
-  './assets/icons/icon-512.png'
+  './assets/icons/icon-512.png',
+  './assets/models/ui_icons/ui_shell_smartphone.glb',
+  './assets/models/ui_icons/ui_quest_clipboard.glb',
+  './assets/models/ui_icons/ui_pearl_coin_emblem.glb',
+  './assets/models/ui_icons/ui_stamina_berry_bolt.glb',
+  './assets/models/ui_icons/ui_wooden_toolbox.glb',
+  './assets/models/ui_icons/ui_chibi_glove_hand.glb',
+  './assets/models/ui_icons/ui_shell_watering_can.glb',
+  './assets/models/ui_icons/ui_seed_pouch.glb',
+  './assets/models/ui_icons/ui_coral_shovel_axe.glb',
+  './assets/models/ui_icons/ui_polaroid_camera_album.glb',
+  './assets/models/ui_icons/ui_adventurer_backpack.glb',
+  './assets/models/ui_icons/ui_otter_treasure_chest.glb',
+  './assets/models/ui_icons/ui_illustrated_encyclopedia.glb',
+  './assets/models/ui_icons/ui_decorator_house_brush.glb',
+  './assets/models/ui_icons/ui_compass_gear_menu.glb'
 ];
 
 self.addEventListener('install', (event) => {

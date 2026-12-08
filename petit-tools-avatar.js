@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { RADIAL_TOOLS, DRESSUP_PARTS } from './petit-catalog.js';
 import { getSoftShadowTexture, getStardustGlowTexture } from './petit-textures.js';
 import { instantiateGLB, isGLBReady, measureCharacterHeadSlice, PLAYER_UNIT_HEIGHT } from './petit-glb-loader.js';
+import { bakeAllGLBUIIcons, getBaked3DIconUrl } from './petit-glb-icon-studio.js';
 
 const TOOL_GLB_KEY_MAP = {
   watering: 'tool_watering_can',
@@ -1181,163 +1182,68 @@ const partThumbDataUrls = new Map();
 const generatedPartCats = new Set();
 let thumbsGeneratedWithGLB = false;
 
-function makeSvgBadgeDataUrl(emoji, bg1 = '#F7F5EE', bg2 = '#90E0EF') {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
-    <defs>
-      <radialGradient id="rg" cx="45%" cy="38%" r="60%">
-        <stop offset="0%" stop-color="${bg1}"/>
-        <stop offset="100%" stop-color="${bg2}"/>
-      </radialGradient>
-    </defs>
-    <circle cx="64" cy="64" r="56" fill="url(#rg)" stroke="#FFFFFF" stroke-width="4"/>
-    <text x="64" y="82" font-size="54" text-anchor="middle">${emoji}</text>
-  </svg>`;
-  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
-}
+const TOOL_TO_3D_STUDIO_KEY = {
+  hand: 'hand',
+  watering: 'watering',
+  seed_bag: 'seed_bag',
+  shovel: 'shovel',
+  axe: 'axe',
+  pickaxe: 'pickaxe',
+  rod: 'rod',
+  hammer: 'hammer',
+  harpoon: 'harpoon',
+  bubble_net: 'bubble_net',
+  bug_net: 'bubble_net',
+  beach_tongs: 'shell',
+  surfboard: 'surfboard'
+};
 
-function withThumbRenderer(fn) {
-  if (typeof document === 'undefined') return;
-  try {
-    const canvas = document.createElement('canvas');
-    canvas.width = 128;
-    canvas.height = 128;
-    const ren = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, preserveDrawingBuffer: true });
-    ren.setSize(128, 128);
-    ren.outputColorSpace = THREE.SRGBColorSpace;
-    ren.toneMapping = THREE.ACESFilmicToneMapping;
-    ren.toneMappingExposure = 1.12;
-
-    const sc = new THREE.Scene();
-    sc.add(new THREE.AmbientLight(0xffffff, 0.72));
-    const key = new THREE.DirectionalLight(0xFFFDF5, 2.2);
-    key.position.set(3, 5, 4);
-    sc.add(key);
-    sc.add(new THREE.HemisphereLight(0xCAF0F8, 0x2B597A, 0.85));
-
-    const cam = new THREE.PerspectiveCamera(35, 1, 0.05, 25);
-    fn(ren, sc, cam, canvas);
-
-    ren.forceContextLoss();
-    ren.dispose();
-  } catch (_) {}
-}
+const DRESSUP_CAT_3D_KEY = {
+  dress: 'wardrobe',
+  hair: 'flower',
+  face: 'star_berry',
+  top: 'wardrobe',
+  bottom: 'bag',
+  socks: 'shell',
+  shoes: 'bag',
+  acc: 'music'
+};
 
 export function ensure3DThumbnailsGenerated(force = false) {
-  const glbToolsLoaded = isGLBReady('tool_axe') && isGLBReady('tool_watering_can');
-  if (thumbsGeneratedWithGLB && !force) return { toolIconDataUrls, partThumbDataUrls };
-  if (!glbToolsLoaded && toolIconDataUrls.size > 0 && !force) return { toolIconDataUrls, partThumbDataUrls };
-
-  if (glbToolsLoaded) {
-    thumbsGeneratedWithGLB = true;
-    generatedPartCats.delete('acc');
+  bakeAllGLBUIIcons(force);
+  const allToolIds = [...RADIAL_TOOLS.map((t) => t.id), 'hand', 'seed_bag', 'hammer', 'harpoon', 'bubble_net', 'bug_net', 'beach_tongs', 'surfboard'];
+  for (const tid of allToolIds) {
+    const sk = TOOL_TO_3D_STUDIO_KEY[tid] || tid;
+    const url = getBaked3DIconUrl(sk);
+    if (url) toolIconDataUrls.set(tid, url);
   }
-
-  toolIconDataUrls.set('hand', makeSvgBadgeDataUrl('✋', '#F7F5EE', '#90E0EF'));
-  toolIconDataUrls.set('bug_net', makeSvgBadgeDataUrl('🦋', '#ECFDF5', '#72EFDD'));
-  toolIconDataUrls.set('beach_tongs', makeSvgBadgeDataUrl('🦀', '#FFF1F2', '#FF9F9B'));
-  toolIconDataUrls.set('surfboard', makeSvgBadgeDataUrl('🏄', '#E0F7FA', '#00B4D8'));
-
-  const bakeToolIds = [...RADIAL_TOOLS.map((t) => t.id), 'seed_bag', 'hammer'];
-  if (glbToolsLoaded) {
-    withThumbRenderer((ren, sc, cam, canvas) => {
-      for (const tid of bakeToolIds) {
-        if (['hand', 'bug_net', 'beach_tongs', 'surfboard'].includes(tid)) continue;
-        const tool = RADIAL_TOOLS.find((t) => t.id === tid) || { id: tid, icon: tid === 'seed_bag' ? '🌱' : '🔨' };
-        const holder = new THREE.Group();
-        const mesh = build3DToolMesh(tool.id);
-        const box = new THREE.Box3().setFromObject(mesh);
-        if (box.isEmpty()) {
-          toolIconDataUrls.set(tool.id, makeSvgBadgeDataUrl(tool.icon, '#F7F5EE', '#90E0EF'));
-          continue;
-        }
-        const center = box.getCenter(new THREE.Vector3());
-        const size = box.getSize(new THREE.Vector3());
-        const maxD = Math.max(size.x, size.y, size.z, 0.35);
-        mesh.position.sub(center);
-        holder.add(mesh);
-        holder.rotation.set(0.24, -0.48, -0.32);
-        sc.add(holder);
-
-        cam.position.set(0, 0.04, maxD * 1.65);
-        cam.lookAt(0, 0, 0);
-        ren.render(sc, cam);
-        toolIconDataUrls.set(tool.id, canvas.toDataURL('image/png'));
-        sc.remove(holder);
-      }
-    });
-  } else {
-    for (const tool of RADIAL_TOOLS) {
-      if (!toolIconDataUrls.has(tool.id)) {
-        toolIconDataUrls.set(tool.id, makeSvgBadgeDataUrl(tool.icon, '#F7F5EE', '#90E0EF'));
-      }
-    }
-  }
-
   return { toolIconDataUrls, partThumbDataUrls };
 }
 
 function ensureCategoryPartThumbs(catId) {
-  if (!catId || generatedPartCats.has(catId)) return;
+  if (!catId) return;
   const list = DRESSUP_PARTS[catId] || [];
+  const glbReadyNow = isGLBReady('hat_flower') || isGLBReady('ui_adventurer_backpack');
+  if (generatedPartCats.has(catId) && !glbReadyNow) return;
+  if (glbReadyNow) generatedPartCats.add(catId);
 
-  if (catId === 'acc' && (isGLBReady('hat_jellyfish') || isGLBReady('hat_straw'))) {
-    generatedPartCats.add(catId);
-    withThumbRenderer((ren, sc, cam, canvas) => {
-      for (const part of list) {
-        const gKey = COSMETIC_GLB_KEY_MAP[part.id];
-        if (!gKey || !isGLBReady(gKey)) {
-          partThumbDataUrls.set(`${catId}:${part.id}`, makeSvgBadgeDataUrl(part.isNone ? '✕' : '🎐', part.baseC2, part.baseC1));
-          continue;
-        }
-        const inst = instantiateGLB(gKey, 1.0);
-        if (!inst) continue;
-        const holder = new THREE.Group();
-        const box = new THREE.Box3().setFromObject(inst.wrapper);
-        const center = box.getCenter(new THREE.Vector3());
-        const size = box.getSize(new THREE.Vector3());
-        const maxD = Math.max(size.x, size.y, size.z, 0.25);
-        inst.wrapper.position.sub(center);
-        holder.add(inst.wrapper);
-        holder.rotation.set(0.24, part.slot === 'bag' ? Math.PI * 0.8 : -0.45, 0);
-        sc.add(holder);
-
-        cam.position.set(0, 0.05, maxD * 1.75);
-        cam.lookAt(0, 0, 0);
-        ren.render(sc, cam);
-        partThumbDataUrls.set(`${catId}:${part.id}`, canvas.toDataURL('image/png'));
-        sc.remove(holder);
-      }
-    });
-    return;
-  }
-
-  if (catId !== 'acc') {
-    generatedPartCats.add(catId);
-  }
-  const catEmoji = { dress: '🌊', hair: '💇', face: '👁️', top: '🧥', bottom: '🩳', socks: '🧦', shoes: '👟', acc: '🎐' }[catId] || '✨';
   for (const part of list) {
-    const emoji = part.isLegendaryUnique ? '🪽' : part.isAquaSignature ? '💧' : (part.isNone ? '✕' : catEmoji);
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
-      <defs>
-        <linearGradient id="lg" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stop-color="${part.baseC1 || '#48CAE4'}"/>
-          <stop offset="100%" stop-color="${part.baseC2 || '#F7F5EE'}"/>
-        </linearGradient>
-      </defs>
-      <rect x="10" y="10" width="108" height="108" rx="28" fill="url(#lg)" stroke="#FFFFFF" stroke-width="4"/>
-      <circle cx="64" cy="64" r="34" fill="#FFFFFF" fill-opacity="0.84"/>
-      <text x="64" y="79" font-size="44" text-anchor="middle">${emoji}</text>
-    </svg>`;
-    partThumbDataUrls.set(`${catId}:${part.id}`, `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`);
+    const gKey = COSMETIC_GLB_KEY_MAP[part.id] || DRESSUP_CAT_3D_KEY[catId] || 'wardrobe';
+    const url = getBaked3DIconUrl(gKey);
+    if (url) {
+      partThumbDataUrls.set(`${catId}:${part.id}`, url);
+    }
   }
 }
 
 export function getTool3DThumb(toolId) {
-  ensure3DThumbnailsGenerated();
-  return toolIconDataUrls.get(toolId) || '';
+  const sk = TOOL_TO_3D_STUDIO_KEY[toolId] || toolId;
+  const url = getBaked3DIconUrl(sk);
+  if (url) toolIconDataUrls.set(toolId, url);
+  return url || toolIconDataUrls.get(toolId) || '';
 }
 
 export function getPart3DThumb(catId, partId) {
   ensureCategoryPartThumbs(catId);
-  return partThumbDataUrls.get(`${catId}:${partId}`) || '';
+  return partThumbDataUrls.get(`${catId}:${partId}`) || getBaked3DIconUrl(DRESSUP_CAT_3D_KEY[catId] || 'wardrobe');
 }

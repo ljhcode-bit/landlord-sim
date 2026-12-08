@@ -421,7 +421,24 @@ export const GLB_ASSET_SPECS = {
 
   bldg_subdome_connector_door: { url: './assets/models/v43_subdome/bldg_subdome_connector_door.glb', goldenRatio: 2.15, fitMode: 'height', anchorBottom: true },
   weapon_bubble_net_gun: { url: './assets/models/v43_deepsea/weapon_bubble_net_gun.glb', goldenRatio: 0.36, fitMode: 'maxDim', anchorBottom: false },
-  weapon_aqua_harpoon: { url: './assets/models/v43_deepsea/weapon_aqua_harpoon.glb', goldenRatio: 0.46, fitMode: 'maxDim', anchorBottom: false }
+  weapon_aqua_harpoon: { url: './assets/models/v43_deepsea/weapon_aqua_harpoon.glb', goldenRatio: 0.46, fitMode: 'maxDim', anchorBottom: false },
+
+  // ==================== v46 STEP 1: UI 버튼 전용 3D 토이 미니어처 아이콘 .glb 에셋 팩 15종 ====================
+  ui_shell_smartphone: { url: './assets/models/ui_icons/ui_shell_smartphone.glb', goldenRatio: 0.65, fitMode: 'maxDim', anchorBottom: false },
+  ui_quest_clipboard: { url: './assets/models/ui_icons/ui_quest_clipboard.glb', goldenRatio: 0.68, fitMode: 'maxDim', anchorBottom: false },
+  ui_pearl_coin_emblem: { url: './assets/models/ui_icons/ui_pearl_coin_emblem.glb', goldenRatio: 0.62, fitMode: 'maxDim', anchorBottom: false },
+  ui_stamina_berry_bolt: { url: './assets/models/ui_icons/ui_stamina_berry_bolt.glb', goldenRatio: 0.62, fitMode: 'maxDim', anchorBottom: false },
+  ui_wooden_toolbox: { url: './assets/models/ui_icons/ui_wooden_toolbox.glb', goldenRatio: 0.66, fitMode: 'maxDim', anchorBottom: false },
+  ui_chibi_glove_hand: { url: './assets/models/ui_icons/ui_chibi_glove_hand.glb', goldenRatio: 0.66, fitMode: 'maxDim', anchorBottom: false },
+  ui_shell_watering_can: { url: './assets/models/ui_icons/ui_shell_watering_can.glb', goldenRatio: 0.68, fitMode: 'maxDim', anchorBottom: false },
+  ui_seed_pouch: { url: './assets/models/ui_icons/ui_seed_pouch.glb', goldenRatio: 0.64, fitMode: 'maxDim', anchorBottom: false },
+  ui_coral_shovel_axe: { url: './assets/models/ui_icons/ui_coral_shovel_axe.glb', goldenRatio: 0.68, fitMode: 'maxDim', anchorBottom: false },
+  ui_polaroid_camera_album: { url: './assets/models/ui_icons/ui_polaroid_camera_album.glb', goldenRatio: 0.66, fitMode: 'maxDim', anchorBottom: false },
+  ui_adventurer_backpack: { url: './assets/models/ui_icons/ui_adventurer_backpack.glb', goldenRatio: 0.66, fitMode: 'maxDim', anchorBottom: false },
+  ui_otter_treasure_chest: { url: './assets/models/ui_icons/ui_otter_treasure_chest.glb', goldenRatio: 0.66, fitMode: 'maxDim', anchorBottom: false },
+  ui_illustrated_encyclopedia: { url: './assets/models/ui_icons/ui_illustrated_encyclopedia.glb', goldenRatio: 0.66, fitMode: 'maxDim', anchorBottom: false },
+  ui_decorator_house_brush: { url: './assets/models/ui_icons/ui_decorator_house_brush.glb', goldenRatio: 0.68, fitMode: 'maxDim', anchorBottom: false },
+  ui_compass_gear_menu: { url: './assets/models/ui_icons/ui_compass_gear_menu.glb', goldenRatio: 0.66, fitMode: 'maxDim', anchorBottom: false }
 };
 
 const gltfLoader = new GLTFLoader();

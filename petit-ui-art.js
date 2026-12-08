@@ -1,4 +1,7 @@
-// 아쿠아리아 (AQUARIA : 산호 세계수의 숨결) — OS 기본 이모지 100% 대체용 핸드크래프트 다층 그라데이션 SVG 아트워크 & 도장/우표 라이브러리
+// 아쿠아리아 (AQUARIA : 산호 세계수의 숨결) — v46 STEP 2 & STEP 3: 모든 평면 아이콘을 실제 3D .glb 스튜디오 렌더링 아트워크(GLBIconStudio)로 연결 (닫기 인장·완료 스탬프 제외)
+import { render3DUIIcon } from './petit-glb-icon-studio.js';
+
+export { render3DUIIcon };
 
 const SVG_ART_BODIES = {
   pearl_clam: `
@@ -398,9 +401,12 @@ const SVG_ART_BODIES = {
 };
 
 export function uiArtIcon(name, size = 20, extraClass = '') {
-  const body = SVG_ART_BODIES[name] || SVG_ART_BODIES.pearl_clam;
-  const vb = name === 'red_starfish_stamp' ? '0 0 80 80' : '0 0 48 48';
-  return `<svg class="pp-svg-art ${extraClass}" width="${size}" height="${size}" viewBox="${vb}" aria-hidden="true" focusable="false">${body}</svg>`;
+  if (name === 'wood_close_btn' || name === 'red_starfish_stamp') {
+    const body = SVG_ART_BODIES[name];
+    const vb = name === 'red_starfish_stamp' ? '0 0 80 80' : '0 0 48 48';
+    return `<svg class="pp-svg-art ${extraClass}" width="${size}" height="${size}" viewBox="${vb}" aria-hidden="true" focusable="false">${body}</svg>`;
+  }
+  return render3DUIIcon(name, size, extraClass);
 }
 
 export function renderClamStampSlotSvg(isLit = false, size = 40) {
