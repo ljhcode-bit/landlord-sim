@@ -222,6 +222,9 @@ export function createAquaMapDecoratorController(ctx) {
         <button type="button" id="pp-dec-multiselect-toggle" class="pp-dec-pill-btn">
           ${render3DUIIcon('toolbox', 18)}<span>다중 선택 모드</span>
         </button>
+        <button type="button" id="pp-dec-synergy-btn" class="pp-dec-pill-btn" onclick="window.__aquariaHyper && window.__aquariaHyper.openSynergyCodexModal()">
+          ${render3DUIIcon('synergy_mult', 18)}<span>세트 곱연산(×배수) 시너지 목표</span>
+        </button>
         <div id="pp-dec-terrain-palette" class="pp-dec-terrain-palette hidden">
           ${TERRAIN_PATH_SWATCHES.map((sw) => `
             <button type="button" class="pp-dec-swatch-btn" data-swatch-id="${sw.id}" title="${sw.name}">

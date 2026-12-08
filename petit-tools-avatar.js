@@ -140,6 +140,85 @@ function buildProceduralFallbackToolMesh(toolId) {
   return g;
 }
 
+export function buildStarForgeWeaponAuraMesh(starLevel = 0) {
+  const lv = Math.max(0, Math.floor(Number(starLevel) || 0));
+  if (lv < 3) return null;
+
+  const auraRoot = new THREE.Group();
+  auraRoot.name = `StarForgeWeaponAura_Lv${lv}`;
+  const orbiters = [];
+
+  const isMax10 = lv >= 10;
+  const isAurora7 = lv >= 7 && lv < 10;
+  const isGold5 = lv >= 5 && lv < 7;
+
+  const primaryHex = isMax10 ? '#C77DFF' : (isAurora7 ? '#00F5D4' : (isGold5 ? '#FFD166' : '#72EFDD'));
+  const secondaryHex = isMax10 ? '#FFE66D' : (isAurora7 ? '#FF4D6D' : (isGold5 ? '#FF9F1C' : '#E0FBFC'));
+
+  const count = isMax10 ? 10 : (isAurora7 ? 8 : (isGold5 ? 6 : 4));
+  for (let i = 0; i < count; i++) {
+    const col = i % 2 === 0 ? primaryHex : secondaryHex;
+    const geo = (isGold5 || isMax10)
+      ? new THREE.OctahedronGeometry(isMax10 ? 0.046 : 0.036, 0)
+      : new THREE.SphereGeometry(0.032, 10, 8);
+    const mat = new THREE.MeshBasicMaterial({
+      color: new THREE.Color(col),
+      transparent: true,
+      opacity: 0.92
+    });
+    const m = new THREE.Mesh(geo, mat);
+    auraRoot.add(m);
+    orbiters.push({
+      mesh: m,
+      baseAng: (i / count) * Math.PI * 2,
+      rad: isMax10 ? 0.28 : (isAurora7 ? 0.24 : 0.19),
+      ySpan: isMax10 ? 0.26 : 0.18,
+      speed: isMax10 ? 4.4 : (isAurora7 ? 3.5 : 2.6)
+    });
+  }
+
+  let ringA = null;
+  let ringB = null;
+  if (lv >= 7) {
+    ringA = new THREE.Mesh(
+      new THREE.TorusGeometry(isMax10 ? 0.27 : 0.22, isMax10 ? 0.016 : 0.012, 10, 32),
+      new THREE.MeshBasicMaterial({
+        color: new THREE.Color(primaryHex),
+        transparent: true,
+        opacity: 0.85
+      })
+    );
+    ringA.position.y = 0.18;
+    auraRoot.add(ringA);
+  }
+  if (isMax10) {
+    ringB = new THREE.Mesh(
+      new THREE.TorusGeometry(0.32, 0.014, 10, 36),
+      new THREE.MeshBasicMaterial({
+        color: new THREE.Color('#00F5D4'),
+        transparent: true,
+        opacity: 0.82
+      })
+    );
+    ringB.position.y = 0.18;
+    ringB.rotation.x = Math.PI * 0.35;
+
+    const nebulaCore = new THREE.Mesh(
+      new THREE.SphereGeometry(0.14, 16, 12),
+      new THREE.MeshBasicMaterial({
+        color: new THREE.Color('#FFE66D'),
+        transparent: true,
+        opacity: 0.26
+      })
+    );
+    nebulaCore.position.y = 0.18;
+    auraRoot.add(ringB, nebulaCore);
+  }
+
+  auraRoot.userData = { starLevel: lv, orbiters, ringA, ringB };
+  return auraRoot;
+}
+
 export function build3DToolMesh(toolId) {
   const g = new THREE.Group();
   g.userData.toolId = toolId;
@@ -1121,14 +1200,29 @@ export function applyAvatarJointAnimation(avatarMesh, animState = {}, nowMs = 0)
 
   const targetGlbKey = TOOL_GLB_KEY_MAP[effectiveHoldTool];
   const glbNowReady = targetGlbKey ? isGLBReady(targetGlbKey) : true;
+  const starForgeMap = (typeof window !== 'undefined' && window.__aquariaStarForgeLevels) || null;
+  const toolStarLv = Number(
+    animState.weaponStarLevel ??
+    (starForgeMap ? (starForgeMap[effectiveHoldTool] || starForgeMap[activeTool] || 0) : 0)
+  );
 
-  if (rig.equippedToolId !== effectiveHoldTool || (!rig.equippedWasGLB && glbNowReady && effectiveHoldTool !== 'hand')) {
+  if (
+    rig.equippedToolId !== effectiveHoldTool ||
+    rig.equippedStarLv !== toolStarLv ||
+    (!rig.equippedWasGLB && glbNowReady && effectiveHoldTool !== 'hand')
+  ) {
     rig.equippedToolId = effectiveHoldTool;
+    rig.equippedStarLv = toolStarLv;
     while (rig.toolCarrier.children.length) {
       rig.toolCarrier.remove(rig.toolCarrier.children[0]);
     }
-    if (effectiveHoldTool && effectiveHoldTool !== 'hand' && (!studioIdle || isSocialHandheldProp(effectiveHoldTool) || effectiveMoving)) {
+    if (effectiveHoldTool && (effectiveHoldTool !== 'hand' || toolStarLv >= 3) && (!studioIdle || isSocialHandheldProp(effectiveHoldTool) || effectiveMoving || toolStarLv >= 3)) {
       const tm = build3DToolMesh(effectiveHoldTool);
+      const starAura = buildStarForgeWeaponAuraMesh(toolStarLv);
+      if (starAura) {
+        tm.add(starAura);
+        tm.userData.starForgeAura = starAura;
+      }
       rig.equippedWasGLB = Boolean(tm.userData.isRealGLB);
       rig.toolCarrier.add(tm);
     } else {
@@ -1136,12 +1230,36 @@ export function applyAvatarJointAnimation(avatarMesh, animState = {}, nowMs = 0)
     }
   }
 
+  // +3강 ~ +10강 3D 무기 발광 오라 실시간 회전 애니메이션!
+  const activeStarAura = rig.toolCarrier.children[0]?.userData?.starForgeAura;
+  if (activeStarAura?.userData) {
+    const ad = activeStarAura.userData;
+    for (const ob of (ad.orbiters || [])) {
+      const ang = ob.baseAng + t * ob.speed;
+      ob.mesh.position.set(
+        Math.cos(ang) * ob.rad,
+        0.18 + Math.sin(t * 3.8 + ob.baseAng * 2) * ob.ySpan * 0.5,
+        Math.sin(ang) * ob.rad
+      );
+      ob.mesh.rotation.y = ang;
+      ob.mesh.rotation.x = t * 2.5;
+    }
+    if (ad.ringA) {
+      ad.ringA.rotation.x = Math.PI * 0.5 + Math.sin(t * 2.2) * 0.45;
+      ad.ringA.rotation.y = t * 2.8;
+    }
+    if (ad.ringB) {
+      ad.ringB.rotation.y = -t * 3.6;
+      ad.ringB.rotation.z = t * 2.1;
+    }
+  }
+
   const isHoldingSocialProp = isSocialHandheldProp(effectiveHoldTool);
-  const stowWhileRunning = effectiveMoving && !actionType && !isDeepSeaSwimming && !isHoldingSocialProp;
+  const stowWhileRunning = effectiveMoving && !actionType && !isDeepSeaSwimming && !isHoldingSocialProp && toolStarLv < 5;
   rig.toolCarrier.visible = Boolean(
-    (!studioIdle || isHoldingSocialProp) &&
+    (!studioIdle || isHoldingSocialProp || toolStarLv >= 3) &&
     effectiveHoldTool &&
-    effectiveHoldTool !== 'hand' &&
+    (effectiveHoldTool !== 'hand' || toolStarLv >= 3) &&
     !stowWhileRunning &&
     actionType !== 'pickup_celebrate' &&
     actionType !== 'hand_wave' &&

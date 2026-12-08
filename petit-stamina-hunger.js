@@ -731,7 +731,8 @@ export function createStaminaAndHungerController(ctx) {
 
       if (state.energy < state.maxEnergy) {
         const beforeInt = Math.floor(state.energy);
-        state.energy = Math.min(state.maxEnergy, state.energy + 8.0 * dt);
+        const bedroomMult = ((typeof window !== 'undefined' && window.__aquariaHyper?.computeTotalMultiplier?.()?.rentMult) || 1.0) > 1.0 ? 2.0 : 1.0;
+        state.energy = Math.min(state.maxEnergy, state.energy + 8.0 * bedroomMult * dt);
         if (Math.floor(state.energy) !== beforeInt) {
           syncEnergyHUD();
         }

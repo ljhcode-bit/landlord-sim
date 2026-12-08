@@ -119,6 +119,38 @@ export const AQUA_GRAND_AQUARIUM_EXHIBITS = [
     rewardDew: 60,
     desc: '초심해 해구에서만 발견되는 찬란한 황금 발광 대왕 어류예요.'
   },
+  {
+    id: 'boss_neon_golden_whale',
+    category: 'fish',
+    name: '심연의 제왕: 네온 황금 대왕고래 (보스 수조)',
+    iconKey: 'boss_bounty',
+    glbKey: 'fish_whale_chibi',
+    swimScale: 0.42,
+    swimRadius: 3.4,
+    swimHeight: 6.2,
+    swimSpeed: 0.45,
+    tintHex: '#FFE66D',
+    rewardStamps: 30,
+    rewardCoins: 25000,
+    rewardDew: 180,
+    desc: '심해 3층에서 포획한 현상수배 보스! 중앙 보스 수조에 영구 전시되며 수족관 입장료와 전체 시너지를 ×3.5배 폭증시킵니다!'
+  },
+  {
+    id: 'boss_crystal_kraken_manta',
+    category: 'fish',
+    name: '심연의 폭군: 크리스탈 크라켄 가오리 (보스 수조)',
+    iconKey: 'abyss_core',
+    glbKey: 'fish_manta_vivid',
+    swimScale: 1.25,
+    swimRadius: 4.1,
+    swimHeight: 6.6,
+    swimSpeed: 0.52,
+    tintHex: '#C77DFF',
+    rewardStamps: 38,
+    rewardCoins: 35000,
+    rewardDew: 240,
+    desc: '심연의 고대 유적을 지배하던 전설 보스! 수조 천장을 유영하며 압도적인 네온 오라를 내뿜습니다!'
+  },
 
   // [B] 서쪽 온실 교배 희귀 산호꽃 전시관 5종
   {

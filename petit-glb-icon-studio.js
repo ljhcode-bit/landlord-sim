@@ -109,7 +109,17 @@ export const UI_ICON_SPECS = {
   crab_claw:         { glb: 'ui_coral_shovel_axe',            pitch: 20, yaw:  28, roll: 14, tint: '#FF6B7A' },
   rock_shell:        { glb: 'item_rainbow_shell',             pitch: 24, yaw: -20, roll: 4,  tint: '#FFD166' },
   starfish_hand:     { glb: 'ui_chibi_glove_hand',            pitch: 18, yaw:  20, roll: -6, tint: '#64DFDF' },
-  drift_bottle:      { glb: 'pearl_purifier',                 pitch: 22, yaw: -28, roll: 12, tint: '#72EFDD' }
+  drift_bottle:      { glb: 'pearl_purifier',                 pitch: 22, yaw: -28, roll: 12, tint: '#72EFDD' },
+
+  // 6. v51 Hyper-Addiction 5대 하드코어 도파민 엔진 전용 3D 스튜디오 아이콘
+  star_forge:        { glb: 'tool_hammer',                    pitch: 24, yaw: -32, roll: -14, tint: '#FFD166' },
+  blessing_tarot:    { glb: 'item_abyss_core',                pitch: 20, yaw: -26, roll: 8,   tint: '#C77DFF' },
+  night_rush:        { glb: 'drink_mango_cream_parfait',      pitch: 20, yaw: -24, roll: 6,   tint: '#FFB703' },
+  boss_bounty:       { glb: 'fish_whale_chibi',               pitch: 18, yaw: -34, roll: 6,   tint: '#FFE66D' },
+  synergy_mult:      { glb: 'unique_solar_fountain',          pitch: 22, yaw: -26, roll: 4,   tint: '#00F5D4' },
+  penthouse_2f:      { glb: 'furn_golden_canopy_bed',         pitch: 20, yaw: -28, roll: 4,   tint: '#FFD166' },
+  golden_sub:        { glb: 'bus_submarine_chibi',            pitch: 18, yaw: -36, roll: 5,   tint: '#FFE66D' },
+  electric_jelly:    { glb: 'hat_jellyfish',                  pitch: 22, yaw: -22, roll: 8,   tint: '#00F5D4' }
 };
 
 // 기존 uiArtIcon 이름 -> 신규 3D GLB 아이콘 키 1:1 호환 별칭

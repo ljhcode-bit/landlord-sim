@@ -1428,6 +1428,10 @@ export function createPetitFeaturesController(ctx) {
     if (view === 'home') {
       const sa = state.socialAquaria || {};
       const apps = [
+        { id: 'night_rush', iconKey: 'night_rush', name: '90초 야간러시' },
+        { id: 'star_forge', iconKey: 'star_forge', name: '+10 스타세공' },
+        { id: 'blessing_tarot', iconKey: 'blessing_tarot', name: '해신 유물카드' },
+        { id: 'synergy_codex', iconKey: 'synergy_mult', name: '×배수 시너지' },
         { id: 'sora_talk', iconKey: 'phone', name: '소라톡 초대' },
         { id: 'grand_aquarium', iconKey: 'aquarium', name: '생태 수족관' },
         { id: 'night_market', iconKey: 'pipe_organ', name: '등불 야시장' },
@@ -1435,11 +1439,7 @@ export function createPetitFeaturesController(ctx) {
         { id: 'treasure_gacha', iconKey: 'seahorse_carriage', name: '보물 소환' },
         { id: 'voyage_bonus', iconKey: 'sora_horn', name: '출석·쿠폰' },
         { id: 'drift_bottle', iconKey: 'drift_bottle', name: '병편지 코드' },
-        { id: 'photo_album', iconKey: 'album', name: '추억 앨범' },
-        { id: 'photo_camera', iconKey: 'camera', name: '기념 사진기' },
-        { id: 'tree', iconKey: 'world_tree', name: '세계수 트리' },
-        { id: 'market', iconKey: 'coin', name: '해초 시세판' },
-        { id: 'missions', iconKey: 'clipboard', name: '해양 10챌린지' }
+        { id: 'photo_album', iconKey: 'album', name: '추억 앨범' }
       ];
       body.innerHTML = `
         <div class="pp-phone-status">${render3DUIIcon('pearl_dew', 16)} 진주 이슬: <strong>${sa.pearlDew ?? 160}</strong> · 소라 나팔: <strong>${sa.soraHorns ?? 3}</strong> · 스탬프: <strong>${sa.aquaStamps ?? 6}</strong></div>
@@ -1450,7 +1450,11 @@ export function createPetitFeaturesController(ctx) {
       body.querySelectorAll('[data-phone-app]').forEach((btn) => {
         btn.addEventListener('click', () => {
           const aid = btn.dataset.phoneApp;
-          if (aid === 'sora_talk') { closeLumiPhone(); window.__aquariaSocial?.openSoraTalkModal(); }
+          if (aid === 'night_rush') { closeLumiPhone(); window.__aquariaHyper?.openNightRushPrepModal(); }
+          else if (aid === 'star_forge') { closeLumiPhone(); window.__aquariaHyper?.openStarForgeModal('harpoon'); }
+          else if (aid === 'blessing_tarot') { closeLumiPhone(); window.__aquariaHyper?.openBlessingTarotDraft(); }
+          else if (aid === 'synergy_codex') { closeLumiPhone(); window.__aquariaHyper?.openSynergyCodexModal(); }
+          else if (aid === 'sora_talk') { closeLumiPhone(); window.__aquariaSocial?.openSoraTalkModal(); }
           else if (aid === 'grand_aquarium') { closeLumiPhone(); window.__aquariaSocial?.openGrandAquariumModal('donate'); }
           else if (aid === 'night_market') { closeLumiPhone(); window.__aquariaSocial?.enterCoralNightMarketZone(); }
           else if (aid === 'teahouse') { closeLumiPhone(); window.__aquariaSocial?.openTeahouseRoomSelectorModal(); }

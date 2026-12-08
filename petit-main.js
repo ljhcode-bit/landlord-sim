@@ -137,6 +137,10 @@ import {
   createAquariaOriginalSocialEngine,
   ensureSocialAquariaState
 } from './petit-aquaria-social-world.js';
+import {
+  createHyperAddictionCoreEngine,
+  ensureHyperAddictionState
+} from './petit-hyper-addiction-engine.js';
 
 let petitFeatures = null;
 let farmGardenNav = null;
@@ -150,6 +154,7 @@ let staminaCtrl = null;
 let mapDecoratorCtrl = null;
 let deepSeaCtrl = null;
 let aquariaSocialEngine = null;
+let hyperAddictionEngine = null;
 let subDomeRig = null;
 let neAirlockMesh = null;
 let wasOutsideCrystalDome = false;
@@ -3822,9 +3827,10 @@ function harvestTreeEntity(tree, forceShakeOnly = false) {
       spawnBuoyantPoppingDrop(origin, fruitSpec.hex, false);
     }
 
-    systems.addInv(fruitSpec.itemId, 1);
+    const fruitRoll = hyperAddictionEngine?.evaluateHarvestDopamineRoll?.(fruitSpec.name, origin) || { extraQty: 0 };
+    systems.addInv(fruitSpec.itemId, 1 + (fruitRoll.extraQty || 0));
     systems.grantNatureExp(16, '');
-    farmGardenNav?.triggerLootShowcase(origin, fruitSpec.icon, fruitSpec.name, 1, fruitSpec.hex, false);
+    farmGardenNav?.triggerLootShowcase(origin, fruitSpec.icon, fruitSpec.name, 1 + (fruitRoll.extraQty || 0), fruitSpec.hex, fruitRoll.isGolden);
     storyNpcCtrl?.onTreeFruitHarvested();
     checkAndTriggerQuestUnlocks();
     tickPrompt();
@@ -3960,14 +3966,15 @@ function harvestSinglePlot(plot) {
   player.facingYaw = Math.atan2(plot.x - player.pos.x, plot.z - player.pos.z);
   triggerPlayerAction('pickup_celebrate', 0.90);
 
-  systems.addInv(cfg.id, 1);
+  const plotPos = new THREE.Vector3(plot.x, getTerrainHeightWorld(plot.x, plot.z) + 0.3, plot.z);
+  const cropRoll = hyperAddictionEngine?.evaluateHarvestDopamineRoll?.(cfg.matureName || cfg.name, plotPos) || { extraQty: 0 };
+  systems.addInv(cfg.id, 1 + (cropRoll.extraQty || 0));
   state.gatherStats.crops = (state.gatherStats.crops || 0) + 1;
 
-  const plotPos = new THREE.Vector3(plot.x, getTerrainHeightWorld(plot.x, plot.z) + 0.3, plot.z);
   spawnBurst(plotPos, '#48CAE4', 18);
   spawnShockwaveRing(plotPos, '#90F1EF', 0.3, 2.2, 0.68, 0.08);
   farmGardenNav?.trigger3DHarvestVFX('crop', plotPos, { colorHex: cfg.color || '#EF476F' });
-  farmGardenNav?.triggerLootShowcase(plotPos, cfg.icon || '🍓', cfg.matureName || cfg.name, 1, cfg.color || '#EF476F', false);
+  farmGardenNav?.triggerLootShowcase(plotPos, cfg.icon || '🍓', cfg.matureName || cfg.name, 1 + (cropRoll.extraQty || 0), cfg.color || '#EF476F', cropRoll.isGolden);
 
   plot.cropId = null;
   plot.watered = false;
@@ -4430,8 +4437,12 @@ function handleContextInteraction(explicitTarget = null) {
       farmGardenNav?.trigger3DHarvestVFX('water', plotPos);
       plot.watered = true;
       const hasSolarFountain = state.planetPlaced.some((x) => x.catalogId === 'unique_solar_fountain');
-      if (hasSolarFountain) {
+      const rainCloudProc = hyperAddictionEngine?.hasRelic?.('relic_golden_harvest_cloud') && Math.random() < 0.50;
+      if (hasSolarFountain || rainCloudProc) {
         plot.stage = 2;
+        if (rainCloudProc) {
+          systems.addInv('petal_golden_starlight', 1);
+        }
       } else {
         plot.stage = 1;
         plot.growTimer = 0;
@@ -7052,7 +7063,8 @@ function animate(now) {
     const moveX = nx * cosY + nz * sinY;
     const moveZ = -nx * sinY + nz * cosY;
 
-    const effSpeed = player.speed * (wantsSprint ? 1.18 : 1.0) * royalSpeedMult * mealSpeedMult;
+    const jetFinsMult = hyperAddictionEngine?.getMovementSpeedBonusMultiplier?.() || 1.0;
+    const effSpeed = player.speed * (wantsSprint ? 1.18 : 1.0) * royalSpeedMult * mealSpeedMult * jetFinsMult;
 
     const SUBSTEPS = 4;
     const stepDt = dt / SUBSTEPS;
@@ -7229,6 +7241,9 @@ function animate(now) {
   const vDist = Math.sin(pitchRad) * camRig.dist;
   const sinYaw = Math.sin(camRig.yaw);
   const cosYaw = Math.cos(camRig.yaw);
+
+  // v51 Hyper-Addiction Core Engine 매 프레임 틱 (외곽 거대 보스 티징 · 30초 쾌속 잭팟 온보딩 · 90초 야간 식당 러시 · 3D 자석 코인 흡수 · 상단 해금 티저)
+  hyperAddictionEngine?.tickHyperAddictionEngine(dt, tSec, introActive);
 
   // PHASE 2 ~ 4 & STEP 2~5 (v28) & v48 Social: 기념 촬영 스튜디오 + 산호 오르간/복어 테이블/3D 수중 런웨이 + 시네마틱 성장 + 스토리 컷신
   const camOverriddenByPhotoStudio = photoStudioCtrl?.tickPhotoStudio(dt, tSec);
@@ -8058,6 +8073,30 @@ function bootstrap() {
     rebuildWorld();
   }
   window.__aquariaSocial = aquariaSocialEngine;
+
+  // v51 STEP 1~6: 극한 중독 5대 하드코어 도파민 루프 (Hyper-Addiction Core Engine) 초기화!
+  ensureHyperAddictionState(state);
+  hyperAddictionEngine = createHyperAddictionCoreEngine({
+    scene,
+    camera,
+    getWorldGroup: () => worldGroup,
+    state,
+    player,
+    getCurrentZone: () => state.currentZone,
+    getTerrainHeightWorld,
+    rebuildWorld,
+    refreshAvatarVisuals,
+    saveState,
+    updateHUD,
+    showToast,
+    spawnBurst,
+    spawnShockwaveRing,
+    enterDeepSeaDive: () => deepSeaCtrl?.enterDeepSeaHuntingZone?.(),
+    openGrandAquariumModal: (tab) => aquariaSocialEngine?.openGrandAquariumModal?.(tab || 'donate'),
+    openMapDecorator: () => mapDecoratorCtrl?.enterMapDecorator?.()
+  });
+  hyperAddictionEngine.ensureHyperDOM();
+  window.__aquariaHyper = hyperAddictionEngine;
 
   // STEP 1 (v29): 실시간 3D 라이브 수중 어항 디오라마 & 산호·진주 해변 스탠딩 캐릭터 선택 무대!
   titleDioramaCtrl = createLiveTitleDioramaController({

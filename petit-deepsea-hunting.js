@@ -1,16 +1,23 @@
-// petit-deepsea-hunting.js — AQUARIA v43 STEP 4 & STEP 5 Master Spatial Expansion
-// 1) STEP 4: 서쪽 연결 『반구형 서브 어항 온실 농장 (Sub-Dome Greenhouse, 반경 32m, 중심 x=-84, z=0)』 & 자동 개폐 유리문 통로(bldg_subdome_connector_door.glb)!
-// 2) STEP 5: 동북쪽 잠수 에어록(x=39.2, z=-39.2) -> 마을과 완전히 분리된 『독립 3D 심해 산호초 수영 사냥터 (deep_sea_reef)』!
-//    - 기존 6% 낚싯대 게이지 폐기! 산소 헬멧 + 오리발 착용 3D 입체 수영 + 황금 버블 어망(weapon_bubble_net_gun.glb) & 아쿠아 로프 작살총(weapon_aqua_harpoon.glb) 조준 발사 사냥!
+// petit-deepsea-hunting.js — AQUARIA v51 STEP 1 『심해 3층 수심 익스트랙션(탈출) 베팅 · 위험 생물 회피 · 거대 심연 현상수배 보스 토벌』 & 서쪽 온실 서브 어항 모듈
+// 1) 서쪽 반구형 서브 어항 온실 농장 (중심 x=-85, z=0, 반경 26.5m) & 자동 개폐 슬라이딩 유리문
+// 2) 심해 3층 수심 존: 1층 햇살 산호초(0~30m) -> 2층 황혼 암초 해구(30~80m) -> 3층 심연의 고대 유적(80~150m)
+// 3) 산소 20% 심장박동 경고 · 상승 탈출 기류 포털 100% 생환 보너스 vs 산소 0% 블랙아웃(최고가 1개만 보존!) 도파민 베팅
+// 4) 수중 부스터 대시 회피 · 전기 해파리/기뢰 복어/그림자 상어 · 뇌전 체인 작살 & 블랙홀 어망 · 거대 보스 토벌전!
 
 import * as THREE from 'three';
 import { instantiateGLB, disposeObject3DTree } from './petit-glb-loader.js';
-import { render3DUIIcon, getBaked3DIconUrl, trigger3DButtonJellyPop } from './petit-glb-icon-studio.js';
+import { render3DUIIcon, getBaked3DIconUrl, trigger3DButtonJellyPop, bakeAllGLBUIIcons } from './petit-glb-icon-studio.js';
+import { playAquariaSynthTone } from './petit-aquaria-social-world.js';
+import {
+  DEEP_SEA_DEPTH_TIERS,
+  DEEP_SEA_TIER_LOOT_SPECS,
+  DEEP_SEA_HAZARD_SPECS,
+  DEEP_SEA_BOSS_BOUNTIES
+} from './petit-hyper-addiction-data.js';
 
 export const SUBDOME_CENTER = { x: -85.0, z: 0.0 };
 export const SUBDOME_RADIUS = 26.5;
 export const SUBDOME_DOOR_POS = { x: -58.2, z: 0.0 };
-
 export const NORTHEAST_DIVE_AIRLOCK_POS = { x: 39.2, z: -39.2 };
 
 export const DEEPSEA_FISH_CATALOG = [
@@ -22,35 +29,27 @@ export const DEEPSEA_FISH_CATALOG = [
   { id: 'fish_ruby_seahorse', name: '루비 해마', iconKey: 'seahorse_carriage', glbKey: 'fish_clown_tropical', scale: 1.28, speed: 2.9, hp: 1, rarity: 'epic', preferWeapon: 'harpoon', exp: 48, luka: 7, tintHex: '#FF5C77' },
   { id: 'fish_star_koi', name: '별빛 비단잉어', iconKey: 'fish', glbKey: 'fish', scale: 1.48, speed: 3.1, hp: 1, rarity: 'rare', preferWeapon: 'harpoon', exp: 38, luka: 5, tintHex: '#FF758F' },
   { id: 'fish_crystal_jelly', name: '은하수 만타가오리', iconKey: 'speed_buff', glbKey: 'fish_manta_vivid', scale: 1.05, speed: 2.7, hp: 1, rarity: 'epic', preferWeapon: 'harpoon', exp: 55, luka: 9, tintHex: null },
-  { id: 'fish_abyss_lantern', name: '초롱 심해 대왕어', iconKey: 'whale', glbKey: 'fish_manta_vivid', scale: 1.32, speed: 3.3, hp: 1, rarity: 'legendary', preferWeapon: 'harpoon', exp: 72, luka: 14, tintHex: '#FFD166' }
+  { id: 'fish_abyss_lantern', name: '초롱 심해 대왕어', iconKey: 'whale', glbKey: 'fish_manta_vivid', scale: 1.32, speed: 3.3, hp: 1, rarity: 'legendary', preferWeapon: 'harpoon', exp: 72, luka: 14, tintHex: '#FFD166' },
+  { id: 'fish_abyssal_coelacanth', name: '황금 심연 실러캔스', iconKey: 'fish', glbKey: 'fish', scale: 1.65, speed: 3.3, hp: 1, rarity: 'legendary', preferWeapon: 'harpoon', exp: 110, luka: 22, tintHex: '#FFD166' },
+  { id: 'fish_neon_oarfish', name: '네온 크리스탈 산갈치', iconKey: 'whale', glbKey: 'fish_manta_vivid', scale: 1.38, speed: 3.6, hp: 1, rarity: 'legendary', preferWeapon: 'harpoon', exp: 145, luka: 30, tintHex: '#00F5D4' }
 ];
 
-// 플레이어가 메인 어항(R=58), 연결 유리 통로, 또는 서쪽 서브 어항 온실(R=32) 내부에 있는지 판정
 export function isInsideAnyBreathableDome(x, z, mainRadius = 58.0) {
   const dMain = Math.hypot(x, z);
   if (dMain <= mainRadius - 1.05) return true;
-
-  // 메인 어항 <-> 서쪽 서브 어항 연결 유리 아치 터널 (x: -64.5 ~ -51.5, |z| <= 4.6)
   if (x >= -64.5 && x <= -51.5 && Math.abs(z) <= 4.6) return true;
-
   const dSub = Math.hypot(x - SUBDOME_CENTER.x, z - SUBDOME_CENTER.z);
   if (dSub <= SUBDOME_RADIUS - 1.10) return true;
-
   return false;
 }
 
-// 벽 충돌 클램프: 메인 어항 + 연결 통로 + 서쪽 서브 어항 합집합 내부로 자연스럽게 슬라이딩
 export function clampToConnectedDomes(rx, rz, mainRadius = 58.0) {
   if (isInsideAnyBreathableDome(rx, rz, mainRadius)) {
     return { x: rx, z: rz, clamped: false };
   }
-
-  // 연결 통로 입구 근처(|z| <= 6.4, x in [-64.5, -51.5])는 z만 통로 폭 안으로 유도
   if (rx >= -64.5 && rx <= -51.5 && Math.abs(rz) <= 6.4) {
     return { x: rx, z: THREE.MathUtils.clamp(rz, -4.5, 4.5), clamped: true };
   }
-
-  // 서브 어항 쪽에 더 가까우면 서브 어항 반경으로 클램프
   if (rx < -59.5) {
     const dx = rx - SUBDOME_CENTER.x;
     const dz = rz - SUBDOME_CENTER.z;
@@ -62,8 +61,6 @@ export function clampToConnectedDomes(rx, rz, mainRadius = 58.0) {
       clamped: true
     };
   }
-
-  // 기본 메인 어항 반경 클램프
   const d = Math.hypot(rx, rz) || 1;
   const maxR = mainRadius - 1.15;
   return {
@@ -73,14 +70,11 @@ export function clampToConnectedDomes(rx, rz, mainRadius = 58.0) {
   };
 }
 
-// ==================== STEP 4: 서쪽 반구형 서브 어항 온실 농장 & 개폐식 유리문 3D 빌더 ====================
 export function buildSubDomeGreenhouseRig(getTerrainHeightWorld) {
   const root = new THREE.Group();
   root.name = 'SubDomeGreenhouseRig';
-
   const baseY = 0.0;
 
-  // 1) 온실 서브 어항 바닥 원형 비옥한 에메랄드 잔디 & 황금 테두리 데크 (반경 32m)
   const grassMat = new THREE.MeshStandardMaterial({
     color: new THREE.Color('#27AE8A'),
     roughness: 0.72,
@@ -91,14 +85,12 @@ export function buildSubDomeGreenhouseRig(getTerrainHeightWorld) {
   floorDisk.receiveShadow = true;
   root.add(floorDisk);
 
-  // 중앙 온실 산책로 디딤돌 패드 (연결 통로 x=-54 에서 x=-84 온실 중앙까지!)
   const stoneMat = new THREE.MeshStandardMaterial({ color: new THREE.Color('#F6E4C2'), roughness: 0.58, metalness: 0.06 });
   const corridorFloor = new THREE.Mesh(new THREE.BoxGeometry(16.0, 0.14, 7.6), stoneMat);
   corridorFloor.position.set(-57.5, baseY - 0.03, 0);
   corridorFloor.receiveShadow = true;
   root.add(corridorFloor);
 
-  // 2) 반구형 크리스탈 유리 온실 돔 쉘 + 황금 아치 리브
   const domeGlassMat = new THREE.MeshPhysicalMaterial({
     color: new THREE.Color('#B8F3FF'),
     emissive: new THREE.Color('#00B4D8'),
@@ -125,7 +117,6 @@ export function buildSubDomeGreenhouseRig(getTerrainHeightWorld) {
     emissive: new THREE.Color('#FF9F1C'),
     emissiveIntensity: 0.15
   });
-  // 동쪽 연결 통로(angle = 0 부근 ±0.20rad)는 바닥 턱이 가로막지 않도록 열림 호(2*PI - 0.40)로 생성 + 리브도 +0.5칸 회전 오프셋!
   const baseRing = new THREE.Mesh(new THREE.TorusGeometry(SUBDOME_RADIUS, 0.30, 14, 64, Math.PI * 2 - 0.40), goldRibMat);
   baseRing.rotation.x = Math.PI * 0.5;
   baseRing.rotation.z = 0.20;
@@ -139,7 +130,6 @@ export function buildSubDomeGreenhouseRig(getTerrainHeightWorld) {
     root.add(rib);
   }
 
-  // 3) 아치형 유리 연결 터널 지붕 & 좌우 대칭 자동 슬라이딩 유리 출입문(bldg_subdome_connector_door.glb)
   const tunnelGlass = new THREE.Mesh(
     new THREE.CylinderGeometry(4.4, 4.4, 11.5, 24, 1, true, 0, Math.PI),
     domeGlassMat
@@ -153,7 +143,6 @@ export function buildSubDomeGreenhouseRig(getTerrainHeightWorld) {
   doorGroup.position.set(SUBDOME_DOOR_POS.x, baseY, SUBDOME_DOOR_POS.z);
   doorGroup.rotation.y = Math.PI * 0.5;
 
-  // 고정 황금 아치 외곽 문틀 (중앙 통로 100% 대칭 개방!)
   const archFrame = new THREE.Mesh(new THREE.TorusGeometry(2.65, 0.18, 12, 36, Math.PI), goldRibMat);
   archFrame.position.y = 2.18;
   doorGroup.add(archFrame);
@@ -163,7 +152,6 @@ export function buildSubDomeGreenhouseRig(getTerrainHeightWorld) {
     doorGroup.add(col);
   }
 
-  // 좌우 양옆에 대칭 아치 문설주 장식으로 배치된 온실 게이트 조형물 + 중앙 좌우 슬라이딩 크리스탈 유리 도어 패널 2짝!
   for (const side of [-1, 1]) {
     const pilaster = instantiateGLB('bldg_subdome_connector_door', 0.82);
     if (pilaster) {
@@ -172,7 +160,6 @@ export function buildSubDomeGreenhouseRig(getTerrainHeightWorld) {
       doorGroup.add(pilaster.wrapper);
     }
   }
-  const doorHingePivot = null;
 
   const leafMat = new THREE.MeshPhysicalMaterial({
     color: new THREE.Color('#72EFDD'),
@@ -191,7 +178,6 @@ export function buildSubDomeGreenhouseRig(getTerrainHeightWorld) {
   doorGroup.add(leftLeaf, rightLeaf);
   root.add(doorGroup);
 
-  // 4) 온실 서브 어항 내부 둘레를 화사하게 꾸며 주는 다품종 꽃밭 & 조경 나무 (반경 26.5m 내부 안착!)
   const greenhouseDecor = [
     { key: 'flower_sunflower_cluster', x: -75.0, z: -10.5, sc: 1.15, ry: 0.4 },
     { key: 'flower_sunflower_cluster', x: -75.0, z: 10.5, sc: 1.15, ry: -0.4 },
@@ -213,7 +199,7 @@ export function buildSubDomeGreenhouseRig(getTerrainHeightWorld) {
 
   root.userData = {
     interactKind: 'subdome_greenhouse_door',
-    doorHingePivot,
+    doorHingePivot: null,
     leftLeaf,
     rightLeaf,
     doorOpenRatio: 0
@@ -224,11 +210,8 @@ export function buildSubDomeGreenhouseRig(getTerrainHeightWorld) {
 export function buildNortheastDiveAirlockMesh() {
   const g = new THREE.Group();
   g.userData = { interactKind: 'northeast_deepsea_airlock' };
-
   const glb = instantiateGLB('bldg_kawaii_airlock_gate', 1.08);
-  if (glb) {
-    g.add(glb.wrapper);
-  }
+  if (glb) g.add(glb.wrapper);
   const ring = new THREE.Mesh(
     new THREE.RingGeometry(1.25, 1.85, 36),
     new THREE.MeshBasicMaterial({
@@ -246,7 +229,19 @@ export function buildNortheastDiveAirlockMesh() {
   return g;
 }
 
-// ==================== STEP 5: 독립 3D 심해 산호초 수영 공간 & 작살·버블어망 사냥 컨트롤러 ====================
+function yToDepthMeters(y) {
+  // y: +3.0 -> 5m, y: -4.5 -> 30m, y: -17.5 -> 80m, y: -33.0 -> 150m
+  const norm = THREE.MathUtils.clamp((3.0 - y) / 36.0, 0, 1);
+  return Math.round(5 + norm * 145);
+}
+
+function getDepthTierSpecByMeters(depthM) {
+  if (depthM >= 80) return DEEP_SEA_DEPTH_TIERS[2];
+  if (depthM >= 30) return DEEP_SEA_DEPTH_TIERS[1];
+  return DEEP_SEA_DEPTH_TIERS[0];
+}
+
+// ==================== STEP 1: 심해 3층 수심 익스트랙션 & 거대 보스 사냥 컨트롤러 ====================
 export function createDeepSeaSwimmingHuntingController(ctx) {
   const {
     THREE: T,
@@ -279,14 +274,64 @@ export function createDeepSeaSwimmingHuntingController(ctx) {
 
   let hudEl = null;
   let reticleEl = null;
-  let activeWeapon = 'bubble_net'; // 'bubble_net' | 'harpoon'
-  let swimTargetY = 2.6;
-  let verticalInput = 0; // -1, 0, +1
+  let activeWeapon = 'harpoon';
+  let swimTargetY = 1.6;
+  let verticalInput = 0;
 
   let reefRootGroup = null;
   const reefFishList = [];
+  const hazardList = [];
+  const updraftPortals = [];
   const activeProjectiles = [];
+  const transientLightningLines = [];
+  let activeBoss = null;
   let lockedFish = null;
+
+  // 익스트랙션 전리품 가방 (무사 탈출 전까지 임시 보관 -> 블랙아웃 시 최고가 1개만 생존!)
+  let diveLootBag = []; // [{ id, name, qty, unitValue, isGolden, iconKey }]
+  let shieldChargesRemain = 0;
+  let invulnTimer = 0;
+  let dashCooldown = 0;
+  let dashBurstTimer = 0;
+  let dashDirVec = new T.Vector3(0, 0, -1);
+  let heartbeatCooldown = 0;
+  let nearestUpdraft = null;
+
+  function hasRelic(relicId) {
+    return Boolean(state.hyperAddiction?.activeRelics?.includes(relicId));
+  }
+
+  function getWeaponStarLv(wpnId) {
+    return Number(state.hyperAddiction?.starForgeLevels?.[wpnId] || 0);
+  }
+
+  function hasWeaponPotential(potId) {
+    const pots = state.hyperAddiction?.starForgePotentials || {};
+    return Object.values(pots).includes(potId);
+  }
+
+  function getTotalSynergyMult() {
+    return Number(window.__aquariaHyper?.computeTotalMultiplier?.()?.totalMult || 1.0);
+  }
+
+  function playHeartbeatSound() {
+    playAquariaSynthTone('puffer_boom', 85, 0, 0.16);
+    setTimeout(() => playAquariaSynthTone('puffer_boom', 70, 0, 0.14), 170);
+  }
+
+  function flashRedDamageScreen(msg) {
+    let fl = document.getElementById('pp-dsh-red-flash');
+    if (!fl) {
+      fl = document.createElement('div');
+      fl.id = 'pp-dsh-red-flash';
+      fl.className = 'pp-dsh-red-flash';
+      document.body.appendChild(fl);
+    }
+    fl.classList.remove('active');
+    void fl.offsetWidth;
+    fl.classList.add('active');
+    if (msg) showToast(msg);
+  }
 
   function mountDeepSeaHUD() {
     if (document.getElementById('pp-deepsea-hunt-hud')) {
@@ -299,44 +344,76 @@ export function createDeepSeaSwimmingHuntingController(ctx) {
     const wrap = document.createElement('div');
     wrap.id = 'pp-deepsea-hunt-layer';
     wrap.innerHTML = `
-      <!-- 3D 물고기 자동 조준 타겟 링 -->
       <div id="pp-deepsea-reticle" class="pp-deepsea-reticle hidden">
         <div class="pp-dsr-ring"></div>
-        <span class="pp-dsr-label">${render3DUIIcon('fish', 16)} <em id="pp-dsr-label" style="font-style:normal;">산호 흰동가리</em></span>
+        <span class="pp-dsr-label">${render3DUIIcon('fish', 16)} <em id="pp-dsr-label" style="font-style:normal;">타겟 포착</em></span>
       </div>
 
-      <!-- 독립 심해 수영 사냥 전용 3D 미니어처 HUD (마을 전용 UI 완전 분리!) -->
       <div id="pp-deepsea-hunt-hud" class="pp-deepsea-hunt-hud hidden">
+        <!-- 상단 수심 계기판 · 산소 베팅 게이지 · 전리품 가방 · 귀환 버튼 -->
         <div class="pp-dsh-top-bar">
-          <div class="pp-dsh-zone-pill">
-            ${render3DUIIcon('deepsea', 22)}<span>심해 산호초 사냥터</span>
-            <strong id="pp-dsh-depth-lbl">수심 12m</strong>
+          <div class="pp-dsh-zone-pill" id="pp-dsh-tier-pill">
+            ${render3DUIIcon('deepsea', 22)}
+            <span id="pp-dsh-tier-name">1층 햇살 산호초</span>
+            <strong id="pp-dsh-depth-lbl">현재 수심: 12m · 위험도 ★☆☆</strong>
           </div>
-          <button type="button" id="pp-dsh-return-dome" class="pp-dsh-return-btn">${render3DUIIcon('house', 20)}<span>수족관 마을로 복귀</span></button>
+
+          <div class="pp-dsh-o2-bag-cluster">
+            <div class="pp-dsh-o2-meter" id="pp-dsh-o2-meter">
+              <span>산소 O₂</span>
+              <div class="bar"><div class="fill" id="pp-dsh-o2-fill" style="width:100%"></div></div>
+              <strong id="pp-dsh-o2-txt">100%</strong>
+            </div>
+            <div class="pp-dsh-loot-pill" id="pp-dsh-loot-pill">
+              ${render3DUIIcon('shop', 20)}
+              <span>전리품 <strong id="pp-dsh-loot-cnt">0개</strong> (<em id="pp-dsh-loot-val">0 G</em>)</span>
+            </div>
+          </div>
+
+          <button type="button" id="pp-dsh-extract-btn" class="pp-dsh-return-btn">
+            ${render3DUIIcon('compass', 20)}<span id="pp-dsh-extract-lbl">상승 기류 탈출 (100% 생환!)</span>
+          </button>
         </div>
 
+        <!-- 거대 현상수배 보스 체력바 (보스 조우 시 표시) -->
+        <div id="pp-dsh-boss-bar" class="pp-dsh-boss-bar hidden">
+          <div class="boss-head">
+            ${render3DUIIcon('boss_bounty', 24)}
+            <strong id="pp-dsh-boss-name">심연의 제왕: 네온 황금 대왕고래</strong>
+            <span id="pp-dsh-boss-hp-txt">320 / 320</span>
+          </div>
+          <div class="boss-track"><div id="pp-dsh-boss-fill" class="boss-fill" style="width:100%"></div></div>
+          <small id="pp-dsh-boss-warn">약점에 작살을 연타하고 보스 돌진 시 [수중 부스터 회피]를 누르세요!</small>
+        </div>
+
+        <!-- 우측 수심 잠영 · 부스터 대시 · 무기 스위치 · 발사 컨트롤 -->
         <div class="pp-dsh-right-controls">
           <div class="pp-dsh-depth-pad">
-            <button type="button" id="pp-dsh-swim-up" class="pp-dsh-depth-btn" aria-label="위로 헤엄">▲ 수면 쪽</button>
-            <button type="button" id="pp-dsh-swim-down" class="pp-dsh-depth-btn" aria-label="아래로 잠영">▼ 깊은 곳</button>
+            <button type="button" id="pp-dsh-swim-up" class="pp-dsh-depth-btn" aria-label="위로 상승">▲ 수면 상승 (E)</button>
+            <button type="button" id="pp-dsh-swim-down" class="pp-dsh-depth-btn" aria-label="심연 잠수">▼ 심연 잠수 (Q)</button>
           </div>
 
+          <button type="button" id="pp-dsh-dash-btn" class="pp-dsh-dash-btn">
+            ${render3DUIIcon('speed_buff', 24)}
+            <div><strong>수중 부스터 회피</strong><small id="pp-dsh-dash-cd">READY (Shift)</small></div>
+          </button>
+
           <div class="pp-dsh-weapon-switch">
-            <button type="button" class="pp-dsh-wpn-btn active" data-ds-wpn="bubble_net">
-              <span class="ico">${render3DUIIcon('bubble_net', 32, 'pp-br-3d-ico')}</span>
-              <div class="txt"><strong>황금 버블 어망</strong><small>넓은 범위 포획</small></div>
+            <button type="button" class="pp-dsh-wpn-btn" data-ds-wpn="bubble_net">
+              <span class="ico">${render3DUIIcon('bubble_net', 30, 'pp-br-3d-ico')}</span>
+              <div class="txt"><strong id="pp-dsh-net-lbl">황금 버블 어망</strong><small>광역 포획</small></div>
             </button>
-            <button type="button" class="pp-dsh-wpn-btn" data-ds-wpn="harpoon">
-              <span class="ico">${render3DUIIcon('harpoon', 32, 'pp-br-3d-ico')}</span>
-              <div class="txt"><strong>아쿠아 작살총</strong><small>장거리 대어 사냥</small></div>
+            <button type="button" class="pp-dsh-wpn-btn active" data-ds-wpn="harpoon">
+              <span class="ico">${render3DUIIcon('harpoon', 30, 'pp-br-3d-ico')}</span>
+              <div class="txt"><strong id="pp-dsh-har-lbl">아쿠아 작살총</strong><small>대어·보스 타격</small></div>
             </button>
           </div>
 
           <button type="button" id="pp-dsh-fire-btn" class="pp-dsh-fire-btn">
-            <span class="fire-ico" id="pp-dsh-fire-ico">${render3DUIIcon('bubble_net', 36, 'pp-br-3d-ico')}</span>
+            <span class="fire-ico" id="pp-dsh-fire-ico">${render3DUIIcon('harpoon', 36, 'pp-br-3d-ico')}</span>
             <div class="fire-col">
-              <strong id="pp-dsh-fire-lbl">버블 어망 발사!</strong>
-              <small>${render3DUIIcon('stamina', 14)} 기운 -7</small>
+              <strong id="pp-dsh-fire-lbl">로프 작살 발사!</strong>
+              <small>Space / 터치 연사</small>
             </div>
           </button>
         </div>
@@ -346,7 +423,20 @@ export function createDeepSeaSwimmingHuntingController(ctx) {
     hudEl = document.getElementById('pp-deepsea-hunt-hud');
     reticleEl = document.getElementById('pp-deepsea-reticle');
 
-    document.getElementById('pp-dsh-return-dome')?.addEventListener('click', () => exitDeepSeaToAquarium());
+    document.getElementById('pp-dsh-extract-btn')?.addEventListener('click', () => {
+      const depthM = yToDepthMeters(player.pos.y);
+      if (nearestUpdraft || depthM <= 35) {
+        completeDiveExtraction(true);
+      } else {
+        showToast('심해 2~3층에서는 빛나는 [청록 상승 탈출 기류 포털] 안으로 들어가거나 수심 35m 위로 상승해 탈출하세요!');
+      }
+    });
+
+    document.getElementById('pp-dsh-dash-btn')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      triggerUnderwaterBoosterDash();
+    });
+
     document.getElementById('pp-dsh-fire-btn')?.addEventListener('click', (e) => {
       e.stopPropagation();
       trigger3DButtonJellyPop(e.currentTarget);
@@ -370,18 +460,31 @@ export function createDeepSeaSwimmingHuntingController(ctx) {
     bindHoldBtn('pp-dsh-swim-up', 1);
     bindHoldBtn('pp-dsh-swim-down', -1);
 
-    // 스페이스바로도 즉시 작살/어망 발사 지원
     window.addEventListener('keydown', (ev) => {
       if (state.currentZone !== 'deep_sea_reef') return;
       if (ev.code === 'Space') {
         ev.preventDefault();
         fireDeepSeaWeapon();
+      } else if (ev.code === 'ShiftLeft' || ev.code === 'ShiftRight') {
+        triggerUnderwaterBoosterDash();
       } else if (ev.code === 'KeyE') {
-        swimTargetY = Math.min(7.5, swimTargetY + 0.7);
+        swimTargetY = Math.min(2.6, swimTargetY + 1.35);
       } else if (ev.code === 'KeyQ') {
-        swimTargetY = Math.max(1.2, swimTargetY - 0.7);
+        swimTargetY = Math.max(-32.5, swimTargetY - 1.35);
       }
     });
+  }
+
+  function triggerUnderwaterBoosterDash() {
+    if (state.currentZone !== 'deep_sea_reef' || dashCooldown > 0) return;
+    const fastFins = hasRelic('relic_supersonic_jet_fins');
+    dashCooldown = fastFins ? 1.15 : 2.2;
+    dashBurstTimer = 0.36;
+    invulnTimer = Math.max(invulnTimer, fastFins ? 1.55 : 0.85);
+    dashDirVec.set(Math.sin(player.facingYaw), 0, Math.cos(player.facingYaw)).normalize();
+    playAquariaSynthTone('bubble_pop', 780);
+    spawnBurst?.(player.pos.clone(), '#00F5D4', 20);
+    spawnShockwaveRing?.(player.pos.clone(), '#80FFDB', 0.3, 2.4, 0.55, 0.05);
   }
 
   function setWeapon(wpnId) {
@@ -391,17 +494,28 @@ export function createDeepSeaSwimmingHuntingController(ctx) {
     });
     const ico = document.getElementById('pp-dsh-fire-ico');
     const lbl = document.getElementById('pp-dsh-fire-lbl');
+    const harStar = getWeaponStarLv('harpoon');
+    const netStar = getWeaponStarLv('bubble_net');
+    const harLbl = document.getElementById('pp-dsh-har-lbl');
+    const netLbl = document.getElementById('pp-dsh-net-lbl');
+    if (harLbl) harLbl.textContent = `아쿠아 작살총 ${harStar > 0 ? `+${harStar}강` : ''}`;
+    if (netLbl) netLbl.textContent = `황금 버블 어망 ${netStar > 0 ? `+${netStar}강` : ''}`;
+
     if (ico) {
+      const url = getBaked3DIconUrl(activeWeapon);
       const img = ico.querySelector('img[data-glb-ui-icon]');
-      if (img) {
+      if (img && url) {
         img.dataset.glbUiIcon = activeWeapon;
-        const url = getBaked3DIconUrl(activeWeapon);
-        if (url) img.setAttribute('src', url);
+        img.setAttribute('src', url);
       } else {
         ico.innerHTML = render3DUIIcon(activeWeapon, 36, 'pp-br-3d-ico');
       }
     }
-    if (lbl) lbl.textContent = activeWeapon === 'harpoon' ? '로프 작살 발사!' : '버블 어망 발사!';
+    if (lbl) {
+      const chainTag = activeWeapon === 'harpoon' && hasRelic('relic_chain_lightning_harpoon') ? '⚡뇌전 작살!' : '로프 작살 발사!';
+      const bhTag = activeWeapon === 'bubble_net' && hasRelic('relic_blackhole_golden_net') ? '블랙홀 어망!' : '버블 어망 발사!';
+      lbl.textContent = activeWeapon === 'harpoon' ? chainTag : bhTag;
+    }
 
     state.activeTool = activeWeapon;
     selectQuickTool?.(activeWeapon, true);
@@ -426,9 +540,25 @@ export function createDeepSeaSwimmingHuntingController(ctx) {
       disposeProjectile(activeProjectiles[i]);
     }
     activeProjectiles.length = 0;
+    for (let i = transientLightningLines.length - 1; i >= 0; i--) {
+      const ln = transientLightningLines[i];
+      if (ln.line.parent) ln.line.parent.remove(ln.line);
+      ln.line.geometry?.dispose?.();
+      ln.line.material?.dispose?.();
+    }
+    transientLightningLines.length = 0;
   }
 
-  // ==================== 독립 3D 심해 산호초 사냥터 월드 구축 ====================
+  function updateDiveLootHUD() {
+    const cntEl = document.getElementById('pp-dsh-loot-cnt');
+    const valEl = document.getElementById('pp-dsh-loot-val');
+    const totalItems = diveLootBag.reduce((s, it) => s + it.qty, 0);
+    const totalValue = diveLootBag.reduce((s, it) => s + it.qty * it.unitValue, 0);
+    if (cntEl) cntEl.textContent = `${totalItems}개`;
+    if (valEl) valEl.textContent = `${Math.round(totalValue).toLocaleString()} G`;
+  }
+
+  // ==================== 심해 3층 수직 월드 구축 (0m ~ -34m = 수심 5m ~ 150m) ====================
   function buildDeepSeaReefZoneWorld() {
     mountDeepSeaHUD();
     clearAllProjectiles();
@@ -436,115 +566,249 @@ export function createDeepSeaSwimmingHuntingController(ctx) {
     if (!wg) return;
 
     reefRootGroup = new T.Group();
-    reefRootGroup.name = 'IndependentDeepSeaReefWorld';
+    reefRootGroup.name = 'DeepSea3TierExtractionWorld';
     reefFishList.length = 0;
+    hazardList.length = 0;
+    updraftPortals.length = 0;
+    activeBoss = null;
 
-    // 1) 사파이어·코발트 심해 모래 해저면 (반경 48m)
-    const seabedMat = new T.MeshStandardMaterial({
-      color: new T.Color('#134E6F'),
-      roughness: 0.85,
-      metalness: 0.05
-    });
-    const seabed = new T.Mesh(new T.CylinderGeometry(48, 50, 1.2, 48), seabedMat);
-    seabed.position.y = -0.6;
-    seabed.receiveShadow = true;
-    reefRootGroup.add(seabed);
+    // 1) 1층 햇살 산호초 환상 테라스 링 (y = -4.2)
+    const tier1Shelf = new T.Mesh(
+      new T.RingGeometry(24, 48, 48),
+      new T.MeshStandardMaterial({ color: '#146B78', roughness: 0.78 })
+    );
+    tier1Shelf.rotation.x = -Math.PI * 0.5;
+    tier1Shelf.position.y = -4.2;
+    reefRootGroup.add(tier1Shelf);
 
-    // 2) 수면에서 비추는 환상적인 수중 태양 갓레이 빛기둥 6개
-    const rayMat = new T.MeshBasicMaterial({
-      color: new T.Color('#72EFDD'),
-      transparent: true,
-      opacity: 0.08,
-      side: T.DoubleSide,
-      depthWrite: false,
-      blending: T.AdditiveBlending
-    });
-    for (let i = 0; i < 6; i++) {
-      const ang = (i / 6) * Math.PI * 2;
-      const beam = new T.Mesh(new T.ConeGeometry(4.2, 24, 16, 1, true), rayMat);
-      beam.position.set(Math.cos(ang) * 14, 11.5, Math.sin(ang) * 14);
-      beam.rotation.z = 0.14;
-      reefRootGroup.add(beam);
+    // 2) 2층 황혼 암초 해구 테라스 링 (y = -17.2)
+    const tier2Shelf = new T.Mesh(
+      new T.RingGeometry(18, 46, 48),
+      new T.MeshStandardMaterial({ color: '#102552', roughness: 0.82 })
+    );
+    tier2Shelf.rotation.x = -Math.PI * 0.5;
+    tier2Shelf.position.y = -17.2;
+    reefRootGroup.add(tier2Shelf);
+
+    // 3) 3층 심연의 고대 유적 해저 바닥 (y = -34.5) & 발광 유적 기둥
+    const abyssFloor = new T.Mesh(
+      new T.CylinderGeometry(48, 50, 1.4, 48),
+      new T.MeshStandardMaterial({ color: '#1A0B36', roughness: 0.75, emissive: '#3C096C', emissiveIntensity: 0.22 })
+    );
+    abyssFloor.position.y = -34.8;
+    reefRootGroup.add(abyssFloor);
+
+    const ruinGoldMat = new T.MeshStandardMaterial({ color: '#FFD166', metalness: 0.65, roughness: 0.22, emissive: '#9D4EDD', emissiveIntensity: 0.35 });
+    for (let i = 0; i < 8; i++) {
+      const ang = (i / 8) * Math.PI * 2;
+      const pillar = new T.Mesh(new T.CylinderGeometry(0.85, 1.1, 9.5, 16), ruinGoldMat);
+      pillar.position.set(Math.cos(ang) * 20.5, -29.8, Math.sin(ang) * 20.5);
+      reefRootGroup.add(pillar);
     }
 
-    // 3) 입체 산호초 군락 & 해초 숲 (실제 .glb 에셋 조합!)
-    const coralProps = [
-      { key: 'worldtree_kawaii_s3', x: -12, z: -10, sc: 0.85 },
-      { key: 'worldtree_kawaii_s2', x: 14, z: -8, sc: 0.95 },
-      { key: 'worldtree_kawaii_s4', x: 0, z: -18, sc: 0.78 },
-      { key: 'kelp_tree', x: -16, z: 6, sc: 1.1 },
-      { key: 'kelp_tree', x: 17, z: 9, sc: 1.15 },
-      { key: 'kelp_tree', x: -8, z: 16, sc: 1.0 },
-      { key: 'item_rainbow_shell', x: -6, z: -5, sc: 2.2 },
-      { key: 'item_crystal_flower', x: 7, z: -4, sc: 2.0 },
-      { key: 'item_rainbow_shell', x: 10, z: 12, sc: 2.4 },
-      { key: 'fish_whale_chibi', x: -24, z: -28, sc: 1.15, y: 11.5 }
+    // 4) 층별 산호초 & 발광 심해 식생 배치
+    const tierProps = [
+      { key: 'worldtree_kawaii_s3', x: -26, y: -4.2, z: -12, sc: 0.9 },
+      { key: 'worldtree_kawaii_s2', x: 27, y: -4.2, z: -8, sc: 0.95 },
+      { key: 'kelp_tree', x: -28, y: -4.2, z: 10, sc: 1.1 },
+      { key: 'item_crystal_flower', x: -22, y: -17.2, z: -10, sc: 2.8 },
+      { key: 'item_crystal_flower', x: 23, y: -17.2, z: 8, sc: 2.8 },
+      { key: 'worldtree_kawaii_s4', x: 0, y: -34.2, z: -22, sc: 1.25 }
     ];
-    for (const cp of coralProps) {
+    for (const cp of tierProps) {
       const inst = instantiateGLB(cp.key, cp.sc);
       if (inst) {
-        inst.wrapper.position.set(cp.x, cp.y ?? 0, cp.z);
-        inst.wrapper.rotation.y = (cp.x + cp.z) * 0.4;
+        inst.wrapper.position.set(cp.x, cp.y, cp.z);
         reefRootGroup.add(inst.wrapper);
       }
     }
 
-    // 4) 복귀용 황금 잠수 에어락 게이트 (0, 0, 20)
+    // 5) 상단 귀환 해치(y=1.5, z=20.5) + 2층/3층 『상승 탈출 기류 포털 (Updraft Extraction Portals)』 3곳!
     const returnGate = buildNortheastDiveAirlockMesh();
-    returnGate.position.set(0, 0, 20.5);
+    returnGate.position.set(0, 0.4, 20.5);
     returnGate.rotation.y = Math.PI;
     reefRootGroup.add(returnGate);
 
-    // 5) 6종 이상 다채로운 3D 열대어·만타가오리·대왕어 16마리 입체 수심 유영 스폰!
-    for (let i = 0; i < 16; i++) {
-      const sp = DEEPSEA_FISH_CATALOG[i % DEEPSEA_FISH_CATALOG.length];
-      spawnOneReefFish(sp, i);
+    const portalCoords = [
+      { x: 0, y: 1.4, z: 20.5, label: '수면 귀환 에어록 해치' },
+      { x: -13.5, y: -11.5, z: 6.5, label: '2층 상승 탈출 기류 포털' },
+      { x: 14.0, y: -26.5, z: 4.5, label: '3층 심연 비상 탈출 기류 포털' }
+    ];
+    const updraftMat = new T.MeshBasicMaterial({
+      color: '#00F5D4',
+      transparent: true,
+      opacity: 0.34,
+      side: T.DoubleSide,
+      depthWrite: false,
+      blending: T.AdditiveBlending
+    });
+    for (const pc of portalCoords) {
+      const pGrp = new T.Group();
+      pGrp.position.set(pc.x, pc.y, pc.z);
+      const vortex = new T.Mesh(new T.CylinderGeometry(2.3, 1.4, 7.5, 24, 1, true), updraftMat);
+      const ring = new T.Mesh(
+        new T.TorusGeometry(2.2, 0.14, 12, 32),
+        new T.MeshBasicMaterial({ color: '#80FFDB' })
+      );
+      ring.rotation.x = Math.PI * 0.5;
+      pGrp.add(vortex, ring);
+      reefRootGroup.add(pGrp);
+      updraftPortals.push({ group: pGrp, ring, x: pc.x, y: pc.y, z: pc.z, label: pc.label });
     }
+
+    // 6) 1~3층 수심별 어종 & 고대 황금 보물상자 24개 스폰!
+    DEEP_SEA_TIER_LOOT_SPECS.forEach((sp, idx) => {
+      const countForSpec = sp.tier === 1 ? 3 : (sp.tier === 2 ? 3 : 2);
+      for (let k = 0; k < countForSpec; k++) {
+        spawnTierLootEntity(sp, idx * 5 + k);
+      }
+    });
+
+    // 7) 2~3층 위험 생물 (전기 해파리 · 가시 기뢰 복어 · 심연 그림자 상어) 9마리 순찰 스폰!
+    DEEP_SEA_HAZARD_SPECS.forEach((hz, hIdx) => {
+      for (let k = 0; k < 3; k++) {
+        spawnHazardCreature(hz, hIdx * 3 + k);
+      }
+    });
+
+    // 8) 3층 심연 중앙: 『거대 현상수배 보스 어종 (네온 황금 대왕고래 / 크리스탈 크라켄 가오리)』 스폰!
+    const defeatedCnt = (state.hyperAddiction?.defeatedBossIds || []).length;
+    const bossSpec = DEEP_SEA_BOSS_BOUNTIES[defeatedCnt % DEEP_SEA_BOSS_BOUNTIES.length];
+    spawnAbyssBossEntity(bossSpec);
 
     wg.add(reefRootGroup);
   }
 
-  function spawnOneReefFish(spec, seedIdx = 0) {
+  function spawnTierLootEntity(spec, seedIdx) {
     if (!reefRootGroup) return;
-    const inst = instantiateGLB(spec.glbKey, spec.scale) || instantiateGLB('fish_clown_tropical', spec.scale);
+    const inst = instantiateGLB(spec.glbKey, spec.scale) || instantiateGLB('fish_clown_tropical', 1.0);
     if (!inst) return;
-
     if (spec.tintHex) {
       inst.rawClone.traverse((n) => {
         if (n.isMesh && n.material) {
           n.material = n.material.clone();
-          n.material.emissive = new T.Color(spec.tintHex);
-          n.material.emissiveIntensity = 0.22;
+          if (n.material.emissive) {
+            n.material.emissive.set(spec.tintHex);
+            n.material.emissiveIntensity = spec.tier === 3 ? 0.55 : 0.28;
+          }
         }
       });
     }
 
-    const angle = (seedIdx / 16) * Math.PI * 2 + Math.random() * 0.4;
-    const orbitR = 7.5 + (seedIdx % 4) * 4.2;
-    const swimY = 1.6 + (seedIdx % 5) * 1.05;
+    const tierY = spec.tier === 1
+      ? (1.8 - (seedIdx % 4) * 1.2)
+      : spec.tier === 2
+        ? (-6.5 - (seedIdx % 5) * 2.0)
+        : (-20.0 - (seedIdx % 5) * 2.4);
+
+    const ang = (seedIdx * 0.83) % (Math.PI * 2);
+    const orbitR = spec.isChest ? (8.0 + (seedIdx % 3) * 4.5) : (7.0 + (seedIdx % 4) * 4.2);
 
     const holder = new T.Group();
     holder.add(inst.wrapper);
-    holder.position.set(Math.cos(angle) * orbitR, swimY, Math.sin(angle) * orbitR - 2.0);
+    holder.position.set(Math.cos(ang) * orbitR, tierY, Math.sin(ang) * orbitR);
     reefRootGroup.add(holder);
 
     reefFishList.push({
-      uid: `ds_fish_${Date.now()}_${seedIdx}`,
+      uid: `tier_loot_${seedIdx}`,
       spec,
       mesh: holder,
-      centerX: Math.cos(angle) * (orbitR * 0.55),
-      centerZ: Math.sin(angle) * (orbitR * 0.55) - 2.0,
-      radiusX: 4.2 + (seedIdx % 3) * 2.1,
-      radiusZ: 3.6 + ((seedIdx + 1) % 3) * 1.9,
-      baseY: swimY,
-      phase: seedIdx * 1.37,
-      speed: spec.speed * (0.42 + (seedIdx % 3) * 0.08),
+      centerX: Math.cos(ang) * (orbitR * 0.55),
+      centerZ: Math.sin(ang) * (orbitR * 0.55),
+      radiusX: spec.isChest ? 0.6 : (4.0 + (seedIdx % 3) * 2.2),
+      radiusZ: spec.isChest ? 0.6 : (3.6 + ((seedIdx + 1) % 3) * 2.0),
+      baseY: tierY,
+      phase: seedIdx * 1.29,
+      speed: spec.speed * 0.45,
       captured: false,
       respawnSec: 0
     });
   }
 
-  // ==================== 진입 & 복귀 전환 ====================
+  function spawnHazardCreature(hzSpec, seedIdx) {
+    if (!reefRootGroup) return;
+    const inst = instantiateGLB(hzSpec.glbKey, hzSpec.scale);
+    if (!inst) return;
+    inst.rawClone.traverse((n) => {
+      if (n.isMesh && n.material) {
+        n.material = n.material.clone();
+        if (n.material.emissive) {
+          n.material.emissive.set(hzSpec.tintHex);
+          n.material.emissiveIntensity = 0.72;
+        }
+      }
+    });
+
+    const baseY = hzSpec.tier === 2
+      ? (-7.5 - (seedIdx % 3) * 3.2)
+      : (-21.0 - (seedIdx % 3) * 3.8);
+    const ang = seedIdx * 1.45;
+    const rad = 9.5 + (seedIdx % 3) * 3.5;
+
+    const grp = new T.Group();
+    grp.add(inst.wrapper);
+    // 위험 생물 경고 붉은 오라 링
+    const warnRing = new T.Mesh(
+      new T.RingGeometry(1.15, 1.38, 24),
+      new T.MeshBasicMaterial({ color: '#FF4D6D', transparent: true, opacity: 0.62, side: T.DoubleSide })
+    );
+    warnRing.rotation.x = -Math.PI * 0.5;
+    grp.add(warnRing);
+    grp.position.set(Math.cos(ang) * rad, baseY, Math.sin(ang) * rad);
+    reefRootGroup.add(grp);
+
+    hazardList.push({
+      spec: hzSpec,
+      mesh: grp,
+      baseY,
+      orbitAng: ang,
+      orbitRad: rad,
+      speed: hzSpec.speed,
+      stunTimer: 0
+    });
+  }
+
+  function spawnAbyssBossEntity(bossSpec) {
+    if (!reefRootGroup) return;
+    const inst = instantiateGLB(bossSpec.glbKey, bossSpec.scale);
+    if (!inst) return;
+    inst.rawClone.traverse((n) => {
+      if (n.isMesh && n.material) {
+        n.material = n.material.clone();
+        if (n.material.emissive) {
+          n.material.emissive.set(bossSpec.tintHex);
+          n.material.emissiveIntensity = 0.65;
+        }
+      }
+    });
+
+    const grp = new T.Group();
+    grp.add(inst.wrapper);
+    const crownHalo = new T.Mesh(
+      new T.TorusGeometry(3.4, 0.14, 12, 42),
+      new T.MeshBasicMaterial({ color: bossSpec.tintHex })
+    );
+    crownHalo.rotation.x = Math.PI * 0.5;
+    grp.add(crownHalo);
+    grp.position.set(0, -27.5, -8.0);
+    reefRootGroup.add(grp);
+
+    activeBoss = {
+      spec: bossSpec,
+      mesh: grp,
+      halo: crownHalo,
+      hp: bossSpec.maxHp,
+      maxHp: bossSpec.maxHp,
+      defeated: false,
+      orbitAng: 0,
+      chargeCooldown: bossSpec.chargeInterval,
+      chargingTimer: 0,
+      chargeVel: new T.Vector3(),
+      stunTimer: 0
+    };
+  }
+
+  // ==================== 잠수 출항 & 익스트랙션(100% 생환 vs 0% 블랙아웃) 정산 ====================
   function enterDeepSeaHuntingZone() {
     if (state.currentZone === 'deep_sea_reef') return;
     mountDeepSeaHUD();
@@ -565,35 +829,40 @@ export function createDeepSeaSwimmingHuntingController(ctx) {
         state.avatar.wearOxygenMask = true;
       }
 
+      diveLootBag = [];
+      shieldChargesRemain = hasRelic('relic_aegis_bubble_armor') ? 2 : 0;
+      invulnTimer = 1.5;
+      dashCooldown = 0;
+      dashBurstTimer = 0;
       verticalInput = 0;
       lockedFish = null;
       player.actionType = null;
       player.actionElapsed = 0;
-      swimTargetY = 2.6;
-      player.pos.set(0, 2.6, 15.5);
+      swimTargetY = 1.6;
+      player.pos.set(0, 1.6, 15.5);
       player.facingYaw = Math.PI;
 
-      // 마을 전용 UI 숨김 & 심해 사냥 전용 HUD 표시
       document.getElementById('pp-top-map-decorator-btn')?.classList.add('hidden');
       document.getElementById('pp-self-expand-bar')?.classList.add('hidden');
       document.getElementById('pp-fish-tension-hud')?.classList.add('hidden');
       document.getElementById('pp-quest-beacon-tag')?.classList.add('hidden');
       hudEl?.classList.remove('hidden');
 
-      setWeapon(activeWeapon);
+      setWeapon('harpoon');
       rebuildWorld?.();
       refreshAvatarVisuals?.();
       applyAtmosphere?.();
+      updateDiveLootHUD();
       updateHUD?.();
-      showToast('심해 산호초 사냥터 도착! 팔다리를 저어 수영하며 버블 어망과 작살총으로 물고기를 잡아 보세요!');
+      showToast('심해 3층 익스트랙션 출항! [▼ 심연 잠수(Q)]로 80~150m 전설 어종·보스를 노리고 산소 0% 전에 상승 포털로 탈출하세요!');
     };
 
     const ld = getLoadingDirector?.();
     if (ld) {
       ld.playZoneTransition({
         theme: 'deep_dive',
-        badge: '심해 산호초 잠수 출항',
-        title: '산소 헬멧과 오리발을 착용하고 깊은 산호초 바다로 잠수하는 중...',
+        badge: '심해 3층 익스트랙션 출항',
+        title: '산소 0% 전에 상승 기류 포털로 생환하면 전리품 100% + 보너스! 블랙아웃 시 딱 1개만 보존됩니다!',
         durationMs: 920,
         onMidpoint: doEnter
       });
@@ -602,7 +871,100 @@ export function createDeepSeaSwimmingHuntingController(ctx) {
     }
   }
 
-  function exitDeepSeaToAquarium() {
+  function completeDiveExtraction(isSafeSuccess = true) {
+    if (state.currentZone !== 'deep_sea_reef') return;
+
+    const lootSnapshot = [...diveLootBag];
+    diveLootBag = [];
+
+    let keptItems = [];
+    let lostCount = 0;
+    let bonusCoins = 0;
+    let bonusDew = 0;
+    const synMult = getTotalSynergyMult();
+    const eddyMult = hasRelic('relic_magnetic_treasure_eddy') ? 2.2 : 1.0;
+
+    if (isSafeSuccess) {
+      keptItems = lootSnapshot;
+      for (const it of keptItems) {
+        addInventoryItem?.(it.id, it.qty);
+        bonusCoins += Math.round(it.qty * it.unitValue * 0.38 * synMult * eddyMult);
+      }
+      if (keptItems.length > 0) {
+        bonusDew = Math.round((8 + keptItems.length * 4) * eddyMult);
+      }
+      state.coins = (state.coins || 0) + bonusCoins;
+      if (state.socialAquaria) {
+        state.socialAquaria.pearlDew = (state.socialAquaria.pearlDew || 0) + bonusDew;
+      }
+      playAquariaSynthTone('fanfare');
+    } else {
+      // 산소 0% 블랙아웃 페널티: 가장 단가가 높은 최고가 전리품 딱 1개만 건지고 나머지는 바다에 유실!
+      if (lootSnapshot.length > 0) {
+        const sorted = [...lootSnapshot].sort((a, b) => b.unitValue - a.unitValue);
+        const bestOne = { ...sorted[0], qty: 1 };
+        keptItems = [bestOne];
+        addInventoryItem?.(bestOne.id, 1);
+        const totalCaught = lootSnapshot.reduce((s, x) => s + x.qty, 0);
+        lostCount = Math.max(0, totalCaught - 1);
+      }
+      playAquariaSynthTone('puffer_boom');
+    }
+
+    exitDeepSeaToAquarium(() => {
+      if (lootSnapshot.length > 0 || !isSafeSuccess) {
+        showExtractionResultModal(isSafeSuccess, keptItems, lostCount, bonusCoins, bonusDew, synMult);
+      }
+    });
+  }
+
+  function showExtractionResultModal(isSafe, keptItems, lostCount, bonusCoins, bonusDew, synMult) {
+    let modal = document.getElementById('pp-dsh-extract-result-modal');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'pp-dsh-extract-result-modal';
+      modal.className = 'aq-social-modal-backdrop';
+      document.body.appendChild(modal);
+    }
+    modal.classList.remove('hidden');
+    modal.innerHTML = `
+      <div class="aq-social-modal-card" style="max-width:560px;">
+        <div class="aq-modal-header" style="background:${isSafe ? 'linear-gradient(135deg,#0B525B,#14746F)' : 'linear-gradient(135deg,#641220,#A4133C)'}">
+          <div class="ttl">
+            ${render3DUIIcon(isSafe ? 'compass' : 'deepsea', 30)}
+            <div>
+              <h3>${isSafe ? '무사 생환 익스트랙션 대성공!!' : '산소 0% 블랙아웃! 구조 해달 긴급 인양'}</h3>
+              <small>${isSafe ? `획득 전리품 100% 보존 + 생환 보너스 (시너지 ×${synMult.toFixed(2)}배 적용!)` : `아찔한 욕심! 전리품 중 최고가 단 1개만 건지고 ${lostCount}개를 심해에 놓쳤습니다!`}</small>
+            </div>
+          </div>
+          <button type="button" id="pp-ext-res-close" class="aq-x-btn">확인</button>
+        </div>
+        <div class="aq-modal-body" style="text-align:center;">
+          ${keptItems.length > 0 ? `
+            <div class="aq-pull-results" style="justify-content:center;margin-bottom:12px;">
+              ${keptItems.map((it) => `
+                <div class="aq-pull-card is-new">
+                  ${render3DUIIcon(it.iconKey || 'fish', 34)}
+                  <strong>${it.isGolden ? '[황금변이] ' : ''}${it.name} ×${it.qty}</strong>
+                  <small>가치 ${(it.unitValue * it.qty).toLocaleString()} G</small>
+                </div>
+              `).join('')}
+            </div>
+          ` : `<p>이번 잠수에서 건진 전리품이 없습니다.</p>`}
+          ${isSafe && bonusCoins > 0 ? `
+            <div class="aq-tip-banner" style="justify-content:center;">
+              ${render3DUIIcon('coin', 24)}
+              <span>무사 생환 현금 보너스 <strong>+${bonusCoins.toLocaleString()} 코인</strong> · 진주 이슬 <strong>+${bonusDew}</strong> 즉시 지급! 이제 <strong>[90초 황금 야간 식당]</strong>에서 수배로 튀겨보세요!</span>
+            </div>
+          ` : ''}
+        </div>
+      </div>
+    `;
+    bakeAllGLBUIIcons(false);
+    modal.querySelector('#pp-ext-res-close')?.addEventListener('click', () => modal.classList.add('hidden'));
+  }
+
+  function exitDeepSeaToAquarium(afterReturnCb = null) {
     if (state.currentZone !== 'deep_sea_reef') return;
 
     const doReturn = () => {
@@ -611,6 +973,7 @@ export function createDeepSeaSwimmingHuntingController(ctx) {
       const stCtrl = getStaminaCtrl?.();
       stCtrl?.hideQuickSnackTray?.();
       document.getElementById('pp-hungry-speech-bubble')?.classList.add('hidden');
+      document.getElementById('pp-dsh-boss-bar')?.classList.add('hidden');
 
       verticalInput = 0;
       lockedFish = null;
@@ -638,7 +1001,6 @@ export function createDeepSeaSwimmingHuntingController(ctx) {
       rebuildWorld?.();
       refreshAvatarVisuals?.();
 
-      // 수영 기울기(pitch/roll) 및 오리발·몸통 피벗 회전 축 100% 직립 스탠딩 리셋 (육지 헤엄 버그 원천 차단!)
       const av = getWorldAvatarMesh?.();
       if (av) {
         av.position.copy(player.pos);
@@ -650,9 +1012,7 @@ export function createDeepSeaSwimmingHuntingController(ctx) {
             rig.bodyPivot.position.set(0, 0, 0);
             rig.bodyPivot.rotation.set(0, 0, 0);
           }
-          if (rig.swimFlippers) {
-            rig.swimFlippers.group.visible = false;
-          }
+          if (rig.swimFlippers) rig.swimFlippers.group.visible = false;
         }
       }
 
@@ -660,16 +1020,16 @@ export function createDeepSeaSwimmingHuntingController(ctx) {
       setFieldHUDVisible?.(true);
       updateHUD?.();
       saveState?.();
-      showToast('크리스탈 수족관 마을로 안전하게 돌아왔어요! (산소 100% 충전)');
+      afterReturnCb?.();
     };
 
     const ld = getLoadingDirector?.();
     if (ld) {
       ld.playZoneTransition({
         theme: 'aquarium_bus',
-        badge: '수족관 성소 귀환',
-        title: '잠수 에어록을 통과해 따스한 수족관 마을로 돌아가는 중...',
-        durationMs: 880,
+        badge: '수족관 성소 복귀',
+        title: '상승 탈출 기류를 타고 크리스탈 수족관 마을로 복귀하는 중...',
+        durationMs: 780,
         onMidpoint: doReturn
       });
     } else {
@@ -677,29 +1037,39 @@ export function createDeepSeaSwimmingHuntingController(ctx) {
     }
   }
 
-  // ==================== 작살총 & 황금 버블 어망 발사 (-7 기운 소모!) ====================
+  // ==================== 작살총(뇌전 체인·유도·+10강 배수) & 블랙홀 버블 어망 발사 ====================
   function fireDeepSeaWeapon() {
     if (state.currentZone !== 'deep_sea_reef' || !reefRootGroup) return;
 
+    const midasCostMult = hasRelic('relic_midas_golden_touch') ? 1.5 : 1.0;
+    const staminaCost = Math.round(6 * midasCostMult);
     const stamina = getStaminaCtrl?.();
-    if (stamina && !stamina.tryConsumeEnergy(7, '심해 사냥')) {
+    if (stamina && !stamina.tryConsumeEnergy(staminaCost, '심해 익스트랙션 사냥')) {
       return;
     }
 
     const isHarpoon = activeWeapon === 'harpoon';
-    const startPos = new T.Vector3(player.pos.x, player.pos.y + 0.75, player.pos.z);
+    const starLv = getWeaponStarLv(activeWeapon);
+    const giantHoming = hasWeaponPotential('pot_giant_homing_spear');
+    const sizeScale = (giantHoming ? 1.85 : 1.0) * (1 + starLv * 0.06);
 
-    // 조준된 물고기가 있으면 해당 물고기 방향으로 정확히 유도 발사, 없으면 정면 발사!
+    const startPos = new T.Vector3(player.pos.x, player.pos.y + 0.75, player.pos.z);
     const dir = new T.Vector3(Math.sin(player.facingYaw), 0, Math.cos(player.facingYaw));
+
+    // 보스나 락온된 어종이 있으면 정밀 3D 유도 발사!
     if (lockedFish && !lockedFish.captured && lockedFish.mesh) {
       dir.subVectors(lockedFish.mesh.position, startPos).normalize();
+      player.facingYaw = Math.atan2(dir.x, Math.cos(0) * dir.z);
+    } else if (activeBoss && !activeBoss.defeated && activeBoss.mesh.position.distanceTo(startPos) < 22.0) {
+      dir.subVectors(activeBoss.mesh.position, startPos).normalize();
       player.facingYaw = Math.atan2(dir.x, dir.z);
     }
 
-    triggerPlayerAction?.('harpoon_fire', 0.45);
+    triggerPlayerAction?.('harpoon_fire', 0.42);
 
     const projGroup = new T.Group();
     projGroup.position.copy(startPos);
+    projGroup.scale.setScalar(sizeScale);
 
     let ropeLine = null;
     if (isHarpoon) {
@@ -713,71 +1083,176 @@ export function createDeepSeaSwimmingHuntingController(ctx) {
       }
       projGroup.lookAt(startPos.clone().add(dir));
 
-      // 황금빛 연결 로프 라인!
+      const ropeCol = starLv >= 7 ? '#FF4D6D' : (hasRelic('relic_chain_lightning_harpoon') ? '#00F5D4' : '#FFD166');
       const ropeGeo = new T.BufferGeometry().setFromPoints([startPos.clone(), startPos.clone()]);
-      const ropeMat = new T.LineBasicMaterial({ color: '#FFD166', transparent: true, opacity: 0.88 });
+      const ropeMat = new T.LineBasicMaterial({ color: ropeCol, transparent: true, opacity: 0.9 });
       ropeLine = new T.Line(ropeGeo, ropeMat);
       reefRootGroup.add(ropeLine);
     } else {
-      // 황금 버블 어망 구체 발사체
+      const isBlackhole = hasRelic('relic_blackhole_golden_net');
       const bubbleMat = new T.MeshPhysicalMaterial({
-        color: new T.Color('#72EFDD'),
-        emissive: new T.Color('#FFD166'),
-        emissiveIntensity: 0.35,
+        color: new T.Color(isBlackhole ? '#C77DFF' : '#72EFDD'),
+        emissive: new T.Color(isBlackhole ? '#FFD166' : '#48CAE4'),
+        emissiveIntensity: 0.48,
         roughness: 0.08,
         transparent: true,
-        opacity: 0.58,
-        wireframe: false
+        opacity: 0.62
       });
       const netWire = new T.Mesh(
-        new T.IcosahedronGeometry(0.72, 1),
-        new T.MeshBasicMaterial({ color: '#FFD166', wireframe: true, transparent: true, opacity: 0.85 })
+        new T.IcosahedronGeometry(0.76, 1),
+        new T.MeshBasicMaterial({ color: '#FFD166', wireframe: true, transparent: true, opacity: 0.88 })
       );
-      const bubbleCore = new T.Mesh(new T.SphereGeometry(0.68, 18, 14), bubbleMat);
+      const bubbleCore = new T.Mesh(new T.SphereGeometry(0.70, 18, 14), bubbleMat);
       projGroup.add(bubbleCore, netWire);
     }
 
     reefRootGroup.add(projGroup);
+    playAquariaSynthTone('bubble_pop', isHarpoon ? 720 : 540);
     spawnBurst?.(startPos, isHarpoon ? '#00F5D4' : '#FFD166', 10);
 
     activeProjectiles.push({
       kind: activeWeapon,
       mesh: projGroup,
       ropeLine,
-      vel: dir.multiplyScalar(isHarpoon ? 24.0 : 16.5),
-      hitRadius: isHarpoon ? 1.55 : 2.45,
-      maxLife: isHarpoon ? 1.15 : 1.35,
+      vel: dir.multiplyScalar((isHarpoon ? 26.5 : 17.5) * (1 + starLv * 0.04)),
+      hitRadius: (isHarpoon ? 1.75 : 2.75) * (giantHoming ? 1.55 : 1.0) * (1 + starLv * 0.05),
+      maxLife: (!isHarpoon && hasRelic('relic_blackhole_golden_net')) ? 2.15 : (isHarpoon ? 1.2 : 1.4),
+      isBlackhole: !isHarpoon && hasRelic('relic_blackhole_golden_net'),
+      isHoming: giantHoming,
+      damage: Math.round((24 + starLv * 11) * (hasRelic('relic_giant_slayer_tip') ? 2.4 : 1.0) * (hasWeaponPotential('pot_boss_executioner') ? 1.75 : 1.0)),
       age: 0
     });
   }
 
-  function captureReefFish(fishObj) {
+  function spawnChainLightningArc(fromPos, toPos) {
+    if (!reefRootGroup) return;
+    const mid = fromPos.clone().lerp(toPos, 0.5);
+    mid.x += (Math.random() - 0.5) * 1.1;
+    mid.y += (Math.random() - 0.5) * 1.1;
+    const pts = [fromPos.clone(), mid, toPos.clone()];
+    const geo = new T.BufferGeometry().setFromPoints(pts);
+    const mat = new T.LineBasicMaterial({ color: '#00F5D4' });
+    const line = new T.Line(geo, mat);
+    reefRootGroup.add(line);
+    transientLightningLines.push({ line, remain: 0.35 });
+  }
+
+  function recordDiveLootCapture(fishObj, allowChain = true) {
     if (!fishObj || fishObj.captured) return;
     fishObj.captured = true;
-    fishObj.respawnSec = 45.0; // STEP 1 & 3: 1마리 포획 즉시 숨김 & 쿨타임 후 리스폰!
+    fishObj.respawnSec = 38.0;
     const catchPos = fishObj.mesh.position.clone();
     fishObj.mesh.visible = false;
 
-    spawnBurst?.(catchPos, '#FFD166', 22);
-    spawnBurst?.(catchPos, '#00F5D4', 18);
-    spawnShockwaveRing?.(catchPos, '#72EFDD', 0.3, 2.8, 0.7, 0.09);
-
     const sp = fishObj.spec;
-    addInventoryItem?.(sp.id, 1);
-    state.gatherStats = state.gatherStats || {};
-    state.gatherStats.fish = (state.gatherStats.fish || 0) + 1;
-    state.lukaEnergy = (state.lukaEnergy || 0) + (sp.luka || 3);
-    grantNatureExp?.(sp.exp || 28, '');
-    onFishHuntedCallback?.(sp, catchPos);
+    // 황금 돌연변이(8배!) & 복어 도박사 주사위(×4배 복제!) 판정
+    const goldChance = (hasRelic('relic_midas_golden_touch') ? 0.45 : 0.08) + (hasWeaponPotential('pot_golden_mutation') ? 0.25 : 0);
+    const isGolden = Math.random() < goldChance;
+    const quadProc = hasRelic('relic_puffer_gambler_dice') && Math.random() < 0.30;
+    const potTriple = hasWeaponPotential('pot_triple_harvest') && Math.random() < 0.35;
+    const qty = (quadProc ? 4 : 1) + (potTriple ? 3 : 0);
+    const unitValue = Math.round((sp.baseValue || 220) * (isGolden ? 8 : 1));
 
-    showToast(`명중! 심해에서 싱싱한 「${sp.name}」 1마리를 포획했어요!`);
-    updateHUD?.();
-    saveState?.();
+    diveLootBag.push({
+      id: sp.id,
+      name: sp.name,
+      qty,
+      unitValue,
+      isGolden,
+      iconKey: sp.iconKey || 'fish'
+    });
+    updateDiveLootHUD();
+
+    // 무한 산소 방울막 유물: 포획 시마다 산소 +6% 흡혈 회복!
+    if (hasRelic('relic_infinite_oxygen_veil')) {
+      state.oxygenPct = Math.min(100, (state.oxygenPct || 0) + 6);
+    }
+
+    spawnBurst?.(catchPos, isGolden ? '#FFE66D' : '#00F5D4', isGolden ? 32 : 20);
+    spawnShockwaveRing?.(catchPos, isGolden ? '#FFB703' : '#72EFDD', 0.3, 2.8, 0.65, 0.08);
+    playAquariaSynthTone(isGolden || quadProc ? 'fanfare' : 'marimba', isGolden ? 880 : 659.25, 987.77, 0.3);
+
+    state.gatherStats = state.gatherStats || {};
+    state.gatherStats.fish = (state.gatherStats.fish || 0) + qty;
+    grantNatureExp?.(30, '');
+    window.__aquariaHyper?.notifyPlayerActionTick?.('catch', catchPos);
+
+    const tags = [];
+    if (isGolden) tags.push('★황금 돌연변이 8배!!');
+    if (quadProc) tags.push('주사위 ×4배 복제!!');
+    showToast(`${tags.join(' ')} [${sp.name}] ×${qty} 전리품 가방 확보! (예상 +${(unitValue * qty).toLocaleString()}G — 탈출 시 확정!)`);
+
+    // STEP 3 유물 1번: ⚡ 뇌전 체인 작살 — 반경 4.8m 내 다른 물고기 최대 3마리 연쇄 번개 포획!
+    if (allowChain && activeWeapon === 'harpoon' && hasRelic('relic_chain_lightning_harpoon')) {
+      let chained = 0;
+      for (const other of reefFishList) {
+        if (chained >= 3) break;
+        if (other.captured || !other.mesh.visible) continue;
+        if (other.mesh.position.distanceTo(catchPos) <= 4.8) {
+          spawnChainLightningArc(catchPos, other.mesh.position);
+          recordDiveLootCapture(other, false);
+          chained++;
+        }
+      }
+      if (chained > 0) {
+        showToast(`⚡ 뇌전 체인 작살 발동! 주변 ${chained}마리 연쇄 감전 포획!!`);
+      }
+    }
   }
 
-  // ==================== 매 프레임 틱 ====================
+  function damageAbyssBoss(dmg, hitPos) {
+    if (!activeBoss || activeBoss.defeated) return;
+    activeBoss.hp = Math.max(0, activeBoss.hp - dmg);
+    if (hasRelic('relic_giant_slayer_tip')) {
+      activeBoss.stunTimer = 0.9;
+      activeBoss.chargingTimer = 0;
+    }
+    spawnBurst?.(hitPos, '#FFE66D', 24);
+    playAquariaSynthTone('tambourine');
+
+    if (activeBoss.hp <= 0) {
+      activeBoss.defeated = true;
+      activeBoss.mesh.visible = false;
+      document.getElementById('pp-dsh-boss-bar')?.classList.add('hidden');
+
+      const bSpec = activeBoss.spec;
+      const synMult = getTotalSynergyMult();
+      const totalBounty = Math.round(bSpec.bountyCoins * synMult);
+      state.coins = (state.coins || 0) + totalBounty;
+
+      if (!state.hyperAddiction) state.hyperAddiction = {};
+      if (!Array.isArray(state.hyperAddiction.defeatedBossIds)) state.hyperAddiction.defeatedBossIds = [];
+      if (!state.hyperAddiction.defeatedBossIds.includes(bSpec.id)) {
+        state.hyperAddiction.defeatedBossIds.push(bSpec.id);
+      }
+      // 아쿠아 생태 수족관 중앙 보스 메인 수조 영구 자동 기증/전시!
+      if (state.socialAquaria && Array.isArray(state.socialAquaria.donatedExhibits)) {
+        if (!state.socialAquaria.donatedExhibits.includes(bSpec.id)) {
+          state.socialAquaria.donatedExhibits.push(bSpec.id);
+        }
+        state.socialAquaria.pearlDew = (state.socialAquaria.pearlDew || 0) + bSpec.bountyDew;
+      }
+
+      diveLootBag.push({
+        id: bSpec.id,
+        name: bSpec.name,
+        qty: 1,
+        unitValue: bSpec.bountyCoins,
+        isGolden: true,
+        iconKey: bSpec.iconKey
+      });
+      updateDiveLootHUD();
+      playAquariaSynthTone('fanfare');
+      spawnShockwaveRing?.(hitPos, '#FFE66D', 0.6, 12.0, 1.4, 0.2);
+      updateHUD?.();
+      saveState?.();
+
+      showToast(`👑 현상수배 보스 [${bSpec.name}] 토벌 대성공!! 현상금 +${totalBounty.toLocaleString()} G & 수족관 보스 수조(×3.5배) 영구 전시 개방!!`);
+    }
+  }
+
+  // ==================== 매 프레임 심해 익스트랙션 틱 ====================
   function tickDeepSeaAndSubDome(dt, tSec, subDomeRig = null, neAirlockMesh = null) {
-    // 1) 메인 월드: 서쪽 서브 어항 온실 연결 유리문 자동 슬라이딩 개폐 & 동북쪽 잠수 에어록 게이트 감지
     if (state.currentZone === 'planet') {
       if (subDomeRig?.userData?.leftLeaf && subDomeRig?.userData?.rightLeaf) {
         const dDoor = Math.hypot(player.pos.x - SUBDOME_DOOR_POS.x, player.pos.z - SUBDOME_DOOR_POS.z);
@@ -786,11 +1261,7 @@ export function createDeepSeaSwimmingHuntingController(ctx) {
         subDomeRig.userData.doorOpenRatio = cur;
         subDomeRig.userData.leftLeaf.position.x = -0.70 - cur * 1.85;
         subDomeRig.userData.rightLeaf.position.x = 0.70 + cur * 1.85;
-        if (subDomeRig.userData.doorHingePivot) {
-          subDomeRig.userData.doorHingePivot.rotation.y = -cur * Math.PI * 0.56;
-        }
       }
-
       if (neAirlockMesh?.userData?.portalRing) {
         neAirlockMesh.userData.portalRing.scale.setScalar(0.95 + Math.sin(tSec * 3.5) * 0.08);
       }
@@ -799,10 +1270,26 @@ export function createDeepSeaSwimmingHuntingController(ctx) {
 
     if (state.currentZone !== 'deep_sea_reef') return false;
 
-    // 2) 독립 3D 심해 산호초 사냥터: 수심 이동 & 해저 반경 제한
+    // 1) 수심 이동 (-32.5 ~ +2.6 => 수심 6m ~ 150m) & 부스터 대시 추진
+    const fastFins = hasRelic('relic_supersonic_jet_fins');
+    const vSpeed = fastFins ? 9.2 : 6.4;
     if (verticalInput !== 0) {
-      swimTargetY = THREE.MathUtils.clamp(swimTargetY + verticalInput * 3.6 * dt, 1.15, 7.8);
+      swimTargetY = THREE.MathUtils.clamp(swimTargetY + verticalInput * vSpeed * dt, -32.8, 2.6);
     }
+
+    if (dashCooldown > 0) dashCooldown = Math.max(0, dashCooldown - dt);
+    if (invulnTimer > 0) invulnTimer = Math.max(0, invulnTimer - dt);
+    if (dashBurstTimer > 0) {
+      dashBurstTimer = Math.max(0, dashBurstTimer - dt);
+      player.pos.x += dashDirVec.x * (fastFins ? 21.0 : 15.5) * dt;
+      player.pos.z += dashDirVec.z * (fastFins ? 21.0 : 15.5) * dt;
+    }
+
+    const dashCdEl = document.getElementById('pp-dsh-dash-cd');
+    if (dashCdEl) {
+      dashCdEl.textContent = dashCooldown > 0 ? `${dashCooldown.toFixed(1)}초` : 'READY (Shift)';
+    }
+
     const clampedR = Math.hypot(player.pos.x, player.pos.z);
     if (clampedR > 42.0) {
       player.pos.x = (player.pos.x / clampedR) * 42.0;
@@ -810,19 +1297,166 @@ export function createDeepSeaSwimmingHuntingController(ctx) {
     }
     player.pos.y = THREE.MathUtils.lerp(player.pos.y, swimTargetY + Math.sin(tSec * 2.5) * 0.14, Math.min(1, dt * 9.0));
 
-    const depthLbl = document.getElementById('pp-dsh-depth-lbl');
-    if (depthLbl) {
-      const depthMeters = Math.round(18 - player.pos.y * 1.4);
-      depthLbl.textContent = `수심 ${depthMeters}m`;
+    // 2) 현재 수심(m)에 따른 1~3층 조명/안개 전환 & 산소 소모 계산!
+    const depthM = yToDepthMeters(player.pos.y);
+    const tierSpec = getDepthTierSpecByMeters(depthM);
+    if (scene.fog) {
+      scene.fog.color.lerp(new T.Color(tierSpec.fogHex), Math.min(1, dt * 4.0));
     }
 
-    // 남쪽 복귀 에어록 게이트(0, 20.5)에 다가가면 자동 복귀 가능
-    if (Math.hypot(player.pos.x, player.pos.z - 20.5) < 2.2) {
-      exitDeepSeaToAquarium();
+    const tierNameEl = document.getElementById('pp-dsh-tier-name');
+    const depthLbl = document.getElementById('pp-dsh-depth-lbl');
+    if (tierNameEl) tierNameEl.textContent = tierSpec.name;
+    if (depthLbl) depthLbl.textContent = `현재 수심: ${depthM}m · 위험도 ${tierSpec.dangerStars}`;
+
+    // 산소 소모 (무한 산소 방울막 -40%, 산호 재련 -25% 적용)
+    let drainMult = 1.0;
+    if (hasRelic('relic_infinite_oxygen_veil')) drainMult *= 0.60;
+    if (hasWeaponPotential('pot_oxygen_saver')) drainMult *= 0.75;
+    state.oxygenPct = Math.max(0, (state.oxygenPct ?? 100) - tierSpec.drainPerSec * drainMult * dt);
+
+    const o2Int = Math.round(state.oxygenPct);
+    const o2Fill = document.getElementById('pp-dsh-o2-fill');
+    const o2Txt = document.getElementById('pp-dsh-o2-txt');
+    const o2Meter = document.getElementById('pp-dsh-o2-meter');
+    if (o2Fill) o2Fill.style.width = `${o2Int}%`;
+    if (o2Txt) o2Txt.textContent = `${o2Int}%`;
+    if (o2Meter) o2Meter.classList.toggle('low-danger', o2Int <= 20);
+
+    // 산소 20% 이하 심장 박동 사운드 & 경고!
+    if (o2Int <= 20 && o2Int > 0) {
+      heartbeatCooldown -= dt;
+      if (heartbeatCooldown <= 0) {
+        heartbeatCooldown = 1.15;
+        playHeartbeatSound();
+      }
+    }
+
+    // 산소 0% 블랙아웃 발생!! (최고가 1개만 남기고 긴급 인양!)
+    if (state.oxygenPct <= 0) {
+      completeDiveExtraction(false);
       return true;
     }
 
-    // 3) 16마리 입체 물고기 유영 & 가장 가까운 타겟 자동 락온(Reticle)
+    // 3) 상승 탈출 기류 포털 골인 감지 -> 무사 생환 익스트랙션!
+    nearestUpdraft = null;
+    for (const up of updraftPortals) {
+      up.ring.rotation.z = tSec * 3.2;
+      const dUp = Math.hypot(player.pos.x - up.x, player.pos.z - up.z);
+      const dyUp = Math.abs(player.pos.y - up.y);
+      if (dUp < 3.6 && dyUp < 4.4) {
+        nearestUpdraft = up;
+        if (dUp < 2.15 && dyUp < 3.0) {
+          completeDiveExtraction(true);
+          return true;
+        }
+      }
+    }
+    const extLbl = document.getElementById('pp-dsh-extract-lbl');
+    if (extLbl) {
+      extLbl.textContent = nearestUpdraft
+        ? `[${nearestUpdraft.label}] 즉시 탈출!`
+        : (depthM <= 35 ? '수면 해치 즉시 탈출 (100% 생환)' : '포털 진입 또는 35m 상승 후 탈출');
+    }
+
+    // 4) 위험 생물(전기 해파리 / 기뢰 복어 / 그림자 상어) 순찰 & 플레이어 근접 돌진!
+    for (const hz of hazardList) {
+      if (hz.stunTimer > 0) {
+        hz.stunTimer -= dt;
+        continue;
+      }
+      const dToPlayer = hz.mesh.position.distanceTo(player.pos);
+      if (dToPlayer < 9.5 && Math.abs(player.pos.y - hz.baseY) < 4.8) {
+        const chaseDir = new T.Vector3().subVectors(player.pos, hz.mesh.position).normalize();
+        hz.mesh.position.addScaledVector(chaseDir, hz.speed * 0.88 * dt);
+        hz.mesh.rotation.y = Math.atan2(chaseDir.x, chaseDir.z);
+      } else {
+        hz.orbitAng += dt * 0.48;
+        hz.mesh.position.set(
+          Math.cos(hz.orbitAng) * hz.orbitRad,
+          hz.baseY + Math.sin(tSec * 2.2 + hz.orbitAng) * 0.6,
+          Math.sin(hz.orbitAng) * hz.orbitRad
+        );
+      }
+
+      if (hz.mesh.position.distanceTo(player.pos) < 1.85 && invulnTimer <= 0) {
+        invulnTimer = fastFins ? 1.8 : 1.25;
+        if (shieldChargesRemain > 0) {
+          shieldChargesRemain--;
+          spawnShockwaveRing?.(player.pos.clone(), '#90F1EF', 0.3, 3.0, 0.6, 0.1);
+          showToast(`방탄 거품갑옷 발동! [${hz.spec.name}] 타격 무효화! (남은 방어막 ${shieldChargesRemain}회)`);
+        } else {
+          state.oxygenPct = Math.max(0, state.oxygenPct - hz.spec.oxygenDamage);
+          playAquariaSynthTone('puffer_boom');
+          flashRedDamageScreen(`위험!! [${hz.spec.name}] 감전/충돌! 산소 -${hz.spec.oxygenDamage}%!!`);
+        }
+      }
+    }
+
+    // 5) 3층 거대 현상수배 보스 패턴(평소 유영 -> 주기적 고속 돌진 경고!)
+    const bossBar = document.getElementById('pp-dsh-boss-bar');
+    if (activeBoss && !activeBoss.defeated) {
+      activeBoss.halo.rotation.z = tSec * 2.0;
+      const dBoss = activeBoss.mesh.position.distanceTo(player.pos);
+      const showBossUI = depthM >= 68 || dBoss < 24.0;
+      bossBar?.classList.toggle('hidden', !showBossUI);
+
+      if (showBossUI) {
+        const bn = document.getElementById('pp-dsh-boss-name');
+        const bhp = document.getElementById('pp-dsh-boss-hp-txt');
+        const bf = document.getElementById('pp-dsh-boss-fill');
+        const bw = document.getElementById('pp-dsh-boss-warn');
+        if (bn) bn.textContent = activeBoss.spec.name;
+        if (bhp) bhp.textContent = `HP ${activeBoss.hp} / ${activeBoss.maxHp}`;
+        if (bf) bf.style.width = `${(activeBoss.hp / activeBoss.maxHp) * 100}%`;
+        if (bw) {
+          bw.textContent = activeBoss.chargingTimer > 0
+            ? '보스 초고속 돌진 중!! [수중 부스터 회피(Shift)]로 피하세요!!'
+            : '약점 포착! 로프 작살을 연사해 현상수배 보스를 포획하세요!';
+        }
+      }
+
+      if (activeBoss.stunTimer > 0) {
+        activeBoss.stunTimer -= dt;
+      } else if (activeBoss.chargingTimer > 0) {
+        activeBoss.chargingTimer -= dt;
+        activeBoss.mesh.position.addScaledVector(activeBoss.chargeVel, dt);
+      } else {
+        activeBoss.orbitAng += dt * 0.42;
+        const tx = Math.cos(activeBoss.orbitAng) * 11.5;
+        const tz = Math.sin(activeBoss.orbitAng) * 11.5 - 4.0;
+        activeBoss.mesh.position.x = THREE.MathUtils.lerp(activeBoss.mesh.position.x, tx, dt * 1.8);
+        activeBoss.mesh.position.z = THREE.MathUtils.lerp(activeBoss.mesh.position.z, tz, dt * 1.8);
+        activeBoss.mesh.position.y = -26.5 + Math.sin(tSec * 1.6) * 1.8;
+        activeBoss.mesh.rotation.y = -activeBoss.orbitAng;
+
+        if (dBoss < 22.0) {
+          activeBoss.chargeCooldown -= dt;
+          if (activeBoss.chargeCooldown <= 0) {
+            activeBoss.chargeCooldown = activeBoss.spec.chargeInterval;
+            activeBoss.chargingTimer = 1.15;
+            activeBoss.chargeVel.subVectors(player.pos, activeBoss.mesh.position).normalize().multiplyScalar(14.5);
+            activeBoss.mesh.rotation.y = Math.atan2(activeBoss.chargeVel.x, activeBoss.chargeVel.z);
+          }
+        }
+      }
+
+      if (dBoss < 3.4 && invulnTimer <= 0) {
+        invulnTimer = 1.45;
+        if (shieldChargesRemain > 0) {
+          shieldChargesRemain--;
+          showToast(`거품갑옷이 보스의 돌진을 막아냈습니다! (남은 방어막 ${shieldChargesRemain}회)`);
+        } else {
+          state.oxygenPct = Math.max(0, state.oxygenPct - activeBoss.spec.oxygenHit);
+          playAquariaSynthTone('puffer_boom');
+          flashRedDamageScreen(`보스 강타!! [${activeBoss.spec.name}] 충돌! 산소 -${activeBoss.spec.oxygenHit}%!!`);
+        }
+      }
+    } else {
+      bossBar?.classList.add('hidden');
+    }
+
+    // 6) 어종 & 보물상자 유영 + 자동 조준 타겟 락온
     let bestFish = null;
     let bestScore = 1e9;
 
@@ -839,8 +1473,7 @@ export function createDeepSeaSwimmingHuntingController(ctx) {
       const ang = tSec * f.speed * 0.35 + f.phase;
       const nx = f.centerX + Math.cos(ang) * f.radiusX;
       const nz = f.centerZ + Math.sin(ang) * f.radiusZ;
-      const ny = f.baseY + Math.sin(tSec * 1.9 + f.phase) * 0.55;
-
+      const ny = f.baseY + Math.sin(tSec * 1.9 + f.phase) * 0.48;
       const dx = nx - f.mesh.position.x;
       const dz = nz - f.mesh.position.z;
       f.mesh.position.set(nx, ny, nz);
@@ -849,7 +1482,7 @@ export function createDeepSeaSwimmingHuntingController(ctx) {
       }
 
       const dist3d = f.mesh.position.distanceTo(player.pos);
-      if (dist3d < 15.5) {
+      if (dist3d < 17.5) {
         const toFish = new T.Vector3().subVectors(f.mesh.position, player.pos).normalize();
         const fwd = new T.Vector3(Math.sin(player.facingYaw), 0, Math.cos(player.facingYaw));
         const align = fwd.dot(toFish);
@@ -863,15 +1496,21 @@ export function createDeepSeaSwimmingHuntingController(ctx) {
 
     lockedFish = bestFish;
     if (reticleEl && camera) {
-      if (lockedFish && lockedFish.mesh) {
+      const targetMesh = (activeBoss && !activeBoss.defeated && activeBoss.mesh.position.distanceTo(player.pos) < 18.0 && (!lockedFish || activeBoss.mesh.position.distanceTo(player.pos) < lockedFish.mesh.position.distanceTo(player.pos)))
+        ? activeBoss.mesh
+        : lockedFish?.mesh;
+      const targetName = targetMesh === activeBoss?.mesh
+        ? `[BOSS] ${activeBoss.spec.name}`
+        : (lockedFish ? `${lockedFish.spec.name} (${lockedFish.spec.baseValue.toLocaleString()}G)` : '');
+
+      if (targetMesh) {
         const vp = getLogicalViewport ? getLogicalViewport() : { width: window.innerWidth, height: window.innerHeight };
-        const wp = lockedFish.mesh.position.clone().project(camera);
+        const wp = targetMesh.position.clone().project(camera);
         if (wp.z < 1) {
           reticleEl.style.left = `${(wp.x * 0.5 + 0.5) * vp.width}px`;
           reticleEl.style.top = `${(-wp.y * 0.5 + 0.5) * vp.height}px`;
           const lbl = document.getElementById('pp-dsr-label');
-          const d = lockedFish.mesh.position.distanceTo(player.pos).toFixed(1);
-          if (lbl) lbl.textContent = `${lockedFish.spec.name} (${d}m)`;
+          if (lbl) lbl.textContent = targetName;
           reticleEl.classList.remove('hidden');
         } else {
           reticleEl.classList.add('hidden');
@@ -881,34 +1520,73 @@ export function createDeepSeaSwimmingHuntingController(ctx) {
       }
     }
 
-    // 4) 발사된 버블 어망 & 로프 작살 궤적 및 명중 판정
+    // 7) 발사체 궤적 · 유도 · 블랙홀 어망 중력 흡수 · 명중 판정
     for (let i = activeProjectiles.length - 1; i >= 0; i--) {
       const pr = activeProjectiles[i];
       pr.age += dt;
-      pr.mesh.position.addScaledVector(pr.vel, dt);
 
-      if (pr.kind === 'bubble_net') {
-        const grow = 1.0 + pr.age * 0.85;
-        pr.mesh.scale.setScalar(grow);
-        pr.mesh.rotation.y += dt * 4.5;
-      } else if (pr.ropeLine) {
+      if (pr.isHoming && lockedFish && !lockedFish.captured) {
+        const desired = new T.Vector3().subVectors(lockedFish.mesh.position, pr.mesh.position).normalize().multiplyScalar(pr.vel.length());
+        pr.vel.lerp(desired, Math.min(1, dt * 7.5));
+      }
+
+      if (pr.isBlackhole && pr.age > 0.35) {
+        // 블랙홀 황금 어망: 제자리에서 회전하며 반경 8.5m 내 물고기 & 보물상자를 중심부로 강력 흡입!
+        pr.vel.multiplyScalar(Math.max(0, 1 - dt * 5.0));
+        pr.mesh.rotation.y += dt * 10.5;
+        pr.mesh.scale.setScalar(1.5 + Math.sin(tSec * 14) * 0.2);
+        for (const f of reefFishList) {
+          if (f.captured || !f.mesh.visible) continue;
+          const d = f.mesh.position.distanceTo(pr.mesh.position);
+          if (d < 8.8) {
+            f.mesh.position.lerp(pr.mesh.position, Math.min(1, dt * 5.5));
+            f.centerX = THREE.MathUtils.lerp(f.centerX, pr.mesh.position.x, dt * 3.5);
+            f.centerZ = THREE.MathUtils.lerp(f.centerZ, pr.mesh.position.z, dt * 3.5);
+            f.baseY = THREE.MathUtils.lerp(f.baseY, pr.mesh.position.y, dt * 3.5);
+          }
+        }
+      } else {
+        pr.mesh.position.addScaledVector(pr.vel, dt);
+      }
+
+      if (pr.ropeLine) {
         const handOrigin = new T.Vector3(player.pos.x, player.pos.y + 0.72, player.pos.z);
         pr.ropeLine.geometry.setFromPoints([handOrigin, pr.mesh.position.clone()]);
       }
 
       let hit = false;
-      for (const f of reefFishList) {
-        if (f.captured || !f.mesh.visible) continue;
-        if (f.mesh.position.distanceTo(pr.mesh.position) <= pr.hitRadius) {
-          captureReefFish(f);
-          hit = true;
-          if (pr.kind === 'harpoon') break; // 작살은 1마리 정밀 포획, 버블 어망은 범위 내 포획!
+      // 보스 피격 판정
+      if (activeBoss && !activeBoss.defeated && activeBoss.mesh.position.distanceTo(pr.mesh.position) <= pr.hitRadius + 2.8) {
+        damageAbyssBoss(pr.damage, pr.mesh.position.clone());
+        hit = true;
+      }
+
+      if (!hit || pr.kind === 'bubble_net') {
+        for (const f of reefFishList) {
+          if (f.captured || !f.mesh.visible) continue;
+          if (f.mesh.position.distanceTo(pr.mesh.position) <= pr.hitRadius) {
+            recordDiveLootCapture(f, true);
+            hit = true;
+            if (pr.kind === 'harpoon') break;
+          }
         }
       }
 
-      if (hit || pr.age >= pr.maxLife) {
+      if ((hit && !pr.isBlackhole) || pr.age >= pr.maxLife) {
         disposeProjectile(pr);
         activeProjectiles.splice(i, 1);
+      }
+    }
+
+    // 번개 잔상 페이드아웃
+    for (let i = transientLightningLines.length - 1; i >= 0; i--) {
+      transientLightningLines[i].remain -= dt;
+      if (transientLightningLines[i].remain <= 0) {
+        const ln = transientLightningLines[i].line;
+        if (ln.parent) ln.parent.remove(ln);
+        ln.geometry?.dispose?.();
+        ln.material?.dispose?.();
+        transientLightningLines.splice(i, 1);
       }
     }
 
@@ -920,7 +1598,9 @@ export function createDeepSeaSwimmingHuntingController(ctx) {
     buildDeepSeaReefZoneWorld,
     enterDeepSeaHuntingZone,
     exitDeepSeaToAquarium,
+    completeDiveExtraction,
     fireDeepSeaWeapon,
+    triggerUnderwaterBoosterDash,
     tickDeepSeaAndSubDome,
     isSwimmingInDeepSea: () => state.currentZone === 'deep_sea_reef'
   };

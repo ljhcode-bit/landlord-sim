@@ -701,7 +701,8 @@ export function createSystemsController(ctx) {
     'golden_rice', 'honey_carrot', 'star_berry', 'honey_pumpkin',
     'fruit_golden_mango', 'fruit_ruby_apple', 'fruit_coral_peach',
     'sea_kelp_stew', 'food_seaweed_onigiri', 'food_fruit_cream_tart', 'food_golden_seafood_porridge',
-    'fish_cloud_carp', 'fish_star_koi', 'fish_udon_puffer', 'fish_coral_clown', 'fish_abyss_lantern', 'fish_golden_tang', 'fish_crystal_jelly',
+    'fish_cloud_carp', 'fish_star_koi', 'fish_udon_puffer', 'fish_coral_clown', 'fish_blue_tang', 'fish_ruby_seahorse', 'fish_abyss_lantern', 'fish_golden_tang', 'fish_crystal_jelly',
+    'fish_abyssal_coelacanth', 'fish_neon_oarfish', 'chest_ancient_gold',
     'herb_berry', 'acorn', 'clover'
   ];
 
@@ -710,12 +711,15 @@ export function createSystemsController(ctx) {
     let soldCount = 0;
     let totalGold = 0;
     const summary = [];
+    const multObj = (typeof window !== 'undefined' && window.__aquariaHyper?.computeTotalMultiplier?.()) || { totalMult: 1.0, cropMult: 1.0 };
 
     for (const id of SHIPPABLE_IDS) {
       const qty = state.inventory[id] || 0;
       if (qty > 0) {
         const meta = getMatMeta(id);
-        const earn = meta.sellPrice * qty;
+        const isCropOrFruit = /rice|carrot|berry|pumpkin|fruit_|food_/i.test(id);
+        const effMult = multObj.totalMult * (isCropOrFruit && multObj.cropMult > 1 ? 1.15 : 1.0);
+        const earn = Math.round(meta.sellPrice * qty * effMult);
         state.inventory[id] = 0;
         soldCount += qty;
         totalGold += earn;
@@ -730,7 +734,8 @@ export function createSystemsController(ctx) {
 
     state.coins += totalGold;
     state.gatherStats.shipped = (state.gatherStats.shipped || 0) + soldCount;
-    grantNatureExp(34, `조개 배송함 발송! ${summary.slice(0, 2).join(', ')} (+${totalGold.toLocaleString()} G)`);
+    const multTag = multObj.totalMult > 1.01 ? ` [시너지 ×${multObj.totalMult}배!]` : '';
+    grantNatureExp(34, `조개 배송함 발송!${multTag} ${summary.slice(0, 2).join(', ')} (+${totalGold.toLocaleString()} G)`);
     checkAndTriggerQuestUnlocks();
     updateHUD();
     saveState();

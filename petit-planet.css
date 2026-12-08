@@ -9637,3 +9637,610 @@ body:has(#aq-puffer-minigame-hud:not(.hidden)) .aq-social-hud-dock {
   .aq-puffer-hand { grid-template-columns: repeat(4, minmax(88px, 120px)); gap: 6px; }
   .aq-social-modal-card { max-height: 92dvh; }
 }
+
+
+/* ==========================================================================
+   AQUARIA v51 — 『극한 중독 5대 하드코어 도파민 루프 (Hyper-Addiction Core Engine)』 UI
+   1) 상단 상시 Next Big Unlock Teaser  2) 심해 3층 산소 베팅·전리품 가방·거대 보스 체력바
+   3) 90초 황금 야간 식당 러시 HUD      4) 3택 1 해신의 축복 홀로그램 타로 카드
+   5) 발라트로식 곱연산 시너지 수식 보드  6) +10강 진주 스타 세공 타이밍 캐치 & 황금 번개
+   ========================================================================== */
+
+body:has(#pp-title-overlay:not(.hidden)) .ha-next-unlock-teaser,
+body:has(#pp-title-overlay:not(.hidden)) .ha-core-action-dock,
+body:has(#pp-intro-overlay:not(.hidden)) .ha-next-unlock-teaser,
+body:has(#pp-intro-overlay:not(.hidden)) .ha-core-action-dock,
+body:has(#pp-dressup-studio:not(.hidden)) .ha-next-unlock-teaser,
+body:has(#pp-dressup-studio:not(.hidden)) .ha-core-action-dock,
+body:has(#pp-map-decorator-overlay:not(.hidden)) .ha-core-action-dock,
+body:has(#pp-deepsea-hunt-hud:not(.hidden)) .ha-next-unlock-teaser,
+body:has(#pp-deepsea-hunt-hud:not(.hidden)) .ha-core-action-dock,
+body:has(#ha-night-rush-hud:not(.hidden)) .ha-next-unlock-teaser,
+body:has(#ha-night-rush-hud:not(.hidden)) .ha-core-action-dock,
+body:has(#aq-organ-minigame-hud:not(.hidden)) .ha-next-unlock-teaser,
+body:has(#aq-organ-minigame-hud:not(.hidden)) .ha-core-action-dock,
+body:has(#aq-puffer-minigame-hud:not(.hidden)) .ha-next-unlock-teaser,
+body:has(#aq-puffer-minigame-hud:not(.hidden)) .ha-core-action-dock {
+  display: none !important;
+}
+
+/* STEP 6: 화면 상단 중앙 상시 『다음 해금 마일스톤 프로그레스 바』 */
+.ha-next-unlock-teaser {
+  position: fixed;
+  top: max(8px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 68;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: min(50vw, 430px);
+  padding: 6px 14px;
+  border-radius: 18px;
+  border: 2px solid rgba(128, 255, 219, 0.85);
+  background: linear-gradient(135deg, rgba(10, 28, 54, 0.90), rgba(24, 58, 92, 0.88));
+  backdrop-filter: blur(10px);
+  color: #FFFDF8;
+  text-align: left;
+  box-shadow: 0 8px 24px rgba(4, 16, 32, 0.44);
+  cursor: pointer;
+  transition: transform 0.16s ease, border-color 0.2s ease;
+}
+.ha-next-unlock-teaser:hover {
+  transform: translateX(-50%) scale(1.02);
+  border-color: #FFE66D;
+}
+.ha-next-unlock-teaser.ready-pulse {
+  border-color: #FFE66D;
+  box-shadow: 0 0 20px rgba(255, 214, 102, 0.65), 0 8px 24px rgba(4, 16, 32, 0.5);
+  animation: haTeaserPulse 1.4s ease-in-out infinite alternate;
+}
+@keyframes haTeaserPulse {
+  from { transform: translateX(-50%) scale(1.0); }
+  to { transform: translateX(-50%) scale(1.03); }
+}
+.ha-next-unlock-teaser .col { flex: 1; min-width: 0; }
+.ha-next-unlock-teaser strong {
+  display: block;
+  font-family: 'Cafe24Ssurround', 'Jua', sans-serif;
+  font-size: 11.5px;
+  color: #FFE66D;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ha-next-unlock-teaser .track {
+  height: 7px;
+  margin: 3px 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+  overflow: hidden;
+}
+.ha-next-unlock-teaser .fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #00F5D4, #FFD166, #FF758F);
+  transition: width 0.35s ease;
+}
+.ha-next-unlock-teaser small {
+  display: block;
+  font-size: 10px;
+  color: #D8F3FF;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 존 방문 배너가 떠 있을 때는 티저를 살짝 아래로 이동해 겹침 0% 보장 */
+body:has(#aq-zone-visit-banner:not(.hidden)) .ha-next-unlock-teaser {
+  top: calc(max(8px, env(safe-area-inset-top)) + 44px);
+}
+
+/* 4대 하드코어 도파민 퀵 액션 독 (좌측 상단 임무카드 아래 깔끔 정렬 -> 조이스틱/우측 버튼 비간섭!) */
+.ha-core-action-dock {
+  position: fixed;
+  left: max(12px, env(safe-area-inset-left));
+  top: 196px;
+  z-index: 63;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  pointer-events: none;
+}
+.ha-core-btn {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px 5px 7px;
+  border-radius: 15px;
+  border: 2px solid rgba(255, 253, 248, 0.85);
+  background: linear-gradient(135deg, rgba(15, 34, 62, 0.88), rgba(28, 64, 98, 0.88));
+  backdrop-filter: blur(8px);
+  color: #FFFDF8;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(4, 16, 32, 0.36);
+  transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.ha-core-btn:hover { transform: translateX(3px) scale(1.03); }
+.ha-core-btn strong {
+  display: block;
+  font-family: 'Cafe24Ssurround', 'Jua', sans-serif;
+  font-size: 11.5px;
+  line-height: 1.15;
+}
+.ha-core-btn strong em { font-style: normal; color: #00F5D4; }
+.ha-core-btn small { display: block; font-size: 9.5px; opacity: 0.85; }
+.ha-core-btn.rush {
+  background: linear-gradient(135deg, rgba(146, 43, 18, 0.92), rgba(217, 119, 6, 0.90));
+  border-color: #FFE66D;
+}
+.ha-core-btn.forge {
+  background: linear-gradient(135deg, rgba(40, 28, 98, 0.92), rgba(79, 70, 229, 0.90));
+  border-color: #A5B4FC;
+}
+.ha-core-btn.tarot {
+  background: linear-gradient(135deg, rgba(66, 16, 108, 0.92), rgba(147, 51, 234, 0.88));
+  border-color: #E9D5FF;
+}
+.ha-core-btn.mult {
+  background: linear-gradient(135deg, rgba(10, 78, 72, 0.92), rgba(13, 148, 136, 0.90));
+  border-color: #80FFDB;
+}
+
+/* STEP 1: 심해 3층 산소 베팅 · 전리품 가방 · 거대 보스 체력바 · 피격 레드 플래시 */
+.pp-dsh-o2-bag-cluster {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.pp-dsh-o2-meter {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(8, 28, 48, 0.90);
+  border: 2px solid #48CAE4;
+  color: #FFFDF8;
+  font-family: 'Cafe24Ssurround', 'Jua', sans-serif;
+  font-size: 12px;
+}
+.pp-dsh-o2-meter .bar {
+  width: 82px;
+  height: 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+  overflow: hidden;
+}
+.pp-dsh-o2-meter .fill {
+  height: 100%;
+  background: linear-gradient(90deg, #00F5D4, #48CAE4);
+  transition: width 0.15s linear;
+}
+.pp-dsh-o2-meter.low-danger {
+  border-color: #FF4D6D;
+  background: rgba(104, 14, 34, 0.94);
+  animation: haDangerBlink 0.45s ease-in-out infinite alternate;
+}
+.pp-dsh-o2-meter.low-danger .fill {
+  background: #FF4D6D;
+}
+@keyframes haDangerBlink {
+  from { transform: scale(1.0); box-shadow: 0 0 8px #FF4D6D; }
+  to { transform: scale(1.05); box-shadow: 0 0 22px #FF4D6D; }
+}
+.pp-dsh-loot-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(20, 44, 72, 0.90);
+  border: 2px solid #FFD166;
+  color: #FFFDF8;
+  font-family: 'Cafe24Ssurround', 'Jua', sans-serif;
+  font-size: 12px;
+}
+.pp-dsh-loot-pill em { font-style: normal; color: #FFE66D; }
+
+.pp-dsh-boss-bar {
+  position: fixed;
+  top: calc(max(12px, env(safe-area-inset-top)) + 54px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 82;
+  width: min(82vw, 520px);
+  padding: 8px 16px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, rgba(36, 6, 64, 0.94), rgba(88, 18, 98, 0.92));
+  border: 2.5px solid #FFE66D;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+  color: #FFFDF8;
+  text-align: center;
+}
+.pp-dsh-boss-bar.hidden { display: none !important; }
+.pp-dsh-boss-bar .boss-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-family: 'Cafe24Ssurround', 'Jua', sans-serif;
+  font-size: 13px;
+  color: #FFE66D;
+}
+.pp-dsh-boss-bar .boss-track {
+  height: 11px;
+  margin: 5px 0 4px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  overflow: hidden;
+}
+.pp-dsh-boss-bar .boss-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #FF4D6D, #FFB703, #FFE66D);
+  transition: width 0.2s ease;
+}
+.pp-dsh-boss-bar small { font-size: 11px; color: #FBCFE8; }
+
+.pp-dsh-dash-btn {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 13px;
+  border-radius: 16px;
+  border: 2px solid #00F5D4;
+  background: linear-gradient(135deg, rgba(8, 68, 88, 0.92), rgba(14, 116, 144, 0.92));
+  color: #FFFDF8;
+  font-family: 'Cafe24Ssurround', 'Jua', sans-serif;
+  font-size: 12px;
+  cursor: pointer;
+}
+.pp-dsh-dash-btn small { display: block; font-size: 10px; color: #80FFDB; }
+
+.pp-dsh-red-flash {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 95;
+  opacity: 0;
+  background: radial-gradient(circle, rgba(255, 0, 64, 0.08) 35%, rgba(220, 20, 60, 0.68) 100%);
+}
+.pp-dsh-red-flash.active {
+  animation: haRedShock 0.52s ease-out;
+}
+@keyframes haRedShock {
+  0% { opacity: 0.95; }
+  100% { opacity: 0; }
+}
+
+/* STEP 2: 90초 황금 야간 식당 러시 HUD */
+.ha-night-rush-hud {
+  position: fixed;
+  top: max(10px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 84;
+  width: min(94vw, 760px);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+}
+.ha-night-rush-hud.hidden { display: none !important; }
+.ha-rush-banner {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, rgba(88, 18, 12, 0.95), rgba(180, 83, 9, 0.94));
+  border: 2.5px solid #FFE66D;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  color: #FFFDF8;
+  font-family: 'Cafe24Ssurround', 'Jua', sans-serif;
+}
+.ha-rush-banner .left { display: flex; align-items: center; gap: 8px; }
+.ha-rush-banner .left strong { display: block; font-size: 14px; color: #FFE66D; }
+.ha-rush-banner .left small { font-size: 10.5px; }
+.ha-rush-banner .mid { display: flex; align-items: center; gap: 12px; font-size: 14px; }
+.ha-rush-banner .timer { padding: 3px 10px; border-radius: 999px; background: rgba(0, 0, 0, 0.35); color: #80FFDB; }
+.ha-rush-banner .mult {
+  padding: 3px 11px;
+  border-radius: 999px;
+  background: #FFB703;
+  color: #1D2D44;
+  font-weight: 900;
+}
+.ha-rush-banner .mult.jackpot {
+  background: linear-gradient(90deg, #FFE66D, #FF4D6D);
+  color: #FFFFFF;
+  animation: haDangerBlink 0.35s infinite alternate;
+}
+.ha-rush-orders-strip {
+  pointer-events: auto;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.ha-rush-order-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  border-radius: 16px;
+  border: 2px solid #90E0EF;
+  background: rgba(255, 253, 248, 0.95);
+  color: #1D3557;
+  font-family: 'Cafe24Ssurround', 'Jua', sans-serif;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(4, 16, 32, 0.35);
+}
+.ha-rush-order-card.is-vip {
+  border-color: #FFB703;
+  background: linear-gradient(160deg, #FFFDF5, #FEF3C7);
+}
+.ha-rush-order-card.waiting {
+  opacity: 0.72;
+  background: rgba(16, 36, 58, 0.82);
+  color: #E0FBFC;
+  cursor: default;
+}
+.ha-rush-order-card .top { display: flex; justify-content: space-between; font-size: 11px; }
+.ha-rush-order-card .vip-tag { color: #B45309; font-weight: 800; }
+.ha-rush-order-card .dish { display: flex; align-items: center; gap: 5px; font-size: 11.5px; }
+.ha-rush-order-card .p-bar { height: 6px; border-radius: 999px; background: #E2E8F0; overflow: hidden; }
+.ha-rush-order-card .p-fill { height: 100%; background: #10B981; }
+.ha-rush-order-card .p-fill.urgent { background: #EF4444; }
+
+.ha-receipt-total {
+  padding: 16px;
+  border-radius: 20px;
+  background: linear-gradient(135deg, #FFFBEB, #FEF3C7);
+  border: 2.5px solid #F59E0B;
+}
+.ha-receipt-total strong {
+  display: block;
+  font-family: 'Cafe24Ssurround', 'Jua', sans-serif;
+  font-size: 28px;
+  color: #B45309;
+  margin: 4px 0;
+}
+
+/* STEP 3: 3택 1 해신의 축복 타로 카드 */
+.ha-active-relics-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  margin-bottom: 12px;
+  border-radius: 14px;
+  background: #F3E8FF;
+  border: 1.5px solid #C084FC;
+  font-size: 12px;
+}
+.ha-active-relics-bar .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.ha-equipped-relic-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #3B0764;
+  color: #FFFDF8;
+  font-size: 11px;
+}
+.ha-tarot-3-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.ha-tarot-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 16px 12px;
+  border-radius: 22px;
+  border: 3px solid var(--tarot-col, #C77DFF);
+  background: linear-gradient(165deg, #15092E 0%, #24144A 60%, #112A46 100%);
+  color: #FFFDF8;
+  text-align: center;
+  cursor: pointer;
+  box-shadow: 0 12px 28px rgba(18, 6, 44, 0.45);
+  transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.18s ease;
+}
+.ha-tarot-card:hover {
+  transform: translateY(-6px) scale(1.02);
+  box-shadow: 0 16px 36px var(--tarot-col, #C77DFF);
+}
+.ha-tarot-card .rarity {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  color: var(--tarot-col, #FFE66D);
+  font-size: 10px;
+  font-weight: 900;
+}
+.ha-tarot-card h4 { margin: 4px 0 0; font-family: 'Cafe24Ssurround', 'Jua', sans-serif; font-size: 15.5px; color: #FFE66D; }
+.ha-tarot-card .tag { font-size: 11px; color: #80FFDB; font-weight: 700; }
+.ha-tarot-card p { margin: 4px 0; font-size: 11.5px; line-height: 1.42; color: #E2E8F0; }
+.ha-tarot-card .choose-cta {
+  margin-top: 4px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--tarot-col, #FFB703);
+  color: #111827;
+  font-family: 'Cafe24Ssurround', 'Jua', sans-serif;
+  font-size: 12px;
+  font-weight: 900;
+}
+
+/* STEP 4: 발라트로식 곱연산 시너지 수식 보드 */
+.ha-balatro-equation-box {
+  padding: 12px 16px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #0F172A, #1E293B);
+  border: 2.5px solid #00F5D4;
+  color: #FFFDF8;
+  text-align: center;
+}
+.ha-balatro-equation-box .eq {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.ha-mult-chip {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #2563EB;
+  font-family: 'Cafe24Ssurround', 'Jua', sans-serif;
+  font-size: 11.5px;
+}
+.ha-mult-chip.active { background: #E11D48; color: #FFFDF8; }
+.ha-balatro-equation-box .tot { font-size: 14px; }
+.ha-balatro-equation-box .tot strong { font-size: 21px; color: #FFE66D; }
+
+/* STEP 5: +10강 진주 스타 세공 타이밍 바 & 황금 번개 */
+.ha-forge-result-banner {
+  padding: 9px 14px;
+  margin-bottom: 10px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #FEF3C7, #FDE68A);
+  border: 2px solid #F59E0B;
+  color: #78350F;
+  font-family: 'Cafe24Ssurround', 'Jua', sans-serif;
+  font-size: 13px;
+  text-align: center;
+}
+.ha-forge-anvil-box {
+  display: grid;
+  grid-template-columns: 1fr 1.3fr;
+  gap: 14px;
+  align-items: center;
+  padding: 14px;
+  border-radius: 20px;
+  background: linear-gradient(145deg, #0F172A, #1E1B4B);
+  border: 2px solid #818CF8;
+  color: #FFFDF8;
+  margin-bottom: 12px;
+}
+.ha-forge-anvil-box .gear-preview { text-align: center; }
+.ha-forge-anvil-box .gear-preview h4 { margin: 6px 0 4px; font-size: 15.5px; }
+.ha-forge-anvil-box .gear-preview small { font-size: 10.5px; color: #C7D2FE; }
+.ha-star-pip { font-size: 16px; color: rgba(255, 255, 255, 0.22); margin: 0 1px; }
+.ha-star-pip.lit { color: #FFE66D; text-shadow: 0 0 8px #FFB703; }
+
+.timing-catch-wrap .timing-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11.5px;
+  margin-bottom: 6px;
+}
+.ha-timing-bar {
+  position: relative;
+  height: 30px;
+  border-radius: 999px;
+  background: #1E293B;
+  border: 2px solid #94A3B8;
+  overflow: hidden;
+  margin-bottom: 8px;
+}
+.ha-timing-bar .golden-zone {
+  position: absolute;
+  left: 38%;
+  width: 24%;
+  top: 0;
+  bottom: 0;
+  background: linear-gradient(90deg, rgba(251, 191, 36, 0.35), rgba(251, 191, 36, 0.85), rgba(251, 191, 36, 0.35));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 900;
+  color: #FFFBEB;
+}
+.ha-timing-bar .needle {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 6px;
+  transform: translateX(-50%);
+  border-radius: 4px;
+  background: #00F5D4;
+  box-shadow: 0 0 12px #00F5D4;
+}
+.timing-catch-wrap .pity-row {
+  font-size: 11.5px;
+  color: #A5F3FC;
+  margin-bottom: 8px;
+}
+.ha-reforge-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: #F0FDFA;
+  border: 2px solid #5EEAD4;
+}
+
+.ha-gold-lightning-flash {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 98;
+  opacity: 0;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.92) 0%, rgba(255, 214, 102, 0.65) 55%, rgba(0, 245, 212, 0.0) 100%);
+}
+.ha-gold-lightning-flash.active {
+  animation: haLightningPop 0.55s ease-out;
+}
+@keyframes haLightningPop {
+  0% { opacity: 0.95; }
+  100% { opacity: 0; }
+}
+.ha-screen-shake {
+  animation: haShakeAnim 0.42s ease-in-out;
+}
+@keyframes haShakeAnim {
+  0%, 100% { transform: translate(0, 0); }
+  20% { transform: translate(-7px, 4px); }
+  40% { transform: translate(7px, -5px); }
+  60% { transform: translate(-5px, -3px); }
+  80% { transform: translate(5px, 3px); }
+}
+
+@media (max-height: 450px) {
+  .ha-next-unlock-teaser {
+    width: min(44vw, 350px);
+    padding: 4px 10px;
+  }
+  .ha-next-unlock-teaser small { display: none; }
+  .ha-core-action-dock {
+    top: auto;
+    bottom: max(10px, env(safe-area-inset-bottom));
+    left: 168px;
+    flex-direction: row;
+    gap: 5px;
+  }
+  .ha-core-btn { padding: 4px 8px; }
+  .ha-core-btn small { display: none; }
+  .ha-tarot-3-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .ha-tarot-card { padding: 10px 8px; }
+  .ha-forge-anvil-box { grid-template-columns: 1fr; }
+}
