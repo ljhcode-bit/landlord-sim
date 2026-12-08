@@ -728,9 +728,9 @@ export function createPetitFeaturesController(ctx) {
       <!-- PHASE 4.5: 플래닛 메이커 탑뷰 그리드 건설 & 바닥재 브러시 독 -->
       <div id="pp-planet-maker-dock" class="hidden">
         <div class="pp-pm-head">
-          <strong>${render3DUIIcon('decorator', 20)} 플래닛 메이커 (탑뷰 그리드 섬꾸)</strong>
+          <strong>${render3DUIIcon('decorator', 20)} 어항 조경 에디터 (탑뷰 그리드 편집)</strong>
           <span>바닥을 클릭·드래그해 물길·자갈길을 칠하거나 집을 옮겨보세요!</span>
-          <button type="button" id="pp-pm-exit-btn">✕ 완료</button>
+          <button type="button" id="pp-pm-exit-btn">완료</button>
         </div>
         <div class="pp-pm-tools">
           <button type="button" class="pp-pm-btn active" data-pm-brush="water_path">${render3DUIIcon('watering', 16)} 바캉스 파도 물길</button>
@@ -758,17 +758,17 @@ export function createPetitFeaturesController(ctx) {
       <!-- PHASE 4.6: 트릭시 & 쿠쿠 아침 뉴스 브리핑 오버레이 -->
       <div id="pp-broadcast-overlay" class="hidden">
         <div class="pp-bc-card">
-          <div class="pp-bc-live">● LIVE · 아쿠아리아 아침 뉴스</div>
-          <div class="pp-bc-hosts">${render3DUIIcon('broadcast', 22)} 아나운서 트릭시 & 아기새 쿠쿠</div>
+          <div class="pp-bc-live">LIVE · 아쿠아리아 해류 아침 방송</div>
+          <div class="pp-bc-hosts">${render3DUIIcon('broadcast', 22)} 진행자 아기문어 루루 & 해달 포포</div>
           <p class="pp-bc-script" id="pp-bc-script"></p>
           <button type="button" id="pp-bc-close-btn">${render3DUIIcon('sprout', 18)} 기분 좋게 하루 시작하기!</button>
         </div>
       </div>
 
-      <!-- PHASE 4.6: 루미폰 (스마트폰 12앱 런처) & 범용 피지컬 미션/시세/하우징 모달 -->
+      <!-- 소라폰 (아쿠아리아 스마트폰 앱 런처) -->
       <div id="pp-lumiphone-overlay" class="hidden">
         <div class="pp-phone-shell">
-          <div class="pp-phone-notch"><span style="display:inline-flex;align-items:center;gap:6px;">${render3DUIIcon('phone', 20)} 루미폰</span><button type="button" id="pp-phone-close">✕</button></div>
+          <div class="pp-phone-notch"><span style="display:inline-flex;align-items:center;gap:6px;">${render3DUIIcon('phone', 20)} 소라폰</span><button type="button" id="pp-phone-close">닫기</button></div>
           <div class="pp-phone-body" id="pp-phone-body"></div>
         </div>
       </div>
@@ -1426,22 +1426,23 @@ export function createPetitFeaturesController(ctx) {
     if (!body) return;
 
     if (view === 'home') {
+      const sa = state.socialAquaria || {};
       const apps = [
+        { id: 'sora_talk', iconKey: 'phone', name: '소라톡 초대' },
+        { id: 'grand_aquarium', iconKey: 'aquarium', name: '생태 수족관' },
+        { id: 'night_market', iconKey: 'pipe_organ', name: '등불 야시장' },
+        { id: 'teahouse', iconKey: 'drink_teapot', name: '잠수함 찻집' },
+        { id: 'treasure_gacha', iconKey: 'seahorse_carriage', name: '보물 소환' },
+        { id: 'voyage_bonus', iconKey: 'sora_horn', name: '출석·쿠폰' },
+        { id: 'drift_bottle', iconKey: 'drift_bottle', name: '병편지 코드' },
         { id: 'photo_album', iconKey: 'album', name: '추억 앨범' },
         { id: 'photo_camera', iconKey: 'camera', name: '기념 사진기' },
         { id: 'tree', iconKey: 'world_tree', name: '세계수 트리' },
-        { id: 'missions', iconKey: 'clipboard', name: '피지컬 10미션' },
-        { id: 'planet_maker', iconKey: 'decorator', name: '플래닛 메이커' },
-        { id: 'market', iconKey: 'coin', name: '채소 시세판' },
-        { id: 'delivery', iconKey: 'van', name: '스타 오더 배달' },
-        { id: 'surfing', iconKey: 'surfboard', name: '파도타기 도전' },
-        { id: 'kalimba', iconKey: 'music', name: '칼림바 무대' },
-        { id: 'mannequin', iconKey: 'wardrobe', name: '루미 쇼핑 코디' },
-        { id: 'housing', iconKey: 'house', name: '하우징 계약' },
-        { id: 'broadcast', iconKey: 'broadcast', name: '트릭시 방송' }
+        { id: 'market', iconKey: 'coin', name: '해초 시세판' },
+        { id: 'missions', iconKey: 'clipboard', name: '해양 10챌린지' }
       ];
       body.innerHTML = `
-        <div class="pp-phone-status">${render3DUIIcon('gift', 16)} 루카 에너지: <strong>${state.lukaEnergy || 0}</strong> · 완료 미션: <strong>${state.completedPhysicalMissions.length}/10</strong></div>
+        <div class="pp-phone-status">${render3DUIIcon('pearl_dew', 16)} 진주 이슬: <strong>${sa.pearlDew ?? 160}</strong> · 소라 나팔: <strong>${sa.soraHorns ?? 3}</strong> · 스탬프: <strong>${sa.aquaStamps ?? 6}</strong></div>
         <div class="pp-phone-grid">
           ${apps.map((a) => `<button type="button" class="pp-phone-app" data-phone-app="${a.id}"><span class="ico">${render3DUIIcon(a.iconKey, 34)}</span><span class="nm">${a.name}</span></button>`).join('')}
         </div>
@@ -1449,7 +1450,14 @@ export function createPetitFeaturesController(ctx) {
       body.querySelectorAll('[data-phone-app]').forEach((btn) => {
         btn.addEventListener('click', () => {
           const aid = btn.dataset.phoneApp;
-          if (aid === 'photo_album') { closeLumiPhone(); window.__aquariaPhotoStudio?.openAlbumModal(); }
+          if (aid === 'sora_talk') { closeLumiPhone(); window.__aquariaSocial?.openSoraTalkModal(); }
+          else if (aid === 'grand_aquarium') { closeLumiPhone(); window.__aquariaSocial?.openGrandAquariumModal('donate'); }
+          else if (aid === 'night_market') { closeLumiPhone(); window.__aquariaSocial?.enterCoralNightMarketZone(); }
+          else if (aid === 'teahouse') { closeLumiPhone(); window.__aquariaSocial?.openTeahouseRoomSelectorModal(); }
+          else if (aid === 'treasure_gacha') { closeLumiPhone(); window.__aquariaSocial?.openTreasureSummonModal('clam'); }
+          else if (aid === 'voyage_bonus') { closeLumiPhone(); window.__aquariaSocial?.openVoyageBonusModal('attendance'); }
+          else if (aid === 'drift_bottle') { closeLumiPhone(); window.__aquariaSocial?.openDriftBottleModal(); }
+          else if (aid === 'photo_album') { closeLumiPhone(); window.__aquariaPhotoStudio?.openAlbumModal(); }
           else if (aid === 'photo_camera') { closeLumiPhone(); window.__aquariaPhotoStudio?.enterCommemorativeStudio(); }
           else if (aid === 'tree') { closeLumiPhone(); openTreeTimelineModal(); }
           else if (aid === 'planet_maker') { closeLumiPhone(); togglePlanetMaker(true); }

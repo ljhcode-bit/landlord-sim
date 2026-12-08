@@ -15,11 +15,21 @@ const TOOL_GLB_KEY_MAP = {
   seed_bag: 'tool_seed_bag',
   planter: 'item_sea_flower',
   bubble_net: 'weapon_bubble_net_gun',
-  harpoon: 'weapon_aqua_harpoon'
+  harpoon: 'weapon_aqua_harpoon',
+  jellyfish_umbrella: 'prop_jellyfish_umbrella',
+  pearl_ocarina: 'toy_pearl_conch_ocarina',
+  clam_tambourine: 'toy_bubble_clam_tambourine',
+  baby_otter_plush: 'toy_baby_otter_plush',
+  drink_matcha: 'drink_matcha_pearl_latte',
+  drink_hibiscus: 'drink_coral_hibiscus_ade',
+  drink_teapot: 'drink_yuzu_clam_teapot',
+  drink_parfait: 'drink_mango_cream_parfait'
 };
 
 const COSMETIC_GLB_KEY_MAP = {
   jellyfish_hood: 'hat_jellyfish',
+  otter_fur_beanie: 'hat_beret',
+  brass_captain_cap: 'hat_beret',
   coral_sprout_hat: 'hat_sprout_coral',
   manta_starlight_cape: 'cape_manta_starlight',
   atlantis_royal_cape: 'cape_manta_starlight',
@@ -28,6 +38,65 @@ const COSMETIC_GLB_KEY_MAP = {
   flower_crown: 'hat_flower',
   star_backpack: 'bag_backpack'
 };
+
+export const MARINE_FASHION_SET_MATCHERS = [
+  {
+    setId: 'set_jellyfish_cape',
+    name: '둥실 발광 해파리 케이프 세트',
+    auraHexA: '#80FFDB',
+    auraHexB: '#FF9EBB',
+    matches: (parts) => parts.dress === 'jellyfish_cape_dress' || (parts.acc === 'jellyfish_hood' && parts.hand_prop === 'jellyfish_umbrella')
+  },
+  {
+    setId: 'set_brass_diver',
+    name: '꼬마 잠수부 황동 고글 세트',
+    auraHexA: '#FFD166',
+    auraHexB: '#48CAE4',
+    matches: (parts) => parts.dress === 'brass_diver_suit' || (parts.acc === 'brass_captain_cap' && parts.face_acc === 'brass_diver_goggles')
+  },
+  {
+    setId: 'set_manta_poncho',
+    name: '만타가오리 후드 판초',
+    auraHexA: '#48CAE4',
+    auraHexB: '#90F1EF',
+    matches: (parts) => parts.dress === 'manta_hood_poncho' || (parts.acc === 'manta_starlight_cape' && parts.face_acc === 'waterproof_bandaid')
+  },
+  {
+    setId: 'set_pearl_frill',
+    name: '진주 조개 프릴 드레스',
+    auraHexA: '#FFB3C6',
+    auraHexB: '#FFFDF8',
+    matches: (parts) => parts.dress === 'pearl_clam_frill_dress' || (parts.acc === 'flower_crown' && parts.face_acc === 'clam_cheek_sticker')
+  },
+  {
+    setId: 'set_baby_otter',
+    name: '아기 해달 털모자 멜빵 세트',
+    auraHexA: '#FFD166',
+    auraHexB: '#FF8FA3',
+    matches: (parts) => parts.dress === 'baby_otter_overalls' || (parts.acc === 'otter_fur_beanie' && parts.hand_prop === 'baby_otter_plush')
+  }
+];
+
+export function detectEquippedMarineSet(parts = {}) {
+  if (!parts) return null;
+  if (parts.dress === 'atlantis_royal_wings') {
+    return { setId: 'set_royal_wings', name: '은하수 날개 예복 세트', auraHexA: '#FFD166', auraHexB: '#48CAE4' };
+  }
+  return MARINE_FASHION_SET_MATCHERS.find((m) => m.matches(parts)) || null;
+}
+
+export function isSocialHandheldProp(toolId) {
+  return [
+    'jellyfish_umbrella',
+    'pearl_ocarina',
+    'clam_tambourine',
+    'baby_otter_plush',
+    'drink_matcha',
+    'drink_hibiscus',
+    'drink_teapot',
+    'drink_parfait'
+  ].includes(toolId);
+}
 
 export function isTwoHandedTool(toolId) {
   return ['axe', 'shovel', 'pickaxe', 'hammer', 'rod'].includes(toolId);
@@ -81,13 +150,29 @@ export function build3DToolMesh(toolId) {
 
   const glbKey = TOOL_GLB_KEY_MAP[toolId];
   if (glbKey) {
-    const mult = toolId === 'watering' ? 0.78 : 1.0;
+    const mult = toolId === 'watering'
+      ? 0.78
+      : (toolId === 'jellyfish_umbrella' ? 1.18 : 1.0);
     const inst = instantiateGLB(glbKey, mult);
     if (inst) {
       const h = inst.height || 0.8;
       if (toolId === 'watering') {
         inst.wrapper.position.set(0, -h * 0.34, 0.08);
         inst.wrapper.rotation.set(0.08, Math.PI * 0.5, 0);
+      } else if (toolId === 'jellyfish_umbrella') {
+        inst.wrapper.position.set(0, 0.02, 0.0);
+        inst.wrapper.rotation.set(-0.10, 0, 0.06);
+      } else if (toolId === 'pearl_ocarina') {
+        inst.wrapper.position.set(0.02, 0.02, 0.04);
+        inst.wrapper.rotation.set(0.15, 0.35, 0);
+      } else if (toolId === 'clam_tambourine') {
+        inst.wrapper.position.set(0, 0.04, 0.05);
+        inst.wrapper.rotation.set(0.20, -0.25, 0.25);
+      } else if (toolId === 'baby_otter_plush') {
+        inst.wrapper.position.set(0.08, 0.04, 0.08);
+        inst.wrapper.rotation.set(-0.12, 0.15, 0);
+      } else if (toolId.startsWith('drink_')) {
+        inst.wrapper.position.set(0.04, -0.02, 0.06);
       } else if (toolId === 'seed_bag' || toolId === 'planter') {
         inst.wrapper.position.set(0, -h * 0.20, 0.04);
       } else if (toolId === 'rod') {
@@ -97,8 +182,36 @@ export function build3DToolMesh(toolId) {
       }
       g.add(inst.wrapper);
       g.userData.isRealGLB = true;
+      g.userData.umbrellaPivot = inst.wrapper;
       return g;
     }
+  }
+
+  if (toolId === 'jellyfish_umbrella') {
+    const shaft = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.016, 0.016, 0.78, 12),
+      new THREE.MeshStandardMaterial({ color: '#FFFDF8', roughness: 0.2 })
+    );
+    shaft.position.y = 0.36;
+    const bell = new THREE.Mesh(
+      new THREE.SphereGeometry(0.42, 24, 14, 0, Math.PI * 2, 0, Math.PI * 0.52),
+      new THREE.MeshPhysicalMaterial({
+        color: '#80FFDB',
+        emissive: '#56CFE1',
+        emissiveIntensity: 0.4,
+        transparent: true,
+        opacity: 0.68,
+        roughness: 0.1,
+        side: THREE.DoubleSide
+      })
+    );
+    bell.position.y = 0.56;
+    const piv = new THREE.Group();
+    piv.add(shaft, bell);
+    g.add(piv);
+    g.userData.umbrellaPivot = piv;
+    g.userData.isRealGLB = false;
+    return g;
   }
 
   g.add(buildProceduralFallbackToolMesh(toolId));
@@ -112,6 +225,8 @@ export function normalizeAvatarState(raw = {}) {
     dress: raw?.parts?.dress || 'aqua_alchemist',
     acc: raw?.parts?.acc !== undefined ? raw.parts.acc : 'none',
     hair: raw?.parts?.hair || (gender === 'female' ? 'star_twintail' : 'ponytail_ribbon'),
+    face_acc: raw?.parts?.face_acc !== undefined ? raw.parts.face_acc : 'none',
+    hand_prop: raw?.parts?.hand_prop !== undefined ? raw.parts.hand_prop : 'none',
     face: raw?.parts?.face || 'starry_lens',
     top: raw?.parts?.top || 'vest_shirt',
     bottom: raw?.parts?.bottom || 'denim_mini',
@@ -429,21 +544,94 @@ function buildWardrobeAttachments(cfg, headSlice) {
   const group = new THREE.Group();
   const maxHeadY = headSlice?.headTopY || PLAYER_UNIT_HEIGHT;
 
-  // 1) 아틀란티스 로열 윙 한벌옷 또는 만타가오리/로열 윙 망토 장착 (명시 선택 시에만)
+  // 1) 아틀란티스 로열 윙 / 만타가오리 판초 / 발광 해파리 케이프 / 진주 조개 프릴 / 해달 멜빵 세트 3D 실루엣 파츠 장착
   const isRoyalSet = cfg.parts.dress === 'atlantis_royal_wings' || cfg.parts.acc === 'atlantis_royal_cape';
-  const isMantaCape = cfg.parts.acc === 'manta_starlight_cape';
+  const isMantaCape = cfg.parts.acc === 'manta_starlight_cape' || cfg.parts.dress === 'manta_hood_poncho';
+  const isJellyCape = cfg.parts.dress === 'jellyfish_cape_dress';
 
-  if (isRoyalSet || isMantaCape) {
+  if (isRoyalSet || isMantaCape || isJellyCape) {
     const [c1, c2] = isRoyalSet
       ? (cfg.dyes.dress || ['#00B4D8', '#FFD166'])
-      : (cfg.dyes.acc || ['#0077B6', '#90E0EF']);
+      : isJellyCape
+        ? (cfg.dyes.dress || ['#72EFDD', '#FF9EBB'])
+        : (cfg.parts.dress === 'manta_hood_poncho' ? (cfg.dyes.dress || ['#0077B6', '#80FFDB']) : (cfg.dyes.acc || ['#0077B6', '#90E0EF']));
     const capeRig = buildFluidUnderwaterCapeRig(c1, c2, isRoyalSet, headSlice);
     group.add(capeRig);
     group.userData.capeRig = capeRig;
   }
 
+  // 진주 조개 프릴 드레스: 허리 둘레 반투명 자개 프릴 스커트 + 가슴 진주 브로치
+  if (cfg.parts.dress === 'pearl_clam_frill_dress') {
+    const [fc1, fc2] = cfg.dyes.dress || ['#FFB3C6', '#FFFDF8'];
+    const frillGrp = new THREE.Group();
+    const waistY = (headSlice?.shoulderY || PLAYER_UNIT_HEIGHT * 0.66) - 0.24;
+    const frillMat = new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color(fc1),
+      emissive: new THREE.Color(fc2),
+      emissiveIntensity: 0.22,
+      roughness: 0.22,
+      transmission: 0.24,
+      transparent: true,
+      opacity: 0.90,
+      side: THREE.DoubleSide
+    });
+    const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.30, 0.28, 20, 1, true), frillMat);
+    skirt.position.set(0, waistY - 0.08, 0);
+    const pearlHem = new THREE.Mesh(
+      new THREE.TorusGeometry(0.29, 0.022, 10, 24),
+      new THREE.MeshStandardMaterial({ color: fc2, emissive: '#90F1EF', emissiveIntensity: 0.25, roughness: 0.16 })
+    );
+    pearlHem.rotation.x = Math.PI * 0.5;
+    pearlHem.position.set(0, waistY - 0.21, 0);
+    frillGrp.add(skirt, pearlHem);
+    group.add(frillGrp);
+  }
+
+  // 아기 해달 멜빵 세트 & 해달 귀 털모자: 배 앞 핑크 가리비 포켓 + 양쪽 동글 해달 귀
+  if (cfg.parts.dress === 'baby_otter_overalls' || cfg.parts.acc === 'otter_fur_beanie') {
+    const otterGrp = new THREE.Group();
+    const furMat = new THREE.MeshStandardMaterial({ color: '#C68B59', roughness: 0.42 });
+    const innerMat = new THREE.MeshStandardMaterial({ color: '#FFE5D9', roughness: 0.36 });
+    if (cfg.parts.acc === 'otter_fur_beanie' || cfg.parts.dress === 'baby_otter_overalls') {
+      for (const sx of [-1, 1]) {
+        const ear = new THREE.Mesh(new THREE.SphereGeometry(0.055, 14, 12), furMat);
+        ear.position.set(sx * 0.155, maxHeadY * 0.93, 0.01);
+        const inner = new THREE.Mesh(new THREE.SphereGeometry(0.032, 12, 10), innerMat);
+        inner.position.set(sx * 0.155, maxHeadY * 0.93, 0.045);
+        otterGrp.add(ear, inner);
+      }
+    }
+    if (cfg.parts.dress === 'baby_otter_overalls') {
+      const bellyShell = new THREE.Mesh(
+        new THREE.SphereGeometry(0.068, 16, 12),
+        new THREE.MeshStandardMaterial({ color: '#FF8FA3', emissive: '#FFB3C6', emissiveIntensity: 0.18, roughness: 0.24 })
+      );
+      bellyShell.scale.set(1.15, 0.95, 0.42);
+      bellyShell.position.set(0, (headSlice?.shoulderY || 1.18) - 0.20, 0.145);
+      otterGrp.add(bellyShell);
+    }
+    group.add(otterGrp);
+  }
+
+  // 꼬마 잠수부 황동 슈트: 가슴 황동 수심계 배지
+  if (cfg.parts.dress === 'brass_diver_suit') {
+    const gaugeMat = new THREE.MeshStandardMaterial({ color: '#FFD166', metalness: 0.65, roughness: 0.20, emissive: '#FFB703', emissiveIntensity: 0.20 });
+    const gauge = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.024, 18), gaugeMat);
+    gauge.rotation.x = Math.PI * 0.5;
+    gauge.position.set(0.06, (headSlice?.shoulderY || 1.18) - 0.13, 0.148);
+    group.add(gauge);
+  }
+
   // 2) 모자 / 배낭 / 해파리 모자(Squash & Stretch) / 아기 산호 모자(Spring Bounce)
-  const accId = cfg.parts.acc;
+  const effectiveAccId = cfg.parts.acc !== 'none'
+    ? cfg.parts.acc
+    : (cfg.parts.dress === 'jellyfish_cape_dress' ? 'jellyfish_hood'
+      : cfg.parts.dress === 'brass_diver_suit' ? 'brass_captain_cap'
+      : cfg.parts.dress === 'pearl_clam_frill_dress' ? 'flower_crown'
+      : cfg.parts.dress === 'manta_hood_poncho' ? 'sprout_hood'
+      : 'none');
+
+  const accId = effectiveAccId;
   if (accId === 'sprout_hood') {
     const [c1, c2] = cfg.dyes.acc || ['#48CAE4', '#F4D35E'];
     const sproutMesh = buildSproutHoodAndStarScarfMesh(c1, c2, maxHeadY);
@@ -456,7 +644,7 @@ function buildWardrobeAttachments(cfg, headSlice) {
     if (inst) {
       const partDef = (DRESSUP_PARTS.acc || []).find((p) => p.id === accId);
       const [accC1, accC2] = cfg.dyes.acc || [partDef?.baseC1 || '#72EFDD', partDef?.baseC2 || '#FF9F9B'];
-      const dyedAcc = cfg.customDyedCats?.includes('acc') || (partDef && (accC1 !== partDef.baseC1 || accC2 !== partDef.baseC2));
+      const dyedAcc = cfg.customDyedCats?.includes('acc') || (partDef && (accC1 !== partDef.baseC1 || accC2 !== partDef.baseC2)) || accId === 'otter_fur_beanie' || accId === 'brass_captain_cap';
       if (dyedAcc) {
         inst.rawClone.traverse((n) => {
           if (!n.isMesh) return;
@@ -465,7 +653,7 @@ function buildWardrobeAttachments(cfg, headSlice) {
             if (m?.userData?.aoUniforms) {
               m.userData.aoUniforms.uTintColA.value.set(accC1);
               m.userData.aoUniforms.uTintColB.value.set(accC2);
-              m.userData.aoUniforms.uTintMix.value = 0.62;
+              m.userData.aoUniforms.uTintMix.value = 0.68;
             }
           });
         });
@@ -489,6 +677,122 @@ function buildWardrobeAttachments(cfg, headSlice) {
       hatPivot.add(inst.wrapper);
       group.add(hatPivot);
     }
+  }
+
+  // 2.5) STEP 2: 뺨/콧등 피부 표면 Head-Slice 1:1 밀착형 『얼굴 장식(face_acc)』 (허공 붕 뜸 0%!)
+  const effectiveFaceAcc = cfg.parts.face_acc !== 'none'
+    ? cfg.parts.face_acc
+    : (cfg.parts.dress === 'brass_diver_suit' ? 'brass_diver_goggles' : 'none');
+
+  if (effectiveFaceAcc && effectiveFaceAcc !== 'none') {
+    const faceGrp = new THREE.Group();
+    const fy = headSlice?.faceCenterY || (maxHeadY * 0.745);
+    const fz = headSlice?.faceFrontZ || 0.142;
+    const hw = headSlice?.headWidth || 0.31;
+    const [fc1, fc2] = cfg.dyes.face_acc || ['#FF8FA3', '#FFD166'];
+
+    if (effectiveFaceAcc === 'clam_cheek_sticker') {
+      const shellMat = new THREE.MeshStandardMaterial({ color: fc1, emissive: fc1, emissiveIntensity: 0.25, roughness: 0.22 });
+      const pearlMat = new THREE.MeshStandardMaterial({ color: '#FFFFFF', emissive: fc2, emissiveIntensity: 0.35, roughness: 0.12 });
+      for (const sx of [-1, 1]) {
+        const cheekX = sx * (hw * 0.275);
+        const cheekZ = fz - 0.016;
+        const sticker = new THREE.Mesh(new THREE.SphereGeometry(0.024, 12, 10), shellMat);
+        sticker.scale.set(1.15, 0.88, 0.28);
+        sticker.position.set(cheekX, fy - 0.032, cheekZ);
+        sticker.rotation.y = sx * 0.36;
+        const miniPearl = new THREE.Mesh(new THREE.SphereGeometry(0.010, 10, 8), pearlMat);
+        miniPearl.position.set(cheekX + sx * 0.014, fy - 0.020, cheekZ + 0.004);
+        faceGrp.add(sticker, miniPearl);
+      }
+    } else if (effectiveFaceAcc === 'waterproof_bandaid') {
+      const bandMat = new THREE.MeshStandardMaterial({ color: fc1 || '#FFD166', roughness: 0.35 });
+      const padMat = new THREE.MeshStandardMaterial({ color: '#FFFDF8', roughness: 0.30 });
+      const band = new THREE.Mesh(new THREE.BoxGeometry(0.064, 0.022, 0.008), bandMat);
+      band.position.set(0, fy - 0.012, fz + 0.004);
+      band.rotation.z = 0.10;
+      const pad = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.020, 0.010), padMat);
+      pad.position.set(0, fy - 0.012, fz + 0.005);
+      pad.rotation.z = 0.10;
+      faceGrp.add(band, pad);
+    } else if (effectiveFaceAcc === 'coral_glasses' || effectiveFaceAcc === 'brass_diver_goggles') {
+      const isGoggle = effectiveFaceAcc === 'brass_diver_goggles';
+      const rimMat = new THREE.MeshStandardMaterial({
+        color: isGoggle ? '#FFD166' : (fc1 || '#FF6B7A'),
+        metalness: isGoggle ? 0.68 : 0.28,
+        roughness: 0.20,
+        emissive: isGoggle ? '#FFB703' : '#FF8FA3',
+        emissiveIntensity: 0.18
+      });
+      const lensMat = new THREE.MeshPhysicalMaterial({
+        color: isGoggle ? '#48CAE4' : '#E0FBFC',
+        emissive: '#72EFDD',
+        emissiveIntensity: isGoggle ? 0.25 : 0.12,
+        transparent: true,
+        opacity: isGoggle ? 0.62 : 0.38,
+        roughness: 0.08
+      });
+      const eyeOffset = hw * 0.195;
+      const eyeY = fy + 0.010;
+      const eyeZ = fz + 0.006;
+      for (const sx of [-1, 1]) {
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(isGoggle ? 0.046 : 0.042, isGoggle ? 0.009 : 0.006, 10, 22), rimMat);
+        ring.position.set(sx * eyeOffset, eyeY, eyeZ);
+        const lens = new THREE.Mesh(new THREE.CircleGeometry(isGoggle ? 0.043 : 0.039, 20), lensMat);
+        lens.position.set(sx * eyeOffset, eyeY, eyeZ + 0.002);
+        faceGrp.add(ring, lens);
+      }
+      const bridge = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, eyeOffset * 0.85, 8), rimMat);
+      bridge.rotation.z = Math.PI * 0.5;
+      bridge.position.set(0, eyeY + 0.004, eyeZ + 0.002);
+      faceGrp.add(bridge);
+    }
+    group.add(faceGrp);
+    group.userData.faceAccGroup = faceGrp;
+  }
+
+  // 2.8) STEP 2: 풀세트 코디 완성 시 캐릭터 주변 『진주 물방울 & 발광 플랑크톤 오라 (Aqua Set Aura)』 발동!
+  const matchedSet = detectEquippedMarineSet(cfg.parts);
+  if (matchedSet) {
+    const auraGroup = new THREE.Group();
+    const auraRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.56, 0.68, 36),
+      new THREE.MeshBasicMaterial({
+        color: new THREE.Color(matchedSet.auraHexA),
+        transparent: true,
+        opacity: 0.42,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      })
+    );
+    auraRing.rotation.x = -Math.PI * 0.5;
+    auraRing.position.y = 0.04;
+    auraGroup.add(auraRing);
+
+    const orbitBubbles = [];
+    for (let i = 0; i < 8; i++) {
+      const col = i % 2 === 0 ? matchedSet.auraHexA : matchedSet.auraHexB;
+      const bMat = new THREE.MeshPhysicalMaterial({
+        color: new THREE.Color(col),
+        emissive: new THREE.Color(col),
+        emissiveIntensity: 0.55,
+        roughness: 0.10,
+        transparent: true,
+        opacity: 0.82
+      });
+      const bMesh = new THREE.Mesh(new THREE.SphereGeometry(i % 2 === 0 ? 0.042 : 0.028, 12, 10), bMat);
+      auraGroup.add(bMesh);
+      orbitBubbles.push({
+        mesh: bMesh,
+        baseAngle: (i / 8) * Math.PI * 2,
+        radius: 0.52 + (i % 3) * 0.08,
+        baseY: 0.28 + (i % 4) * 0.30,
+        speed: 1.15 + (i % 3) * 0.25
+      });
+    }
+    auraGroup.userData = { auraRing, orbitBubbles, setInfo: matchedSet };
+    group.add(auraGroup);
+    group.userData.aquaSetAura = auraGroup;
   }
 
   // 3) 산소마스크 해금 & 착용 ON 상태일 때 얼굴 + 등 산소통 1:1 장착!
@@ -600,6 +904,7 @@ export function buildPetitPlanetStylizedAvatar(rawAvatarCfg, worldScale = 1.0, w
       wardAttach,
       toolCarrier,
       capeLiftRad: 0.08,
+      handPropId: cfg.parts.hand_prop || 'none',
       equippedToolId: null,
       equippedWasGLB: false,
       lastAnimMs: 0
@@ -669,6 +974,7 @@ export function buildPetitPlanetStylizedAvatar(rawAvatarCfg, worldScale = 1.0, w
     toolCarrier,
     capeLiftRad: 0.08,
     locomotionBlend: 0,
+    handPropId: cfg.parts.hand_prop || 'none',
     equippedToolId: null,
     equippedWasGLB: false,
     lastAnimMs: 0
@@ -782,16 +1088,47 @@ export function applyAvatarJointAnimation(avatarMesh, animState = {}, nowMs = 0)
     }
   }
 
-  const targetGlbKey = TOOL_GLB_KEY_MAP[activeTool];
+  // 4.5) STEP 2: 풀세트 코디 『진주 물방울 & 발광 플랑크톤 오라 (Aqua Set Aura)』 실시간 궤도 회전!
+  const setAura = rig.wardAttach?.userData?.aquaSetAura;
+  if (setAura?.userData?.orbitBubbles) {
+    if (setAura.userData.auraRing) {
+      setAura.userData.auraRing.rotation.z = t * 0.65;
+      setAura.userData.auraRing.material.opacity = 0.34 + Math.sin(t * 3.0) * 0.12;
+    }
+    for (const ob of setAura.userData.orbitBubbles) {
+      const ang = ob.baseAngle + t * ob.speed;
+      ob.mesh.position.set(
+        Math.cos(ang) * ob.radius,
+        ob.baseY + Math.sin(t * 2.4 + ob.baseAngle * 2) * 0.12,
+        Math.sin(ang) * ob.radius
+      );
+    }
+  }
+
+  // 맨손('hand') 상태에서 손 소품(발광 해파리 우산 / 소라 오카리나 / 조개 탬버린 / 해달 봉제인형) 장착 시 자동 표시!
+  const resolvedHandTool = (!activeTool || activeTool === 'hand') && rig.handPropId && rig.handPropId !== 'none'
+    ? rig.handPropId
+    : activeTool;
+  const effectiveHoldTool = actionType === 'umbrella_spin'
+    ? 'jellyfish_umbrella'
+    : actionType === 'play_ocarina'
+      ? 'pearl_ocarina'
+      : actionType === 'shake_tambourine'
+        ? 'clam_tambourine'
+        : actionType === 'hug_plush'
+          ? 'baby_otter_plush'
+          : (animState.overrideHoldProp || resolvedHandTool);
+
+  const targetGlbKey = TOOL_GLB_KEY_MAP[effectiveHoldTool];
   const glbNowReady = targetGlbKey ? isGLBReady(targetGlbKey) : true;
 
-  if (rig.equippedToolId !== activeTool || (!rig.equippedWasGLB && glbNowReady && activeTool !== 'hand')) {
-    rig.equippedToolId = activeTool;
+  if (rig.equippedToolId !== effectiveHoldTool || (!rig.equippedWasGLB && glbNowReady && effectiveHoldTool !== 'hand')) {
+    rig.equippedToolId = effectiveHoldTool;
     while (rig.toolCarrier.children.length) {
       rig.toolCarrier.remove(rig.toolCarrier.children[0]);
     }
-    if (activeTool && activeTool !== 'hand' && (!studioIdle || effectiveMoving)) {
-      const tm = build3DToolMesh(activeTool);
+    if (effectiveHoldTool && effectiveHoldTool !== 'hand' && (!studioIdle || isSocialHandheldProp(effectiveHoldTool) || effectiveMoving)) {
+      const tm = build3DToolMesh(effectiveHoldTool);
       rig.equippedWasGLB = Boolean(tm.userData.isRealGLB);
       rig.toolCarrier.add(tm);
     } else {
@@ -799,11 +1136,12 @@ export function applyAvatarJointAnimation(avatarMesh, animState = {}, nowMs = 0)
     }
   }
 
-  const stowWhileRunning = effectiveMoving && !actionType && !isDeepSeaSwimming;
+  const isHoldingSocialProp = isSocialHandheldProp(effectiveHoldTool);
+  const stowWhileRunning = effectiveMoving && !actionType && !isDeepSeaSwimming && !isHoldingSocialProp;
   rig.toolCarrier.visible = Boolean(
-    !studioIdle &&
-    activeTool &&
-    activeTool !== 'hand' &&
+    (!studioIdle || isHoldingSocialProp) &&
+    effectiveHoldTool &&
+    effectiveHoldTool !== 'hand' &&
     !stowWhileRunning &&
     actionType !== 'pickup_celebrate' &&
     actionType !== 'hand_wave' &&
@@ -961,7 +1299,31 @@ export function applyAvatarJointAnimation(avatarMesh, animState = {}, nowMs = 0)
     return;
   }
 
-  if (activeTool === 'bubble_net' || activeTool === 'harpoon') {
+  if (effectiveHoldTool === 'jellyfish_umbrella') {
+    const bob = Math.sin(t * 2.4) * 0.018;
+    rig.toolCarrier.position.set(-0.22, PLAYER_UNIT_HEIGHT * 0.56 + bob, 0.16);
+    rig.toolCarrier.rotation.set(-0.08, 0, 0.08);
+    const umbChild = rig.toolCarrier.children[0]?.userData?.umbrellaPivot;
+    if (umbChild && actionType !== 'umbrella_spin') {
+      umbChild.rotation.y = Math.sin(t * 1.4) * 0.15;
+    }
+    if (!effectiveMoving && bones.rightArm) {
+      bones.rightArm.rotation.x = (rig.boneRest.rightArm?.x || 0) - 0.88;
+      bones.rightArm.rotation.z = (rig.boneRest.rightArm?.z || 0) - 0.14;
+    }
+  } else if (effectiveHoldTool === 'baby_otter_plush') {
+    const hugBob = Math.sin(t * 2.6) * 0.015;
+    rig.toolCarrier.position.set(0.0, PLAYER_UNIT_HEIGHT * 0.45 + hugBob, 0.24);
+    rig.toolCarrier.rotation.set(-0.05, 0, 0);
+    if (!effectiveMoving && bones.rightArm && bones.leftArm) {
+      bones.rightArm.rotation.x = (rig.boneRest.rightArm?.x || 0) - 0.72;
+      bones.leftArm.rotation.x = (rig.boneRest.leftArm?.x || 0) - 0.72;
+    }
+  } else if (effectiveHoldTool === 'pearl_ocarina' || effectiveHoldTool === 'clam_tambourine' || (effectiveHoldTool && effectiveHoldTool.startsWith('drink_'))) {
+    const bob = Math.sin(t * 2.8) * 0.016;
+    rig.toolCarrier.position.set(-0.14, PLAYER_UNIT_HEIGHT * 0.48 + bob, 0.26);
+    rig.toolCarrier.rotation.set(0.08, 0, 0);
+  } else if (activeTool === 'bubble_net' || activeTool === 'harpoon') {
     const bob = Math.sin(t * 2.8) * 0.02;
     rig.toolCarrier.position.set(-0.18, PLAYER_UNIT_HEIGHT * 0.50 + bob, 0.36);
     rig.toolCarrier.rotation.set(isDeepSeaSwimming ? -0.55 : 0.05, 0, 0);
@@ -1173,6 +1535,63 @@ export function applyAvatarJointAnimation(avatarMesh, animState = {}, nowMs = 0)
     rig.bodyPivot.rotation.x = Math.max(-0.16, hit * 0.34);
     rig.toolCarrier.position.set(0.10, PLAYER_UNIT_HEIGHT * (0.50 - hit * 0.14), 0.38);
     rig.toolCarrier.rotation.set(0.45 + hit * 0.98, -0.12, 0.25);
+  } else if (actionType === 'umbrella_spin') {
+    // STEP 2: [우산 빙글 돌리기 (T)] — 발광 해파리 투명 우산을 머리 위로 받쳐 들고 3바퀴 빙그르르 회전!
+    const env = Math.sin(p * Math.PI);
+    rig.toolCarrier.visible = true;
+    rig.toolCarrier.position.set(-0.10, PLAYER_UNIT_HEIGHT * (0.62 + 0.07 * env), 0.20);
+    rig.toolCarrier.rotation.set(-0.14, 0, 0.06 * Math.sin(p * Math.PI * 4));
+    const umbChild = rig.toolCarrier.children[0]?.userData?.umbrellaPivot || rig.toolCarrier.children[0];
+    if (umbChild) {
+      umbChild.rotation.y = p * Math.PI * 6.0;
+    }
+    rig.bodyPivot.position.y = Math.abs(Math.sin(p * Math.PI * 2)) * 0.075;
+    rig.bodyPivot.rotation.y = Math.sin(p * Math.PI * 2) * 0.18;
+    if (bones.rightArm) {
+      bones.rightArm.rotation.x = (rig.boneRest.rightArm?.x || 0) - 1.15 * env;
+      bones.rightArm.rotation.z = (rig.boneRest.rightArm?.z || 0) - 0.18 * env;
+    }
+  } else if (actionType === 'play_ocarina') {
+    const env = Math.sin(p * Math.PI);
+    const sway = Math.sin(p * Math.PI * 4.0) * 0.10;
+    rig.toolCarrier.visible = true;
+    rig.toolCarrier.position.set(0.0, (rig.headSlice?.faceCenterY || PLAYER_UNIT_HEIGHT * 0.72) - 0.06, 0.25);
+    rig.toolCarrier.rotation.set(-0.12, sway, 0);
+    rig.bodyPivot.rotation.z = sway * 0.6;
+    if (bones.rightArm && bones.leftArm) {
+      bones.rightArm.rotation.x -= 1.22 * env;
+      bones.leftArm.rotation.x -= 1.22 * env;
+    }
+  } else if (actionType === 'shake_tambourine') {
+    const shake = Math.sin(p * Math.PI * 10.0);
+    rig.toolCarrier.visible = true;
+    rig.toolCarrier.position.set(-0.20 + shake * 0.08, PLAYER_UNIT_HEIGHT * 0.64 + Math.abs(shake) * 0.06, 0.28);
+    rig.toolCarrier.rotation.set(0.15, 0, shake * 0.45);
+    rig.bodyPivot.position.y = Math.abs(Math.sin(p * Math.PI * 5.0)) * 0.09;
+    rig.bodyPivot.rotation.z = shake * 0.08;
+    if (bones.rightArm) {
+      bones.rightArm.rotation.x -= 1.32;
+      bones.rightArm.rotation.z -= 0.28 + shake * 0.22;
+    }
+  } else if (actionType === 'hug_plush') {
+    const env = Math.sin(p * Math.PI);
+    const cuddle = Math.sin(p * Math.PI * 4.0) * 0.08;
+    rig.toolCarrier.visible = true;
+    rig.toolCarrier.position.set(0.0, PLAYER_UNIT_HEIGHT * (0.50 + 0.04 * env), 0.22);
+    rig.toolCarrier.rotation.set(-0.08, cuddle, cuddle * 0.8);
+    rig.bodyPivot.rotation.z = cuddle;
+    if (bones.head) bones.head.rotation.x += 0.16 * env;
+    if (bones.rightArm && bones.leftArm) {
+      bones.rightArm.rotation.x -= 0.96 * env;
+      bones.leftArm.rotation.x -= 0.96 * env;
+    }
+  } else if (actionType === 'drink_tea') {
+    const env = Math.sin(p * Math.PI);
+    rig.toolCarrier.visible = true;
+    rig.toolCarrier.position.set(0.0, (rig.headSlice?.faceCenterY || PLAYER_UNIT_HEIGHT * 0.72) - 0.10 * (1 - env) - 0.05, 0.24);
+    rig.toolCarrier.rotation.set(-0.38 * env, 0, 0);
+    if (bones.head) bones.head.rotation.x -= 0.18 * env;
+    if (bones.rightArm) bones.rightArm.rotation.x -= 1.18 * env;
   }
 }
 
@@ -1199,8 +1618,10 @@ const TOOL_TO_3D_STUDIO_KEY = {
 };
 
 const DRESSUP_CAT_3D_KEY = {
-  dress: 'wardrobe',
+  dress: 'mannequin',
   hair: 'flower',
+  face_acc: 'deepsea',
+  hand_prop: 'umbrella',
   face: 'star_berry',
   top: 'wardrobe',
   bottom: 'bag',
@@ -1211,9 +1632,13 @@ const DRESSUP_CAT_3D_KEY = {
 
 export function ensure3DThumbnailsGenerated(force = false) {
   bakeAllGLBUIIcons(force);
-  const allToolIds = [...RADIAL_TOOLS.map((t) => t.id), 'hand', 'seed_bag', 'hammer', 'harpoon', 'bubble_net', 'bug_net', 'beach_tongs', 'surfboard'];
+  const allToolIds = [
+    ...RADIAL_TOOLS.map((t) => t.id),
+    'hand', 'seed_bag', 'hammer', 'harpoon', 'bubble_net', 'bug_net', 'beach_tongs', 'surfboard',
+    'jellyfish_umbrella', 'pearl_ocarina', 'clam_tambourine', 'baby_otter_plush'
+  ];
   for (const tid of allToolIds) {
-    const sk = TOOL_TO_3D_STUDIO_KEY[tid] || tid;
+    const sk = TOOL_TO_3D_STUDIO_KEY[tid] || TOOL_GLB_KEY_MAP[tid] || tid;
     const url = getBaked3DIconUrl(sk);
     if (url) toolIconDataUrls.set(tid, url);
   }
@@ -1228,7 +1653,7 @@ function ensureCategoryPartThumbs(catId) {
   if (glbReadyNow) generatedPartCats.add(catId);
 
   for (const part of list) {
-    const gKey = COSMETIC_GLB_KEY_MAP[part.id] || DRESSUP_CAT_3D_KEY[catId] || 'wardrobe';
+    const gKey = part.glbKey || COSMETIC_GLB_KEY_MAP[part.id] || TOOL_GLB_KEY_MAP[part.id] || DRESSUP_CAT_3D_KEY[catId] || 'wardrobe';
     const url = getBaked3DIconUrl(gKey);
     if (url) {
       partThumbDataUrls.set(`${catId}:${part.id}`, url);

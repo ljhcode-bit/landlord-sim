@@ -14,13 +14,15 @@ export const SUBDOME_DOOR_POS = { x: -58.2, z: 0.0 };
 export const NORTHEAST_DIVE_AIRLOCK_POS = { x: 39.2, z: -39.2 };
 
 export const DEEPSEA_FISH_CATALOG = [
-  { id: 'fish_coral_clown', name: '산호 흰동가리', iconKey: 'fish_clown_tropical', glbKey: 'fish_clown_tropical', scale: 1.05, speed: 2.3, hp: 1, rarity: 'common', preferWeapon: 'bubble_net', exp: 22, luka: 2, tintHex: null },
-  { id: 'fish_golden_tang', name: '황금 나비돔', iconKey: 'fish_clown_tropical', glbKey: 'fish_clown_tropical', scale: 1.22, speed: 2.8, hp: 1, rarity: 'rare', preferWeapon: 'bubble_net', exp: 34, luka: 4, tintHex: '#FFD166' },
+  { id: 'fish_coral_clown', name: '산호 흰동가리', iconKey: 'fish', glbKey: 'fish_clown_tropical', scale: 1.05, speed: 2.3, hp: 1, rarity: 'common', preferWeapon: 'bubble_net', exp: 22, luka: 2, tintHex: null },
+  { id: 'fish_blue_tang', name: '사파이어 블루탱', iconKey: 'fish', glbKey: 'fish', scale: 1.18, speed: 2.6, hp: 1, rarity: 'uncommon', preferWeapon: 'bubble_net', exp: 28, luka: 3, tintHex: '#00B4D8' },
+  { id: 'fish_golden_tang', name: '황금 나비돔', iconKey: 'fish', glbKey: 'fish_clown_tropical', scale: 1.22, speed: 2.8, hp: 1, rarity: 'rare', preferWeapon: 'bubble_net', exp: 34, luka: 4, tintHex: '#FFD166' },
   { id: 'fish_cloud_carp', name: '푸른 구름잉어', iconKey: 'fish', glbKey: 'fish', scale: 1.25, speed: 2.2, hp: 1, rarity: 'common', preferWeapon: 'bubble_net', exp: 20, luka: 2, tintHex: '#72EFDD' },
-  { id: 'fish_udon_puffer', name: '통통 해초복어', iconKey: 'fish_clown_tropical', glbKey: 'fish_clown_tropical', scale: 1.32, speed: 1.9, hp: 1, rarity: 'common', preferWeapon: 'bubble_net', exp: 24, luka: 3, tintHex: '#A7F3D0' },
+  { id: 'fish_udon_puffer', name: '통통 황금복어', iconKey: 'puffer_bomb', glbKey: 'prop_golden_puffer_bomb', scale: 0.92, speed: 1.9, hp: 1, rarity: 'rare', preferWeapon: 'bubble_net', exp: 32, luka: 4, tintHex: null },
+  { id: 'fish_ruby_seahorse', name: '루비 해마', iconKey: 'seahorse_carriage', glbKey: 'fish_clown_tropical', scale: 1.28, speed: 2.9, hp: 1, rarity: 'epic', preferWeapon: 'harpoon', exp: 48, luka: 7, tintHex: '#FF5C77' },
   { id: 'fish_star_koi', name: '별빛 비단잉어', iconKey: 'fish', glbKey: 'fish', scale: 1.48, speed: 3.1, hp: 1, rarity: 'rare', preferWeapon: 'harpoon', exp: 38, luka: 5, tintHex: '#FF758F' },
-  { id: 'fish_crystal_jelly', name: '은하수 만타가오리', iconKey: 'fish_manta_vivid', glbKey: 'fish_manta_vivid', scale: 1.05, speed: 2.7, hp: 1, rarity: 'epic', preferWeapon: 'harpoon', exp: 55, luka: 9, tintHex: null },
-  { id: 'fish_abyss_lantern', name: '초롱 심해 대왕어', iconKey: 'fish_manta_vivid', glbKey: 'fish_manta_vivid', scale: 1.32, speed: 3.3, hp: 1, rarity: 'legendary', preferWeapon: 'harpoon', exp: 72, luka: 14, tintHex: '#FFD166' }
+  { id: 'fish_crystal_jelly', name: '은하수 만타가오리', iconKey: 'speed_buff', glbKey: 'fish_manta_vivid', scale: 1.05, speed: 2.7, hp: 1, rarity: 'epic', preferWeapon: 'harpoon', exp: 55, luka: 9, tintHex: null },
+  { id: 'fish_abyss_lantern', name: '초롱 심해 대왕어', iconKey: 'whale', glbKey: 'fish_manta_vivid', scale: 1.32, speed: 3.3, hp: 1, rarity: 'legendary', preferWeapon: 'harpoon', exp: 72, luka: 14, tintHex: '#FFD166' }
 ];
 
 // 플레이어가 메인 어항(R=58), 연결 유리 통로, 또는 서쪽 서브 어항 온실(R=32) 내부에 있는지 판정

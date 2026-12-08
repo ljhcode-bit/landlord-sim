@@ -438,7 +438,23 @@ export const GLB_ASSET_SPECS = {
   ui_otter_treasure_chest: { url: './assets/models/ui_icons/ui_otter_treasure_chest.glb', goldenRatio: 0.66, fitMode: 'maxDim', anchorBottom: false },
   ui_illustrated_encyclopedia: { url: './assets/models/ui_icons/ui_illustrated_encyclopedia.glb', goldenRatio: 0.66, fitMode: 'maxDim', anchorBottom: false },
   ui_decorator_house_brush: { url: './assets/models/ui_icons/ui_decorator_house_brush.glb', goldenRatio: 0.68, fitMode: 'maxDim', anchorBottom: false },
-  ui_compass_gear_menu: { url: './assets/models/ui_icons/ui_compass_gear_menu.glb', goldenRatio: 0.66, fitMode: 'maxDim', anchorBottom: false }
+  ui_compass_gear_menu: { url: './assets/models/ui_icons/ui_compass_gear_menu.glb', goldenRatio: 0.66, fitMode: 'maxDim', anchorBottom: false },
+
+  // ==================== v48 STEP 1~7: 아쿠아 생태 수족관 · 발광 해파리 우산 · 산호 오르간 · 황금 복어 풍선 · 잠수함 티하우스 음료/악기 · 황금 해마 마차 14종 ====================
+  aqua_grand_aquarium_dome: { url: './assets/models/social/aqua_grand_aquarium_dome.glb', goldenRatio: 4.85, fitMode: 'height', anchorBottom: true },
+  prop_jellyfish_umbrella: { url: './assets/models/social/prop_jellyfish_umbrella.glb', goldenRatio: 0.72, fitMode: 'height', anchorBottom: false },
+  stage_coral_pipe_organ: { url: './assets/models/social/stage_coral_pipe_organ.glb', goldenRatio: 3.15, fitMode: 'height', anchorBottom: true },
+  table_captain_puffer_bomb: { url: './assets/models/social/table_captain_puffer_bomb.glb', goldenRatio: 1.55, fitMode: 'maxDim', anchorBottom: true },
+  prop_golden_puffer_bomb: { url: './assets/models/social/prop_golden_puffer_bomb.glb', goldenRatio: 0.42, fitMode: 'maxDim', anchorBottom: false },
+  prop_fashion_mannequin: { url: './assets/models/social/prop_fashion_mannequin.glb', goldenRatio: 0.96, fitMode: 'height', anchorBottom: true },
+  drink_matcha_pearl_latte: { url: './assets/models/social/drink_matcha_pearl_latte.glb', goldenRatio: 0.28, fitMode: 'height', anchorBottom: true },
+  drink_coral_hibiscus_ade: { url: './assets/models/social/drink_coral_hibiscus_ade.glb', goldenRatio: 0.30, fitMode: 'height', anchorBottom: true },
+  drink_yuzu_clam_teapot: { url: './assets/models/social/drink_yuzu_clam_teapot.glb', goldenRatio: 0.28, fitMode: 'maxDim', anchorBottom: true },
+  drink_mango_cream_parfait: { url: './assets/models/social/drink_mango_cream_parfait.glb', goldenRatio: 0.32, fitMode: 'height', anchorBottom: true },
+  toy_pearl_conch_ocarina: { url: './assets/models/social/toy_pearl_conch_ocarina.glb', goldenRatio: 0.26, fitMode: 'maxDim', anchorBottom: false },
+  toy_bubble_clam_tambourine: { url: './assets/models/social/toy_bubble_clam_tambourine.glb', goldenRatio: 0.28, fitMode: 'maxDim', anchorBottom: false },
+  toy_baby_otter_plush: { url: './assets/models/social/toy_baby_otter_plush.glb', goldenRatio: 0.34, fitMode: 'height', anchorBottom: false },
+  carriage_golden_seahorse_chest: { url: './assets/models/social/carriage_golden_seahorse_chest.glb', goldenRatio: 1.85, fitMode: 'maxDim', anchorBottom: true }
 };
 
 const gltfLoader = new GLTFLoader();

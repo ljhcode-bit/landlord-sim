@@ -1560,12 +1560,18 @@ export function createSystemsController(ctx) {
   }
 
   function renderSettingsModal(titleEl, bodyEl) {
-    setModalTitleWithArt(titleEl, 'wood_gear', '수첩 설정');
+    setModalTitleWithArt(titleEl, 'wood_gear', '수첩 설정 & 항해 쿠폰');
     const curGender = state.avatar?.gender === 'female' ? 'female' : 'male';
+    const myCode = state.socialAquaria?.myAquariumCode || 'AQUA-0000';
     bodyEl.innerHTML = `
-      <div class="pp-pearl-tab-row" style="margin-bottom:14px;">
+      <div class="pp-pearl-tab-row" style="margin-bottom:12px;">
         <button type="button" id="pp-set-male" class="pp-btn ${curGender === 'male' ? 'pp-btn-sage' : ''}">${uiArtIcon('aqua_compass', 18)}<span>소년 탐험가 카이</span></button>
         <button type="button" id="pp-set-female" class="pp-btn ${curGender === 'female' ? 'pp-btn-sage' : ''}">${uiArtIcon('pearl_clam', 18)}<span>소녀 공예가 마린</span></button>
+      </div>
+      <div class="pp-pearl-tab-row" style="margin-bottom:12px;flex-wrap:wrap;gap:8px;">
+        <button type="button" id="pp-set-open-coupon" class="pp-btn pp-btn-butter">${uiArtIcon('love_letter', 18)}<span>교환 쿠폰 입력 (AQUA2026)</span></button>
+        <button type="button" id="pp-set-open-attendance" class="pp-btn pp-btn-sage">${uiArtIcon('golden_starfish', 18)}<span>7일 항해 출석부 & 마일스톤</span></button>
+        <button type="button" id="pp-set-open-bottle" class="pp-btn">${uiArtIcon('island_globe', 18)}<span>병편지 코드 (${myCode})</span></button>
       </div>
       <div class="pp-pearl-tab-row" style="margin-bottom:14px;">
         <button type="button" id="pp-set-open-qr" class="pp-btn pp-btn-butter">${uiArtIcon('island_globe', 18)}<span>모바일 QR 접속 & 앱 설치</span></button>
@@ -1577,6 +1583,18 @@ export function createSystemsController(ctx) {
         </button>
       </div>
     `;
+    bodyEl.querySelector('#pp-set-open-coupon')?.addEventListener('click', () => {
+      closeModal('pp-modal-subapp');
+      window.__aquariaSocial?.openVoyageBonusModal('coupon');
+    });
+    bodyEl.querySelector('#pp-set-open-attendance')?.addEventListener('click', () => {
+      closeModal('pp-modal-subapp');
+      window.__aquariaSocial?.openVoyageBonusModal('attendance');
+    });
+    bodyEl.querySelector('#pp-set-open-bottle')?.addEventListener('click', () => {
+      closeModal('pp-modal-subapp');
+      window.__aquariaSocial?.openDriftBottleModal();
+    });
     bodyEl.querySelector('#pp-set-male')?.addEventListener('click', () => {
       state.avatar.gender = 'male';
       refreshAvatarVisuals?.();

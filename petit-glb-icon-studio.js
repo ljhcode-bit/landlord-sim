@@ -85,7 +85,31 @@ export const UI_ICON_SPECS = {
   npc_haeri:    { glb: 'npc_helper_bunny_haeri',      pitch: 14, yaw: -20, roll: 3,  tint: '#FFC8DD' },
   npc_dori:     { glb: 'npc_craft_redpanda_dori',     pitch: 14, yaw: -20, roll: 3,  tint: '#B87449' },
   npc_popo:     { glb: 'npc_popo_otter',              pitch: 14, yaw: -20, roll: 3,  tint: '#D9A066' },
-  npc_coco:     { glb: 'npc_coco_angler',             pitch: 14, yaw: -20, roll: 3,  tint: '#7BDFF2' }
+  npc_coco:     { glb: 'npc_coco_angler',             pitch: 14, yaw: -20, roll: 3,  tint: '#7BDFF2' },
+
+  // 5. v48 아쿠아 오리지널 수족관 · 등불 야시장 · 해파리 우산 · 보물 소환 · 미니게임 · 잠수함 티하우스 3D 아이콘
+  aquarium:          { glb: 'aqua_grand_aquarium_dome',       pitch: 20, yaw: -26, roll: 4,  tint: '#48CAE4' },
+  umbrella:          { glb: 'prop_jellyfish_umbrella',        pitch: 22, yaw: -26, roll: 12, tint: '#80FFDB' },
+  pipe_organ:        { glb: 'stage_coral_pipe_organ',         pitch: 18, yaw: -24, roll: 4,  tint: '#FF8FA3' },
+  captain_table:     { glb: 'table_captain_puffer_bomb',      pitch: 24, yaw: -28, roll: 4,  tint: '#C68B59' },
+  puffer_bomb:       { glb: 'prop_golden_puffer_bomb',        pitch: 18, yaw: -22, roll: 5,  tint: '#FFC43D' },
+  mannequin:         { glb: 'prop_fashion_mannequin',         pitch: 18, yaw: -24, roll: 4,  tint: '#FFE5EC' },
+  drink_matcha:      { glb: 'drink_matcha_pearl_latte',       pitch: 22, yaw: -26, roll: 5,  tint: '#52B788' },
+  drink_hibiscus:    { glb: 'drink_coral_hibiscus_ade',       pitch: 22, yaw: -26, roll: 5,  tint: '#FF5C77' },
+  drink_teapot:      { glb: 'drink_yuzu_clam_teapot',         pitch: 24, yaw: -28, roll: 4,  tint: '#FFD166' },
+  drink_parfait:     { glb: 'drink_mango_cream_parfait',      pitch: 22, yaw: -24, roll: 5,  tint: '#FFB703' },
+  ocarina:           { glb: 'toy_pearl_conch_ocarina',        pitch: 22, yaw: -28, roll: 8,  tint: '#FFE5EC' },
+  tambourine:        { glb: 'toy_bubble_clam_tambourine',     pitch: 20, yaw: -22, roll: 10, tint: '#FF8FA3' },
+  otter_plush:       { glb: 'toy_baby_otter_plush',           pitch: 16, yaw: -18, roll: 4,  tint: '#C68B59' },
+  seahorse_carriage: { glb: 'carriage_golden_seahorse_chest', pitch: 20, yaw: -32, roll: 4,  tint: '#FFD166' },
+  sora_horn:         { glb: 'toy_pearl_conch_ocarina',        pitch: 24, yaw:  28, roll: -10, tint: '#72EFDD' },
+  pearl_dew:         { glb: 'seed_jewel_heart',               pitch: 22, yaw: -24, roll: 6,  tint: '#90F1EF' },
+  sea_silk:          { glb: 'cape_manta_starlight',           pitch: 22, yaw: -26, roll: 6,  tint: '#80FFDB' },
+  coral_crystal:     { glb: 'item_crystal_flower',            pitch: 24, yaw:  26, roll: -6, tint: '#FF758F' },
+  crab_claw:         { glb: 'ui_coral_shovel_axe',            pitch: 20, yaw:  28, roll: 14, tint: '#FF6B7A' },
+  rock_shell:        { glb: 'item_rainbow_shell',             pitch: 24, yaw: -20, roll: 4,  tint: '#FFD166' },
+  starfish_hand:     { glb: 'ui_chibi_glove_hand',            pitch: 18, yaw:  20, roll: -6, tint: '#64DFDF' },
+  drift_bottle:      { glb: 'pearl_purifier',                 pitch: 22, yaw: -28, roll: 12, tint: '#72EFDD' }
 };
 
 // 기존 uiArtIcon 이름 -> 신규 3D GLB 아이콘 키 1:1 호환 별칭

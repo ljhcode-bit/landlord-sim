@@ -209,6 +209,13 @@ export const CRAFT_MATERIALS = [
   { id: 'food_golden_seafood_porridge', name: '황금 복어 해물 영양죽', icon: '🥘', artIcon: 'alchemy_pot', glbKey: 'fruit_golden_mango', group: '따끈한 요리', dna: 'sea', dnaPts: 85, rarity: 'epic', hex: '#FFB703', bgHex: '#FFFBEB', basePrice: 520, isRefined: true, feedCat: 'fish' },
   { id: 'fish_golden_tang', name: '황금 나비돔', icon: '🐡', artIcon: 'golden_starfish', glbKey: 'fish_clown_tropical', group: '심해 물고기', dna: 'sea', dnaPts: 38, rarity: 'rare', hex: '#FFD166', bgHex: '#FFF8DB', basePrice: 220, feedCat: 'fish' },
   { id: 'fish_crystal_jelly', name: '은하수 만타가오리', icon: '🐟', artIcon: 'abyss_pearl', glbKey: 'fish_manta_vivid', group: '심해 물고기', dna: 'sea', dnaPts: 64, rarity: 'epic', hex: '#48CAE4', bgHex: '#EFF6FF', basePrice: 420, feedCat: 'fish' },
+  { id: 'fish_coral_clown', name: '산호 흰동가리', icon: '🐠', artIcon: 'sea_fish', glbKey: 'fish_clown_tropical', group: '심해 물고기', dna: 'sea', dnaPts: 28, rarity: 'common', hex: '#FF8C42', bgHex: '#FFF4EC', basePrice: 150, feedCat: 'fish' },
+  { id: 'fish_blue_tang', name: '사파이어 블루탱', icon: '🐟', artIcon: 'sea_fish', glbKey: 'fish', group: '심해 물고기', dna: 'sea', dnaPts: 34, rarity: 'uncommon', hex: '#0096C7', bgHex: '#EEF8FF', basePrice: 195, feedCat: 'fish' },
+  { id: 'fish_udon_puffer', name: '통통 황금복어', icon: '🐡', artIcon: 'golden_starfish', glbKey: 'prop_golden_puffer_bomb', group: '심해 물고기', dna: 'sea', dnaPts: 42, rarity: 'rare', hex: '#FFC43D', bgHex: '#FFFBEB', basePrice: 250, feedCat: 'fish' },
+  { id: 'fish_ruby_seahorse', name: '루비 해마', icon: '🪸', artIcon: 'coral_tree', glbKey: 'carriage_golden_seahorse_chest', group: '심해 물고기', dna: 'sea', dnaPts: 58, rarity: 'epic', hex: '#FF5C77', bgHex: '#FFF0F3', basePrice: 380, feedCat: 'fish' },
+  { id: 'fish_abyss_lantern', name: '초롱 심해 대왕어', icon: '🐟', artIcon: 'abyss_pearl', glbKey: 'fish_manta_vivid', group: '심해 물고기', dna: 'sea', dnaPts: 78, rarity: 'legendary', hex: '#FFD166', bgHex: '#F3EEFF', basePrice: 540, feedCat: 'fish' },
+  { id: 'fossil_ammonite', name: '심해 암모나이트 화석', icon: '🐚', artIcon: 'pearl_clam', glbKey: 'item_rainbow_shell', group: '심해 고대 유물', dna: 'mineral', dnaPts: 65, rarity: 'epic', hex: '#D4A373', bgHex: '#FCF4E8', basePrice: 460, isRefined: true },
+  { id: 'relic_ancient_pearl', name: '고대 진주 성배 유물', icon: '🏺', artIcon: 'abyss_pearl', glbKey: 'pearl_purifier', group: '심해 고대 유물', dna: 'mineral', dnaPts: 88, rarity: 'legendary', hex: '#90F1EF', bgHex: '#EFFCFA', basePrice: 680, isRefined: true },
   { id: 'cream_sand', name: '모래 벽돌', icon: '💎', artIcon: 'coral_plank', glbKey: 'item_coral_branch', group: '바위 재료', dna: 'mineral', dnaPts: 10, rarity: 'common', hex: '#D8C8B8', bgHex: '#F7F5EE', basePrice: 11 },
   { id: 'terracotta', name: '분홍 산호흙', icon: '🧱', artIcon: 'coral_plank', glbKey: 'item_sea_flower', group: '바위 재료', dna: 'forest', dnaPts: 10, rarity: 'common', hex: '#E07A5F', bgHex: '#FCF0E8', basePrice: 11 },
   { id: 'petal_golden_starlight', name: '황금 별빛 프리즘 꽃잎', icon: '✨', artIcon: 'flower_potion', glbKey: 'item_sea_flower', group: '교배 꽃잎', dna: 'blossom', dnaPts: 45, rarity: 'rare', hex: '#FFE66D', bgHex: '#FFF8DB', basePrice: 480, isRefined: true },
@@ -1316,34 +1323,57 @@ export const NEIGHBOR_VILLAGES = [
 export const DRESSUP_CATEGORIES = [
   { id: 'dress', artIcon: 'wardrobe_dress', label: '한벌옷', camPreset: 'full' },
   { id: 'acc', artIcon: 'pearl_clam', label: '모자·망토', camPreset: 'full' },
-  { id: 'hair', artIcon: 'coral_tree', label: '머리모양', camPreset: 'face' },
+  { id: 'hair', artIcon: 'coral_tree', label: '헤어', camPreset: 'face' },
+  { id: 'face_acc', artIcon: 'pearl_clam', label: '얼굴 장식', camPreset: 'face' },
+  { id: 'top', artIcon: 'wardrobe_dress', label: '상의', camPreset: 'upper' },
+  { id: 'bottom', artIcon: 'backpack', label: '하의', camPreset: 'lower' },
+  { id: 'shoes', artIcon: 'golden_starfish', label: '신발', camPreset: 'feet' },
+  { id: 'hand_prop', artIcon: 'umbrella', label: '손 소품', camPreset: 'full' },
   { id: 'face', artIcon: 'abyss_pearl', label: '눈동자', camPreset: 'face' },
-  { id: 'top', artIcon: 'wardrobe_dress', label: '윗옷', camPreset: 'upper' },
-  { id: 'bottom', artIcon: 'backpack', label: '아랫옷', camPreset: 'lower' },
-  { id: 'socks', artIcon: 'sprout_leaf', label: '양말', camPreset: 'feet' },
-  { id: 'shoes', artIcon: 'golden_starfish', label: '신발', camPreset: 'feet' }
+  { id: 'socks', artIcon: 'sprout_leaf', label: '양말', camPreset: 'feet' }
 ];
 
 export const DRESSUP_PARTS = {
   dress: [
     { id: 'aqua_alchemist', name: '진주 공방 한벌옷', isAquaSignature: true, baseC1: '#38A395', baseC2: '#90F1EF' },
+    { id: 'jellyfish_cape_dress', name: '둥실 발광 해파리 케이프', setKey: 'set_jellyfish_cape', baseC1: '#72EFDD', baseC2: '#FF9EBB' },
+    { id: 'brass_diver_suit', name: '꼬마 잠수부 황동 슈트', setKey: 'set_brass_diver', baseC1: '#1D3557', baseC2: '#FFD166' },
+    { id: 'manta_hood_poncho', name: '만타가오리 후드 판초', setKey: 'set_manta_poncho', baseC1: '#0077B6', baseC2: '#80FFDB' },
+    { id: 'pearl_clam_frill_dress', name: '진주 조개 프릴 드레스', setKey: 'set_pearl_frill', baseC1: '#FFB3C6', baseC2: '#FFFDF8' },
+    { id: 'baby_otter_overalls', name: '아기 해달 멜빵 세트', setKey: 'set_baby_otter', baseC1: '#C68B59', baseC2: '#FFE5D9' },
     { id: 'atlantis_royal_wings', name: '은하수 날개 예복', isLegendaryUnique: true, baseC1: '#00B4D8', baseC2: '#FFD166' },
     { id: 'sprout_healer', name: '산호 망토 한벌옷', isSproutSignature: true, baseC1: '#48CAE4', baseC2: '#F4D35E' },
-    { id: 'none', name: '바다 탐험 조끼', isNone: true, baseC1: '#2B597A', baseC2: '#F7F5EE' },
+    { id: 'none', name: '상·하의 자유 믹스매치', isNone: true, baseC1: '#2B597A', baseC2: '#F7F5EE' },
     { id: 'apron_onepiece', name: '조개 세일러 원피스', baseC1: '#48CAE4', baseC2: '#FFFDF8' },
     { id: 'atelier_coatdress', name: '분홍 산호 코트', baseC1: '#FF8FA3', baseC2: '#FFFBF5' }
   ],
   acc: [
-    { id: 'jellyfish_hood', name: '말랑 해파리 모자', slot: 'jelly_hat', glbKey: 'hat_jellyfish', baseC1: '#72EFDD', baseC2: '#FF9F9B' },
+    { id: 'jellyfish_hood', name: '말랑 발광 해파리 후드', slot: 'jelly_hat', glbKey: 'hat_jellyfish', baseC1: '#72EFDD', baseC2: '#FF9F9B' },
+    { id: 'otter_fur_beanie', name: '아기 해달 귀 털모자', slot: 'otter_hat', glbKey: 'hat_beret', baseC1: '#C68B59', baseC2: '#FFF3E2' },
+    { id: 'brass_captain_cap', name: '꼬마 잠수부 황동 캡', slot: 'hat', glbKey: 'hat_beret', baseC1: '#1D3557', baseC2: '#FFD166' },
     { id: 'coral_sprout_hat', name: '아기 산호 모자', slot: 'coral_hat', glbKey: 'hat_sprout_coral', baseC1: '#FF8FA3', baseC2: '#48CAE4' },
-    { id: 'manta_starlight_cape', name: '가오리 별빛 망토', slot: 'fluid_cape', glbKey: 'cape_manta_starlight', baseC1: '#0077B6', baseC2: '#90E0EF' },
+    { id: 'manta_starlight_cape', name: '만타가오리 유체 케이프', slot: 'fluid_cape', glbKey: 'cape_manta_starlight', baseC1: '#0077B6', baseC2: '#90E0EF' },
     { id: 'atlantis_royal_cape', name: '은하수 날개 왕관', slot: 'royal_wings', glbKey: 'cape_manta_starlight', baseC1: '#FFD166', baseC2: '#48CAE4' },
     { id: 'sprout_hood', name: '물방울 산호 후드', slot: 'sprout_hood', glbKey: null, baseC1: '#48CAE4', baseC2: '#F4D35E' },
     { id: 'straw_bonnet', name: '햇살섬 밀짚모자', slot: 'hat', glbKey: 'hat_straw', baseC1: '#E9C46A', baseC2: '#38A395' },
     { id: 'sprout_beret', name: '꼬마 선장 베레모', slot: 'hat', glbKey: 'hat_beret', baseC1: '#2B597A', baseC2: '#F4D35E' },
-    { id: 'flower_crown', name: '산호 진주 화관', slot: 'hat', glbKey: 'hat_flower', baseC1: '#FF9F9B', baseC2: '#FFFDF5' },
+    { id: 'flower_crown', name: '진주 조개 프릴 화관', slot: 'hat', glbKey: 'hat_flower', baseC1: '#FF9F9B', baseC2: '#FFFDF5' },
     { id: 'star_backpack', name: '조개 탐험 배낭', slot: 'bag', glbKey: 'bag_backpack', baseC1: '#38A395', baseC2: '#F4D35E' },
     { id: 'none', name: '벗기', isNone: true, slot: 'none', glbKey: null, baseC1: '#CCCCCC', baseC2: '#EEEEEE' }
+  ],
+  face_acc: [
+    { id: 'none', name: '없음', isNone: true, baseC1: '#FFE4CE', baseC2: '#FFFFFF' },
+    { id: 'clam_cheek_sticker', name: '조개 진주 볼 스티커', baseC1: '#FF8FA3', baseC2: '#90F1EF' },
+    { id: 'waterproof_bandaid', name: '방수 반창고 밴드', baseC1: '#FFD166', baseC2: '#FFFDF8' },
+    { id: 'coral_glasses', name: '산호 동글 안경', baseC1: '#FF6B7A', baseC2: '#FFD166' },
+    { id: 'brass_diver_goggles', name: '황동 잠수 고글', baseC1: '#FFD166', baseC2: '#48CAE4' }
+  ],
+  hand_prop: [
+    { id: 'none', name: '빈손 (기본 도구)', isNone: true, baseC1: '#CCCCCC', baseC2: '#EEEEEE' },
+    { id: 'jellyfish_umbrella', name: '발광 해파리 투명 우산', glbKey: 'prop_jellyfish_umbrella', baseC1: '#80FFDB', baseC2: '#FF9EBB' },
+    { id: 'pearl_ocarina', name: '3D 진주 소라 오카리나', glbKey: 'toy_pearl_conch_ocarina', baseC1: '#FFE5EC', baseC2: '#72EFDD' },
+    { id: 'clam_tambourine', name: '물방울 조개 탬버린', glbKey: 'toy_bubble_clam_tambourine', baseC1: '#FF8FA3', baseC2: '#FFD166' },
+    { id: 'baby_otter_plush', name: '3D 아기 해달 봉제인형', glbKey: 'toy_baby_otter_plush', baseC1: '#C68B59', baseC2: '#FF8FA3' }
   ],
   hair: [
     { id: 'ponytail_ribbon', name: '은빛 물결 단발', baseC1: '#C8E7F5', baseC2: '#48CAE4' },

@@ -133,6 +133,10 @@ import {
   SUBDOME_DOOR_POS,
   NORTHEAST_DIVE_AIRLOCK_POS
 } from './petit-deepsea-hunting.js';
+import {
+  createAquariaOriginalSocialEngine,
+  ensureSocialAquariaState
+} from './petit-aquaria-social-world.js';
 
 let petitFeatures = null;
 let farmGardenNav = null;
@@ -145,6 +149,7 @@ let overlaySlideMgr = null;
 let staminaCtrl = null;
 let mapDecoratorCtrl = null;
 let deepSeaCtrl = null;
+let aquariaSocialEngine = null;
 let subDomeRig = null;
 let neAirlockMesh = null;
 let wasOutsideCrystalDome = false;
@@ -1499,7 +1504,15 @@ function isToolUnlocked(toolId) {
 }
 
 function getTerrainHeightWorld(wx, wz) {
-  if (state.currentZone === 'indoor' || state.currentZone === 'deep_sea_reef') return 0;
+  if (
+    state.currentZone === 'indoor' ||
+    state.currentZone === 'deep_sea_reef' ||
+    state.currentZone === 'grand_aquarium' ||
+    state.currentZone === 'coral_night_market' ||
+    state.currentZone === 'submarine_teahouse'
+  ) {
+    return 0;
+  }
   if (state.currentZone === 'sky_island') {
     const r = Math.hypot(wx, wz);
     return r <= 18.2 ? 0.05 : -0.18;
@@ -1617,6 +1630,42 @@ function resolveRigidCollisions(candidateX, candidateZ) {
     if (d > 42.0) {
       rx = (rx / d) * 42.0;
       rz = (rz / d) * 42.0;
+    }
+    return { x: rx, z: rz, blocked: false };
+  }
+
+  if (state.currentZone === 'grand_aquarium') {
+    // 중앙 원통 크리스탈 메인 수조(중심 0, -3.8, 반경 6.0m) 외벽 슬라이딩 + 수족관 홀 반경 20.6m 클램프
+    const tdx = rx - 0;
+    const tdz = rz - (-3.8);
+    const td = Math.hypot(tdx, tdz);
+    if (td < 6.05 && td > 0.001) {
+      rx = (tdx / td) * 6.05;
+      rz = -3.8 + (tdz / td) * 6.05;
+    }
+    const hd = Math.hypot(rx, rz);
+    if (hd > 20.6) {
+      rx = (rx / hd) * 20.6;
+      rz = (rz / hd) * 20.6;
+    }
+    return { x: rx, z: rz, blocked: false };
+  }
+
+  if (state.currentZone === 'coral_night_market') {
+    const d = Math.hypot(rx, rz);
+    if (d > 26.8) {
+      rx = (rx / d) * 26.8;
+      rz = (rz / d) * 26.8;
+    }
+    return { x: rx, z: rz, blocked: false };
+  }
+
+  if (state.currentZone === 'submarine_teahouse') {
+    rz = Math.max(-4.5, rz);
+    const d = Math.hypot(rx, rz);
+    if (d > 12.1) {
+      rx = (rx / d) * 12.1;
+      rz = (rz / d) * 12.1;
     }
     return { x: rx, z: rz, blocked: false };
   }
@@ -2509,6 +2558,27 @@ function rebuildWorld() {
     return;
   }
 
+  // v48 STEP 1 · STEP 3 · STEP 6: 아쿠아 생태 수족관 / 심해 산호초 등불 야시장 / 심해 잠수함 전망 티하우스 독립 3D 존
+  if (state.currentZone === 'grand_aquarium') {
+    zoneToggleBtn?.classList.add('hidden');
+    skyDomeMesh.visible = false;
+    aquariaSocialEngine?.buildGrandAquariumInteriorWorld();
+    return;
+  }
+  if (state.currentZone === 'coral_night_market') {
+    zoneToggleBtn?.classList.add('hidden');
+    skyDomeMesh.visible = false;
+    aquariaSocialEngine?.buildCoralNightMarketWorld();
+    return;
+  }
+  if (state.currentZone === 'submarine_teahouse') {
+    zoneToggleBtn?.classList.add('hidden');
+    skyDomeMesh.visible = false;
+    aquariaSocialEngine?.buildSubmarineTeahouseWorld();
+    return;
+  }
+  if (skyDomeMesh) skyDomeMesh.visible = true;
+
   if (state.currentZone === 'indoor') {
     const stg = SPACE_STAGES.find((s) => s.id === state.stageId) || SPACE_STAGES[0];
     indoorRefs = buildIndoorRoomMesh(stg);
@@ -2826,6 +2896,10 @@ function rebuildWorld() {
     mountPlacedEntry(it);
   }
 
+  // v48 STEP 1 & STEP 3: 북쪽 아쿠아 생태 수족관 & 남동쪽 노란 잠수 버스 정류장 외관 랜드마크 마운트!
+  aquariaSocialEngine?.clearVillageSocialInteractables();
+  aquariaSocialEngine?.buildVillageExteriorLandmarks(worldGroup, getTerrainHeightWorld);
+
   // STEP 2: 모든 건물/설비/마을 건물 실제 THREE.Box3 물리 충돌 박스 즉시 구축!
   rebuildWorldBoxColliders();
 }
@@ -2966,12 +3040,14 @@ function refreshAvatarVisuals() {
 }
 
 // ==================== 3D VFX ====================
-function triggerPlayerAction(type, duration = 0.82) {
+function triggerPlayerAction(type, duration = 0.82, overrideHoldProp = null) {
   player.actionType = type;
   player.actionDuration = duration;
   player.actionElapsed = 0;
+  player.overrideHoldProp = overrideHoldProp;
   if (actionSafetyTimer) clearTimeout(actionSafetyTimer);
   actionSafetyTimer = setTimeout(() => {
+    player.overrideHoldProp = null;
     resetCameraActionState();
   }, Math.ceil(duration * 1000) + 120);
 }
@@ -3972,8 +4048,16 @@ function collectResourceNode(node, idx) {
     }
 
     const meta = systems.getMatMeta(oreId);
-    systems.addInv(oreId, 1);
+    const luckMult = aquariaSocialEngine?.getActiveGatherLuckMultiplier?.() || 1.0;
+    const bonusQty = (luckMult > 1.0 && Math.random() < (luckMult - 1.0)) ? 1 : 0;
+    systems.addInv(oreId, 1 + bonusQty);
     state.gatherStats.minerals = (state.gatherStats.minerals || 0) + 1;
+    // 암석 채굴 시 심해 암모나이트 화석 / 고대 진주 유물 발굴 찬스!
+    if (Math.random() < (luckMult > 1.0 ? 0.35 : 0.20)) {
+      const relicId = Math.random() < 0.62 ? 'fossil_ammonite' : 'relic_ancient_pearl';
+      systems.addInv(relicId, 1);
+      showToast(`암석 속에서 [${relicId === 'fossil_ammonite' ? '심해 암모나이트 화석' : '고대 진주 성배 유물'}]을 발굴했어요! 아쿠아 수족관에 기증해 보세요!`);
+    }
 
     if (skyRares.includes(oreId)) {
       state.gatherStats.skyIslandGathered = (state.gatherStats.skyIslandGathered || 0) + 1;
@@ -4074,7 +4158,7 @@ function getAimedObject(maxDist = 11.5) {
     if (h.distance > maxDist) break;
     let cur = h.object;
     while (cur && cur !== worldGroup) {
-      if (cur.userData?.placedUid || cur.userData?.interactKind) return cur;
+      if (cur.userData?.placedUid || cur.userData?.interactKind || cur.userData?.socialInteract) return cur;
       cur = cur.parent;
     }
   }
@@ -4083,6 +4167,9 @@ function getAimedObject(maxDist = 11.5) {
 
 function handleContextInteraction(explicitTarget = null) {
   ambientAudio.startIfAllowed();
+  if (aquariaSocialEngine?.isSocialMinigameOrCutsceneActive?.()) {
+    return;
+  }
   if (state.currentZone === 'deep_sea_reef') {
     deepSeaCtrl?.fireDeepSeaWeapon();
     return;
@@ -4096,7 +4183,11 @@ function handleContextInteraction(explicitTarget = null) {
     return;
   }
   if (!explicitTarget) tickPrompt();
-  const target = explicitTarget || currentTargetInfo?.mesh || getAimedObject(10.0);
+  const nearSocial = aquariaSocialEngine?.findNearestSocialInteractable?.(player.pos);
+  const target = explicitTarget || currentTargetInfo?.mesh || nearSocial || getAimedObject(10.0);
+  if (target?.userData?.socialInteract && aquariaSocialEngine?.handleSocialInteractable?.(target)) {
+    return;
+  }
   if (!target) {
     if (state.activeTool === 'hammer' && state.currentZone === 'planet') {
       mapDecoratorCtrl?.enterMapDecorator();
@@ -5285,6 +5376,21 @@ function tickPrompt() {
   } else if (indoorRefs?.exitMat) {
     const ep = indoorRefs.exitMat.position;
     consider(indoorRefs.exitMat, ep.x, 0.8, ep.z, '마을 출구', 'exit_house', null, 3.6);
+  }
+
+  // v48: 아쿠아 생태 수족관 · 잠수 버스 정류장 · 등불 야시장 · 잠수함 티하우스 근접 프롬프트 통합
+  const nearSocObj = aquariaSocialEngine?.findNearestSocialInteractable?.(player.pos, 0.4);
+  if (nearSocObj?.userData?.socialInteract) {
+    consider(
+      nearSocObj,
+      nearSocObj.position.x,
+      nearSocObj.position.y + 1.85,
+      nearSocObj.position.z,
+      nearSocObj.userData.promptTitle || '상호작용',
+      'social_interact',
+      null,
+      (nearSocObj.userData.interactRadius || 3.6) + 0.4
+    );
   }
 
   currentTargetInfo = best;
@@ -6937,7 +7043,7 @@ function animate(now) {
   const wantsSprint = Boolean(player.keys.shift || mag > 0.82 || isRoyalSet);
   player.sprinting = false;
 
-  if (!introActive && !fishingMiniGame.active && !staminaCtrl?.isResting?.() && mag > 0.06) {
+  if (!introActive && !fishingMiniGame.active && !staminaCtrl?.isResting?.() && !aquariaSocialEngine?.isSocialMinigameOrCutsceneActive?.() && mag > 0.06) {
     moving = true;
     const nx = ix / Math.max(1, mag);
     const nz = iz / Math.max(1, mag);
@@ -7032,6 +7138,7 @@ function animate(now) {
     actionProg = player.actionElapsed / Math.max(0.1, player.actionDuration);
     if (player.actionElapsed >= player.actionDuration) {
       player.actionType = null;
+      player.overrideHoldProp = null;
       actionProg = 0;
       resetCameraActionState();
     }
@@ -7058,6 +7165,7 @@ function animate(now) {
       bobPhase: player.bobPhase,
       actionType: player.actionType,
       actionProg,
+      overrideHoldProp: player.overrideHoldProp || null,
       studioIdle: false,
       activeTool: state.decorateMode ? 'hammer' : state.activeTool
     }, now);
@@ -7122,12 +7230,13 @@ function animate(now) {
   const sinYaw = Math.sin(camRig.yaw);
   const cosYaw = Math.cos(camRig.yaw);
 
-  // PHASE 2 ~ 4 & STEP 2~5 (v28): 기념 촬영 스튜디오 + 시네마틱 3D 성장 쇼케이스 + 살아 숨 쉬는 NPC AI + 장편 스토리 컷신
+  // PHASE 2 ~ 4 & STEP 2~5 (v28) & v48 Social: 기념 촬영 스튜디오 + 산호 오르간/복어 테이블/3D 수중 런웨이 + 시네마틱 성장 + 스토리 컷신
   const camOverriddenByPhotoStudio = photoStudioCtrl?.tickPhotoStudio(dt, tSec);
-  const camOverriddenByFeature = !camOverriddenByPhotoStudio && petitFeatures?.tickFeatures(dt, tSec, photoMode.active);
-  const camOverriddenByStory = !camOverriddenByPhotoStudio && storyNpcCtrl?.tickStoryAndLivingNPCs(dt, tSec, moving);
+  const camOverriddenBySocial = !camOverriddenByPhotoStudio && aquariaSocialEngine?.tickAquariaSocialWorld(dt, tSec);
+  const camOverriddenByFeature = !camOverriddenByPhotoStudio && !camOverriddenBySocial && petitFeatures?.tickFeatures(dt, tSec, photoMode.active);
+  const camOverriddenByStory = !camOverriddenByPhotoStudio && !camOverriddenBySocial && storyNpcCtrl?.tickStoryAndLivingNPCs(dt, tSec, moving);
 
-  if (!camOverriddenByPhotoStudio && !camOverriddenByFeature && !camOverriddenByStory) {
+  if (!camOverriddenByPhotoStudio && !camOverriddenBySocial && !camOverriddenByFeature && !camOverriddenByStory) {
     camera.position.set(
       camRig.focus.x + sinYaw * hDist,
       Math.max(player.pos.y + 0.85, camRig.focus.y + vDist),
@@ -7914,6 +8023,41 @@ function bootstrap() {
     closeAllExclusiveDrawers
   });
   photoStudioCtrl.mountPhotoStudioAndAlbumDOM();
+
+  // v48 STEP 1~7: 아쿠아 생태 수족관 · 발광 해파리 우산 & 해양 보물 소환 · 산호초 등불 야시장 · 오르간/복어 미니게임 · 잠수함 전망 티하우스 통합 엔진!
+  ensureSocialAquariaState(state);
+  aquariaSocialEngine = createAquariaOriginalSocialEngine({
+    scene,
+    camera,
+    worldGroup,
+    state,
+    player,
+    getCurrentZone: () => state.currentZone,
+    setCurrentZone: (z) => { state.currentZone = z; },
+    rebuildWorld,
+    saveState,
+    updateHUD,
+    showToast,
+    spawnBurst,
+    spawnShockwaveRing,
+    refreshAvatarVisuals,
+    getPlayerAvatarMesh: () => worldAvatarMesh,
+    triggerPlayerAction,
+    refillStaminaFull: () => {
+      state.energy = 100;
+      staminaCtrl?.syncEnergyHUD?.();
+    },
+    openCommemorativeCamera: () => photoStudioCtrl?.enterCommemorativeStudio?.(),
+    openWardrobeModal: () => openDressupStudio()
+  });
+  aquariaSocialEngine.ensureSocialDOMOverlays();
+  if (state.currentZone === 'planet' && worldGroup) {
+    aquariaSocialEngine.clearVillageSocialInteractables();
+    aquariaSocialEngine.buildVillageExteriorLandmarks(worldGroup, getTerrainHeightWorld);
+  } else if (['grand_aquarium', 'coral_night_market', 'submarine_teahouse'].includes(state.currentZone)) {
+    rebuildWorld();
+  }
+  window.__aquariaSocial = aquariaSocialEngine;
 
   // STEP 1 (v29): 실시간 3D 라이브 수중 어항 디오라마 & 산호·진주 해변 스탠딩 캐릭터 선택 무대!
   titleDioramaCtrl = createLiveTitleDioramaController({

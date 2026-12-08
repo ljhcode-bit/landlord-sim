@@ -1,5 +1,5 @@
-// sw.js — 아쿠아리아 모바일 풀스크린 PWA Network-First 즉시 갱신 서비스 워커 (aquaria-cache-v46)
-const CACHE_NAME = 'aquaria-cache-v46';
+// sw.js — 아쿠아리아 모바일 풀스크린 PWA Network-First 즉시 갱신 서비스 워커 (aquaria-cache-v48)
+const CACHE_NAME = 'aquaria-cache-v48';
 const CORE_SHELL = [
   './',
   './index.html',
@@ -21,6 +21,8 @@ const CORE_SHELL = [
   './petit-stamina-hunger.js',
   './petit-map-decorator.js',
   './petit-deepsea-hunting.js',
+  './petit-aquaria-social-data.js',
+  './petit-aquaria-social-world.js',
   './petit-systems.js',
   './petit-main.js',
   './assets/icons/icon-192.png',
@@ -39,7 +41,21 @@ const CORE_SHELL = [
   './assets/models/ui_icons/ui_otter_treasure_chest.glb',
   './assets/models/ui_icons/ui_illustrated_encyclopedia.glb',
   './assets/models/ui_icons/ui_decorator_house_brush.glb',
-  './assets/models/ui_icons/ui_compass_gear_menu.glb'
+  './assets/models/ui_icons/ui_compass_gear_menu.glb',
+  './assets/models/social/aqua_grand_aquarium_dome.glb',
+  './assets/models/social/prop_jellyfish_umbrella.glb',
+  './assets/models/social/stage_coral_pipe_organ.glb',
+  './assets/models/social/table_captain_puffer_bomb.glb',
+  './assets/models/social/prop_golden_puffer_bomb.glb',
+  './assets/models/social/prop_fashion_mannequin.glb',
+  './assets/models/social/drink_matcha_pearl_latte.glb',
+  './assets/models/social/drink_coral_hibiscus_ade.glb',
+  './assets/models/social/drink_yuzu_clam_teapot.glb',
+  './assets/models/social/drink_mango_cream_parfait.glb',
+  './assets/models/social/toy_pearl_conch_ocarina.glb',
+  './assets/models/social/toy_bubble_clam_tambourine.glb',
+  './assets/models/social/toy_baby_otter_plush.glb',
+  './assets/models/social/carriage_golden_seahorse_chest.glb'
 ];
 
 self.addEventListener('install', (event) => {
