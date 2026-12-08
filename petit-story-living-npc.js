@@ -1,185 +1,60 @@
-// 아쿠아리아 (AQUARIA) — STEP 1 ~ STEP 5 통합 스토리 · 살아 숨 쉬는 NPC AI · 쁘띠 플래닛 시그니처 UI/UX 엔진 (v26)
-// 1) 스토리 오프닝 · 초기 황토 공터 · 개성 만점 NPC 3D 빌더 (Hot-Swap .glb + 고디테일 프로시저럴)
-// 2) NPC 4대 성격·속도·행동 아키타입 AI (에너자이저 달리기 / 종종걸음 일꾼 / 느긋한 촌장 / 호기심 탐험가 + 접근 시 눈맞춤)
-// 3) 쁘띠 플래닛 시그니처 UI 7종 (무박스 플로팅 트래커 · 3단 임무 수첩 · 노란 과녁 포인터 · 검은 NPC 대화 캡슐 · 우측 대화 선택지 · 구름 챕터 배너 · 도트 디더링 투시 실루엣)
-// 4) 풀 3D 애니메이션 스토리텔링 (노란 잠수 밴 드라이브 착륙 · 빛나는 씨앗 전달 · 합동 씨앗 심기 · 물길 첫 생명 발견 카메라 팬 · 시범 선행 튜토리얼)
-// 5) 황토 사암 빈 공터 시작 -> 단계별 생태계 개화 & 직접 나무 심기/밭 넓히기 권한 해금
+// 아쿠아리아 (AQUARIA) — STEP 3 · STEP 4 · STEP 6 · STEP 7 · STEP 8 마스터 리빌드 스토리 · 살아 숨 쉬는 NPC · 장편 시네마틱 컷신 엔진 (v28)
+// 1) 기본 도형 폴백 0%! 노란 치비 잠수 버스(bus_submarine_chibi.glb), 해달 대장 뭉치(npc_chief_otter_mungchi.glb), 바다 토끼 해리(npc_helper_bunny_haeri.glb), 레서판다 목수 도리(npc_craft_redpanda_dori.glb), 하트 보석 씨앗(seed_jewel_heart.glb), 에어락 게이트(bldg_kawaii_airlock_gate.glb) 리얼 3D 바인딩
+// 2) 새 게임 시작 시 100% 텅 빈 황금 시나몬·테라코타 수족관 테라리움 돔 (오직 중앙 화단 1개 + 노란 잠수 버스 1대 + 해달 대장 뭉치 일행만 존재)
+// 3) 3~4배 확장 멀티 컷 시네마틱 3D 애니메이션 (오프닝 잠수 버스 해저 여정 26초 5컷 · 합동 보석 씨앗 심기 18초 4컷 · 나무 흔들기 시범 13초 · 3D 밭고랑 시범 15초 · 신규 건물 완공 15초 + 우상단 [건너뛰기 ⏭])
+// 4) 제1장 ➔ 제5장+ 해달 대장 '뭉치' 주도 빈 돔 개척 스토리라인 + 완공/개화 순간 기념 촬영(Photo Studio) 자동 연동
 import * as THREE from 'three';
 import { instantiateGLB } from './petit-glb-loader.js';
+import { CRYSTAL_DOME_RADIUS } from './petit-mesh-factory.js';
 
-const _box = new THREE.BoxGeometry(1, 1, 1);
-const _sphere = new THREE.SphereGeometry(0.5, 16, 14);
-const _cyl = new THREE.CylinderGeometry(0.5, 0.5, 1, 14);
-const _cone = new THREE.ConeGeometry(0.5, 1, 14);
-const _torus = new THREE.TorusGeometry(0.5, 0.12, 10, 22);
-const _oct = new THREE.OctahedronGeometry(0.5, 0);
-
-function mkMat(hex, rough = 0.52, metal = 0.06, emiHex = null, emiInt = 0, opacity = 1) {
-  return new THREE.MeshStandardMaterial({
-    color: new THREE.Color(hex),
-    roughness: rough,
-    metalness: metal,
-    emissive: emiHex ? new THREE.Color(emiHex) : new THREE.Color(0x000000),
-    emissiveIntensity: emiInt,
-    transparent: opacity < 1,
-    opacity
-  });
-}
-
-function addPart(parent, geo, mat, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) {
-  const m = new THREE.Mesh(geo, mat);
-  m.position.set(x, y, z);
-  m.rotation.set(rx, ry, rz);
-  m.scale.set(sx, sy, sz);
-  m.castShadow = true;
-  m.receiveShadow = true;
-  parent.add(m);
-  return m;
-}
-
-// ==================== STEP 1: 스토리 & 황토 공터 핵심 3D 프롭 빌더 ====================
+// ==================== STEP 1 ~ STEP 3: 리얼 Meshy .glb 100% 바인딩 스토리 프롭 & NPC 빌더 ====================
 export function buildYellowAquaVanMesh() {
   const g = new THREE.Group();
   g.userData = { interactKind: 'story_yellow_van', solidBuilding: true };
-  const glb = instantiateGLB('vehicle_yellow_aqua_van', 1.0);
-  if (glb) { g.add(glb.wrapper); return g; }
 
-  const yellow = mkMat('#FFD95A', 0.34, 0.14, '#FFE66D', 0.08);
-  const cream = mkMat('#FFF8E7', 0.45, 0.06);
-  const glass = mkMat('#8BE9FD', 0.12, 0.25, '#72EFDD', 0.38, 0.86);
-  const wood = mkMat('#A47148', 0.68);
-  const dark = mkMat('#2C3338', 0.55, 0.18);
-  const booster = mkMat('#48CAE4', 0.16, 0.32, '#72EFDD', 0.72);
-  const blanket = mkMat('#FF8FA3', 0.62);
-
-  // 둥글둥글 귀여운 노란 수중 캠핑카 몸체 + 상단 크림 투톤
-  addPart(g, _box, yellow, 0, 1.12, 0, 0, 0, 0, 2.35, 1.32, 4.35);
-  addPart(g, _box, cream, 0, 1.98, -0.1, 0, 0, 0, 2.15, 0.62, 3.85);
-  // 전면 곡면 윈드실드 & 둥근 헤드라이트 2개
-  addPart(g, _box, glass, 0, 1.82, 1.88, -0.16, 0, 0, 1.86, 0.68, 0.14);
-  addPart(g, _sphere, mkMat('#FFFBEB', 0.15, 0.2, '#FFE66D', 0.78), -0.78, 1.04, 2.18, 0, 0, 0, 0.36, 0.36, 0.18);
-  addPart(g, _sphere, mkMat('#FFFBEB', 0.15, 0.2, '#FFE66D', 0.78), 0.78, 1.04, 2.18, 0, 0, 0, 0.36, 0.36, 0.18);
-  // 측면 둥근 잠수함 창문들
-  for (const side of [-1, 1]) {
-    for (const wz of [-1.05, 0.15, 1.15]) {
-      addPart(g, _cyl, glass, side * 1.18, 1.65, wz, 0, 0, Math.PI / 2, 0.56, 0.10, 0.56);
-    }
-    // 바퀴 2개씩
-    for (const tz of [-1.3, 1.35]) {
-      addPart(g, _cyl, dark, side * 1.18, 0.48, tz, 0, 0, Math.PI / 2, 0.92, 0.34, 0.92);
-      addPart(g, _cyl, cream, side * 1.30, 0.48, tz, 0, 0, Math.PI / 2, 0.46, 0.16, 0.46);
-    }
+  const glb = instantiateGLB('bus_submarine_chibi', 1.0) || instantiateGLB('vehicle_yellow_aqua_van', 1.0);
+  if (glb) {
+    g.add(glb.wrapper);
   }
-  // 지붕 나무 짐칸 + 돌돌 만 핑크 캠핑 담요 & 여행 가방
-  addPart(g, _box, wood, 0, 2.38, -0.2, 0, 0, 0, 1.88, 0.12, 2.85);
-  addPart(g, _cyl, blanket, -0.45, 2.66, -0.75, 0, 0, Math.PI / 2, 0.42, 0.85, 0.42);
-  addPart(g, _box, mkMat('#52B788', 0.55), 0.42, 2.68, 0.28, 0, 0.15, 0, 0.78, 0.48, 0.62);
-  // 후면 파란 별빛 물방울 부스터 2기!
+
+  // 후면 물방울 추진 파티클 앵커 2개 (투명 피벗 + 반짝이는 별빛 워터젯 오라 링)
+  const ringMat = new THREE.MeshBasicMaterial({
+    color: new THREE.Color('#38BDF8'),
+    transparent: true,
+    opacity: 0.72,
+    side: THREE.DoubleSide,
+    depthWrite: false
+  });
+  const jets = [];
   for (const bx of [-0.62, 0.62]) {
-    addPart(g, _cyl, mkMat('#4A5568', 0.35, 0.45), bx, 1.24, -2.28, Math.PI / 2, 0, 0, 0.46, 0.45, 0.46);
-    const jet = addPart(g, _cone, booster, bx, 1.24, -2.72, -Math.PI / 2, 0, 0, 0.42, 0.65, 0.42);
-    if (!g.userData.jets) g.userData.jets = [];
-    g.userData.jets.push(jet);
+    const jetRing = new THREE.Mesh(new THREE.RingGeometry(0.14, 0.30, 20), ringMat);
+    jetRing.position.set(bx, 1.05, -2.35);
+    g.add(jetRing);
+    jets.push(jetRing);
   }
-  return g;
-}
-
-export function buildMovingBoxesAndCampSetMesh() {
-  const g = new THREE.Group();
-  g.userData = { interactKind: 'story_camp_set', solidBuilding: true };
-  const glb = instantiateGLB('prop_moving_boxes_set', 1.0);
-  if (glb) { g.add(glb.wrapper); return g; }
-
-  const boxYel = mkMat('#F3C969', 0.72);
-  const boxTape = mkMat('#FFF6D9', 0.65);
-  const leafLogo = mkMat('#52B788', 0.45, 0.05, '#72EFDD', 0.12);
-  const wood = mkMat('#B07D52', 0.68);
-  const canvasChair = mkMat('#FFF8EE', 0.70);
-  const teacup = mkMat('#72EFDD', 0.25, 0.15);
-
-  // 1) 나뭇잎 로고가 찍힌 노란 이삿짐 상자 3개 더미
-  addPart(g, _box, boxYel, -1.65, 0.46, -0.5, 0, 0.12, 0, 0.96, 0.92, 0.92);
-  addPart(g, _box, leafLogo, -1.65, 0.46, -0.02, 0, 0.12, 0, 0.34, 0.34, 0.04);
-  addPart(g, _box, boxYel, -0.68, 0.38, -0.65, 0, -0.18, 0, 0.82, 0.76, 0.78);
-  addPart(g, _box, boxYel, -1.35, 1.22, -0.58, 0, 0.35, 0, 0.74, 0.64, 0.72);
-  addPart(g, _box, boxTape, -1.35, 1.55, -0.58, 0, 0.35, 0, 0.76, 0.04, 0.18);
-
-  // 2) 작은 캠핑 작업 책상 (우측)
-  addPart(g, _box, wood, 1.65, 0.82, -0.4, 0, -0.1, 0, 1.45, 0.10, 0.82);
-  for (const [lx, lz] of [[1.05, -0.72], [2.25, -0.72], [1.05, -0.08], [2.25, -0.08]]) {
-    addPart(g, _cyl, wood, lx, 0.41, lz, 0, 0, 0, 0.09, 0.82, 0.09);
-  }
-  // 책상 위 공책과 파란 별 램프
-  addPart(g, _box, mkMat('#FFFDF8', 0.6), 1.38, 0.90, -0.35, 0, 0.2, 0, 0.42, 0.06, 0.32);
-  addPart(g, _sphere, mkMat('#FFE66D', 0.2, 0.2, '#FFE66D', 0.62), 2.02, 1.02, -0.45, 0, 0, 0, 0.28, 0.32, 0.28);
-
-  // 3) 접이식 캠핑 테이블 & 캠핑 의자 2개 + 따뜻한 찻잔 2개!
-  addPart(g, _cyl, wood, 0.1, 0.68, 1.15, 0, 0, 0, 1.28, 0.09, 1.28);
-  addPart(g, _cyl, wood, 0.1, 0.34, 1.15, 0, 0, 0, 0.14, 0.68, 0.14);
-  addPart(g, _cyl, teacup, -0.18, 0.82, 1.05, 0, 0, 0, 0.18, 0.18, 0.18);
-  addPart(g, _cyl, teacup, 0.34, 0.82, 1.22, 0, 0, 0, 0.18, 0.18, 0.18);
-
-  for (const [cx, cz, ry] of [[-0.95, 1.25, 1.4], [1.15, 1.25, -1.4]]) {
-    const ch = new THREE.Group();
-    ch.position.set(cx, 0, cz);
-    ch.rotation.y = ry;
-    addPart(ch, _box, canvasChair, 0, 0.45, 0, 0, 0, 0, 0.64, 0.08, 0.58);
-    addPart(ch, _box, canvasChair, 0, 0.82, -0.26, -0.15, 0, 0, 0.64, 0.66, 0.08);
-    addPart(ch, _cyl, wood, -0.26, 0.23, 0.22, 0, 0, 0, 0.06, 0.46, 0.06);
-    addPart(ch, _cyl, wood, 0.26, 0.23, 0.22, 0, 0, 0, 0.06, 0.46, 0.06);
-    addPart(ch, _cyl, wood, -0.26, 0.42, -0.24, 0, 0, 0, 0.06, 0.84, 0.06);
-    addPart(ch, _cyl, wood, 0.26, 0.42, -0.24, 0, 0, 0, 0.06, 0.84, 0.06);
-    g.add(ch);
-  }
-  return g;
-}
-
-export function buildWelcomeKioskMesh() {
-  const g = new THREE.Group();
-  g.userData = { interactKind: 'story_welcome_kiosk', solidBuilding: true };
-  const glb = instantiateGLB('building_welcome_kiosk', 1.0);
-  if (glb) { g.add(glb.wrapper); return g; }
-
-  const wood = mkMat('#B07D52', 0.66);
-  const cream = mkMat('#FFF8EB', 0.54);
-  const yellow = mkMat('#FFD166', 0.42, 0.08, '#FFE66D', 0.14);
-  const monitor = mkMat('#72EFDD', 0.18, 0.2, '#48CAE4', 0.58);
-  const stamp = mkMat('#EF476F', 0.45);
-
-  addPart(g, _box, cream, 0, 0.62, 0, 0, 0, 0, 3.2, 1.24, 1.85);
-  addPart(g, _box, wood, 0, 1.26, 0.08, 0, 0, 0, 3.45, 0.12, 2.08);
-  // 기둥 4개
-  for (const [px, pz] of [[-1.48, -0.82], [1.48, -0.82], [-1.48, 0.82], [1.48, 0.82]]) {
-    addPart(g, _cyl, wood, px, 2.05, pz, 0, 0, 0, 0.14, 1.65, 0.14);
-  }
-  // 노란/크림 줄무늬 차양 지붕
-  for (let i = 0; i < 6; i++) {
-    const sx = -1.35 + i * 0.54;
-    addPart(g, _box, i % 2 === 0 ? yellow : cream, sx, 2.98, 0.12, 0.20, 0, 0, 0.54, 0.18, 2.45);
-  }
-  // 별 간판 + 카운터 모니터 & 빨간 도장
-  addPart(g, _oct, mkMat('#FFE66D', 0.22, 0.42, '#FFD166', 0.55), 0, 3.65, 0.45, 0, 0, 0, 0.65, 0.65, 0.28);
-  addPart(g, _box, monitor, -0.65, 1.62, 0.12, -0.1, 0.2, 0, 0.72, 0.52, 0.10);
-  addPart(g, _cyl, stamp, 0.65, 1.44, 0.35, 0, 0, 0, 0.22, 0.24, 0.22);
-  addPart(g, _sphere, wood, 0.65, 1.62, 0.35, 0, 0, 0, 0.20, 0.20, 0.20);
+  g.userData.jets = jets;
   return g;
 }
 
 export function buildGlowingAquaSeedMesh() {
   const g = new THREE.Group();
-  const glb = instantiateGLB('prop_glowing_aqua_seed', 1.0);
-  if (glb) { g.add(glb.wrapper); return g; }
-
-  const orbMat = mkMat('#72EFDD', 0.12, 0.18, '#52E5B7', 0.85, 0.94);
-  const coreMat = mkMat('#E0FFFA', 0.08, 0.1, '#FFFFFF', 0.95);
-  const leafMat = mkMat('#52E5A8', 0.22, 0.1, '#72EFDD', 0.52);
-  const ringMat = mkMat('#FFE66D', 0.2, 0.3, '#FFE66D', 0.72, 0.75);
-
-  addPart(g, _sphere, orbMat, 0, 0.26, 0, 0, 0, 0, 0.44, 0.48, 0.44);
-  addPart(g, _sphere, coreMat, 0, 0.26, 0, 0, 0, 0, 0.22, 0.24, 0.22);
-  addPart(g, _sphere, leafMat, -0.14, 0.58, 0, 0, 0, 0.48, 0.24, 0.11, 0.14);
-  addPart(g, _sphere, leafMat, 0.14, 0.60, 0, 0, 0, -0.48, 0.24, 0.11, 0.14);
-  const halo = addPart(g, _torus, ringMat, 0, 0.28, 0, Math.PI * 0.35, 0, 0, 0.68, 0.68, 0.10);
+  const glb = instantiateGLB('seed_jewel_heart', 1.0) || instantiateGLB('prop_glowing_aqua_seed', 1.0);
+  if (glb) {
+    g.add(glb.wrapper);
+  }
+  const halo = new THREE.Mesh(
+    new THREE.RingGeometry(0.40, 0.52, 32),
+    new THREE.MeshBasicMaterial({
+      color: new THREE.Color('#FFD166'),
+      transparent: true,
+      opacity: 0.82,
+      side: THREE.DoubleSide,
+      depthWrite: false
+    })
+  );
+  halo.rotation.x = -Math.PI * 0.35;
+  halo.position.y = 0.42;
+  g.add(halo);
   g.userData.halo = halo;
   return g;
 }
@@ -187,152 +62,96 @@ export function buildGlowingAquaSeedMesh() {
 export function buildCenterOchreAltarMesh() {
   const g = new THREE.Group();
   g.userData = { interactKind: 'wish_seed' };
+
   const glb = instantiateGLB('prop_center_seed_altar', 1.0);
-  if (glb) { g.add(glb.wrapper); return g; }
+  if (glb) {
+    g.add(glb.wrapper);
+    return g;
+  }
 
-  const ochreRim = mkMat('#D9AD6B', 0.76, 0.04);
-  const creamStone = mkMat('#F3DFBA', 0.68, 0.04);
-  const richSoil = mkMat('#4E3624', 0.92, 0.0);
+  // 비비드 골든 테라코타 & 진주석 테두리 원형 화단 (지형과 매끄럽게 어우러지는 토양 링)
+  const terracottaRim = new THREE.MeshStandardMaterial({ color: new THREE.Color('#D9822B'), roughness: 0.56, metalness: 0.08 });
+  const goldTrim = new THREE.MeshStandardMaterial({ color: new THREE.Color('#FFD166'), roughness: 0.32, metalness: 0.38 });
+  const richSoil = new THREE.MeshStandardMaterial({ color: new THREE.Color('#5A341E'), roughness: 0.88, metalness: 0.0 });
 
-  addPart(g, _cyl, ochreRim, 0, 0.14, 0, 0, 0, 0, 4.35, 0.28, 4.35);
-  addPart(g, _torus, creamStone, 0, 0.30, 0, Math.PI / 2, 0, 0, 4.05, 4.05, 0.26);
-  addPart(g, _cyl, richSoil, 0, 0.22, 0, 0, 0, 0, 3.65, 0.18, 3.65);
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(2.25, 2.45, 0.28, 36), terracottaRim);
+  base.position.y = 0.14;
+  base.receiveShadow = true;
+  base.castShadow = true;
+  g.add(base);
+
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(2.12, 0.14, 14, 42), goldTrim);
+  ring.rotation.x = Math.PI / 2;
+  ring.position.y = 0.28;
+  ring.castShadow = true;
+  g.add(ring);
+
+  const soil = new THREE.Mesh(new THREE.CylinderGeometry(1.96, 1.96, 0.22, 32), richSoil);
+  soil.position.y = 0.20;
+  soil.receiveShadow = true;
+  g.add(soil);
+
   return g;
 }
 
-// ==================== STEP 1 & STEP 2: 개성 만점 관절 애니메이션 NPC 빌더 (해리 · 뭉치 아저씨 · 도리) ====================
+export function buildSouthAirlockGateMesh() {
+  const g = new THREE.Group();
+  g.userData = { interactKind: 'airlock_dive_gate', solidBuilding: false };
+  const glb = instantiateGLB('bldg_kawaii_airlock_gate', 1.0);
+  if (glb) {
+    g.add(glb.wrapper);
+  }
+  const portalGlow = new THREE.Mesh(
+    new THREE.RingGeometry(1.15, 1.65, 36),
+    new THREE.MeshBasicMaterial({
+      color: new THREE.Color('#00F5D4'),
+      transparent: true,
+      opacity: 0.72,
+      side: THREE.DoubleSide,
+      depthWrite: false
+    })
+  );
+  portalGlow.rotation.x = -Math.PI / 2;
+  portalGlow.position.y = 0.10;
+  g.add(portalGlow);
+  g.userData.portalGlow = portalGlow;
+  return g;
+}
+
 export function buildLivingNPCMesh(spec) {
   const root = new THREE.Group();
   root.userData = { interactKind: `living_npc_${spec.id}`, npcId: spec.id, npcName: spec.name };
 
-  const glb = instantiateGLB(spec.glbKey, 1.0);
-  if (glb) {
-    root.add(glb.wrapper);
-    root.userData.bodyRig = glb.wrapper;
-    return root;
-  }
-
   const rig = new THREE.Group();
   root.add(rig);
 
-  const furMat = mkMat(spec.furHex, 0.56, 0.04);
-  const bellyMat = mkMat(spec.bellyHex || '#FFFDF8', 0.58, 0.02);
-  const shirtMat = mkMat(spec.shirtHex, 0.54, 0.06);
-  const pantsMat = mkMat(spec.pantsHex || '#4A7C9B', 0.62, 0.04);
-  const eyeMat = mkMat('#1E242B', 0.18, 0.2);
-  const blushMat = mkMat('#FF8FA3', 0.5, 0, '#FF8FA3', 0.15);
+  const glb = instantiateGLB(spec.glbKey, 1.0);
+  if (glb) {
+    rig.add(glb.wrapper);
+  }
 
-  // 다리 (보행/달리기 시 앞뒤 스윙!)
-  const leftLeg = new THREE.Group();
-  leftLeg.position.set(-0.15, 0.36, 0);
-  addPart(leftLeg, _cyl, pantsMat, 0, -0.14, 0, 0, 0, 0, 0.18, 0.28, 0.18);
-  addPart(leftLeg, _sphere, furMat, 0, -0.30, 0.04, 0, 0, 0, 0.20, 0.14, 0.24);
-  rig.add(leftLeg);
-
-  const rightLeg = new THREE.Group();
-  rightLeg.position.set(0.15, 0.36, 0);
-  addPart(rightLeg, _cyl, pantsMat, 0, -0.14, 0, 0, 0, 0, 0.18, 0.28, 0.18);
-  addPart(rightLeg, _sphere, furMat, 0, -0.30, 0.04, 0, 0, 0, 0.20, 0.14, 0.24);
-  rig.add(rightLeg);
-
-  // 통통하고 귀여운 몸통
-  addPart(rig, _sphere, shirtMat, 0, 0.66, 0, 0, 0, 0, 0.56, 0.62, 0.48);
-  addPart(rig, _sphere, bellyMat, 0, 0.66, 0.18, 0, 0, 0, 0.32, 0.38, 0.18);
-
-  // 팔 (달리기 스윙 · 인사 · 찻잔 들기 · 씨앗 들기!)
-  const leftArm = new THREE.Group();
-  leftArm.position.set(-0.34, 0.80, 0);
-  addPart(leftArm, _cyl, shirtMat, 0, -0.14, 0, 0, 0, 0.15, 0.15, 0.30, 0.15);
-  addPart(leftArm, _sphere, furMat, -0.04, -0.30, 0, 0, 0, 0, 0.16, 0.16, 0.16);
-  rig.add(leftArm);
-
-  const rightArm = new THREE.Group();
-  rightArm.position.set(0.34, 0.80, 0);
-  addPart(rightArm, _cyl, shirtMat, 0, -0.14, 0, 0, 0, -0.15, 0.15, 0.30, 0.15);
-  addPart(rightArm, _sphere, furMat, 0.04, -0.30, 0, 0, 0, 0, 0.16, 0.16, 0.16);
-  rig.add(rightArm);
-
-  // 머리 & 표정
-  const head = new THREE.Group();
-  head.position.set(0, 1.18, 0);
-  addPart(head, _sphere, furMat, 0, 0, 0, 0, 0, 0, 0.64, 0.58, 0.60);
-  addPart(head, _sphere, bellyMat, 0, -0.06, 0.26, 0, 0, 0, 0.28, 0.20, 0.18);
-  addPart(head, _sphere, eyeMat, -0.14, 0.05, 0.27, 0, 0, 0, 0.09, 0.11, 0.06);
-  addPart(head, _sphere, eyeMat, 0.14, 0.05, 0.27, 0, 0, 0, 0.09, 0.11, 0.06);
-  addPart(head, _sphere, blushMat, -0.23, -0.04, 0.22, 0, 0, 0, 0.11, 0.07, 0.05);
-  addPart(head, _sphere, blushMat, 0.23, -0.04, 0.22, 0, 0, 0, 0.11, 0.07, 0.05);
-  addPart(head, _sphere, mkMat('#3D2B24', 0.4), 0, -0.01, 0.34, 0, 0, 0, 0.08, 0.06, 0.06);
-  rig.add(head);
-
-  let earL = null;
-  let earR = null;
-  let tail = null;
-  let teacupMesh = null;
+  // 뭉치 대장 전용: 두 손 앞으로 소중히 들어 올리는 하트 보석 씨앗(seed_jewel_heart.glb) 홀더!
   let seedHeldMesh = null;
-  let bulbMesh = null;
-
-  if (spec.id === 'haeri') {
-    // 🐰 해리: 긴 분홍 토끼 귀 2개 + 몽실 꼬리
-    earL = new THREE.Group();
-    earL.position.set(-0.16, 0.26, -0.02);
-    addPart(earL, _sphere, furMat, 0, 0.26, 0, 0, 0, 0.12, 0.16, 0.54, 0.12);
-    addPart(earL, _sphere, mkMat('#FFB3C6', 0.5), 0, 0.24, 0.05, 0, 0, 0.12, 0.09, 0.38, 0.05);
-    head.add(earL);
-
-    earR = new THREE.Group();
-    earR.position.set(0.16, 0.26, -0.02);
-    addPart(earR, _sphere, furMat, 0, 0.26, 0, 0, 0, -0.12, 0.16, 0.54, 0.12);
-    addPart(earR, _sphere, mkMat('#FFB3C6', 0.5), 0, 0.24, 0.05, 0, 0, -0.12, 0.09, 0.38, 0.05);
-    head.add(earR);
-
-    tail = addPart(rig, _sphere, mkMat('#FFFDF8', 0.6), 0, 0.46, -0.28, 0, 0, 0, 0.22, 0.22, 0.22);
-  } else if (spec.id === 'mungchi') {
-    // 🐶 뭉치 아저씨: 벙거지 모자 + 쳐진 강아지 귀 + 찻잔 + 빛나는 씨앗 + 머리 위 전구 💡
-    const hatMat = mkMat('#E6CCA3', 0.65);
-    const bandMat = mkMat('#38A395', 0.5);
-    addPart(head, _cyl, hatMat, 0, 0.24, 0, 0, 0, 0, 0.78, 0.08, 0.78);
-    addPart(head, _cyl, hatMat, 0, 0.38, 0, 0, 0, 0, 0.52, 0.26, 0.52);
-    addPart(head, _cyl, bandMat, 0, 0.29, 0, 0, 0, 0, 0.54, 0.07, 0.54);
-    earL = addPart(head, _sphere, mkMat('#EFECE6', 0.58), -0.32, -0.02, 0, 0, 0, 0.25, 0.16, 0.34, 0.18);
-    earR = addPart(head, _sphere, mkMat('#EFECE6', 0.58), 0.32, -0.02, 0, 0, 0, -0.25, 0.16, 0.34, 0.18);
-    tail = addPart(rig, _sphere, furMat, 0, 0.50, -0.28, 0, 0, 0, 0.24, 0.22, 0.26);
-
-    teacupMesh = addPart(rightArm, _cyl, mkMat('#72EFDD', 0.22, 0.18), 0.05, -0.32, 0.12, 0, 0, 0, 0.14, 0.16, 0.14);
+  if (spec.id === 'mungchi') {
     seedHeldMesh = buildGlowingAquaSeedMesh();
-    seedHeldMesh.position.set(0, 0.92, 0.44);
-    seedHeldMesh.scale.setScalar(0.75);
+    seedHeldMesh.position.set(0, 0.92, 0.62);
+    seedHeldMesh.scale.setScalar(0.76);
     seedHeldMesh.visible = false;
     rig.add(seedHeldMesh);
-
-    bulbMesh = addPart(head, _sphere, mkMat('#FFE66D', 0.14, 0.2, '#FFE66D', 0.95), 0, 0.78, 0, 0, 0, 0, 0.22, 0.26, 0.22);
-    bulbMesh.visible = false;
-  } else {
-    // 🐿️ 도리: 둥근 다람쥐 귀 + 이마 고글 + 황금 별무늬가 박힌 풍성한 갈색 꼬리!
-    earL = addPart(head, _sphere, furMat, -0.22, 0.24, 0, 0, 0, 0.2, 0.16, 0.18, 0.14);
-    earR = addPart(head, _sphere, furMat, 0.22, 0.24, 0, 0, 0, -0.2, 0.16, 0.18, 0.14);
-    addPart(head, _torus, mkMat('#48CAE4', 0.2, 0.35, '#72EFDD', 0.3), -0.12, 0.22, 0.24, 0, 0, 0, 0.16, 0.16, 0.06);
-    addPart(head, _torus, mkMat('#48CAE4', 0.2, 0.35, '#72EFDD', 0.3), 0.12, 0.22, 0.24, 0, 0, 0, 0.16, 0.16, 0.06);
-
-    tail = new THREE.Group();
-    tail.position.set(0, 0.48, -0.26);
-    addPart(tail, _sphere, mkMat('#A4643E', 0.62), 0, 0.28, -0.26, 0.35, 0, 0, 0.46, 0.72, 0.42);
-    addPart(tail, _oct, mkMat('#FFE66D', 0.2, 0.3, '#FFD166', 0.65), 0, 0.36, -0.46, 0, 0, 0, 0.18, 0.18, 0.10);
-    addPart(tail, _oct, mkMat('#FFE66D', 0.2, 0.3, '#FFD166', 0.65), -0.14, 0.18, -0.40, 0, 0, 0, 0.12, 0.12, 0.08);
-    rig.add(tail);
   }
 
   root.userData.bodyRig = rig;
-  root.userData.parts = { leftLeg, rightLeg, leftArm, rightArm, head, earL, earR, tail, teacupMesh, seedHeldMesh, bulbMesh };
+  root.userData.seedHeldMesh = seedHeldMesh;
   return root;
 }
 
-// ==================== STEP 3.4: 나무/수풀 뒤 도트 디더링 실루엣 투시(Dithered X-Ray Silhouette, _11.jpg) ====================
+// ==================== STEP 8: 나무/건물 뒤 도트 디더링 X-Ray 실루엣 투시 ====================
 export function attachDitheredXRaySilhouette(avatarGroup) {
   if (!avatarGroup || avatarGroup.userData?.hasDitherSilhouette) return;
   const ditherMat = new THREE.ShaderMaterial({
     uniforms: {
-      uColor: { value: new THREE.Color('#C4FFF4') },
-      uRimColor: { value: new THREE.Color('#72EFDD') }
+      uColor: { value: new THREE.Color('#FFF3B0') },
+      uRimColor: { value: new THREE.Color('#16C79A') }
     },
     vertexShader: `
       varying vec3 vNormView;
@@ -346,14 +165,13 @@ export function attachDitheredXRaySilhouette(avatarGroup) {
       uniform vec3 uRimColor;
       varying vec3 vNormView;
       void main() {
-        // 4x4 스크린 스페이스 도트 디더링 망점 패턴 (_11.jpg 감성 그대로!)
         vec2 cell = mod(floor(gl_FragCoord.xy * 0.5), 4.0);
         int idx = int(cell.x) + int(cell.y) * 4;
         bool dotOn = (idx == 0 || idx == 2 || idx == 5 || idx == 7 || idx == 8 || idx == 10 || idx == 13 || idx == 15);
         if (!dotOn) discard;
         float rim = 1.0 - abs(vNormView.z);
-        vec3 col = mix(uColor, uRimColor, rim * 0.6);
-        gl_FragColor = vec4(col, 0.72);
+        vec3 col = mix(uColor, uRimColor, rim * 0.65);
+        gl_FragColor = vec4(col, 0.76);
       }
     `,
     transparent: true,
@@ -362,7 +180,6 @@ export function attachDitheredXRaySilhouette(avatarGroup) {
     depthWrite: false
   });
 
-  // 가벼운 캡슐형 주인공 실루엣 메쉬 (자기 머리카락과 겹치지 않게 살짝 안쪽에 배치 -> 나무/벽 뒤에 가려질 때만 도트 망점 투시!)
   const silGrp = new THREE.Group();
   silGrp.name = 'pp_dither_xray_silhouette';
   const body = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.20, 0.78, 12), ditherMat);
@@ -376,7 +193,7 @@ export function attachDitheredXRaySilhouette(avatarGroup) {
   avatarGroup.userData.hasDitherSilhouette = true;
 }
 
-// ==================== 통합 컨트롤러: 살아 숨 쉬는 NPC AI + 시그니처 UI + 3D 스토리 컷신 + 황토 광장 단계 개화 ====================
+// ==================== 통합 컨트롤러: 텅 빈 테라리움 돔 ➔ 해달 대장 '뭉치' 주도 5장 개척 스토리 + 장편 멀티컷 애니메이션 ====================
 export function createStoryAndLivingNPCController(ctx) {
   const {
     THREE: T,
@@ -386,7 +203,6 @@ export function createStoryAndLivingNPCController(ctx) {
     state,
     player,
     getTerrainHeightWorld,
-    resolveRigidCollisions,
     showToast,
     saveState,
     updateHUD,
@@ -399,34 +215,42 @@ export function createStoryAndLivingNPCController(ctx) {
     getTreeEntities,
     farmGardenNav,
     petitFeatures,
+    getPhotoStudio,
     rebuildWorld,
+    refreshAvatarVisuals,
     addInventoryItem,
+    unlockStoryTools,
     spawnBurst,
     spawnShockwaveRing,
-    getOrganicShorelineZ,
     onPlantCustomTree,
     onExpandCustomFarmPlot
   } = ctx;
 
-  // 상태 보장 (새 게임: 황토 공터 0단계부터 차근차근!)
+  const AIRLOCK_GATE_POS = { x: 0.0, z: CRYSTAL_DOME_RADIUS - 0.85 };
+
   function ensureStoryState() {
     if (!state.story) {
       state.story = {
-        stage: 0, // 0: 황토 공터 도착 & 친구들 인사, 1: 씨앗 심기/물주기, 2: 해리 나무 흔들기 & 첫 물길 생명, 3: 뭉치 첫 농사, 4: 나무·밭 직접 확장 권한, 5: 활짝 핀 아쿠아리아 왕국
+        stage: 0, // 0: 텅 빈 돔 도착 & 보석 씨앗 받기, 1: 첫 새싹 물주기, 2: 나무 흔들기 & 소라 캔디 하우스 건축, 3: 3D 밭고랑 농사 & 자유 배치 해금, 4: 버블 산소 헬멧 & 돔 밖 심해 낚시, 5: 번영하는 수족관 마을 완성
         openingSeen: false,
-        talkedDori: false,
-        talkedHaeri: false,
         talkedMungchi: false,
+        talkedHaeri: false,
+        talkedDori: false,
         seedPlanted: false,
         wateredSprout: false,
         treeDemoSeen: false,
         harvestedFruitCount: 0,
-        streamLifeSeen: false,
+        builtHouse: false,
         farmDemoSeen: false,
         harvestedCropCount: 0,
+        builtAirlock: false,
+        outsideFishCaught: 0,
+        builtShop: false,
+        builtCafe: false,
+        builtMuseum: false,
         pinned: true,
         activeJournalTab: 'story',
-        unlockedPhotoAlbum: false
+        unlockedPhotoAlbum: true
       };
     }
     if (typeof state.story.stage !== 'number') state.story.stage = 0;
@@ -435,66 +259,52 @@ export function createStoryAndLivingNPCController(ctx) {
 
   const storyWorldGroup = new T.Group();
   let yellowVanMesh = null;
-  let campSetMesh = null;
-  let welcomeKioskMesh = null;
   let centerAltarMesh = null;
-  let glowingSeedPropMesh = null;
-  let streamFishMesh = null;
+  let airlockGateMesh = null;
+  let cutsceneSeedMesh = null;
+  let cutsceneConstructMesh = null;
+  let cutsceneWhaleMesh = null;
 
-  // STEP 2: 살아 숨 쉬는 핵심 지원단 NPC 3인 (해리 · 도리 · 뭉치 아저씨)
+  // STEP 2 & STEP 3: 리얼 Meshy .glb 3D 캐릭터 3인방 (해달 대장 '뭉치' · 바다 토끼 '해리' · 레서판다 목수 '도리')
   const livingNPCs = [];
   const LIVING_NPC_SPECS = [
     {
+      id: 'mungchi',
+      name: '뭉치 대장',
+      role: '수족관 개척단 해달 대장',
+      glbKey: 'npc_chief_otter_mungchi',
+      archetype: 'leisurely_stroller',
+      moveSpeed: 1.12,
+      homeX: 2.6,
+      homeZ: 2.4,
+      waypoints: [[2.6, 2.4], [-3.2, 2.8], [-3.4, -3.2], [3.2, -3.0], [4.5, 1.8]]
+    },
+    {
       id: 'haeri',
       name: '해리',
-      role: '에너자이저 토끼',
-      glbKey: 'npc_haeri_bunny',
+      role: '에너자이저 바다 토끼',
+      glbKey: 'npc_helper_bunny_haeri',
       archetype: 'energizer_runner',
-      moveSpeed: 3.4,
-      furHex: '#FFC8DD',
-      bellyHex: '#FFF5F8',
-      shirtHex: '#FFE066',
-      pantsHex: '#5C9CE6',
-      homeX: -6.2,
-      homeZ: 5.5,
-      waypoints: [[-6.5, 5.8], [5.8, 6.2], [7.8, -2.5], [-4.5, -5.2], [-9.2, 1.5], [1.5, 9.8]]
+      moveSpeed: 3.45,
+      homeX: -5.4,
+      homeZ: 4.8,
+      waypoints: [[-5.4, 4.8], [5.8, 6.2], [7.6, -2.4], [-4.8, -5.0], [-8.4, 1.4], [1.2, 8.8]]
     },
     {
       id: 'dori',
       name: '도리',
-      role: '꼼꼼 다람쥐 기술자',
-      glbKey: 'npc_dori_squirrel',
+      role: '뚝딱뚝딱 레서판다 목수',
+      glbKey: 'npc_craft_redpanda_dori',
       archetype: 'busy_short_stepper',
-      moveSpeed: 1.5,
-      furHex: '#B87449',
-      bellyHex: '#FFF3E0',
-      shirtHex: '#52B788',
-      pantsHex: '#5C4033',
-      homeX: 6.4,
-      homeZ: 4.2,
-      waypoints: [[5.2, 4.5], [8.8, 3.8], [7.6, 7.2], [4.8, 6.6], [8.2, 1.6]]
-    },
-    {
-      id: 'mungchi',
-      name: '뭉치 아저씨',
-      role: '여유로운 강아지 촌장',
-      glbKey: 'npc_mungchi_chief',
-      archetype: 'leisurely_stroller',
-      moveSpeed: 1.0,
-      furHex: '#FAF7F2',
-      bellyHex: '#FFFFFF',
-      shirtHex: '#58A482',
-      pantsHex: '#8C6D46',
-      homeX: 1.8,
-      homeZ: -5.4,
-      waypoints: [[1.8, -5.4], [-3.8, -4.6], [-3.4, 3.2], [3.6, 3.0], [4.2, -3.5]]
+      moveSpeed: 1.62,
+      homeX: 6.6,
+      homeZ: 3.8,
+      waypoints: [[6.6, 3.8], [8.6, 2.2], [7.2, 6.4], [4.8, 5.6], [8.0, 1.2]]
     }
   ];
 
-  // 기존 마을 NPC(포포·토토·코코·루나)도 움직이게 하는 상태 맵
   const ambientNpcAiMap = new Map();
 
-  // 활성 대화 & 선택지 / 3D 컷신 상태
   const dialogueState = {
     active: false,
     npc: null,
@@ -507,12 +317,13 @@ export function createStoryAndLivingNPCController(ctx) {
 
   const storyCutscene = {
     active: false,
-    kind: null, // 'opening_van' | 'seed_handoff' | 'seed_plant_group' | 'haeri_tree_demo' | 'stream_life_pan' | 'mungchi_farm_demo'
+    kind: null, // 'opening_van' | 'seed_plant_group' | 'haeri_tree_demo' | 'mungchi_farm_demo' | 'building_construct'
     elapsed: 0,
-    duration: 5.0,
+    duration: 18.0,
+    lastCutIdx: -1,
     savedYaw: 0,
-    savedPitch: 16,
-    savedDist: 7.4,
+    savedPitch: 15,
+    savedDist: 7.2,
     onComplete: null,
     extra: null
   };
@@ -521,7 +332,20 @@ export function createStoryAndLivingNPCController(ctx) {
   let journalOpen = false;
   let fingerGuideActive = false;
 
-  // ==================== STEP 3: 현재 챕터 · 임무 목록 계산 (초등학생 눈높이 쉬운 한국어 100%!) ====================
+  function triggerPhotoOffer(chapterTitle, placeLabel, backdropPos = null) {
+    const ps = typeof getPhotoStudio === 'function' ? getPhotoStudio() : window.__aquariaPhotoStudio;
+    if (ps?.offerMilestonePhoto) {
+      setTimeout(() => {
+        ps.offerMilestonePhoto({
+          chapterTitle,
+          placeLabel,
+          backdropPos
+        });
+      }, 420);
+    }
+  }
+
+  // ==================== STEP 7: 제1장 ➔ 제5장+ 해달 대장 '뭉치' 주도 개척 스토리 퀘스트 ====================
   function getCurrentStoryQuests() {
     ensureStoryState();
     const st = state.story;
@@ -531,76 +355,93 @@ export function createStoryAndLivingNPCController(ctx) {
     const storyQuests = [
       {
         id: 'sq_0',
-        chapter: '바다 마을 가꾸기',
-        title: '바다 마을의 지원 친구들',
-        location: '중앙 황토 광장',
-        summary: '노란 수중 캠핑카를 타고 바닷속 새 마을에 도착했어요! 반갑게 맞아주는 도리, 해리, 뭉치 아저씨와 이야기를 나누며 첫걸음을 시작해 볼까요?',
+        chapter: '제1장 · 텅 빈 수족관 돔의 첫 씨앗',
+        title: '뭉치 대장님과 첫 보석 씨앗 심기',
+        location: '수족관 돔 중앙 화단',
+        summary: '노란 잠수 버스를 타고 거대한 바닷속 크리스탈 수족관 돔에 도착했어요! 아직은 아무것도 없는 황금빛 테라코타 공터지만, 해달 대장 뭉치에게 「하트 보석 씨앗」을 받아 중앙 화단에 함께 심어 보아요!',
         done: stage >= 1,
-        targetFn: () => {
-          if (!st.talkedDori) return getNpcTarget('dori', '도리와 인사하기');
-          if (!st.talkedHaeri) return getNpcTarget('haeri', '해리와 인사하기');
-          return getNpcTarget('mungchi', '뭉치 아저씨와 이야기하기');
-        },
+        targetFn: () => getNpcTarget('mungchi', '뭉치 대장님과 이야기하기'),
         steps: [
-          { text: '도리와 인사하기', done: st.talkedDori || stage >= 1 },
-          { text: '해리와 인사하기', done: st.talkedHaeri || stage >= 1 },
-          { text: '뭉치 아저씨와 이야기하고 첫 씨앗 받기', done: st.seedPlanted || stage >= 1 }
+          { text: '해달 대장 뭉치와 인사 나누기', done: st.talkedMungchi || stage >= 1 },
+          { text: '중앙 화단에 하트 보석 씨앗 함께 심기', done: st.seedPlanted || stage >= 1 }
         ]
       },
       {
         id: 'sq_1',
-        chapter: '바다 마을 가꾸기',
-        title: '첫 생명 씨앗에 물 주기',
+        chapter: '제1장 · 텅 빈 수족관 돔의 첫 씨앗',
+        title: '새싹 세계수에 시원한 생명수 주기',
         location: '중앙 둥근 화단',
-        summary: '모두와 함께 정성껏 심은 바다 생명 씨앗이 목이 마르대요! 화단 앞에서 시원한 물을 주면 초록빛 잔디와 첫 과일나무가 쑥쑥 자라날 거예요.',
+        summary: '방금 싹을 틔운 보석 새싹에게 소라 물뿌리개로 첫 물을 주면, 에메랄드빛 초록 잔디와 말랑 젤리 과일나무 3그루가 마법처럼 피어날 거예요!',
         done: stage >= 2,
-        targetFn: () => ({ x: 0, z: 0, label: '중앙 둥근 화단' }),
+        targetFn: () => ({ x: 0, z: 0, label: '중앙 화단 새싹 물주기' }),
         steps: [
-          { text: '중앙 화단 새싹에 물 주기 (1/1)', done: st.wateredSprout || stage >= 2 }
+          { text: '중앙 화단 새싹에 생명수 주기 (1/1)', done: st.wateredSprout || stage >= 2 }
         ]
       },
       {
         id: 'sq_2',
-        chapter: '바다 마을 가꾸기',
-        title: '해리의 나무 흔들기 & 첫 바다 친구',
-        location: '황토 광장 과일나무',
-        summary: '활발한 토끼 해리가 나무 흔드는 법을 먼저 보여줄 거예요! 달콤한 열매를 따면 맑은 물길에 귀여운 물고기 친구가 찾아온대요.',
+        chapter: '제2장 · 첫 열매 수확과 소라 캔디 하우스',
+        title: '나무 흔들어 열매 따고 첫 집 짓기',
+        location: '에메랄드 광장 과일나무',
+        summary: '바다 토끼 해리가 과일나무 흔드는 시범을 보여줄 거예요! 달콤한 별 열매 2개를 모으면 목수 도리와 친구들이 폭신폭신 「소라 캔디 하우스」를 뚝딱 지어 준답니다!',
         done: stage >= 3,
         targetFn: () => {
+          if (!st.treeDemoSeen) return getNpcTarget('haeri', '해리의 나무 흔들기 시범 보기');
           const trees = getTreeEntities?.() || [];
-          if (trees.length > 0) return { x: trees[0].x, z: trees[0].z, label: '과일나무 흔들기' };
-          return getNpcTarget('haeri', '해리에게 가기');
+          if (trees.length > 0 && (st.harvestedFruitCount || 0) < 2) {
+            return { x: trees[0].x, z: trees[0].z, label: '젤리 과일나무 흔들기' };
+          }
+          return getNpcTarget('mungchi', '뭉치 대장님께 집 짓기 부탁하기');
         },
         steps: [
           { text: '해리의 나무 흔들기 시범 구경하기', done: st.treeDemoSeen || stage >= 3 },
-          { text: `나무 흔들어 열매 따기 (${Math.min(2, st.harvestedFruitCount || 0)}/2)`, done: (st.harvestedFruitCount || 0) >= 2 || stage >= 3 },
-          { text: '맑은 물길의 첫 물고기 만나기', done: st.streamLifeSeen || stage >= 3 }
+          { text: `과일나무 흔들어 별 열매 따기 (${Math.min(2, st.harvestedFruitCount || 0)}/2)`, done: (st.harvestedFruitCount || 0) >= 2 || stage >= 3 },
+          { text: '소라 캔디 하우스 완공하기', done: st.builtHouse || stage >= 3 }
         ]
       },
       {
         id: 'sq_3',
-        chapter: '바다 마을 가꾸기',
-        title: '뭉치 아저씨와 첫 텃밭 가꾸기',
-        location: '서쪽 텃밭 공터',
-        summary: '뭉치 아저씨가 흙을 파고 씨앗을 심어 물을 주는 시범을 보여줄 거예요! 나만의 첫 농작물을 수확해 마을을 더욱 풍성하게 만들어요.',
+        chapter: '제3장 · 폭신폭신 3D 밭고랑과 첫 농사',
+        title: '뭉치 대장님과 3D 텃밭 농사짓기',
+        location: '서쪽 3D 초콜릿 텃밭',
+        summary: '뭉치 대장님이 삽으로 흙을 파고 씨앗을 심어 물을 주는 3D 밭고랑 농사 시범을 보여줘요! 작물을 2번 수확하면 빈 땅 어디든 나무와 밭을 놓는 권한이 열려요!',
         done: stage >= 4,
-        targetFn: () => ({ x: -19.6, z: 11.3, label: '서쪽 텃밭' }),
+        targetFn: () => {
+          if (!st.farmDemoSeen) return getNpcTarget('mungchi', '뭉치 대장님의 첫 농사 시범 보기');
+          return { x: -16.0, z: 11.2, label: '서쪽 3D 텃밭 가꾸기' };
+        },
         steps: [
-          { text: '뭉치 아저씨의 첫 밭 만들기 시범 보기', done: st.farmDemoSeen || stage >= 4 },
-          { text: `텃밭 작물 수확하기 (${Math.min(2, st.harvestedCropCount || 0)}/2)`, done: (st.harvestedCropCount || 0) >= 2 || stage >= 4 }
+          { text: '뭉치 대장님의 3D 밭고랑 시범 보기', done: st.farmDemoSeen || stage >= 4 },
+          { text: `3D 밭고랑 작물 수확하기 (${Math.min(2, st.harvestedCropCount || 0)}/2)`, done: (st.harvestedCropCount || 0) >= 2 || stage >= 4 }
         ]
       },
       {
         id: 'sq_4',
-        chapter: '바다 마을 가꾸기',
-        title: '내 손으로 나무 심고 밭 넓히기',
-        location: '아쿠아리아 마을 전역',
-        summary: '이제 빈 황토 공터 어디에든 새 과일나무를 심고 밭을 넓힐 수 있어요! 마을을 알록달록 꾸며 박물관·카페·서핑 해변까지 활짝 열어 보세요.',
+        chapter: '제4장 · 방울 산소 헬멧과 돔 밖 심해 낚시',
+        title: '수족관 돔 밖 심해 산호초 첫 출항!',
+        location: '남쪽 에어락 해치 게이트 ➔ 심해 산호초',
+        summary: '뭉치 대장님과 도리가 고양이 귀 「버블 산소 헬멧」과 남쪽 유리벽의 「에어락 해치 게이트」를 열어 줄 거예요! 수족관 돔 밖 진짜 바닷속으로 나가 헤엄치는 3D 열대어를 낚아 보세요!',
         done: stage >= 5,
-        targetFn: () => ({ x: -8.4, z: 11.4, label: '산호꽃 화원 & 농장' }),
+        targetFn: () => {
+          if (!st.builtAirlock) return getNpcTarget('mungchi', '뭉치 대장님께 산소 헬멧 & 에어락 열기');
+          return { x: 0.0, z: 66.0, label: '돔 밖 심해 산호초에서 물고기 낚기' };
+        },
         steps: [
-          { text: '공터에 새 과일나무나 밭 직접 넓혀 보기', done: stage >= 5 },
-          { text: '마을 친구들의 새 건물 구경하기', done: stage >= 5 }
+          { text: '뭉치 대장님께 버블 산소 헬멧 & 남쪽 에어락 열기', done: st.builtAirlock || stage >= 5 },
+          { text: `돔 밖 심해 산호초에서 열대어 낚기 (${Math.min(1, st.outsideFishCaught || 0)}/1)`, done: (st.outsideFishCaught || 0) >= 1 || stage >= 5 }
+        ]
+      },
+      {
+        id: 'sq_5',
+        chapter: '제5장 · 번영하는 크리스탈 수족관 왕국',
+        title: '보물 상점 · 딸기 카페 · 세계수 만개!',
+        location: '아쿠아리아 수족관 돔 전역',
+        summary: '축하해요! 이제 내 손으로 나무를 심고 밭을 넓히거나 산호 세계수를 키우면 해달 보물 상점, 딸기 노천카페, 수족관 박물관까지 활짝 열리며 언제든 친구들과 기념사진을 남길 수 있어요!',
+        done: Boolean(st.builtShop && st.builtCafe && (state.worldTree?.level || 0) >= 3),
+        targetFn: () => ({ x: 0, z: 0, label: '산호 세계수 & 수족관 마을 꾸미기' }),
+        steps: [
+          { text: '공터에 새 과일나무 심거나 밭 넓혀 보물 상점 열기', done: Boolean(st.builtShop) },
+          { text: '딸기 노천카페 오픈 & 추억 앨범 기념 촬영하기', done: Boolean(st.builtCafe) }
         ]
       }
     ];
@@ -609,25 +450,25 @@ export function createStoryAndLivingNPCController(ctx) {
       {
         id: 'dq_1',
         chapter: '매일 생활 임무',
-        title: '마을 친구들과 반갑게 인사하기',
-        location: '중앙 광장',
-        summary: '뛰어노는 해리, 부지런한 도리, 여유로운 뭉치 아저씨에게 오늘도 반갑게 인사를 건네 보세요!',
-        done: Boolean(st.talkedDori && st.talkedHaeri),
-        targetFn: () => getNpcTarget('haeri', '해리 찾기'),
+        title: '뭉치 · 해리 · 도리와 반갑게 인사하기',
+        location: '크리스탈 수족관 광장',
+        summary: '해달 대장 뭉치, 에너자이저 토끼 해리, 목수 레서판다 도리에게 오늘도 다정하게 인사를 건네 보세요!',
+        done: Boolean(st.talkedMungchi && st.talkedHaeri && st.talkedDori),
+        targetFn: () => getNpcTarget('haeri', '해리에게 인사하기'),
         steps: [
-          { text: '친구 2명과 인사 나누기', done: Boolean(st.talkedDori && st.talkedHaeri) }
+          { text: '개척단 친구 3명과 모두 인사 나누기', done: Boolean(st.talkedMungchi && st.talkedHaeri && st.talkedDori) }
         ]
       },
       {
         id: 'dq_2',
         chapter: '매일 생활 임무',
-        title: '알록달록 산호꽃 교배해 보기',
-        location: '우측 산호꽃 화원',
-        summary: '서로 다른 색깔의 산호꽃을 대각선으로 심고 물을 주면 반짝이는 희귀 유리 꽃잎이 피어난대요!',
-        done: false,
-        targetFn: () => ({ x: -8.4, z: 11.4, label: '산호꽃 화원' }),
+        title: '돔 밖 심해 산호초 나들이 & 기념 촬영',
+        location: '남쪽 에어락 밖 심해 테라스',
+        summary: '버블 산소 헬멧을 쓰고 유리벽 너머 심해 산호초에서 열대어를 구경하거나 [📷 사진기]로 추억 앨범 사진을 남겨 보세요!',
+        done: (st.outsideFishCaught || 0) >= 2,
+        targetFn: () => ({ x: 0, z: 64.0, label: '남쪽 에어락 밖 심해 테라스' }),
         steps: [
-          { text: '산호꽃 화원에서 꽃 심고 물 주기', done: false }
+          { text: '돔 밖 심해에서 물고기 낚거나 기념사진 찍기', done: (st.outsideFishCaught || 0) >= 2 }
         ]
       }
     ];
@@ -639,10 +480,10 @@ export function createStoryAndLivingNPCController(ctx) {
   function getNpcTarget(npcId, fallbackLabel) {
     const npc = livingNPCs.find((n) => n.id === npcId);
     if (npc) return { x: npc.x, z: npc.z, label: npc.name, npc };
-    return { x: 0, z: 0, label: fallbackLabel || '중앙 광장' };
+    return { x: 0, z: 0, label: fallbackLabel || '중앙 화단' };
   }
 
-  // ==================== STEP 3: 시그니처 UI 7종 DOM 마운트 ====================
+  // ==================== STEP 8: 쁘띠 플래닛 시그니처 UI DOM 마운트 ====================
   function mountStoryAndPetitUIDOM() {
     const gc = document.getElementById('game-container');
     if (!gc || document.getElementById('pp-petit-ux-root')) return;
@@ -650,10 +491,9 @@ export function createStoryAndLivingNPCController(ctx) {
     const root = document.createElement('div');
     root.id = 'pp-petit-ux-root';
     root.innerHTML = `
-      <!-- STEP 3.1: 좌상단 휴대폰 아이콘(주황 선물 배지) + 수첩/핀 반투명 알약 + 무박스 플로팅 임무 트래커 (_10.jpg, _11.jpg, _29.jpg) -->
       <div id="pp-petit-tl-cluster">
         <div class="pp-petit-tl-row">
-          <button type="button" id="pp-petit-phone-btn" class="pp-petit-phone-btn" title="휴대폰 열기">
+          <button type="button" id="pp-petit-phone-btn" class="pp-petit-phone-btn" title="휴대폰 & 추억 앨범 열기">
             <span class="ph-ico">📱</span>
             <span class="ph-gift-dot" id="pp-phone-gift-dot">🎁</span>
           </button>
@@ -663,110 +503,102 @@ export function createStoryAndLivingNPCController(ctx) {
           </div>
           <div class="pp-petit-mini-wallet">
             <span>🪙 <b id="pp-pt-gold">0</b></span>
-            <button type="button" id="pp-pt-lv-btn" title="나무 성장 보기">🌱 Lv.<b id="pp-pt-lv">1</b></button>
+            <button type="button" id="pp-pt-lv-btn" title="산호 세계수 성장 타임라인 보기">🌱 Lv.<b id="pp-pt-lv">1</b></button>
           </div>
         </div>
-        <div id="pp-floating-quest-tracker">
+        <div id="pp-floating-quest-tracker" title="클릭하면 목표 지점으로 자동 안내해요">
           <div class="pp-fqt-title" id="pp-fqt-title">
             <span class="pp-fqt-target-dot"></span>
-            <span id="pp-fqt-title-txt">바다 마을의 지원 친구들</span>
+            <span id="pp-fqt-title-txt">뭉치 대장님과 첫 보석 씨앗 심기</span>
           </div>
           <div class="pp-fqt-steps" id="pp-fqt-steps"></div>
         </div>
-        <!-- STEP 5.4: 4단계 해금 시 공터에 직접 나무 심기 / 밭 넓히기 미니 버튼! -->
         <div id="pp-self-expand-bar" class="hidden">
           <button type="button" id="pp-btn-plant-tree-here">🌳 여기 나무 심기</button>
           <button type="button" id="pp-btn-expand-farm-here">🌾 여기 밭 넓히기</button>
+          <button type="button" id="pp-btn-open-cafe-here" class="hidden">🍰 딸기 카페 열기</button>
         </div>
       </div>
 
-      <!-- STEP 4.4: 좌상단 휴대폰 새 기능 해금 크림 알림 바 (_29.jpg) -->
       <div id="pp-phone-feature-toast" class="hidden">
         <span class="ico">📱</span>
-        <span id="pp-phone-feature-txt">새로운 기능! 휴대폰에 [사진첩]이 생겼어요!</span>
+        <span id="pp-phone-feature-txt">새로운 기능! 휴대폰에 [추억 앨범]이 열렸어요!</span>
       </div>
 
-      <!-- STEP 4.4: 상단 중앙 몽글몽글 크림 구름 챕터 시작/완료 배너 (_09_2.jpg, _29.jpg) -->
       <div id="pp-chapter-cloud-banner" class="hidden">
         <span class="cloud-ico" id="pp-cloud-ico">🔓</span>
-        <span class="cloud-txt" id="pp-cloud-txt">바다 마을 가꾸기 · 이야기 시작</span>
+        <span class="cloud-txt" id="pp-cloud-txt">제1장 · 텅 빈 수족관 돔의 첫 씨앗</span>
       </div>
 
-      <!-- STEP 3.3: 목표 방향을 실시간 가리키는 노란 동그라미 과녁 포인터 (_10.jpg) -->
-      <button type="button" id="pp-yellow-target-pointer" class="hidden" title="누르면 목표 지점까지 걸어가요">
+      <button type="button" id="pp-yellow-target-pointer" class="hidden" title="누르면 목표 지점까지 자동으로 걸어가요">
         <span class="ytp-arrow" id="pp-ytp-arrow">▲</span>
         <span class="ytp-ring"><span class="ytp-core"></span></span>
-        <span class="ytp-dist" id="pp-ytp-dist">12m</span>
+        <span class="ytp-dist" id="pp-ytp-dist">8m</span>
       </button>
 
-      <!-- STEP 3.3: NPC 옆 차콜 블랙 대화 캡슐 버튼 ([ 💬 도리 ], _11.jpg) -->
       <button type="button" id="pp-npc-talk-capsule" class="hidden">
         <span class="ntc-bubble">💬</span>
-        <span class="ntc-pill" id="pp-ntc-name">도리</span>
+        <span class="ntc-pill" id="pp-ntc-name">뭉치 대장</span>
       </button>
 
-      <!-- STEP 4.1: 첫 걸음마 반투명 손가락 가이드 (조이스틱 위 안내) -->
       <div id="pp-finger-walk-guide" class="hidden">
         <div class="pp-fg-hand">👆</div>
-        <div class="pp-fg-tip">왼쪽 동그라미를 움직여 앞쪽 친구들에게 걸어가 볼까요?</div>
+        <div class="pp-fg-tip">조이스틱이나 방향키로 뭉치 대장님께 다가가거나 노란 과녁을 눌러 보세요!</div>
       </div>
 
-      <!-- STEP 4.1: 수채화 바다 은하 오프닝 프롤로그 & 컷신 스킵 배너 -->
+      <!-- STEP 4.1: 오프닝 잠수 버스 해저 여정 시작 카드 -->
       <div id="pp-opening-prologue" class="hidden">
         <div class="pp-op-card">
           <div class="pp-op-stars">✦ ✧ ★ ✧ ✦</div>
-          <div class="pp-op-emblem">🚐🫧🌊</div>
-          <h2 class="pp-op-title">반짝이는 바닷속 새 마을로 출발!</h2>
-          <p class="pp-op-desc">노란 수중 캠핑카를 타고 뭉치 아저씨, 해리, 도리와 함께 나만의 따뜻한 바다 마을을 가꾸어 보아요.</p>
+          <div class="pp-op-emblem">🚌🫧🐋</div>
+          <h2 class="pp-op-title">심해 크리스탈 수족관 돔으로 출발!</h2>
+          <p class="pp-op-desc">귀여운 노란 잠수 버스를 타고 혹등고래가 헤엄치는 깊은 바다를 지나, 해달 대장 뭉치·해리·도리와 함께 텅 빈 수족관 돔을 보석처럼 빛나는 마을로 가꾸어 보아요!</p>
           <div class="pp-op-actions">
-            <button type="button" id="pp-op-start-drive" class="pp-op-btn-main">🚐 노란 캠핑카 타고 출발!</button>
-            <button type="button" id="pp-op-skip-all" class="pp-op-btn-sub">바로 광장 둘러보기 ⏭</button>
+            <button type="button" id="pp-op-start-drive" class="pp-op-btn-main">🚌 노란 잠수 버스 타고 출발! (26초 시네마틱)</button>
+            <button type="button" id="pp-op-skip-all" class="pp-op-btn-sub">바로 돔 광장 도착하기 ⏭</button>
           </div>
         </div>
       </div>
 
-      <button type="button" id="pp-story-cs-skip" class="hidden">장면 건너뛰기 ⏭</button>
+      <button type="button" id="pp-story-cs-skip" class="hidden">건너뛰기 ⏭</button>
 
-      <!-- STEP 3.5 & STEP 4: 풀 3D 스토리 대화창 + 주인공 어깨 옆 우측 다크 캡슐 대화 선택지 UI (_20.jpg) -->
+      <!-- 풀 3D 스토리 대화창 + 주인공 우측 다크 캡슐 대화 선택지 -->
       <div id="pp-story-dialog-root" class="hidden">
         <div id="pp-story-choices-col" class="hidden"></div>
         <div class="pp-sd-box" id="pp-sd-box">
-          <div class="pp-sd-speaker" id="pp-sd-speaker">뭉치 아저씨</div>
-          <div class="pp-sd-text" id="pp-sd-text">어서 와요! 여기 황토 광장이 우리가 함께 꾸밀 첫 바다 마을이에요.</div>
+          <div class="pp-sd-speaker" id="pp-sd-speaker">🦦 뭉치 대장</div>
+          <div class="pp-sd-text" id="pp-sd-text">어서 와요! 여기가 우리가 함께 가꿀 바닷속 크리스탈 수족관 돔이랍니다!</div>
           <div class="pp-sd-next-hint" id="pp-sd-next-hint">터치해서 계속 ▼</div>
         </div>
       </div>
 
-      <!-- STEP 3.2: 3단 분할 전체화면 임무 수첩 모달 (_12.jpg 100% 재현!) -->
+      <!-- 3단 분할 전체화면 임무 수첩 모달 -->
       <div id="pp-petit-journal-modal" class="hidden">
         <div class="pp-pj-shell">
-          <!-- 좌측 다크 차콜 브라운 세로 탭 바 -->
           <div class="pp-pj-left-tabs">
             <button type="button" class="pp-pj-tab active" data-jtab="story">
               <span class="ico">📖</span>
-              <span>이야기<br/>임무</span>
+              <span>개척<br/>이야기</span>
             </button>
             <button type="button" class="pp-pj-tab" data-jtab="daily">
               <span class="ico">📝</span>
               <span>매일<br/>임무</span>
             </button>
           </div>
-          <!-- 중앙 아코디언 임무 리스트 컬럼 -->
           <div class="pp-pj-mid-list">
-            <div class="pp-pj-chapter-pill" id="pp-pj-chapter-pill">🌱 바다 마을 가꾸기 ▼</div>
+            <div class="pp-pj-chapter-pill" id="pp-pj-chapter-pill">🦦 수족관 돔 개척 일지 ▼</div>
             <div class="pp-pj-cards" id="pp-pj-cards"></div>
           </div>
-          <!-- 우측 임무 상세 패널 -->
           <div class="pp-pj-right-detail">
             <button type="button" id="pp-pj-close" class="pp-pj-close" aria-label="임무 수첩 닫기">✖</button>
             <div class="pp-pj-detail-head">
-              <h3 id="pp-pj-d-title">바다 마을의 지원 친구들</h3>
-              <div class="pp-pj-loc" id="pp-pj-d-loc">📍 중앙 황토 광장</div>
+              <h3 id="pp-pj-d-title">뭉치 대장님과 첫 보석 씨앗 심기</h3>
+              <div class="pp-pj-loc" id="pp-pj-d-loc">📍 수족관 돔 중앙 화단</div>
             </div>
             <div class="pp-pj-checklist" id="pp-pj-d-steps"></div>
             <p class="pp-pj-summary" id="pp-pj-d-summary"></p>
             <div class="pp-pj-detail-foot">
-              <button type="button" id="pp-pj-track-btn" class="pp-pj-track-btn">🎯 임무 길 안내</button>
+              <button type="button" id="pp-pj-track-btn" class="pp-pj-track-btn">🎯 목표 지점 자동 이동</button>
             </div>
           </div>
         </div>
@@ -774,7 +606,6 @@ export function createStoryAndLivingNPCController(ctx) {
     `;
     gc.appendChild(root);
 
-    // 이벤트 연결
     document.getElementById('pp-petit-phone-btn')?.addEventListener('click', () => {
       document.getElementById('pp-phone-gift-dot')?.classList.add('hidden');
       petitFeatures?.openLumiPhone('home');
@@ -790,13 +621,15 @@ export function createStoryAndLivingNPCController(ctx) {
       petitFeatures?.openTreeTimelineModal();
     });
 
-    document.getElementById('pp-yellow-target-pointer')?.addEventListener('click', () => {
+    const walkToCurrentQuestTarget = () => {
       const { activeQuest } = getCurrentStoryQuests();
       const tgt = activeQuest?.targetFn?.();
       if (tgt) {
-        farmGardenNav?.startAutoWalkTo(tgt.x, tgt.z, tgt.label || activeQuest.title, 2.3);
+        farmGardenNav?.startAutoWalkTo(tgt.x, tgt.z, tgt.label || activeQuest.title, 2.2);
       }
-    });
+    };
+    document.getElementById('pp-yellow-target-pointer')?.addEventListener('click', walkToCurrentQuestTarget);
+    document.getElementById('pp-floating-quest-tracker')?.addEventListener('click', walkToCurrentQuestTarget);
 
     document.getElementById('pp-npc-talk-capsule')?.addEventListener('click', () => {
       if (nearestTalkNpc) startLivingNpcConversation(nearestTalkNpc);
@@ -839,34 +672,44 @@ export function createStoryAndLivingNPCController(ctx) {
       state.story.openingSeen = true;
       saveState();
       setFieldHUDVisible(true);
-      showCloudChapterBanner('🔓', '바다 마을 가꾸기 · 이야기 시작');
-      showFingerWalkGuide();
+      showCloudChapterBanner('🔓', '제1장 · 텅 빈 수족관 돔의 첫 씨앗');
+      greetPlayerWithMungchiRightAfterLanding();
     });
 
     document.getElementById('pp-story-cs-skip')?.addEventListener('click', finishActiveStoryCutscene);
 
-    // STEP 5.4: 4단계 해금 시 공터에 직접 나무 심기 / 밭 넓히기 버튼
+    // 제3장 완료 후 자유 나무 심기 / 밭 넓히기 & 제5장 보물상점·딸기카페 연속 오픈!
     document.getElementById('pp-btn-plant-tree-here')?.addEventListener('click', () => {
       if (typeof onPlantCustomTree === 'function') {
-        const ok = onPlantCustomTree(player.pos.x + Math.sin(player.facingYaw) * 2.2, player.pos.z + Math.cos(player.facingYaw) * 2.2);
-        if (ok && state.story.stage === 4) {
-          advanceStoryStage(5, '축하해요! 내 손으로 가꾼 풍성한 바다 마을이 활짝 열렸어요!');
+        const tx = player.pos.x + Math.sin(player.facingYaw) * 2.4;
+        const tz = player.pos.z + Math.cos(player.facingYaw) * 2.4;
+        const ok = onPlantCustomTree(tx, tz);
+        if (ok && state.story.stage >= 4 && !state.story.builtShop) {
+          setTimeout(() => startShopConstructionSequence(), 550);
         }
       }
     });
+
     document.getElementById('pp-btn-expand-farm-here')?.addEventListener('click', () => {
       if (typeof onExpandCustomFarmPlot === 'function') {
-        const ok = onExpandCustomFarmPlot(player.pos.x + Math.sin(player.facingYaw) * 2.4, player.pos.z + Math.cos(player.facingYaw) * 2.4);
-        if (ok && state.story.stage === 4) {
-          advanceStoryStage(5, '축하해요! 내 손으로 넓힌 텃밭과 함께 마을 구역이 활짝 열렸어요!');
+        const fx = player.pos.x + Math.sin(player.facingYaw) * 2.5;
+        const fz = player.pos.z + Math.cos(player.facingYaw) * 2.5;
+        const ok = onExpandCustomFarmPlot(fx, fz);
+        if (ok && state.story.stage >= 4 && !state.story.builtShop) {
+          setTimeout(() => startShopConstructionSequence(), 550);
         }
+      }
+    });
+
+    document.getElementById('pp-btn-open-cafe-here')?.addEventListener('click', () => {
+      if (!state.story.builtCafe) {
+        startCafeConstructionSequence();
       }
     });
 
     refreshFloatingQuestTracker();
   }
 
-  // ==================== 구름 배너 · 새 기능 알림 · 손가락 가이드 ====================
   let cloudTimer = null;
   function showCloudChapterBanner(ico, text) {
     const el = document.getElementById('pp-chapter-cloud-banner');
@@ -877,7 +720,7 @@ export function createStoryAndLivingNPCController(ctx) {
     tEl.textContent = text;
     el.classList.remove('hidden');
     clearTimeout(cloudTimer);
-    cloudTimer = setTimeout(() => el.classList.add('hidden'), 3400);
+    cloudTimer = setTimeout(() => el.classList.add('hidden'), 3800);
   }
 
   let featToastTimer = null;
@@ -889,7 +732,7 @@ export function createStoryAndLivingNPCController(ctx) {
     el.classList.remove('hidden');
     document.getElementById('pp-phone-gift-dot')?.classList.remove('hidden');
     clearTimeout(featToastTimer);
-    featToastTimer = setTimeout(() => el.classList.add('hidden'), 4200);
+    featToastTimer = setTimeout(() => el.classList.add('hidden'), 4400);
   }
 
   function showFingerWalkGuide() {
@@ -902,14 +745,13 @@ export function createStoryAndLivingNPCController(ctx) {
     document.getElementById('pp-finger-walk-guide')?.classList.add('hidden');
   }
 
-  // ==================== 좌상단 무박스 플로팅 트래커 & 3단 임무 수첩 모달 렌더링 ====================
   function refreshFloatingQuestTracker() {
     const { activeQuest } = getCurrentStoryQuests();
     const titleEl = document.getElementById('pp-fqt-title-txt');
     const stepsEl = document.getElementById('pp-fqt-steps');
     const goldEl = document.getElementById('pp-pt-gold');
     const lvEl = document.getElementById('pp-pt-lv');
-    if (goldEl) goldEl.textContent = Math.floor(state.coins ?? state.gold ?? 0).toLocaleString('ko-KR');
+    if (goldEl) goldEl.textContent = Math.floor(state.coins ?? 0).toLocaleString('ko-KR');
     if (lvEl) lvEl.textContent = String(Math.max(state.playerLevel || 1, state.worldTree?.level || 1));
 
     if (titleEl && activeQuest) titleEl.textContent = activeQuest.title;
@@ -924,6 +766,10 @@ export function createStoryAndLivingNPCController(ctx) {
     if (expandBar) {
       const canExpand = state.devMode || (state.story?.stage || 0) >= 4;
       expandBar.classList.toggle('hidden', !canExpand || state.currentZone !== 'planet');
+      const cafeBtn = document.getElementById('pp-btn-open-cafe-here');
+      if (cafeBtn) {
+        cafeBtn.classList.toggle('hidden', Boolean(state.story?.builtCafe || state.devMode) || !state.story?.builtShop);
+      }
     }
   }
 
@@ -950,13 +796,13 @@ export function createStoryAndLivingNPCController(ctx) {
 
     const list = tab === 'daily' ? dailyQuests : storyQuests;
     const chapPill = document.getElementById('pp-pj-chapter-pill');
-    if (chapPill) chapPill.textContent = tab === 'daily' ? '☀️ 매일 생활 임무 ▼' : '🌱 바다 마을 가꾸기 ▼';
+    if (chapPill) chapPill.textContent = tab === 'daily' ? '☀️ 매일 생활 임무 ▼' : '🦦 수족관 돔 개척 일지 ▼';
 
-    let sel = list.find((q) => q.id === selectedJournalQuestId) || list.find((q) => !q.done) || list[0];
+    const sel = list.find((q) => q.id === selectedJournalQuestId) || list.find((q) => !q.done) || list[0];
     selectedJournalQuestId = sel?.id;
 
     const cardsEl = document.getElementById('pp-pj-cards');
-    if (cardsEl) {
+    if (cardsEl && sel) {
       cardsEl.innerHTML = list.map((q) => `
         <button type="button" class="pp-pj-card ${q.id === sel.id ? 'active' : ''} ${q.done ? 'done' : ''}" data-qid="${q.id}">
           <div class="c-top">
@@ -993,7 +839,7 @@ export function createStoryAndLivingNPCController(ctx) {
       if (sumEl) sumEl.textContent = sel.summary;
       if (trkBtn) {
         const walking = farmGardenNav?.isAutoWalking?.();
-        trkBtn.textContent = walking ? '🛑 길 안내 취소' : '🎯 임무 길 안내';
+        trkBtn.textContent = walking ? '🛑 자동 이동 멈추기' : '🎯 목표 지점 자동 이동';
         trkBtn.onclick = () => {
           if (farmGardenNav?.isAutoWalking?.()) {
             farmGardenNav.cancelAutoWalk(false);
@@ -1001,7 +847,7 @@ export function createStoryAndLivingNPCController(ctx) {
             const tgt = sel.targetFn?.();
             if (tgt) {
               closePetitJournal();
-              farmGardenNav?.startAutoWalkTo(tgt.x, tgt.z, tgt.label || sel.title, 2.3);
+              farmGardenNav?.startAutoWalkTo(tgt.x, tgt.z, tgt.label || sel.title, 2.2);
             }
           }
         };
@@ -1009,7 +855,7 @@ export function createStoryAndLivingNPCController(ctx) {
     }
   }
 
-  // ==================== STEP 1, 2, 5: 황토 공터 프롭 & 살아 숨 쉬는 NPC 3인 스폰 ====================
+  // ==================== STEP 1 & STEP 3: 테라코타 ➔ 비비드 에메랄드 초원 동심원 확장 동기화 ====================
   function syncOchreGroundUniform() {
     const prefs = getPlanetRefs?.();
     if (!prefs?.waterUniforms?.uOchreRatio) return;
@@ -1018,10 +864,22 @@ export function createStoryAndLivingNPCController(ctx) {
       return;
     }
     const stg = state.story?.stage || 0;
-    const targetOchre = stg <= 0 ? 1.0 : stg === 1 ? 0.68 : stg === 2 ? 0.42 : stg === 3 ? 0.20 : 0.0;
+    // stage 0 (씨앗 심기 전): 1.0 (100% 황금 시나몬·테라코타 빈 돔!) ➔ 단계마다 중앙(0,0)부터 에메랄드 초원이 동심원 확산!
+    const targetOchre = !state.story?.seedPlanted
+      ? 1.0
+      : stg <= 1
+        ? 0.80
+        : stg === 2
+          ? 0.56
+          : stg === 3
+            ? 0.30
+            : stg === 4
+              ? 0.12
+              : 0.0;
     prefs.waterUniforms.uOchreRatio.value = targetOchre;
   }
 
+  // ==================== STEP 3.1: 텅 빈 수족관 테라리움 돔 초기 스폰 규칙 ====================
   function rebuildStoryWorld() {
     ensureStoryState();
     const wg = getWorldGroup?.();
@@ -1032,11 +890,11 @@ export function createStoryAndLivingNPCController(ctx) {
     }
     livingNPCs.length = 0;
     yellowVanMesh = null;
-    campSetMesh = null;
-    welcomeKioskMesh = null;
     centerAltarMesh = null;
-    glowingSeedPropMesh = null;
-    streamFishMesh = null;
+    airlockGateMesh = null;
+    cutsceneSeedMesh = null;
+    cutsceneConstructMesh = null;
+    cutsceneWhaleMesh = null;
 
     if (state.currentZone !== 'planet') {
       refreshFloatingQuestTracker();
@@ -1048,30 +906,18 @@ export function createStoryAndLivingNPCController(ctx) {
 
     syncOchreGroundUniform();
 
-    // 1) 중앙 황토 화단 (0, 0) — 씨앗을 심기 전에도 광장 중심 랜드마크로 자리잡음!
+    // ① 중앙 둥근 흙 화단 1개 (0, 0)
     centerAltarMesh = buildCenterOchreAltarMesh();
     centerAltarMesh.position.set(0, getTerrainHeightWorld(0, 0), 0);
     storyWorldGroup.add(centerAltarMesh);
 
-    // 2) 노란 수중 캠핑카 잠수 밴 (광장 우측 주차)
+    // ② 주인공을 태우고 온 노란 치비 잠수 버스 1대 (bus_submarine_chibi.glb)
     yellowVanMesh = buildYellowAquaVanMesh();
-    yellowVanMesh.position.set(9.8, getTerrainHeightWorld(9.8, 3.2), 3.2);
-    yellowVanMesh.rotation.y = -0.68;
+    yellowVanMesh.position.set(9.2, getTerrainHeightWorld(9.2, 3.4), 3.4);
+    yellowVanMesh.rotation.y = -0.72;
     storyWorldGroup.add(yellowVanMesh);
 
-    // 3) 나뭇잎 이삿짐 상자 & 캠핑 테이블/의자 세트
-    campSetMesh = buildMovingBoxesAndCampSetMesh();
-    campSetMesh.position.set(5.4, getTerrainHeightWorld(5.4, 5.6), 5.6);
-    campSetMesh.rotation.y = -0.42;
-    storyWorldGroup.add(campSetMesh);
-
-    // 4) 노란 차양막 마을 안내 등록처 부스
-    welcomeKioskMesh = buildWelcomeKioskMesh();
-    welcomeKioskMesh.position.set(-6.8, getTerrainHeightWorld(-6.8, -6.2), -6.2);
-    welcomeKioskMesh.rotation.y = 0.45;
-    storyWorldGroup.add(welcomeKioskMesh);
-
-    // 5) 개성 만점 핵심 지원단 NPC 3인 스폰 (해리 · 도리 · 뭉치 아저씨)
+    // ③ 해달 대장 '뭉치'와 개척 도우미 친구들('해리', '도리') 스폰 (불필요한 가건물·캠핑 텐트·키오스크 0개!)
     for (const sp of LIVING_NPC_SPECS) {
       const m = buildLivingNPCMesh(sp);
       const y = getTerrainHeightWorld(sp.homeX, sp.homeZ);
@@ -1082,16 +928,26 @@ export function createStoryAndLivingNPCController(ctx) {
         mesh: m,
         x: sp.homeX,
         z: sp.homeZ,
-        yaw: 0,
+        yaw: Math.atan2(player.pos.x - sp.homeX, player.pos.z - sp.homeZ),
         wpIndex: 1 % sp.waypoints.length,
-        mode: 'move', // 'move' | 'idle_emote' | 'chatting'
-        modeTimer: 1.5 + Math.random() * 2.0,
-        animPhase: Math.random() * 6.28,
-        emoteKind: 'wave'
+        mode: 'move',
+        modeTimer: 1.6 + Math.random() * 1.8,
+        animPhase: Math.random() * 6.28
       });
     }
 
-    // 6) 주인공에게 도트 디더링 X-Ray 투시 실루엣 자동 부착 (_11.jpg)
+    // ④ 제4장(또는 체험 ON) 해금 시 남쪽 크리스탈 돔 테두리(0, 57.15)에 『에어락 해치 게이트(bldg_kawaii_airlock_gate.glb)』 배치!
+    if (state.devMode || state.story.builtAirlock || (state.oxygenMaskTier || 0) >= 1) {
+      airlockGateMesh = buildSouthAirlockGateMesh();
+      airlockGateMesh.position.set(
+        AIRLOCK_GATE_POS.x,
+        getTerrainHeightWorld(AIRLOCK_GATE_POS.x, AIRLOCK_GATE_POS.z),
+        AIRLOCK_GATE_POS.z
+      );
+      airlockGateMesh.rotation.y = 0;
+      storyWorldGroup.add(airlockGateMesh);
+    }
+
     const av = getWorldAvatarMesh?.();
     if (av) attachDitheredXRaySilhouette(av);
 
@@ -1102,12 +958,10 @@ export function createStoryAndLivingNPCController(ctx) {
     const out = [];
     if (state.currentZone !== 'planet') return out;
     if (yellowVanMesh) out.push(yellowVanMesh);
-    if (campSetMesh) out.push(campSetMesh);
-    if (welcomeKioskMesh) out.push(welcomeKioskMesh);
     return out;
   }
 
-  // ==================== STEP 3.5 & STEP 4: 대화창 · 우측 다크 캡슐 선택지 · 3D 컷신 시퀀스 ====================
+  // ==================== 대화창 · 우측 다크 캡슐 선택지 ====================
   function openStoryDialogue(npcObj, speaker, lines, choices = null, onDone = null) {
     dialogueState.active = true;
     dialogueState.npc = npcObj;
@@ -1192,7 +1046,28 @@ export function createStoryAndLivingNPCController(ctx) {
     if (runCallback && typeof cb === 'function') cb();
   }
 
-  // NPC 클릭 시 대화 분기 (초등학생도 술술 읽히는 따뜻한 일상 말투!)
+  // 오프닝 착륙 직후 해달 대장 '뭉치'가 주인공 앞으로 다가와 반갑게 첫인사!
+  function greetPlayerWithMungchiRightAfterLanding() {
+    const mungchi = livingNPCs.find((n) => n.id === 'mungchi');
+    if (!mungchi) {
+      showFingerWalkGuide();
+      return;
+    }
+    mungchi.x = player.pos.x + 1.35;
+    mungchi.z = player.pos.z - 1.45;
+    mungchi.yaw = Math.atan2(player.pos.x - mungchi.x, player.pos.z - mungchi.z);
+    mungchi.mesh.position.set(mungchi.x, getTerrainHeightWorld(mungchi.x, mungchi.z), mungchi.z);
+    mungchi.mesh.rotation.y = mungchi.yaw;
+    player.facingYaw = Math.atan2(mungchi.x - player.pos.x, mungchi.z - player.pos.z);
+
+    if (!state.story.seedPlanted) {
+      startLivingNpcConversation(mungchi);
+    } else {
+      showFingerWalkGuide();
+    }
+  }
+
+  // ==================== STEP 3.2 & STEP 7: 해달 대장 '뭉치' · 토끼 '해리' · 레서판다 '도리' 대화 분기 ====================
   function startLivingNpcConversation(npc) {
     hideFingerWalkGuide();
     const st = state.story;
@@ -1201,16 +1076,31 @@ export function createStoryAndLivingNPCController(ctx) {
       st.talkedDori = true;
       saveState();
       refreshFloatingQuestTracker();
+
+      if (st.stage === 2 && (st.harvestedFruitCount || 0) >= 2 && !st.builtHouse) {
+        openStoryDialogue(
+          npc,
+          '🦊 목수 도리',
+          [
+            '와아! 달콤한 별 열매를 벌써 두 개나 따 왔구나!',
+            '기다리고 있었어! 지금 바로 뭉치 대장님, 해리랑 힘을 합쳐 폭신폭신 「소라 캔디 하우스」를 지어 줄게!'
+          ],
+          null,
+          () => startHouseConstructionSequence()
+        );
+        return;
+      }
+
       openStoryDialogue(
         npc,
-        '🐿️ 도리',
+        '🦊 목수 도리',
         [
-          '총총총! 어서 와요! 나는 이삿짐과 작업 책상을 챙기는 다람쥐 도리예요.',
-          '노란 캠핑카에 싣고 온 짐을 정리하고 있었어요! 궁금한 게 있으면 언제든 불러 주세요.'
+          '총총총! 반가워! 나는 안전모 쓰고 귀여운 건물을 뚝딱뚝딱 짓는 레서판다 목수 도리야!',
+          '과일도 따고 농사도 지으면서 재료가 모이면, 소라 캔디 하우스부터 보물 상점, 딸기 노천카페까지 멋지게 지어 줄게!'
         ],
         [
-          { label: '열심히 정리하고 있구나! 고마워!', reply: '헤헤, 칭찬받으니까 꼬리가 더 살랑거리네요! 뭉치 아저씨도 중앙 화단 쪽에서 기다리고 있어요!' },
-          { label: '이삿짐 상자 안에는 뭐가 들었어?', reply: '따뜻한 찻잔이랑 삽, 물뿌리개처럼 마을을 꾸밀 멋진 도구들이 잔뜩 들어 있답니다!' }
+          { label: '도리의 망치 가방이 정말 멋지다!', reply: '헤헤, 고마워! 새 건물이 완공될 때마다 다 같이 활짝 웃으며 기념사진도 꼭 찍자!' },
+          { label: '수족관 유리벽이 반짝반짝 너무 예뻐!', reply: '맞아! 저 유리벽 너머에 혹등고래랑 만타가오리가 헤엄치는 거 봤지? 나중에 에어락 문도 만들어 줄게!' }
         ]
       );
       return;
@@ -1220,73 +1110,118 @@ export function createStoryAndLivingNPCController(ctx) {
       st.talkedHaeri = true;
       saveState();
       refreshFloatingQuestTracker();
+
       if (st.stage === 2 && !st.treeDemoSeen) {
         openStoryDialogue(
           npc,
-          '🐰 해리',
+          '🐰 바다 토끼 해리',
           [
-            '야호! 봐봐, 벌써 초록 잔디랑 첫 과일나무가 자랐어!',
-            '내가 먼저 달려가서 나무 흔드는 법을 멋지게 보여줄게! 잘 따라와 봐!'
+            '폴짝폴짝! 우와, 텅 비어 있던 수족관 바닥에 에메랄드 잔디랑 젤리 과일나무가 자라났어!',
+            '내가 먼저 과일나무로 달려가서 두 손으로 톡톡 흔들어 열매 따는 시범을 보여줄게! 잘 봐봐!'
           ],
           null,
           () => startHaeriTreeShakeDemoCutscene()
         );
         return;
       }
+
       openStoryDialogue(
         npc,
-        '🐰 해리',
+        '🐰 바다 토끼 해리',
         [
-          '폴짝! 반가워! 나는 달리기랑 나무 흔들기를 제일 좋아하는 토끼 해리야!',
-          '아직은 넓은 황토 공터지만, 우리 힘으로 금방 알록달록 멋진 바다 마을을 만들 수 있을 거야!'
+          '안녕안녕! 나는 달리기랑 사진 찍기를 세상에서 제일 좋아하는 바다 토끼 해리야!',
+          '언제든 화면 아래 [📷 사진기]나 오른쪽 위 [🖼️ 앨범]을 누르면 우리가 달려가서 반달 눈웃음(^ ▽ ^)으로 포즈를 잡아 줄게!'
         ],
         [
-          { label: '해리처럼 신나게 뛰어다니고 싶어!', reply: '좋아! 오른쪽 아래 달리기 버튼이나 방향키로 신나게 달려 봐! 뭉치 아저씨에게도 꼭 인사해 줘!' },
-          { label: '여기 바닷속 공기가 참 상쾌하다!', reply: '맞아맞아! 반짝이는 물결을 보면 기분이 절로 좋아지지? 얼른 첫 씨앗을 심어 보자!' }
+          { label: '해리랑 얼른 브이 포즈로 사진 찍고 싶어!', reply: '야호! 약속이야! 멋진 순간마다 폴라로이드 사진으로 남겨서 추억 앨범을 가득 채우자!' },
+          { label: '다음엔 무엇을 하면 좋을까?', reply: '우리 개척단 대장님인 해달 뭉치에게 말을 걸어 봐! 재미있는 다음 이야기를 알려줄 거야!' }
         ]
       );
       return;
     }
 
-    // 뭉치 아저씨 (촌장)
+    // 🦦 해달 대장 '뭉치' (전 챕터 메인 스토리 리드!)
     st.talkedMungchi = true;
     saveState();
     refreshFloatingQuestTracker();
 
+    // [제1장] 텅 빈 수족관 돔 도착 ➔ 하트 보석 씨앗 합동 심기 (18초 4컷 애니메이션!)
     if (st.stage === 0 && !st.seedPlanted) {
       openStoryDialogue(
         npc,
-        '🐶 뭉치 아저씨',
+        '🦦 해달 대장 뭉치',
         [
-          '허허, 드디어 우리 새 바다 마을에 잘 도착했군요! 따뜻한 차 한 잔 마시며 잠깐 이야기해 볼까요?',
-          '텅 빈 황토 광장을 보니 가슴이 두근거리지 않나요? 어떤 바다 마을로 가꾸어 보고 싶어요?'
+          '푸하하, 먼 바닷길 오느라 고생 많았어요! 나는 수족관 개척단의 해달 대장 「뭉치」랍니다!',
+          '주변을 둘러봐요! 거대한 크리스탈 유리 돔 밖에는 고래들이 헤엄치고, 안쪽은 아직 아무것도 없는 황금빛 빈 땅이죠.',
+          '자, 내 조개 가방 속에 아껴 둔 전설의 「하트 보석 씨앗」을 줄게요. 어떤 수족관 마을을 만들어 보고 싶나요?'
         ],
         [
           {
-            label: '나도 얼른 멋진 바다 마을로 꾸미고 싶어!',
-            reply: '그 반짝이는 눈빛이 정말 마음에 들어요! 자, 마을의 첫 숨결이 될 「바다 생명 씨앗」을 소중히 건네줄게요!'
+            label: '보석처럼 반짝이고 꽃과 나무가 가득한 마을!',
+            reply: '오호, 상상만 해도 가슴이 벅차오르네요! 그럼 해리, 도리도 모두 모여서 중앙 화단에 첫 보석 씨앗을 함께 심어 볼까요?'
           },
           {
-            label: '이루고 싶은 게 잔뜩 있어!',
-            reply: '호호, 멋진 꿈이 가득하군요! 도리랑 해리도 응원하고 있으니, 먼저 이 빛나는 「바다 생명 씨앗」부터 심어 볼까요?'
-          },
-          {
-            label: '음, 아직은 조금 떨려...',
-            reply: '괜찮아요, 천천히 한 걸음씩 함께 하면 돼요! 먼저 내 두 손에 담긴 이 빛나는 씨앗을 받아 보아요.'
+            label: '친구들과 매일 웃으며 사진 찍는 따뜻한 마을!',
+            reply: '정말 다정한 꿈이에요! 첫 씨앗이 싹을 틔우면 다 같이 첫 기념사진부터 찰칵 찍기로 해요!'
           }
         ],
-        () => startSeedHandoffThenGroupPlantCutscene()
+        () => startGroupSeedPlantingCutscene()
       );
       return;
     }
 
+    // [제1장-2] 씨앗은 심었지만 아직 첫 물을 주지 않은 경우
+    if (st.stage === 1 && !st.wateredSprout) {
+      openStoryDialogue(
+        npc,
+        '🦦 해달 대장 뭉치',
+        [
+          '중앙 화단에서 귀여운 보석 새싹이 반짝이고 있어요!',
+          '내가 선물한 「소라 물뿌리개」를 들고 화단 앞에서 시원한 생명수를 듬뿍 부어 주세요!'
+        ]
+      );
+      return;
+    }
+
+    // [제2장] 나무 흔들기 시범 안내 또는 열매 2개 수확 후 소라 캔디 하우스 완공!
+    if (st.stage === 2) {
+      if (!st.treeDemoSeen) {
+        openStoryDialogue(
+          npc,
+          '🦦 해달 대장 뭉치',
+          [
+            '우와! 에메랄드빛 초원과 말랑말랑 젤리 과일나무 3그루가 솟아났어요!',
+            '토끼 해리가 나무 흔드는 법을 보여주고 싶어 하니, 먼저 해리에게 말을 걸어 볼까요?'
+          ]
+        );
+        return;
+      }
+      if ((st.harvestedFruitCount || 0) >= 2 && !st.builtHouse) {
+        openStoryDialogue(
+          npc,
+          '🦦 해달 대장 뭉치',
+          [
+            '오호! 달콤한 별 열매를 두 개나 모아 왔군요!',
+            '그럼 우리 개척단이 준비한 첫 선물로, 푹 쉴 수 있는 「소라 캔디 하우스」를 지금 바로 지어 볼까요?'
+          ],
+          [
+            { label: '응! 다 같이 소라 캔디 하우스를 지어 보자!', reply: '좋아요! 도리야, 해리야! 망치 들고 모여라——!' }
+          ],
+          () => startHouseConstructionSequence()
+        );
+        return;
+      }
+    }
+
+    // [제3장] 폭신폭신 3D 밭고랑 농사 시범 (15초 3컷 애니메이션!)
     if (st.stage === 3 && !st.farmDemoSeen) {
       openStoryDialogue(
         npc,
-        '🐶 뭉치 아저씨',
+        '🦦 해달 대장 뭉치',
         [
-          '물길에 귀여운 물고기 친구가 찾아온 걸 보니 마음이 참 따뜻해지네요!',
-          '이번엔 서쪽 공터에 첫 텃밭을 만들어 볼까요? 내가 먼저 삽으로 흙을 파고 씨앗을 심는 시범을 보여줄게요!'
+          '소라 캔디 하우스가 생기니 벌써 아늑한 마을 같지 않나요?',
+          '이번에는 서쪽 땅에 진짜 입체 흙이랑 통나무 테두리가 살아 있는 「3D 밭고랑」을 일구어 볼 차례예요!',
+          '내가 조개 모종삽과 씨앗 주머니도 선물로 줄 테니, 먼저 밭 가꾸는 시범을 천천히 구경해 보세요!'
         ],
         null,
         () => startMungchiFarmDemoCutscene()
@@ -1294,22 +1229,73 @@ export function createStoryAndLivingNPCController(ctx) {
       return;
     }
 
+    // [제4장] 버블 산소 헬멧 & 남쪽 에어락 해치 게이트 완공 (돔 밖 진짜 심해 산호초 낚시 해금!)
+    if (st.stage === 4 && !st.builtAirlock) {
+      openStoryDialogue(
+        npc,
+        '🦦 해달 대장 뭉치',
+        [
+          '농사까지 척척 해내다니, 이제 어엿한 수족관 마을의 주인공이에요!',
+          '드디어 저 투명한 크리스탈 유리벽 바깥, 진짜 깊은 바닷속으로 나들이를 떠날 준비가 되었답니다!',
+          '고양이 귀 모양 「버블 산소 헬멧」과 바다 낚싯대를 선물하고, 남쪽 유리벽에 「에어락 해치 게이트」를 열어 줄까요?'
+        ],
+        [
+          {
+            label: '신난다! 산소 헬멧 쓰고 돔 밖 바닷속으로 나가자!',
+            reply: '푸하하! 남쪽 에어락 문을 통과하면 자동으로 귀여운 산소 헬멧이 씌워진답니다. 자, 에어락 게이트 공사 시작!'
+          }
+        ],
+        () => startAirlockConstructionSequence()
+      );
+      return;
+    }
+
+    // [제5장] 보물 상점 / 딸기 노천카페 오픈 제안
+    if (st.stage >= 4 && st.builtAirlock && !st.builtShop) {
+      openStoryDialogue(
+        npc,
+        '🦦 해달 대장 뭉치',
+        [
+          '돔 밖 심해 산호초에서 헤엄치는 열대어들은 잘 만나 보았나요?',
+          '마을이 점점 활기를 띠어서 이제 반짝이는 「해달 보물 상점」도 열 수 있어요! 지금 바로 지어 볼까요?'
+        ],
+        [
+          { label: '좋아! 해달 보물 상점을 오픈하자!', reply: '야호! 도리랑 해리와 함께 보석 지붕 상점을 뚝딱 세워 볼게요!' },
+          { label: '조금 더 돔 밖 바다에서 낚시하고 올게!', reply: '그러세요! 남쪽 에어락 밖 심해 산호초에서 멋진 대물을 낚으면 언제든 자랑해 주세요!' }
+        ],
+        null
+      );
+      return;
+    }
+
     openStoryDialogue(
       npc,
-      '🐶 뭉치 아저씨',
+      '🦦 해달 대장 뭉치',
       [
-        '오늘도 바닷속 햇살이 참 포근하네요. 천천히 나무도 심고, 꽃밭도 가꾸며 즐거운 하루 보내요!',
-        st.stage >= 4 ? '이제 왼쪽 아래 버튼으로 공터에 새 나무와 밭을 직접 더 놓을 수 있답니다!' : '왼쪽 위 임무 수첩을 열어 보면 다음에 할 일이 한눈에 보인답니다.'
+        '처음엔 아무것도 없던 황금빛 빈 수족관 돔이었는데, 우리 손으로 이렇게 영롱한 바다 마을을 일구어 냈어요!',
+        '언제든 [📷 사진기]나 [🖼️ 앨범]을 눌러 해리·도리·나와 함께 활짝 웃는 추억 사진을 남겨 보세요!'
+      ],
+      [
+        {
+          label: '뭉치 대장님, 지금 다 같이 기념사진 찍자!',
+          reply: '푸하하, 좋지요! 하나, 둘, 셋 하면 반달 눈웃음(^ ▽ ^)으로 찍는 거예요!',
+          onSelect: () => triggerPhotoOffer('뭉치 대장님·해리·도리와 행복한 일상 한 컷!', '크리스탈 수족관 광장')
+        },
+        {
+          label: '오늘도 평화로운 바다 마을이네!',
+          reply: '맞아요! 산호 세계수도 무럭무럭 키우고, 돔 밖 심해 산호초로 산소 헬멧 나들이도 자주 다녀오세요!'
+        }
       ]
     );
   }
 
-  // ==================== STEP 4 & 5: 3D 스토리 애니메이션 컷신 엔진 ====================
+  // ==================== STEP 4: 3~4배 확장 장편 멀티 컷 3D 시네마틱 컷신 엔진 (13초 ~ 26초 + 우상단 [건너뛰기 ⏭]) ====================
   function beginStoryCutscene(kind, duration, onComplete, extra = null) {
     storyCutscene.active = true;
     storyCutscene.kind = kind;
     storyCutscene.elapsed = 0;
     storyCutscene.duration = duration;
+    storyCutscene.lastCutIdx = -1;
     storyCutscene.savedYaw = camRig.targetYaw;
     storyCutscene.savedPitch = camRig.targetPitchDeg;
     storyCutscene.savedDist = camRig.targetDist;
@@ -1326,29 +1312,44 @@ export function createStoryAndLivingNPCController(ctx) {
     storyCutscene.active = false;
     storyCutscene.kind = null;
     storyCutscene.onComplete = null;
+    storyCutscene.lastCutIdx = -1;
     document.getElementById('pp-story-cs-skip')?.classList.add('hidden');
     document.getElementById('pp-story-dialog-root')?.classList.add('hidden');
 
-    // 임시 컷신 소품 정리
-    if (glowingSeedPropMesh) {
-      storyWorldGroup.remove(glowingSeedPropMesh);
-      glowingSeedPropMesh = null;
+    if (cutsceneSeedMesh) {
+      storyWorldGroup.remove(cutsceneSeedMesh);
+      cutsceneSeedMesh = null;
     }
-    if (streamFishMesh) {
-      storyWorldGroup.remove(streamFishMesh);
-      streamFishMesh = null;
+    if (cutsceneConstructMesh) {
+      storyWorldGroup.remove(cutsceneConstructMesh);
+      cutsceneConstructMesh = null;
     }
-    // 뭉치 씨앗 들기 / 전구 복원
+    if (cutsceneWhaleMesh) {
+      storyWorldGroup.remove(cutsceneWhaleMesh);
+      cutsceneWhaleMesh = null;
+    }
+
     const mungchi = livingNPCs.find((n) => n.id === 'mungchi');
-    if (mungchi?.mesh?.userData?.parts?.seedHeldMesh) {
-      mungchi.mesh.userData.parts.seedHeldMesh.visible = false;
+    if (mungchi?.mesh?.userData?.seedHeldMesh) {
+      mungchi.mesh.userData.seedHeldMesh.visible = false;
     }
+
     if (yellowVanMesh && kind === 'opening_van') {
-      yellowVanMesh.position.set(9.8, getTerrainHeightWorld(9.8, 3.2), 3.2);
-      yellowVanMesh.rotation.set(0, -0.68, 0);
+      yellowVanMesh.position.set(9.2, getTerrainHeightWorld(9.2, 3.4), 3.4);
+      yellowVanMesh.rotation.set(0, -0.72, 0);
     }
+
+    const av = getWorldAvatarMesh?.();
+    if (av) {
+      av.visible = true;
+      av.rotation.z = 0;
+    }
+
     for (const n of livingNPCs) {
-      if (n.mode === 'cutscene') n.mode = 'move';
+      if (n.mode === 'cutscene') {
+        n.mode = 'move';
+        n.mesh.rotation.z = 0;
+      }
     }
 
     camRig.targetYaw = storyCutscene.savedYaw;
@@ -1356,134 +1357,6 @@ export function createStoryAndLivingNPCController(ctx) {
     camRig.targetDist = storyCutscene.savedDist;
     setFieldHUDVisible(true);
     if (typeof cb === 'function') cb();
-  }
-
-  // ① 오프닝: 노란 수중 캠핑카 잠수 밴 드라이브 & 도시 투어 착륙 컷신!
-  function playOpeningIfNeeded() {
-    ensureStoryState();
-    if (state.story.openingSeen || state.devMode || state.currentZone !== 'planet') return;
-    setFieldHUDVisible(false);
-    document.getElementById('pp-opening-prologue')?.classList.remove('hidden');
-  }
-
-  function startOpeningVanDriveCutscene() {
-    state.story.openingSeen = true;
-    saveState();
-    showInlineCutsceneSubtitle('🚐 노란 수중 캠핑카', '반짝이는 산호초와 물결을 가로질러 우리만의 바닷속 황토 광장에 착륙하고 있어요!');
-    beginStoryCutscene('opening_van', 4.6, () => {
-      showCloudChapterBanner('🔓', '바다 마을 가꾸기 · 이야기 시작');
-      showFingerWalkGuide();
-      refreshFloatingQuestTracker();
-    });
-  }
-
-  // ② 빛나는 생명 씨앗 전달 (_22.jpg) ➔ 모두가 둘러싸고 함께 심는 합동 애니메이션 (_23.jpg)!
-  function startSeedHandoffThenGroupPlantCutscene() {
-    const mungchi = livingNPCs.find((n) => n.id === 'mungchi');
-    if (mungchi) {
-      mungchi.mode = 'cutscene';
-      if (mungchi.mesh?.userData?.parts?.seedHeldMesh) mungchi.mesh.userData.parts.seedHeldMesh.visible = true;
-      if (mungchi.mesh?.userData?.parts?.bulbMesh) mungchi.mesh.userData.parts.bulbMesh.visible = true;
-    }
-    showInlineCutsceneSubtitle('🐶 뭉치 아저씨', '자, 초록빛으로 반짝이는 「바다 생명 씨앗」이에요! 이제 모두 함께 광장 가운데 화단에 심어 볼까요?');
-
-    beginStoryCutscene('seed_handoff', 3.0, () => {
-      if (mungchi?.mesh?.userData?.parts?.bulbMesh) mungchi.mesh.userData.parts.bulbMesh.visible = false;
-      startGroupSeedPlantingCutscene();
-    });
-  }
-
-  function startGroupSeedPlantingCutscene() {
-    // 뭉치 · 해리 · 도리가 중앙 둥근 화단 둘레에 빙 둘러서서 지켜보는 가운데 주인공이 씨앗을 심음 (_23.jpg)!
-    const ringPos = [
-      { id: 'mungchi', x: -2.6, z: -1.8 },
-      { id: 'haeri', x: 2.6, z: -1.6 },
-      { id: 'dori', x: 2.4, z: 2.1 }
-    ];
-    for (const rp of ringPos) {
-      const npc = livingNPCs.find((n) => n.id === rp.id);
-      if (npc) {
-        npc.mode = 'cutscene';
-        npc.x = rp.x;
-        npc.z = rp.z;
-        npc.yaw = Math.atan2(-rp.x, -rp.z);
-        npc.mesh.position.set(rp.x, getTerrainHeightWorld(rp.x, rp.z), rp.z);
-        npc.mesh.rotation.y = npc.yaw;
-      }
-    }
-    player.pos.set(0, getTerrainHeightWorld(0, 2.4), 2.4);
-    player.facingYaw = Math.PI;
-
-    glowingSeedPropMesh = buildGlowingAquaSeedMesh();
-    glowingSeedPropMesh.position.set(0, getTerrainHeightWorld(0, 0) + 1.15, 0);
-    storyWorldGroup.add(glowingSeedPropMesh);
-
-    showInlineCutsceneSubtitle('🌱 모두 함께 씨앗 심기', '뭉치 아저씨, 해리, 도리가 지켜보는 가운데 빛나는 씨앗을 흙 속에 정성껏 심고 토닥였어요!');
-    beginStoryCutscene('seed_plant_group', 3.6, () => {
-      state.story.seedPlanted = true;
-      if ((state.worldTree?.level || 0) < 1) {
-        state.worldTree = state.worldTree || { level: 1, exp: 0, waterCount: 0, composite: { water: 0, crop: 0, plank_gem: 0, fish: 0 }, dna: { forest: 0, sea: 0, mineral: 0, blossom: 0 } };
-        state.worldTree.level = 1;
-      }
-      addInventoryItem('pure_water', 2);
-      state.wateringCanCharges = Math.max(state.wateringCanCharges || 0, 5);
-      advanceStoryStage(1, '🌱 첫 바다 생명 씨앗을 심었어요! 이제 화단 앞에서 시원한 물을 주세요!');
-      spawnShockwaveRing(new T.Vector3(0, getTerrainHeightWorld(0, 0), 0), '#72EFDD', 0.4, 5.2, 1.0, 0.10);
-      spawnBurst(new T.Vector3(0, getTerrainHeightWorld(0, 0) + 0.6, 0), '#FFE66D', 28);
-      rebuildWorld();
-    });
-  }
-
-  // ③ 시범 선행 2단계: 해리가 먼저 나무로 달려가 흔들어 열매를 떨어뜨리는 3D 시범 애니메이션!
-  function startHaeriTreeShakeDemoCutscene() {
-    const trees = getTreeEntities?.() || [];
-    const targetTree = trees[0] || { x: -7.5, z: -3.5, baseY: getTerrainHeightWorld(-7.5, -3.5) };
-    const haeri = livingNPCs.find((n) => n.id === 'haeri');
-    if (haeri) haeri.mode = 'cutscene';
-    showInlineCutsceneSubtitle('🐰 해리의 시범', '이렇게 나무 앞으로 달려가서 두 손으로 톡톡 흔들면 달콤한 열매가 통통 떨어진대! 자, 이제 네 차례야!');
-    beginStoryCutscene('haeri_tree_demo', 3.4, () => {
-      state.story.treeDemoSeen = true;
-      saveState();
-      refreshFloatingQuestTracker();
-      showToast('🌳 이제 나무 앞에서 버튼을 눌러 열매를 2번 따 보세요!');
-    }, { tree: targetTree });
-  }
-
-  // ④ 물길 첫 생명(물고기) 발견 원거리 카메라 팬 애니메이션 (_26.jpg 완벽 재현!)
-  function startStreamFirstLifeDiscoveryCutscene() {
-    const shoreZ = getOrganicShorelineZ(2.0) + 2.8;
-    const fx = 2.0;
-    const fishGrp = new T.Group();
-    const fBody = addPart(fishGrp, _sphere, mkMat('#FF8FA3', 0.22, 0.25, '#FFE66D', 0.35), 0, 0, 0, 0, 0, 0, 0.45, 0.34, 0.85);
-    addPart(fishGrp, _cone, mkMat('#72EFDD', 0.25, 0.15, '#48CAE4', 0.3), 0, 0, -0.52, Math.PI / 2, 0, 0, 0.32, 0.42, 0.14);
-    fishGrp.position.set(fx, -0.1, shoreZ);
-    fishGrp.userData.body = fBody;
-    storyWorldGroup.add(fishGrp);
-    streamFishMesh = fishGrp;
-
-    showInlineCutsceneSubtitle(
-      '🐶 뭉치 아저씨',
-      '와아, 대성공이에요! 우리 마을 물길에 귀여운 새 생명이 찾아왔어요! 마을이 아주 건강하게 자라고 있네요——'
-    );
-    beginStoryCutscene('stream_life_pan', 4.2, () => {
-      state.story.streamLifeSeen = true;
-      state.story.unlockedPhotoAlbum = true;
-      advanceStoryStage(3, '🐟 맑은 물길에 첫 바다 친구가 찾아왔어요! 이제 뭉치 아저씨와 첫 텃밭을 만들어 볼까요?');
-      showPhoneFeatureUnlockToast('새로운 기능! 휴대폰에 [사진첩]이 생겼어요!');
-    }, { x: fx, z: shoreZ });
-  }
-
-  // ⑤ 시범 선행 3단계: 뭉치 아저씨가 첫 텃밭 갈기 -> 씨앗 심기 -> 물주기 시범 컷신!
-  function startMungchiFarmDemoCutscene() {
-    const mungchi = livingNPCs.find((n) => n.id === 'mungchi');
-    if (mungchi) mungchi.mode = 'cutscene';
-    showInlineCutsceneSubtitle('🐶 뭉치 아저씨의 시범', '삽으로 폭신하게 흙을 파고, 씨앗을 톡 넣고, 시원한 물을 뿌려 주면 금방 맛있는 작물이 자란답니다!');
-    beginStoryCutscene('mungchi_farm_demo', 3.5, () => {
-      state.story.farmDemoSeen = true;
-      saveState();
-      refreshFloatingQuestTracker();
-      showToast('🌾 이제 서쪽 텃밭에서 작물을 2번 수확해 보세요!');
-    }, { x: -19.6, z: 9.8 });
   }
 
   function showInlineCutsceneSubtitle(speaker, text) {
@@ -1499,6 +1372,242 @@ export function createStoryAndLivingNPCController(ctx) {
     root?.classList.remove('hidden');
   }
 
+  // ① [26초 5컷 장편 오프닝] 노란 잠수 버스 심해 여정 & 거대 크리스탈 수족관 돔 진입 컷신!
+  function playOpeningIfNeeded() {
+    ensureStoryState();
+    if (state.story.openingSeen || state.devMode || state.currentZone !== 'planet') return;
+    setFieldHUDVisible(false);
+    document.getElementById('pp-opening-prologue')?.classList.remove('hidden');
+  }
+
+  function startOpeningVanDriveCutscene() {
+    state.story.openingSeen = true;
+    saveState();
+
+    // 컷신 도중 잠수 버스 옆을 나란히 유영하는 리얼 혹등고래 에스코트 스폰!
+    const glbW = instantiateGLB('fish_whale_chibi', 0.85);
+    if (glbW) {
+      cutsceneWhaleMesh = glbW.wrapper;
+      storyWorldGroup.add(cutsceneWhaleMesh);
+    }
+
+    const av = getWorldAvatarMesh?.();
+    if (av) av.visible = false;
+
+    beginStoryCutscene('opening_van', 26.0, () => {
+      player.pos.set(5.4, getTerrainHeightWorld(5.4, 3.8), 3.8);
+      player.facingYaw = -Math.PI * 0.45;
+      showCloudChapterBanner('🔓', '제1장 · 텅 빈 수족관 돔의 첫 씨앗');
+      refreshFloatingQuestTracker();
+      setTimeout(() => greetPlayerWithMungchiRightAfterLanding(), 350);
+    });
+  }
+
+  // ② [18초 4컷 장편 합동 연출] 뭉치 보석 씨앗 클로즈업 ➔ 무릎 꿇고 흙 파기 ➔ 무지개 물줄기 & 3중 마법진 ➔ 1단계 새싹 탄생 & 단체 환호 + 기념 촬영 제안!
+  function startGroupSeedPlantingCutscene() {
+    const ringPos = [
+      { id: 'mungchi', x: -2.5, z: 1.4 },
+      { id: 'haeri', x: 2.5, z: 1.3 },
+      { id: 'dori', x: 0.0, z: -2.6 }
+    ];
+    for (const rp of ringPos) {
+      const npc = livingNPCs.find((n) => n.id === rp.id);
+      if (npc) {
+        npc.mode = 'cutscene';
+        npc.x = rp.x;
+        npc.z = rp.z;
+        npc.yaw = Math.atan2(-rp.x, -rp.z);
+        npc.mesh.position.set(rp.x, getTerrainHeightWorld(rp.x, rp.z), rp.z);
+        npc.mesh.rotation.y = npc.yaw;
+      }
+    }
+
+    const mungchi = livingNPCs.find((n) => n.id === 'mungchi');
+    if (mungchi?.mesh?.userData?.seedHeldMesh) {
+      mungchi.mesh.userData.seedHeldMesh.visible = true;
+    }
+
+    player.pos.set(0, getTerrainHeightWorld(0, 2.35), 2.35);
+    player.facingYaw = Math.PI;
+
+    cutsceneSeedMesh = buildGlowingAquaSeedMesh();
+    cutsceneSeedMesh.position.set(0, getTerrainHeightWorld(0, 0) + 1.45, 0);
+    cutsceneSeedMesh.visible = false;
+    storyWorldGroup.add(cutsceneSeedMesh);
+
+    beginStoryCutscene('seed_plant_group', 18.0, () => {
+      state.story.seedPlanted = true;
+      state.worldTree = state.worldTree || {
+        level: 1,
+        exp: 0,
+        waterCount: 0,
+        composite: { water: 0, crop: 0, plank_gem: 0, fish: 0 },
+        dna: { forest: 0, sea: 0, mineral: 0, blossom: 0 }
+      };
+      state.worldTree.level = Math.max(1, state.worldTree.level || 1);
+
+      // 첫 생명 씨앗 식재 보상으로 소라 물뿌리개 & 정제된 생명수 즉시 지급!
+      if (typeof unlockStoryTools === 'function') unlockStoryTools(['watering']);
+      addInventoryItem('pure_water', 3);
+      state.wateringCanCharges = 5;
+
+      advanceStoryStage(1, '🌱 하트 보석 씨앗에서 첫 새싹이 돋아났어요! 화단 앞에서 시원한 물을 주세요!');
+      spawnShockwaveRing(new T.Vector3(0, getTerrainHeightWorld(0, 0), 0), '#16C79A', 0.4, 7.5, 1.2, 0.12);
+      spawnBurst(new T.Vector3(0, getTerrainHeightWorld(0, 0) + 0.8, 0), '#FFD166', 32);
+      rebuildWorld();
+
+      // STEP 5 & STEP 7: 제1장 첫 씨앗 식재 직후 첫 기념사진 제안!
+      triggerPhotoOffer('제1장: 뭉치 대장님과 첫 보석 씨앗을 심은 날!', '중앙 보석 새싹 화단', { x: 0, z: 0 });
+    });
+  }
+
+  // ③ [13초 3컷 튜토리얼 시범] 해리가 과일나무로 달려가 흔들어 별 열매를 떨어뜨리는 시범!
+  function startHaeriTreeShakeDemoCutscene() {
+    const trees = getTreeEntities?.() || [];
+    const targetTree = trees[0] || { x: -8.5, z: -4.5, baseY: getTerrainHeightWorld(-8.5, -4.5) };
+    const haeri = livingNPCs.find((n) => n.id === 'haeri');
+    if (haeri) haeri.mode = 'cutscene';
+
+    beginStoryCutscene('haeri_tree_demo', 13.0, () => {
+      state.story.treeDemoSeen = true;
+      saveState();
+      refreshFloatingQuestTracker();
+      showToast('🌳 이제 젤리 과일나무 앞에서 열매를 2개 수확해 보세요!');
+    }, { tree: targetTree });
+  }
+
+  // ④ [15초 3컷 건축 완공 시네마틱] 도리·해리·뭉치가 달려와 흙먼지 & 망치질 ➔ 건물이 바닥에서 지붕까지 젤리 바운스로 솟아오름 ➔ 꽃가루 축포!
+  function startBuildingConstructCutscene({ glbKey, targetX, targetZ, rotY = 0, buildingTitle, speakerLine, onBuilt }) {
+    for (const n of livingNPCs) n.mode = 'cutscene';
+    const glb = instantiateGLB(glbKey, 1.0);
+    if (glb) {
+      cutsceneConstructMesh = glb.wrapper;
+      cutsceneConstructMesh.position.set(targetX, getTerrainHeightWorld(targetX, targetZ), targetZ);
+      cutsceneConstructMesh.rotation.y = rotY;
+      cutsceneConstructMesh.scale.set(0.01, 0.01, 0.01);
+      storyWorldGroup.add(cutsceneConstructMesh);
+    }
+
+    beginStoryCutscene('building_construct', 15.0, () => {
+      if (typeof onBuilt === 'function') onBuilt();
+    }, { targetX, targetZ, buildingTitle, speakerLine });
+  }
+
+  function startHouseConstructionSequence() {
+    if (state.story.builtHouse) return;
+    const hx = -20.0;
+    const hz = -12.0;
+    startBuildingConstructCutscene({
+      glbKey: 'bldg_kawaii_house',
+      targetX: hx,
+      targetZ: hz,
+      rotY: 0.22,
+      buildingTitle: '소라 캔디 하우스',
+      speakerLine: '뚝딱뚝딱! 도리와 친구들이 진주 창문이 달린 폭신폭신 「소라 캔디 하우스」를 짓고 있어요!',
+      onBuilt: () => {
+        state.story.builtHouse = true;
+        state.cottageBuild = { ...(state.cottageBuild || {}), stage: 4, progress: 100, upgraded: true };
+        state.builtNewCottage = true;
+        advanceStoryStage(3, '🐚 소라 캔디 하우스 완공! 이제 뭉치 대장님께 첫 3D 밭고랑 농사를 배워 보세요!');
+        rebuildWorld();
+        triggerPhotoOffer('제2장: 폭신폭신 소라 캔디 하우스 집들이 기념!', '소라 캔디 하우스 앞', { x: hx, z: hz });
+      }
+    });
+  }
+
+  // ⑤ [15초 3컷 3D 밭고랑 농사 시범] 뭉치 대장이 3D 밭고랑을 파고 씨앗 뿌리고 물주는 시범!
+  function startMungchiFarmDemoCutscene() {
+    // 3D 농장 패드(farm_ridge_kawaii_plot.glb)와 농사 도구들을 먼저 활성화해 화면에 실제로 보이도록 함!
+    state.story.farmDemoSeen = true;
+    if (typeof unlockStoryTools === 'function') {
+      unlockStoryTools(['shovel', 'seed_bag', 'watering', 'axe', 'pickaxe', 'hammer']);
+    }
+    rebuildWorld();
+
+    const mungchi = livingNPCs.find((n) => n.id === 'mungchi');
+    if (mungchi) mungchi.mode = 'cutscene';
+
+    beginStoryCutscene('mungchi_farm_demo', 15.0, () => {
+      saveState();
+      refreshFloatingQuestTracker();
+      showToast('🌾 조개 모종삽과 씨앗 주머니 해금! 서쪽 3D 텃밭에서 작물을 2번 수확해 보세요!');
+    }, { x: -16.0, z: 11.2 });
+  }
+
+  // ⑥ [15초 에어락 해치 게이트 완공 & 고양이 귀 버블 산소 헬멧 해금]
+  function startAirlockConstructionSequence() {
+    if (state.story.builtAirlock) return;
+    startBuildingConstructCutscene({
+      glbKey: 'bldg_kawaii_airlock_gate',
+      targetX: AIRLOCK_GATE_POS.x,
+      targetZ: AIRLOCK_GATE_POS.z,
+      rotY: 0,
+      buildingTitle: '심해 에어락 해치 게이트',
+      speakerLine: '크리스탈 수족관 유리벽 남쪽에 심해 산호초로 통하는 황금 「에어락 해치 게이트」를 설치하고 있어요!',
+      onBuilt: () => {
+        state.story.builtAirlock = true;
+        state.oxygenMaskTier = Math.max(1, state.oxygenMaskTier || 0);
+        state.oxygenPct = 100;
+        if (state.avatar) {
+          state.avatar.oxygenMaskTier = Math.max(1, state.avatar.oxygenMaskTier || 0);
+          state.avatar.wearOxygenMask = true;
+        }
+        if (typeof unlockStoryTools === 'function') {
+          unlockStoryTools(['rod']);
+        }
+        saveState();
+        rebuildWorld();
+        refreshAvatarVisuals?.();
+        refreshFloatingQuestTracker();
+        showCloudChapterBanner('🤿', '버블 산소 헬멧 & 남쪽 심해 에어락 개방!');
+        showToast('🤿 버블 산소 헬멧 & 바다 낚싯대 획득! 남쪽 에어락 문 밖 심해로 나가 3D 열대어를 낚아 보세요!');
+      }
+    });
+  }
+
+  function startShopConstructionSequence() {
+    if (state.story.builtShop) return;
+    const sx = 20.0;
+    const sz = -12.0;
+    startBuildingConstructCutscene({
+      glbKey: 'bldg_kawaii_shop',
+      targetX: sx,
+      targetZ: sz,
+      rotY: -0.36,
+      buildingTitle: '해달 보물 상점',
+      speakerLine: '반짝이는 불가사리 간판과 산호 보석이 가득한 「해달 보물 상점」이 솟아오르고 있어요!',
+      onBuilt: () => {
+        state.story.builtShop = true;
+        advanceStoryStage(5, '🏪 해달 보물 상점 오픈! 이제 왼쪽 위 [🍰 딸기 카페 열기]로 노천카페도 세워 보세요!');
+        rebuildWorld();
+        triggerPhotoOffer('제5장: 반짝반짝 해달 보물 상점 오픈 기념!', '해달 보물 상점 앞', { x: sx, z: sz });
+      }
+    });
+  }
+
+  function startCafeConstructionSequence() {
+    if (state.story.builtCafe) return;
+    const cx = -21.0;
+    const cz = 3.5;
+    startBuildingConstructCutscene({
+      glbKey: 'bldg_kawaii_cafe',
+      targetX: cx,
+      targetZ: cz,
+      rotY: 0.52,
+      buildingTitle: '딸기 노천카페 & 수족관 박물관',
+      speakerLine: '달콤한 딸기 생크림 파라솔이 펼쳐진 「딸기 노천카페」와 수족관 문화 구역이 완성되고 있어요!',
+      onBuilt: () => {
+        state.story.builtCafe = true;
+        state.story.builtMuseum = true;
+        saveState();
+        rebuildWorld();
+        refreshFloatingQuestTracker();
+        showCloudChapterBanner('🎉', '크리스탈 수족관 왕국 전 구역 번영 달성!');
+        triggerPhotoOffer('제5장 완결: 달콤한 딸기 노천카페 오픈 & 마을 번영 기념!', '딸기 노천카페 테라스', { x: cx, z: cz });
+      }
+    });
+  }
+
   function advanceStoryStage(nextStage, toastMsg = '') {
     ensureStoryState();
     if (nextStage > state.story.stage) {
@@ -1506,17 +1615,18 @@ export function createStoryAndLivingNPCController(ctx) {
       syncOchreGroundUniform();
       saveState();
       refreshFloatingQuestTracker();
-      showCloudChapterBanner('✔', `바다 마을 가꾸기 · ${nextStage}단계 완료!`);
+      showCloudChapterBanner('✔', `수족관 개척 일지 · 제${nextStage}장 달성!`);
       if (toastMsg) showToast(toastMsg);
     }
   }
 
-  // 외부 게임플레이 이벤트 Hook (물주기 / 열매 수확 / 작물 수확 시 스토리 자동 진행!)
+  // ==================== 외부 게임플레이 이벤트 Hook ====================
   function onWorldTreeWateredOrGrown() {
     ensureStoryState();
     if (state.story.stage <= 1 && !state.story.wateredSprout) {
       state.story.wateredSprout = true;
-      advanceStoryStage(2, '🌿 황토 공터에 첫 초록 잔디와 과일나무가 피어났어요! 토끼 해리에게 가 보세요!');
+      advanceStoryStage(2, '🌿 에메랄드 초록 잔디와 젤리 과일나무 3그루가 피어났어요! 토끼 해리에게 가 보세요!');
+      rebuildWorld();
     }
   }
 
@@ -1525,8 +1635,8 @@ export function createStoryAndLivingNPCController(ctx) {
     state.story.harvestedFruitCount = (state.story.harvestedFruitCount || 0) + 1;
     saveState();
     refreshFloatingQuestTracker();
-    if (state.story.stage === 2 && state.story.harvestedFruitCount >= 2 && !state.story.streamLifeSeen) {
-      setTimeout(() => startStreamFirstLifeDiscoveryCutscene(), 650);
+    if (state.story.stage === 2 && state.story.harvestedFruitCount === 2 && !state.story.builtHouse) {
+      setTimeout(() => startHouseConstructionSequence(), 680);
     }
   }
 
@@ -1536,72 +1646,73 @@ export function createStoryAndLivingNPCController(ctx) {
     saveState();
     refreshFloatingQuestTracker();
     if (state.story.stage === 3 && state.story.harvestedCropCount >= 2) {
-      advanceStoryStage(4, '🎉 첫 농사 성공! 이제 왼쪽 아래 버튼으로 공터에 새 나무와 밭을 직접 넓힐 수 있어요!');
-      showPhoneFeatureUnlockToast('새로운 권한! 빈 황토 공터에 [나무 심기 · 밭 넓히기]가 열렸어요!');
+      advanceStoryStage(4, '🎉 첫 농사 대성공! 이제 공터에 직접 나무·밭을 놓을 수 있고, 뭉치 대장님께 산소 헬멧을 받을 수 있어요!');
+      showPhoneFeatureUnlockToast('새 권한 해금! [🌳 여기 나무 심기 · 🌾 여기 밭 넓히기]를 자유롭게 써 보세요!');
     }
   }
 
-  // ==================== 매 프레임 틱: 살아 숨 쉬는 NPC 4대 성격 AI · 노란 과녁 포인터 · 검은 대화 캡슐 · 3D 컷신 카메라 ====================
+  function onOutsideDomeFishCaught(fishName = '심해 열대어') {
+    ensureStoryState();
+    state.story.outsideFishCaught = (state.story.outsideFishCaught || 0) + 1;
+    saveState();
+    refreshFloatingQuestTracker();
+
+    if (state.story.stage === 4 && state.story.outsideFishCaught >= 1) {
+      advanceStoryStage(5, `🎣 돔 밖 심해에서 첫 [${fishName}] 월척 성공! 이제 마을에 보물 상점과 딸기 카페를 열어 보세요!`);
+      if (!state.story.builtShop) {
+        setTimeout(() => startShopConstructionSequence(), 4200);
+      }
+    }
+    triggerPhotoOffer(`제4장: 수족관 돔 밖 심해에서 [${fishName}] 월척 성공!`, '수족관 돔 밖 심해 산호초', { x: player.pos.x, z: player.pos.z });
+  }
+
+  // ==================== 매 프레임 틱: 살아 숨 쉬는 3D .glb NPC AI + 노란 과녁 + 장편 멀티컷 시네마틱 카메라 ====================
   function tickStoryAndLivingNPCs(dt, tSec, manualMoved) {
     if (manualMoved) hideFingerWalkGuide();
     syncOchreGroundUniform();
 
     const goldEl = document.getElementById('pp-pt-gold');
     const lvEl = document.getElementById('pp-pt-lv');
-    if (goldEl) goldEl.textContent = Math.floor(state.coins ?? state.gold ?? 0).toLocaleString('ko-KR');
+    if (goldEl) goldEl.textContent = Math.floor(state.coins ?? 0).toLocaleString('ko-KR');
     if (lvEl) lvEl.textContent = String(Math.max(state.playerLevel || 1, state.worldTree?.level || 1));
 
-    // 노란 잠수 밴 부스터 반짝임
     if (yellowVanMesh?.userData?.jets) {
       for (const jet of yellowVanMesh.userData.jets) {
-        const s = 0.85 + Math.sin(tSec * 9.0) * 0.22;
-        jet.scale.set(0.42, 0.65 * s, 0.42);
+        const s = 0.85 + Math.sin(tSec * 8.5) * 0.24;
+        jet.scale.setScalar(s);
       }
     }
+    if (airlockGateMesh?.userData?.portalGlow) {
+      const ps = 0.96 + Math.sin(tSec * 3.4) * 0.08;
+      airlockGateMesh.userData.portalGlow.scale.setScalar(ps);
+    }
 
-    // 1) STEP 2: 살아 숨 쉬는 핵심 NPC 3인 성격별 이동/행동 AI + 접근 시 부드러운 눈맞춤!
+    // 1) 살아 숨 쉬는 3인방 NPC 성격별 보행 바운스 & 눈맞춤 (해리: 폴짝 달리기, 도리: 종종걸음, 뭉치: 여유 산책)
     let closestNpc = null;
-    let closestDist = 3.5;
+    let closestDist = 3.6;
 
     if (state.currentZone === 'planet') {
       for (const npc of livingNPCs) {
-        const parts = npc.mesh?.userData?.parts;
         const distPlayer = Math.hypot(player.pos.x - npc.x, player.pos.z - npc.z);
         if (distPlayer < closestDist) {
           closestDist = distPlayer;
           closestNpc = npc;
         }
 
-        if (npc.mode === 'cutscene') {
-          npc.animPhase += dt * 7.0;
-          if (parts) {
-            parts.leftArm.rotation.x = -0.35 + Math.sin(npc.animPhase) * 0.25;
-            parts.rightArm.rotation.x = -0.35 - Math.sin(npc.animPhase) * 0.25;
-            if (parts.tail) parts.tail.rotation.y = Math.sin(tSec * 5.0) * 0.28;
-          }
+        if (npc.mode === 'cutscene' || npc.mode === 'photo_pose') {
+          npc.animPhase += dt * 6.5;
           continue;
         }
 
-        // 플레이어가 2.2m 안으로 다가오거나 대화 중이면 멈춰서 부드럽게 주인공을 바라보며 인사!
-        const playerNear = distPlayer < 2.25 || npc.mode === 'chatting';
+        const playerNear = distPlayer < 2.35 || npc.mode === 'chatting';
         if (playerNear) {
           const targetYaw = Math.atan2(player.pos.x - npc.x, player.pos.z - npc.z);
           const err = Math.atan2(Math.sin(targetYaw - npc.yaw), Math.cos(targetYaw - npc.yaw));
           npc.yaw += err * Math.min(1, dt * 7.5);
           npc.mesh.rotation.y = npc.yaw;
-          npc.mesh.position.y = getTerrainHeightWorld(npc.x, npc.z) + Math.abs(Math.sin(tSec * 4.2)) * 0.05;
-          if (parts) {
-            parts.leftLeg.rotation.x *= 0.85;
-            parts.rightLeg.rotation.x *= 0.85;
-            // 반갑게 손 흔들기!
-            parts.rightArm.rotation.x = -2.2 + Math.sin(tSec * 9.5) * 0.42;
-            parts.leftArm.rotation.x = npc.archetype === 'energizer_runner' ? (-2.1 - Math.sin(tSec * 9.5) * 0.42) : 0.0;
-            if (parts.earL && parts.earR) {
-              parts.earL.rotation.z = 0.14 + Math.sin(tSec * 6) * 0.12;
-              parts.earR.rotation.z = -0.14 - Math.sin(tSec * 6) * 0.12;
-            }
-            if (parts.tail) parts.tail.rotation.y = Math.sin(tSec * 7.5) * 0.35;
-          }
+          const greetBounce = Math.abs(Math.sin(tSec * 5.2)) * 0.08;
+          npc.mesh.position.y = getTerrainHeightWorld(npc.x, npc.z) + greetBounce;
+          npc.mesh.rotation.z = Math.sin(tSec * 4.5) * 0.05;
           continue;
         }
 
@@ -1613,7 +1724,7 @@ export function createStoryAndLivingNPCController(ctx) {
           const d = Math.hypot(dx, dz);
           if (d < 0.55 || npc.modeTimer <= 0) {
             npc.mode = 'idle_emote';
-            npc.modeTimer = npc.archetype === 'energizer_runner' ? 1.8 : npc.archetype === 'busy_short_stepper' ? 2.6 : 3.4;
+            npc.modeTimer = npc.archetype === 'energizer_runner' ? 1.6 : npc.archetype === 'busy_short_stepper' ? 2.4 : 3.2;
             npc.wpIndex = (npc.wpIndex + 1) % npc.waypoints.length;
           } else {
             const nx = dx / d;
@@ -1621,9 +1732,7 @@ export function createStoryAndLivingNPCController(ctx) {
             const step = npc.moveSpeed * dt;
             const candX = npc.x + nx * step;
             const candZ = npc.z + nz * step;
-            // 중앙 화단 및 건물 간단 회피
-            const rCenter = Math.hypot(candX, candZ);
-            if (rCenter > 2.65) {
+            if (Math.hypot(candX, candZ) > 2.8) {
               npc.x = candX;
               npc.z = candZ;
             } else {
@@ -1634,65 +1743,38 @@ export function createStoryAndLivingNPCController(ctx) {
             npc.yaw += err * Math.min(1, dt * 8.0);
 
             const isRun = npc.archetype === 'energizer_runner';
-            const cycleSpd = isRun ? 13.5 : npc.archetype === 'busy_short_stepper' ? 10.5 : 5.5;
+            const isShort = npc.archetype === 'busy_short_stepper';
+            const cycleSpd = isRun ? 13.5 : isShort ? 11.2 : 5.4;
             npc.animPhase += dt * cycleSpd;
-            const swingAmp = isRun ? 0.78 : npc.archetype === 'busy_short_stepper' ? 0.52 : 0.30;
-            const bounce = Math.abs(Math.sin(npc.animPhase)) * (isRun ? 0.16 : 0.06);
+            const bounce = Math.abs(Math.sin(npc.animPhase)) * (isRun ? 0.20 : isShort ? 0.09 : 0.05);
+            const tiltZ = Math.sin(npc.animPhase) * (isRun ? 0.08 : isShort ? 0.07 : 0.035);
 
             npc.mesh.position.set(npc.x, getTerrainHeightWorld(npc.x, npc.z) + bounce, npc.z);
             npc.mesh.rotation.y = npc.yaw;
-            if (parts) {
-              parts.leftLeg.rotation.x = Math.sin(npc.animPhase) * swingAmp;
-              parts.rightLeg.rotation.x = -Math.sin(npc.animPhase) * swingAmp;
-              parts.leftArm.rotation.x = -Math.sin(npc.animPhase) * swingAmp * 0.9;
-              parts.rightArm.rotation.x = npc.id === 'mungchi' ? -0.45 : Math.sin(npc.animPhase) * swingAmp * 0.9;
-              if (parts.earL && parts.earR && isRun) {
-                parts.earL.rotation.x = -0.35 + Math.sin(npc.animPhase) * 0.25;
-                parts.earR.rotation.x = -0.35 - Math.sin(npc.animPhase) * 0.25;
-              }
-              if (parts.tail) parts.tail.rotation.y = Math.sin(npc.animPhase * 0.9) * 0.35;
-            }
+            npc.mesh.rotation.z = tiltZ;
           }
         } else {
-          // 성격별 제자리 휴식/행동 모션 (해리: 폴짝 점프 & 기지개 / 도리: 상자 점검 톡톡 / 뭉치: 찻잔 홀짝 & 흐뭇한 끄덕임)
-          npc.mesh.position.y = getTerrainHeightWorld(npc.x, npc.z) + (npc.archetype === 'energizer_runner' ? Math.abs(Math.sin(tSec * 6.5)) * 0.22 : 0);
-          if (parts) {
-            parts.leftLeg.rotation.x *= 0.82;
-            parts.rightLeg.rotation.x *= 0.82;
-            if (npc.archetype === 'energizer_runner') {
-              parts.leftArm.rotation.x = -2.4 + Math.sin(tSec * 6.5) * 0.25;
-              parts.rightArm.rotation.x = -2.4 + Math.sin(tSec * 6.5) * 0.25;
-            } else if (npc.archetype === 'busy_short_stepper') {
-              parts.rightArm.rotation.x = -0.9 + Math.sin(tSec * 11.0) * 0.45;
-              parts.head.rotation.x = 0.18 + Math.sin(tSec * 4.5) * 0.1;
-            } else {
-              parts.rightArm.rotation.x = -0.95 + Math.sin(tSec * 2.4) * 0.18;
-              parts.head.rotation.x = -0.08 + Math.sin(tSec * 1.8) * 0.12;
-            }
-            if (parts.tail) parts.tail.rotation.y = Math.sin(tSec * 4.5) * 0.25;
-          }
+          const idleBounce = npc.archetype === 'energizer_runner' ? Math.abs(Math.sin(tSec * 6.5)) * 0.18 : Math.sin(tSec * 2.2) * 0.02;
+          npc.mesh.position.y = getTerrainHeightWorld(npc.x, npc.z) + Math.max(0, idleBounce);
+          npc.mesh.rotation.z = Math.sin(tSec * 3.0) * 0.03;
           if (npc.modeTimer <= 0) {
             npc.mode = 'move';
-            npc.modeTimer = npc.archetype === 'energizer_runner' ? 5.5 : 4.2;
+            npc.modeTimer = npc.archetype === 'energizer_runner' ? 5.2 : 4.0;
           }
         }
       }
 
-      // 1.5) 기존 마을 NPC들(포포·토토·코코·루나)도 각 성격대로 걸어 다니고 플레이어 접근 시 몸을 돌려 인사!
       const baseNpcs = getNpcEntities?.() || [];
       for (const ent of baseNpcs) {
         if (!ent?.mesh || !ent.cfg) continue;
         let ai = ambientNpcAiMap.get(ent.cfg.id);
         if (!ai) {
-          const isExplorer = ent.cfg.id === 'coco' || ent.cfg.id === 'luna';
-          const isStroller = ent.cfg.id === 'toto';
           ai = {
             x: ent.baseX,
             z: ent.baseZ,
             ang: Math.random() * Math.PI * 2,
-            radius: isExplorer ? 4.2 : isStroller ? 3.2 : 2.2,
-            speed: isExplorer ? 1.65 : isStroller ? 0.95 : 1.35,
-            pauseTimer: 0
+            radius: 2.8,
+            speed: 1.15
           };
           ambientNpcAiMap.set(ent.cfg.id, ai);
         }
@@ -1701,14 +1783,14 @@ export function createStoryAndLivingNPCController(ctx) {
           const ty = Math.atan2(player.pos.x - ai.x, player.pos.z - ai.z);
           ent.mesh.rotation.y += Math.atan2(Math.sin(ty - ent.mesh.rotation.y), Math.cos(ty - ent.mesh.rotation.y)) * Math.min(1, dt * 7);
         } else {
-          ai.ang += dt * (ai.speed / Math.max(1.5, ai.radius));
+          ai.ang += dt * (ai.speed / ai.radius);
           const tx = ent.baseX + Math.cos(ai.ang) * ai.radius;
           const tz = ent.baseZ + Math.sin(ai.ang) * ai.radius;
           const vx = tx - ai.x;
           const vz = tz - ai.z;
           ai.x += vx * Math.min(1, dt * 2.5);
           ai.z += vz * Math.min(1, dt * 2.5);
-          const bob = Math.abs(Math.sin(tSec * (ai.speed * 5.2) + ent.phase)) * 0.08;
+          const bob = Math.abs(Math.sin(tSec * 5.2 + ent.phase)) * 0.07;
           ent.mesh.position.set(ai.x, getTerrainHeightWorld(ai.x, ai.z) + bob, ai.z);
           if (Math.hypot(vx, vz) > 0.002) {
             const ty = Math.atan2(vx, vz);
@@ -1720,14 +1802,15 @@ export function createStoryAndLivingNPCController(ctx) {
 
     nearestTalkNpc = closestNpc;
 
-    // 2) STEP 3.3: NPC 검은 캡슐 대화 버튼 (`[ 💬 도리 ]`) & 노란 과녁 방향 포인터 (`🎯`) 실시간 투영!
+    // 2) NPC 검은 대화 캡슐 & 노란 과녁 방향 포인터 실시간 투영
     const npcCap = document.getElementById('pp-npc-talk-capsule');
     const ytp = document.getElementById('pp-yellow-target-pointer');
-    const uiBlocked = dialogueState.active || storyCutscene.active || journalOpen || state.currentZone !== 'planet';
+    const studioOpen = Boolean((typeof getPhotoStudio === 'function' ? getPhotoStudio() : window.__aquariaPhotoStudio)?.isStudioActive?.());
+    const uiBlocked = dialogueState.active || storyCutscene.active || journalOpen || studioOpen || state.currentZone !== 'planet';
 
     if (!uiBlocked && closestNpc && npcCap && camera) {
       const vp = getLogicalViewport();
-      const p2d = new T.Vector3(closestNpc.x, getTerrainHeightWorld(closestNpc.x, closestNpc.z) + 1.55, closestNpc.z).project(camera);
+      const p2d = new T.Vector3(closestNpc.x, getTerrainHeightWorld(closestNpc.x, closestNpc.z) + 1.58, closestNpc.z).project(camera);
       if (p2d.z < 1) {
         const sx = THREE.MathUtils.clamp((p2d.x * 0.5 + 0.5) * vp.width + 46, 62, vp.width - 62);
         const sy = THREE.MathUtils.clamp((-p2d.y * 0.5 + 0.5) * vp.height, 44, vp.height - 64);
@@ -1755,13 +1838,10 @@ export function createStoryAndLivingNPCController(ctx) {
         let sy = (-proj.y * 0.5 + 0.5) * vp.height;
         if (proj.z > 1) {
           sx = vp.width - sx;
-          sy = vp.height - 70;
+          sy = vp.height - 72;
         }
-        const padX = 56;
-        const padTop = 58;
-        const padBot = 78;
-        const clampedX = THREE.MathUtils.clamp(sx, padX, vp.width - padX);
-        const clampedY = THREE.MathUtils.clamp(sy, padTop, vp.height - padBot);
+        const clampedX = THREE.MathUtils.clamp(sx, 58, vp.width - 58);
+        const clampedY = THREE.MathUtils.clamp(sy, 60, vp.height - 78);
         const angRad = Math.atan2(sy - vp.height * 0.5, sx - vp.width * 0.5);
         const arrowEl = document.getElementById('pp-ytp-arrow');
         const distEl = document.getElementById('pp-ytp-dist');
@@ -1777,7 +1857,7 @@ export function createStoryAndLivingNPCController(ctx) {
       ytp?.classList.add('hidden');
     }
 
-    // 3) 대화 중 어깨너머 클로즈업 카메라 (_20.jpg!)
+    // 3) 대화 중 어깨너머 클로즈업 카메라
     if (dialogueState.active && dialogueState.npc && camera) {
       const n = dialogueState.npc;
       const ny = getTerrainHeightWorld(n.x, n.z);
@@ -1786,97 +1866,358 @@ export function createStoryAndLivingNPCController(ctx) {
       const len = Math.hypot(dx, dz) || 1;
       const rx = -dz / len;
       const rz = dx / len;
-      const camX = player.pos.x + (dx / len) * 2.1 + rx * 1.15;
-      const camZ = player.pos.z + (dz / len) * 2.1 + rz * 1.15;
-      camera.position.lerp(new T.Vector3(camX, ny + 1.68, camZ), Math.min(1, dt * 6.5));
-      camera.lookAt(n.x, ny + 1.12, n.z);
+      const camX = player.pos.x + (dx / len) * 2.15 + rx * 1.15;
+      const camZ = player.pos.z + (dz / len) * 2.15 + rz * 1.15;
+      camera.position.lerp(new T.Vector3(camX, ny + 1.65, camZ), Math.min(1, dt * 6.5));
+      camera.lookAt(n.x, ny + 1.08, n.z);
       return true;
     }
 
-    // 4) 3D 스토리 애니메이션 컷신 카메라 & 오브젝트 연출!
+    // 4) STEP 4: 3~4배 확장 장편 멀티 컷 3D 시네마틱 카메라 & 연출!
     if (storyCutscene.active && camera) {
       storyCutscene.elapsed += dt;
-      const p = Math.min(1, storyCutscene.elapsed / storyCutscene.duration);
+      const el = storyCutscene.elapsed;
+      const dur = storyCutscene.duration;
+      const p = Math.min(1, el / dur);
 
+      // ──────── [CUTSCENE 1] 26초 5컷 오프닝 잠수 버스 해저 여정 & 수족관 돔 착륙 ────────
       if (storyCutscene.kind === 'opening_van') {
-        // 노란 캠핑카가 하늘에서 부드럽게 하강하며 바닷속 황토 광장에 착륙 + 도시 전경 한 바퀴 투어!
-        const vanX = THREE.MathUtils.lerp(-14.0, 9.8, p);
-        const vanZ = THREE.MathUtils.lerp(-22.0, 3.2, p);
-        const vanY = getTerrainHeightWorld(vanX, vanZ) + Math.pow(1 - p, 2) * 11.5;
-        if (yellowVanMesh) {
-          yellowVanMesh.position.set(vanX, vanY, vanZ);
-          yellowVanMesh.rotation.set(-0.14 * (1 - p), -0.68, Math.sin(p * Math.PI * 2) * 0.08 * (1 - p));
-        }
-        const orbitAng = p * Math.PI * 1.15;
-        camera.position.set(vanX + Math.sin(orbitAng) * 12.5, vanY + 4.8, vanZ + Math.cos(orbitAng) * 12.5);
-        camera.lookAt(vanX * 0.6, vanY + 1.2, vanZ * 0.6);
-      } else if (storyCutscene.kind === 'seed_handoff') {
-        // 뭉치 아저씨가 두 손으로 빛나는 씨앗을 들어 올리는 정면 클로즈업 (_22.jpg)
-        const mungchi = livingNPCs.find((n) => n.id === 'mungchi');
-        if (mungchi) {
-          const my = getTerrainHeightWorld(mungchi.x, mungchi.z);
-          const fwdX = Math.sin(mungchi.yaw);
-          const fwdZ = Math.cos(mungchi.yaw);
-          camera.position.lerp(new T.Vector3(mungchi.x + fwdX * 2.5, my + 1.48, mungchi.z + fwdZ * 2.5), Math.min(1, dt * 6));
-          camera.lookAt(mungchi.x, my + 1.05, mungchi.z);
-          if (mungchi.mesh?.userData?.parts?.seedHeldMesh) {
-            mungchi.mesh.userData.parts.seedHeldMesh.rotation.y += dt * 3.2;
+        if (el < 5.0) {
+          // 1컷 (0~5초): 바닷속 정류장 출발 & 프로펠러 물방울 분사 클로즈업
+          if (storyCutscene.lastCutIdx !== 1) {
+            storyCutscene.lastCutIdx = 1;
+            showInlineCutsceneSubtitle('🚌 제1컷 · 심해 잠수 버스 출발', '보글보글 물방울 프로펠러를 돌리며 귀여운 노란 잠수 버스가 깊은 사파이어 바닷속으로 출발해요!');
           }
+          const c = el / 5.0;
+          const vx = THREE.MathUtils.lerp(-92.0, -72.0, c);
+          const vz = THREE.MathUtils.lerp(-88.0, -68.0, c);
+          const vy = 22.0 + Math.sin(el * 2.4) * 0.65;
+          if (yellowVanMesh) {
+            yellowVanMesh.position.set(vx, vy, vz);
+            yellowVanMesh.rotation.set(0.06, Math.PI * 0.25, Math.sin(el * 3.0) * 0.06);
+          }
+          if (Math.random() < 0.45 && yellowVanMesh) {
+            spawnBurst(new T.Vector3(vx - 1.8, vy + 0.5, vz - 1.8), '#72EFDD', 2);
+          }
+          camera.position.set(vx - 5.5, vy + 2.2, vz + 6.2);
+          camera.lookAt(vx, vy + 1.0, vz);
+        } else if (el < 12.0) {
+          // 2컷 (5~12초): 거대 혹등고래와 나란히 발광 심해 산호초 은하수 유영
+          if (storyCutscene.lastCutIdx !== 2) {
+            storyCutscene.lastCutIdx = 2;
+            showInlineCutsceneSubtitle('🐋 제2컷 · 심해 은하수 항해', '우와! 창밖을 봐요! 거대한 아기 혹등고래와 만타가오리 편대가 우리 잠수 버스를 반갑게 배웅해 주고 있어요!');
+          }
+          const c = (el - 5.0) / 7.0;
+          const vx = THREE.MathUtils.lerp(-72.0, -38.0, c);
+          const vz = THREE.MathUtils.lerp(-68.0, -52.0, c);
+          const vy = THREE.MathUtils.lerp(22.0, 26.0, c) + Math.sin(el * 2.0) * 0.8;
+          if (yellowVanMesh) {
+            yellowVanMesh.position.set(vx, vy, vz);
+            yellowVanMesh.rotation.set(-0.04, Math.PI * 0.34, Math.sin(el * 2.2) * 0.05);
+          }
+          if (cutsceneWhaleMesh) {
+            cutsceneWhaleMesh.visible = true;
+            cutsceneWhaleMesh.position.set(vx - 6.5, vy + 2.4 + Math.sin(el * 1.6) * 1.1, vz - 5.5);
+            cutsceneWhaleMesh.rotation.y = Math.PI * 0.34;
+          }
+          camera.position.set(vx + 8.5, vy + 3.2, vz + 9.5);
+          camera.lookAt(vx - 2.0, vy + 1.4, vz - 2.0);
+        } else if (el < 17.0) {
+          // 3컷 (12~17초): 멀리 심해 한가운데 영롱하게 빛나는 거대 크리스탈 유리 수족관 돔 외경 발견!
+          if (storyCutscene.lastCutIdx !== 3) {
+            storyCutscene.lastCutIdx = 3;
+            if (cutsceneWhaleMesh) cutsceneWhaleMesh.visible = false;
+            showInlineCutsceneSubtitle('🔮 제3컷 · 크리스탈 수족관 돔 발견', '저기 앞을 보세요! 깊은 바닷속 한가운데 황금빛 아치로 둘러싸인 거대한 「크리스탈 수족관 돔」이 빛나고 있어요!');
+          }
+          const c = (el - 12.0) / 5.0;
+          const vx = THREE.MathUtils.lerp(-38.0, -16.0, c);
+          const vz = THREE.MathUtils.lerp(-52.0, -30.0, c);
+          const vy = THREE.MathUtils.lerp(26.0, 19.0, c);
+          if (yellowVanMesh) {
+            yellowVanMesh.position.set(vx, vy, vz);
+            yellowVanMesh.rotation.set(0.08, Math.PI * 0.24, 0);
+          }
+          camera.position.set(vx - 14.0, vy + 10.0, vz - 16.0);
+          camera.lookAt(0, 8.0, 0);
+        } else if (el < 22.0) {
+          // 4컷 (17~22초): 유리 돔 상공 통과 & 100% 텅 빈 황금 테라코타 공터 360° 파노라마 선회 투어
+          if (storyCutscene.lastCutIdx !== 4) {
+            storyCutscene.lastCutIdx = 4;
+            showInlineCutsceneSubtitle('✨ 제4컷 · 텅 빈 테라리움 돔 상공 투어', '수족관 돔 안으로 들어왔어요! 아직은 나무 한 그루 없는 황금빛 빈 땅이지만, 아래에서 뭉치 대장님과 친구들이 손을 흔들고 있네요!');
+          }
+          const c = (el - 17.0) / 5.0;
+          const ang = c * Math.PI * 1.15;
+          const rad = THREE.MathUtils.lerp(22.0, 11.5, c);
+          const vx = Math.sin(ang) * rad;
+          const vz = -Math.cos(ang) * rad;
+          const vy = THREE.MathUtils.lerp(16.0, 5.5, c);
+          if (yellowVanMesh) {
+            yellowVanMesh.position.set(vx, vy, vz);
+            yellowVanMesh.rotation.set(0.10, ang + Math.PI * 0.5, -0.08);
+          }
+          camera.position.set(vx * 1.45 + 6.0, vy + 6.5, vz * 1.45 + 8.0);
+          camera.lookAt(0, 1.2, 0);
+        } else {
+          // 5컷 (22~26초): 중앙 화단 옆 사뿐히 착륙 & 해달 대장 뭉치와 친구들 환영!
+          if (storyCutscene.lastCutIdx !== 5) {
+            storyCutscene.lastCutIdx = 5;
+            const av = getWorldAvatarMesh?.();
+            if (av) av.visible = true;
+            player.pos.set(5.6, getTerrainHeightWorld(5.6, 3.8), 3.8);
+            player.facingYaw = -Math.PI * 0.5;
+            showInlineCutsceneSubtitle('🦦 제5컷 · 착륙 완료 & 개척단 환영', '사뿐히 착륙 완료! 해달 대장 뭉치와 토끼 해리, 목수 도리가 반갑게 달려와 첫인사를 건넵니다!');
+          }
+          const c = (el - 22.0) / 4.0;
+          const vx = THREE.MathUtils.lerp(11.5, 9.2, Math.min(1, c * 1.3));
+          const vz = THREE.MathUtils.lerp(5.2, 3.4, Math.min(1, c * 1.3));
+          const vy = getTerrainHeightWorld(vx, vz) + Math.pow(1 - Math.min(1, c * 1.3), 2) * 3.5;
+          if (yellowVanMesh) {
+            yellowVanMesh.position.set(vx, vy, vz);
+            yellowVanMesh.rotation.set(0, -0.72, 0);
+          }
+          camera.position.lerp(new T.Vector3(4.2, getTerrainHeightWorld(4.2, 8.8) + 2.5, 8.8), Math.min(1, dt * 4.5));
+          camera.lookAt(4.8, 1.1, 3.2);
         }
-      } else if (storyCutscene.kind === 'seed_plant_group') {
-        // 모두가 화단 둘레에 빙 둘러서고 주인공이 무릎 굽혀 씨앗 심기 (_23.jpg)
-        const by = getTerrainHeightWorld(0, 0);
-        if (glowingSeedPropMesh) {
-          glowingSeedPropMesh.position.y = by + THREE.MathUtils.lerp(1.15, 0.25, p);
-          glowingSeedPropMesh.rotation.y += dt * 4.0;
-        }
-        const ang = 0.2 + p * 0.85;
-        camera.position.set(Math.sin(ang) * 6.8, by + 3.4, Math.cos(ang) * 6.8);
-        camera.lookAt(0, by + 0.6, 0);
-      } else if (storyCutscene.kind === 'haeri_tree_demo') {
-        // 해리가 나무로 달려가 두 손으로 흔들기 시범!
-        const tr = storyCutscene.extra?.tree || { x: -7.5, z: -3.5 };
-        const haeri = livingNPCs.find((n) => n.id === 'haeri');
-        const ty = getTerrainHeightWorld(tr.x, tr.z);
-        if (haeri) {
-          const hx = THREE.MathUtils.lerp(tr.x + 4.2, tr.x + 1.35, Math.min(1, p * 2.0));
-          const hz = THREE.MathUtils.lerp(tr.z + 3.2, tr.z + 1.15, Math.min(1, p * 2.0));
-          haeri.mesh.position.set(hx, getTerrainHeightWorld(hx, hz) + Math.abs(Math.sin(tSec * 12)) * 0.14, hz);
-          haeri.mesh.rotation.y = Math.atan2(tr.x - hx, tr.z - hz);
-          if (p > 0.5 && Math.random() < 0.2) spawnBurst(new T.Vector3(tr.x, ty + 2.2, tr.z), '#FFE66D', 3);
-        }
-        camera.position.set(tr.x + 5.8, ty + 3.2, tr.z + 6.4);
-        camera.lookAt(tr.x, ty + 1.5, tr.z);
-      } else if (storyCutscene.kind === 'stream_life_pan') {
-        // 물길로 카메라가 스르륵 날아가 첫 물고기 첨벙! 발견 (_26.jpg)
-        const fx = storyCutscene.extra?.x ?? 2.0;
-        const fz = storyCutscene.extra?.z ?? 40.0;
-        if (streamFishMesh) {
-          const leap = Math.sin(p * Math.PI * 3.0);
-          streamFishMesh.position.set(fx + Math.sin(p * 4.5) * 1.8, -0.05 + Math.max(0, leap) * 1.15, fz);
-          streamFishMesh.rotation.y = Math.cos(p * 4.5) * 0.9;
-          if (Math.random() < 0.18) spawnBurst(streamFishMesh.position, '#72EFDD', 3);
-        }
-        const camX = THREE.MathUtils.lerp(player.pos.x, fx + 5.5, Math.min(1, p * 1.5));
-        const camZ = THREE.MathUtils.lerp(player.pos.z + 6, fz + 7.2, Math.min(1, p * 1.5));
-        camera.position.set(camX, 3.6, camZ);
-        camera.lookAt(fx, 0.2, fz);
-      } else if (storyCutscene.kind === 'mungchi_farm_demo') {
-        // 뭉치 아저씨의 첫 밭 갈기 -> 씨앗 -> 물주기 시범!
-        const fx = storyCutscene.extra?.x ?? -19.6;
-        const fz = storyCutscene.extra?.z ?? 9.8;
-        const fy = getTerrainHeightWorld(fx, fz);
-        const mungchi = livingNPCs.find((n) => n.id === 'mungchi');
-        if (mungchi) {
-          mungchi.mesh.position.set(fx + 1.6, fy, fz + 0.4);
-          mungchi.mesh.rotation.y = -Math.PI * 0.5;
-          if (Math.random() < 0.2) spawnBurst(new T.Vector3(fx, fy + 0.3, fz), p > 0.6 ? '#48CAE4' : '#FFE66D', 3);
-        }
-        camera.position.set(fx + 5.6, fy + 3.4, fz + 5.6);
-        camera.lookAt(fx, fy + 0.4, fz);
       }
 
-      if (storyCutscene.elapsed >= storyCutscene.duration) {
+      // ──────── [CUTSCENE 2] 18초 4컷 합동 하트 보석 씨앗 심기 시네마틱 ────────
+      else if (storyCutscene.kind === 'seed_plant_group') {
+        const by = getTerrainHeightWorld(0, 0);
+        const mungchi = livingNPCs.find((n) => n.id === 'mungchi');
+        const av = getWorldAvatarMesh?.();
+
+        if (el < 4.5) {
+          // 1컷 (0~4.5초): 뭉치가 두 손으로 영롱한 하트 보석 씨앗(seed_jewel_heart.glb)을 들어 올리는 정면 클로즈업
+          if (storyCutscene.lastCutIdx !== 1) {
+            storyCutscene.lastCutIdx = 1;
+            showInlineCutsceneSubtitle('💎 제1컷 · 전설의 하트 보석 씨앗', '뭉치 대장님이 조개 가방에서 영롱하게 빛나는 「하트 보석 씨앗」을 두 손으로 소중히 꺼내 건네줍니다!');
+          }
+          if (mungchi) {
+            const my = getTerrainHeightWorld(mungchi.x, mungchi.z);
+            if (mungchi.mesh?.userData?.seedHeldMesh) {
+              mungchi.mesh.userData.seedHeldMesh.visible = true;
+              mungchi.mesh.userData.seedHeldMesh.rotation.y += dt * 2.8;
+            }
+            const fwdX = Math.sin(mungchi.yaw);
+            const fwdZ = Math.cos(mungchi.yaw);
+            camera.position.lerp(new T.Vector3(mungchi.x + fwdX * 2.6, my + 1.45, mungchi.z + fwdZ * 2.6), Math.min(1, dt * 5));
+            camera.lookAt(mungchi.x, my + 1.0, mungchi.z);
+          }
+        } else if (el < 9.0) {
+          // 2컷 (4.5~9.0초): 모두가 화단을 빙 둘러싸고 주인공이 흙을 파서 보석 씨앗을 묻고 토닥토닥!
+          if (storyCutscene.lastCutIdx !== 2) {
+            storyCutscene.lastCutIdx = 2;
+            if (mungchi?.mesh?.userData?.seedHeldMesh) mungchi.mesh.userData.seedHeldMesh.visible = false;
+            if (cutsceneSeedMesh) cutsceneSeedMesh.visible = true;
+            showInlineCutsceneSubtitle('🌱 제2컷 · 모두 함께 씨앗 심기', '뭉치, 해리, 도리가 화단 둘레에서 응원하는 가운데 보석 씨앗을 폭신한 흙 속에 심고 다정하게 토닥였어요!');
+          }
+          const c = (el - 4.5) / 4.5;
+          if (cutsceneSeedMesh) {
+            cutsceneSeedMesh.position.y = by + THREE.MathUtils.lerp(1.45, 0.28, c);
+            cutsceneSeedMesh.rotation.y += dt * 3.8;
+          }
+          if (av) {
+            av.position.y = getTerrainHeightWorld(player.pos.x, player.pos.z) + Math.abs(Math.sin(el * 5.0)) * 0.08;
+          }
+          const ang = c * 0.9;
+          camera.position.set(Math.sin(ang) * 5.8, by + 2.8, Math.cos(ang) * 5.8);
+          camera.lookAt(0, by + 0.65, 0);
+        } else if (el < 14.0) {
+          // 3컷 (9.0~14.0초): 하늘빛 생명수 물방울 & 바닥 3중 황금·에메랄드 마법진 파동 확산!
+          if (storyCutscene.lastCutIdx !== 3) {
+            storyCutscene.lastCutIdx = 3;
+            spawnShockwaveRing(new T.Vector3(0, by, 0), '#FFD166', 0.3, 6.2, 1.3, 0.10);
+            spawnShockwaveRing(new T.Vector3(0, by, 0), '#16C79A', 0.5, 8.4, 1.6, 0.14);
+            showInlineCutsceneSubtitle('✨ 제3컷 · 무지개 생명수 마법진', '씨앗이 대지의 온기를 머금자 황금빛과 에메랄드빛 3중 마법진 파동이 수족관 바닥 전체로 퍼져 나갑니다!');
+          }
+          if (Math.random() < 0.38) {
+            spawnBurst(new T.Vector3((Math.random() - 0.5) * 1.6, by + 0.3, (Math.random() - 0.5) * 1.6), Math.random() < 0.5 ? '#16C79A' : '#FFD166', 3);
+          }
+          const c = (el - 9.0) / 5.0;
+          const ang = 0.9 + c * 1.4;
+          camera.position.set(Math.sin(ang) * 7.2, by + 3.8, Math.cos(ang) * 7.2);
+          camera.lookAt(0, by + 0.8, 0);
+        } else {
+          // 4컷 (14.0~18.0초): 새싹 탄성 탄생 & 주인공 + NPC 일동 제자리 점프 만세 환호!
+          if (storyCutscene.lastCutIdx !== 4) {
+            storyCutscene.lastCutIdx = 4;
+            spawnBurst(new T.Vector3(0, by + 1.0, 0), '#FF9F1C', 28);
+            showInlineCutsceneSubtitle('🎉 제4컷 · 첫 보석 새싹 탄생!', '야호! 귀여운 1단계 산호 세계수 새싹이 얼굴을 내밀었어요! 모두 함께 폴짝폴짝 뛰며 축하해요!');
+          }
+          for (const n of livingNPCs) {
+            n.mesh.position.y = getTerrainHeightWorld(n.x, n.z) + Math.abs(Math.sin(el * 7.5 + n.x)) * 0.36;
+          }
+          if (av) {
+            av.position.y = getTerrainHeightWorld(player.pos.x, player.pos.z) + Math.abs(Math.sin(el * 7.5)) * 0.36;
+          }
+          camera.position.lerp(new T.Vector3(0, by + 2.35, 6.8), Math.min(1, dt * 4));
+          camera.lookAt(0, by + 0.95, 0);
+        }
+      }
+
+      // ──────── [CUTSCENE 3] 13초 3컷 해리의 과일나무 흔들기 시범 ────────
+      else if (storyCutscene.kind === 'haeri_tree_demo') {
+        const tr = storyCutscene.extra?.tree || { x: -8.5, z: -4.5 };
+        const ty = getTerrainHeightWorld(tr.x, tr.z);
+        const haeri = livingNPCs.find((n) => n.id === 'haeri');
+
+        if (el < 4.5) {
+          if (storyCutscene.lastCutIdx !== 1) {
+            storyCutscene.lastCutIdx = 1;
+            showInlineCutsceneSubtitle('🐰 제1컷 · 해리 출동!', '에너자이저 토끼 해리가 새로 피어난 젤리 산호 과일나무를 향해 귀를 쫑긋 세우고 신나게 달려갑니다!');
+          }
+          const c = el / 4.5;
+          if (haeri) {
+            const hx = THREE.MathUtils.lerp(tr.x + 6.5, tr.x + 1.35, c);
+            const hz = THREE.MathUtils.lerp(tr.z + 5.2, tr.z + 1.15, c);
+            haeri.x = hx;
+            haeri.z = hz;
+            haeri.mesh.position.set(hx, getTerrainHeightWorld(hx, hz) + Math.abs(Math.sin(el * 12)) * 0.22, hz);
+            haeri.mesh.rotation.y = Math.atan2(tr.x - hx, tr.z - hz);
+          }
+          camera.position.set(tr.x + 7.2, ty + 3.4, tr.z + 7.6);
+          camera.lookAt(tr.x + 1.5, ty + 1.2, tr.z + 1.2);
+        } else if (el < 9.5) {
+          if (storyCutscene.lastCutIdx !== 2) {
+            storyCutscene.lastCutIdx = 2;
+            showInlineCutsceneSubtitle('🍓 제2컷 · 두 손으로 톡톡 흔들기!', '나무 앞에서 두 손으로 톡톡 흔들면 나뭇잎이 살랑거리며 달콤한 별 열매가 통통 튀어나와요!');
+          }
+          if (haeri) {
+            haeri.mesh.position.set(tr.x + 1.35, getTerrainHeightWorld(tr.x + 1.35, tr.z + 1.15) + Math.abs(Math.sin(el * 10)) * 0.16, tr.z + 1.15);
+          }
+          if (tr.mesh) {
+            tr.mesh.rotation.z = Math.sin(el * 26) * 0.09;
+          }
+          if (Math.random() < 0.3) {
+            spawnBurst(new T.Vector3(tr.x, ty + 2.4, tr.z), '#FF9F1C', 3);
+          }
+          camera.position.lerp(new T.Vector3(tr.x + 4.4, ty + 2.4, tr.z + 4.8), Math.min(1, dt * 4));
+          camera.lookAt(tr.x, ty + 1.6, tr.z);
+        } else {
+          if (storyCutscene.lastCutIdx !== 3) {
+            storyCutscene.lastCutIdx = 3;
+            if (tr.mesh) tr.mesh.rotation.z = 0;
+            showInlineCutsceneSubtitle('✨ 제3컷 · 이제 주인공 차례!', '해리가 반갑게 손을 흔들며 차례를 넘겨주네요! 나무 앞으로 걸어가 별 열매 2개를 따 보세요!');
+          }
+          if (haeri) {
+            haeri.mesh.rotation.y = Math.atan2(camera.position.x - haeri.x, camera.position.z - haeri.z);
+            haeri.mesh.position.y = getTerrainHeightWorld(haeri.x, haeri.z) + Math.abs(Math.sin(el * 8)) * 0.25;
+          }
+          camera.position.lerp(new T.Vector3(tr.x + 3.6, ty + 1.8, tr.z + 4.2), Math.min(1, dt * 4));
+          camera.lookAt(tr.x + 0.8, ty + 1.1, tr.z + 0.8);
+        }
+      }
+
+      // ──────── [CUTSCENE 4] 15초 3컷 뭉치 대장의 3D 밭고랑 농사 시범 ────────
+      else if (storyCutscene.kind === 'mungchi_farm_demo') {
+        const fx = storyCutscene.extra?.x ?? -16.0;
+        const fz = storyCutscene.extra?.z ?? 11.2;
+        const fy = getTerrainHeightWorld(fx, fz);
+        const mungchi = livingNPCs.find((n) => n.id === 'mungchi');
+
+        if (mungchi) {
+          mungchi.x = fx + 1.75;
+          mungchi.z = fz + 0.65;
+          mungchi.mesh.position.set(mungchi.x, getTerrainHeightWorld(mungchi.x, mungchi.z) + Math.abs(Math.sin(el * 6)) * 0.12, mungchi.z);
+          mungchi.mesh.rotation.y = -Math.PI * 0.55;
+        }
+
+        if (el < 5.0) {
+          if (storyCutscene.lastCutIdx !== 1) {
+            storyCutscene.lastCutIdx = 1;
+            showInlineCutsceneSubtitle('🚜 제1컷 · 1단계 조개삽으로 3D 밭고랑 일구기', '먼저 조개 모종삽으로 흙을 폭신하게 파 주면 통나무 테두리가 둘러진 진한 초콜릿빛 입체 밭고랑이 생겨요!');
+          }
+          if (Math.random() < 0.25) spawnBurst(new T.Vector3(fx, fy + 0.35, fz), '#D9822B', 3);
+          camera.position.set(fx + 5.8, fy + 3.6, fz + 5.8);
+          camera.lookAt(fx, fy + 0.4, fz);
+        } else if (el < 10.0) {
+          if (storyCutscene.lastCutIdx !== 2) {
+            storyCutscene.lastCutIdx = 2;
+            showInlineCutsceneSubtitle('🌱 제2컷 · 2단계 씨앗 심고 3단계 생명수 주기', '그다음 씨앗 주머니로 씨앗을 톡톡 뿌리고, 소라 물뿌리개로 시원한 생명수를 부어 주면 촉촉하게 반짝여요!');
+          }
+          if (Math.random() < 0.32) spawnBurst(new T.Vector3(fx, fy + 0.45, fz), '#38BDF8', 4);
+          camera.position.lerp(new T.Vector3(fx + 4.2, fy + 2.5, fz + 4.4), Math.min(1, dt * 4));
+          camera.lookAt(fx, fy + 0.5, fz);
+        } else {
+          if (storyCutscene.lastCutIdx !== 3) {
+            storyCutscene.lastCutIdx = 3;
+            spawnShockwaveRing(new T.Vector3(fx, fy, fz), '#16C79A', 0.3, 4.2, 1.0, 0.10);
+            showInlineCutsceneSubtitle('🌾 제3컷 · 황금 별빛 수확 준비 완료!', '잠시 기다려 작물 위에 반짝이는 별빛이 뜨면 수확할 수 있어요! 자, 이제 직접 작물 2개를 길러 수확해 보세요!');
+          }
+          camera.position.lerp(new T.Vector3(fx + 6.4, fy + 4.0, fz + 6.2), Math.min(1, dt * 4));
+          camera.lookAt(fx, fy + 0.6, fz);
+        }
+      }
+
+      // ──────── [CUTSCENE 5] 15초 3컷 신규 건물 건축 완공 시네마틱 (소라 캔디 하우스 · 에어락 · 보물 상점 · 딸기 카페) ────────
+      else if (storyCutscene.kind === 'building_construct') {
+        const bx = storyCutscene.extra?.targetX ?? 0;
+        const bz = storyCutscene.extra?.targetZ ?? 0;
+        const by = getTerrainHeightWorld(bx, bz);
+        const bTitle = storyCutscene.extra?.buildingTitle || '새 건물';
+
+        // 친구 3명이 건물 앞 반원에 모여 열심히 망치질 & 점프!
+        const crewOffsets = [[-2.8, 3.2], [0.0, 3.8], [2.8, 3.2]];
+        livingNPCs.forEach((n, idx) => {
+          const off = crewOffsets[idx % crewOffsets.length];
+          const nx = bx + off[0];
+          const nz = bz + off[1];
+          n.x = nx;
+          n.z = nz;
+          n.mesh.position.set(nx, getTerrainHeightWorld(nx, nz) + Math.abs(Math.sin(el * 9 + idx)) * 0.24, nz);
+          n.mesh.rotation.y = Math.atan2(bx - nx, bz - nz);
+        });
+
+        if (el < 5.0) {
+          if (storyCutscene.lastCutIdx !== 1) {
+            storyCutscene.lastCutIdx = 1;
+            showInlineCutsceneSubtitle(`🔨 제1컷 · ${bTitle} 착공!`, storyCutscene.extra?.speakerLine || `도리·해리·뭉치 대장님이 달려와 망치질과 별빛 불꽃으로 공사를 시작했어요!`);
+          }
+          if (cutsceneConstructMesh) {
+            const s = THREE.MathUtils.lerp(0.05, 0.35, el / 5.0);
+            cutsceneConstructMesh.scale.set(s, s * 0.7, s);
+          }
+          if (Math.random() < 0.45) {
+            spawnBurst(new T.Vector3(bx + (Math.random() - 0.5) * 2.5, by + 0.5, bz + (Math.random() - 0.5) * 2.5), '#FFD166', 3);
+          }
+          camera.position.set(bx + 6.5, by + 3.8, bz + 7.5);
+          camera.lookAt(bx, by + 1.2, bz);
+        } else if (el < 11.0) {
+          if (storyCutscene.lastCutIdx !== 2) {
+            storyCutscene.lastCutIdx = 2;
+            spawnShockwaveRing(new T.Vector3(bx, by, bz), '#FF9F1C', 0.4, 6.5, 1.1, 0.12);
+            showInlineCutsceneSubtitle(`✨ 제2컷 · 마법처럼 솟아오르는 ${bTitle}!`, `기둥부터 알록달록 지붕까지 말랑말랑 젤리 탄성으로 쑥쑥 솟아오르고 있어요!`);
+          }
+          const c = (el - 5.0) / 6.0;
+          if (cutsceneConstructMesh) {
+            const c4 = (2 * Math.PI) / 3;
+            const elastic = c >= 1 ? 1.0 : Math.pow(2, -8 * c) * Math.sin((c * 8 - 0.75) * c4) + 1;
+            const s = Math.max(0.25, elastic);
+            cutsceneConstructMesh.scale.set(s, s, s);
+          }
+          if (Math.random() < 0.3) {
+            spawnBurst(new T.Vector3(bx + (Math.random() - 0.5) * 3.0, by + 2.2, bz + (Math.random() - 0.5) * 3.0), '#16C79A', 3);
+          }
+          const ang = (c - 0.5) * 0.9;
+          camera.position.set(bx + Math.sin(ang) * 8.4, by + 3.6, bz + Math.cos(ang) * 8.4);
+          camera.lookAt(bx, by + 1.8, bz);
+        } else {
+          if (storyCutscene.lastCutIdx !== 3) {
+            storyCutscene.lastCutIdx = 3;
+            if (cutsceneConstructMesh) cutsceneConstructMesh.scale.set(1, 1, 1);
+            spawnShockwaveRing(new T.Vector3(bx, by, bz), '#16C79A', 0.5, 8.2, 1.3, 0.14);
+            spawnBurst(new T.Vector3(bx, by + 3.0, bz), '#FFD166', 32);
+            showInlineCutsceneSubtitle(`🎊 제3컷 · ${bTitle} 완공 축포!`, `짜잔! 보석처럼 영롱한 「${bTitle}」 완공을 축하하며 다 같이 만세 점프!`);
+          }
+          livingNPCs.forEach((n) => {
+            n.mesh.rotation.y = Math.atan2(camera.position.x - n.x, camera.position.z - n.z);
+          });
+          camera.position.lerp(new T.Vector3(bx, by + 2.8, bz + 8.6), Math.min(1, dt * 4));
+          camera.lookAt(bx, by + 1.7, bz);
+        }
+      }
+
+      if (storyCutscene.elapsed >= dur) {
         finishActiveStoryCutscene();
       }
       return true;
@@ -1898,9 +2239,14 @@ export function createStoryAndLivingNPCController(ctx) {
     onWorldTreeWateredOrGrown,
     onTreeFruitHarvested,
     onFarmCropHarvested,
+    onOutsideDomeFishCaught,
+    startAirlockConstructionSequence,
+    startShopConstructionSequence,
+    startCafeConstructionSequence,
     showCloudChapterBanner,
     showPhoneFeatureUnlockToast,
     syncOchreGroundUniform,
+    getAirlockGateMesh: () => airlockGateMesh,
     getLivingNPCs: () => livingNPCs,
     isStoryCameraActive: () => dialogueState.active || storyCutscene.active
   };

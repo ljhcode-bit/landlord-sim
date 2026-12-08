@@ -37,6 +37,7 @@ import {
   TILE_SIZE,
   ELEV_STEP,
   OXYGEN_BARRIER_RADIUS,
+  CRYSTAL_DOME_RADIUS,
   gridToWorld,
   worldToGrid,
   getCurvedDomeOffset,
@@ -94,11 +95,16 @@ import { createSystemsController, render3DPreviewSlotHtml } from './petit-system
 import { createPetitFeaturesController, buildEvolvingWorldTreeStageMesh } from './petit-petit-features.js';
 import { createTerraceFarmPlots, buildSeamlessChocolatePlotMesh, createFarmGardenAndNavController } from './petit-farm-garden-vfx.js';
 import { createStoryAndLivingNPCController, attachDitheredXRaySilhouette } from './petit-story-living-npc.js';
+import { createPhotoStudioAndAlbumController } from './petit-photo-album.js';
 import { uiArtIcon, getToolArtName } from './petit-ui-art.js';
 
 let petitFeatures = null;
 let farmGardenNav = null;
 let storyNpcCtrl = null;
+let photoStudioCtrl = null;
+let wasOutsideCrystalDome = false;
+let headBubbleCooldown = 0;
+const _fishDummy = new THREE.Object3D();
 
 // STEP 1.4: 가비지 컬렉션(GC) 제로화를 위한 전역 재사용 수학 객체 풀 & 38m 거리 컬링 상수
 const _tempVec1 = new THREE.Vector3();
@@ -110,11 +116,11 @@ const _tempBox1 = new THREE.Box3();
 const DIST_CULL_SQ = 78 * 78;
 let isWorldPaused = true;
 
-const SAVE_KEY = 'aquaria_coral_sanctuary_v19';
-// STEP 3.2: 4배 대확장 해저 평원에 주요 건물/설비를 오솔길 따라 16m~26m 여유 간격으로 배치!
-const STARTER_CABIN_POS = { x: -24.0, z: -14.0 };
+const SAVE_KEY = 'aquaria_coral_sanctuary_v28';
+// STEP 3.2: 4배 대확장 크리스탈 수족관 돔 평원에 주요 건물/설비를 오솔길 따라 여유 간격으로 배치!
+const STARTER_CABIN_POS = { x: -20.0, z: -12.0 };
 const SHIPPING_BOX_POS = { x: -17.5, z: 1.5 };
-const SEA_SHOP_POS = { x: 24.0, z: -14.0 };
+const SEA_SHOP_POS = { x: 20.0, z: -12.0 };
 const COCO_GUIDE_POS = { x: 4.5, z: 4.2 };
 const GEYSER_PORTAL_POS = { x: 0.0, z: -44.0 };
 const ABYSS_PORTAL_POS = { x: 34.0, z: 28.0 };
@@ -486,15 +492,12 @@ function createStarterCropPlots() {
   return createTerraceFarmPlots();
 }
 
-// STEP 3.2: 시작 나무 개수 75% 감축(6그루) & 24m~40m 이상 아주 듬성듬성 여유 배치!
+// STEP 3 & STEP 7 (v28): 첫 새싹 물주기(제2장) 완료 후 수족관 돔 중앙에 솟아나는 첫 젤리 산호 과일나무 3그루 (+ 체험 모드 추가 나무)!
 function createStarterTrees() {
   return [
-    { id: 'tr_0', x: -34.0, z: -28.0, variant: 'deep_green' },
-    { id: 'tr_1', x: 6.0, z: -30.0, variant: 'deep_green' },
-    { id: 'tr_2', x: 36.0, z: -26.0, variant: 'sunlit_gold' },
-    { id: 'tr_3', x: -36.0, z: 4.0, variant: 'sunlit_gold' },
-    { id: 'tr_4', x: 35.0, z: 6.0, variant: 'deep_green' },
-    { id: 'tr_5', x: -32.0, z: 26.0, variant: 'deep_green' }
+    { id: 'tr_0', x: -8.5, z: -4.5, variant: 'deep_green' },
+    { id: 'tr_1', x: 8.8, z: -5.2, variant: 'deep_green' },
+    { id: 'tr_2', x: -5.6, z: 8.2, variant: 'sunlit_gold' }
   ];
 }
 
@@ -577,7 +580,29 @@ function createDefaultState(gender = 'male') {
     plantedTrees: createStarterTrees(),
     planetPlaced: [],
     indoorPlaced: [],
-    avatar: normalizeAvatarState({ gender, oxygenMaskTier: 0, wearOxygenMask: true })
+    story: {
+      stage: 0,
+      openingSeen: false,
+      talkedMungchi: false,
+      talkedHaeri: false,
+      talkedDori: false,
+      seedPlanted: false,
+      wateredSprout: false,
+      treeDemoSeen: false,
+      harvestedFruitCount: 0,
+      builtHouse: false,
+      farmDemoSeen: false,
+      harvestedCropCount: 0,
+      builtAirlock: false,
+      outsideFishCaught: 0,
+      builtShop: false,
+      builtCafe: false,
+      builtMuseum: false,
+      pinned: true,
+      activeJournalTab: 'story',
+      unlockedPhotoAlbum: true
+    },
+    avatar: normalizeAvatarState({ gender, oxygenMaskTier: 0, wearOxygenMask: false })
   };
 }
 
@@ -771,18 +796,19 @@ function syncJoystickOverlayVisibility() {
   const expOpen = !document.getElementById('pp-modal-expand')?.classList.contains('hidden');
   const duOpen = Boolean(dressupStudio?.open) || !document.getElementById('pp-dressup-studio')?.classList.contains('hidden');
   const unlockOpen = !document.getElementById('pp-tool-unlock-modal')?.classList.contains('hidden');
-  const anySubScreen = Boolean(
-    introActive ||
-    subOpen ||
-    expOpen ||
-    duOpen ||
-    unlockOpen ||
-    radialWheelOpen ||
-    state.decorateMode ||
-    photoMode.active ||
-    state.precisionFarmMode
-  );
-  setFieldHUDVisible(!anySubScreen);
+    const anySubScreen = Boolean(
+      introActive ||
+      subOpen ||
+      expOpen ||
+      duOpen ||
+      unlockOpen ||
+      radialWheelOpen ||
+      state.decorateMode ||
+      photoMode.active ||
+      photoStudioCtrl?.isStudioActive?.() ||
+      state.precisionFarmMode
+    );
+    setFieldHUDVisible(!anySubScreen);
 }
 
 function unlockMovementOnPlayerInput() {
@@ -969,6 +995,8 @@ function toggleDevMode(forceVal) {
       inventory: state.inventory,
       discoveredIds: state.discoveredIds,
       craftStats: state.craftStats,
+      worldTree: state.worldTree,
+      story: state.story,
       avatar: state.avatar
     }));
 
@@ -984,6 +1012,22 @@ function toggleDevMode(forceVal) {
     state.wateringCanCharges = 5;
     state.neighborVisitUnlocked = true;
     state.unlockedTools = RADIAL_TOOLS.map((t) => t.id);
+    if (state.worldTree) state.worldTree.level = Math.max(5, state.worldTree.level || 0);
+    if (state.story) {
+      state.story = {
+        ...state.story,
+        stage: 5,
+        seedPlanted: true,
+        wateredSprout: true,
+        treeDemoSeen: true,
+        builtHouse: true,
+        farmDemoSeen: true,
+        builtAirlock: true,
+        builtShop: true,
+        builtCafe: true,
+        builtMuseum: true
+      };
+    }
 
     // STEP 7.1: 체험 모드 최초 1회 적정 수량(10개)만 깔끔하게 지급 (가방 3000+ 무한 폭증 차단!)
     const devStarterMats = ['brine_water', 'fine_sand', 'twig', 'wildflower', 'pure_water', 'crafted_plank', 'deep_pearl', 'solar_amber_crystal', 'oxygen_refill_potion'];
@@ -1021,6 +1065,8 @@ function toggleDevMode(forceVal) {
       state.inventory = devBackupSnapshot.inventory;
       state.discoveredIds = devBackupSnapshot.discoveredIds;
       state.craftStats = devBackupSnapshot.craftStats;
+      if (devBackupSnapshot.worldTree) state.worldTree = devBackupSnapshot.worldTree;
+      if (devBackupSnapshot.story) state.story = devBackupSnapshot.story;
       state.avatar = normalizeAvatarState(devBackupSnapshot.avatar);
       devBackupSnapshot = null;
     }
@@ -1207,7 +1253,7 @@ function showOxygenBarrierWarning() {
   const now = performance.now();
   if (now - barrierWarnCooldown < 2200) return;
   barrierWarnCooldown = now;
-  showToast('산소마스크가 있어야 먼 섬이나 깊은 바다로 나들이 갈 수 있어요! (포포의 조개상점을 들러 보세요)');
+  showToast('🔮 크리스탈 수족관 유리벽이에요! 제4장에서 뭉치 대장님과 남쪽 [에어락 해치 게이트]를 열면 심해로 나갈 수 있어요!');
 }
 
 function deductActionOxygen() {
@@ -1304,22 +1350,39 @@ function resolveRigidCollisions(candidateX, candidateZ) {
       }
     }
   } else {
-    // STEP 5: 5배 대확장 해저 평원(420m × 420m) 자유 이동 경계!
-    rx = THREE.MathUtils.clamp(rx, -195.0, 195.0);
-    rz = THREE.MathUtils.clamp(rz, -190.0, 180.0);
+    // STEP 1 & STEP 6 (v28): 거대 크리스탈 유리 수족관 테라리움 돔(반경 58m) 내부 자유 보행 & 남쪽 에어락 해치 게이트(0, 57.15) 출항 ➔ 심해 산호초 낚시 테라스(z: 58~88m)!
+    rx = THREE.MathUtils.clamp(rx, -92.0, 92.0);
+    rz = THREE.MathUtils.clamp(rz, -92.0, 88.5);
 
-    const hasOxygenMask = state.devMode || ((state.oxygenMaskTier || 0) >= 1 && state.avatar?.wearOxygenMask !== false);
-    const radFromTree = Math.hypot(rx, rz);
-    if (!hasOxygenMask && radFromTree > OXYGEN_BARRIER_RADIUS - 0.55) {
-      const clampR = OXYGEN_BARRIER_RADIUS - 0.55;
-      rx = (rx / radFromTree) * clampR;
-      rz = (rz / radFromTree) * clampR;
-      showOxygenBarrierWarning();
-    }
+    const airlockOpen = Boolean(state.devMode || state.story?.builtAirlock || (state.oxygenMaskTier || 0) >= 1);
+    const inSouthAirlockCorridor = Math.abs(rx) < 5.6 && rz > CRYSTAL_DOME_RADIUS - 4.8;
+    const prevOutside = Math.hypot(player.pos.x, player.pos.z) > CRYSTAL_DOME_RADIUS - 0.8;
+    const radFromCenter = Math.hypot(rx, rz);
 
-    const maxWadeZ = getOrganicShorelineZ(rx) + 1.65;
-    if (rz > maxWadeZ) {
-      rz = maxWadeZ;
+    if (!airlockOpen) {
+      // 에어락 미개방 시 58m 크리스탈 유리벽 내부(56.8m)로 깔끔하게 강체 차단!
+      if (radFromCenter > CRYSTAL_DOME_RADIUS - 1.2) {
+        const clampR = CRYSTAL_DOME_RADIUS - 1.2;
+        rx = (rx / radFromCenter) * clampR;
+        rz = (rz / radFromCenter) * clampR;
+        showOxygenBarrierWarning();
+      }
+    } else {
+      // 에어락 개방 시: 남쪽 에어락 게이트 통로(|x| < 5.6, z > 53.2)를 통해서만 돔 안팎을 드나들고, 그 외 유리벽 구간은 견고하게 유지!
+      if (!prevOutside && !inSouthAirlockCorridor && radFromCenter > CRYSTAL_DOME_RADIUS - 1.15) {
+        const clampR = CRYSTAL_DOME_RADIUS - 1.15;
+        rx = (rx / radFromCenter) * clampR;
+        rz = (rz / radFromCenter) * clampR;
+      } else if (prevOutside) {
+        // 돔 밖 심해 산호초 테라스 경계 (x: -26..26, z: 54..88)
+        rx = THREE.MathUtils.clamp(rx, -26.0, 26.0);
+        rz = THREE.MathUtils.clamp(rz, CRYSTAL_DOME_RADIUS - 4.2, 88.0);
+        if (!inSouthAirlockCorridor && radFromCenter < CRYSTAL_DOME_RADIUS + 0.85) {
+          const pushR = CRYSTAL_DOME_RADIUS + 0.85;
+          rx = (rx / Math.max(0.01, radFromCenter)) * pushR;
+          rz = (rz / Math.max(0.01, radFromCenter)) * pushR;
+        }
+      }
     }
 
     const curG = worldToGrid(player.pos.x, player.pos.z);
@@ -1350,7 +1413,11 @@ function resolveRigidCollisions(candidateX, candidateZ) {
     }
 
     const wtLv = state.visitingVillageId ? 5 : (state.worldTree?.level || 0);
-    obstacles.push({ x: 0, z: 0, r: wtLv >= 3 ? 2.45 : 1.75 });
+    if (wtLv >= 1 || state.story?.seedPlanted || state.devMode) {
+      obstacles.push({ x: 0, z: 0, r: wtLv >= 3 ? 2.45 : 1.75 });
+    } else {
+      obstacles.push({ x: 0, z: 0, r: 2.15 });
+    }
 
     for (const npc of npcEntities) {
       obstacles.push({ x: npc.mesh.position.x, z: npc.mesh.position.z, r: 0.58 });
@@ -1930,12 +1997,13 @@ function initThree() {
   const vp = getLogicalViewport();
 
   scene = new THREE.Scene();
-  scene.fog = new THREE.FogExp2(0x7BDFF2, 0.0046);
+  // STEP 1.2 (v28): 뿌연 민트 안개 폐기 ➔ 디즈니·픽사급 쨍하고 투명한 딥 사파이어 코발트 블루 원경 포그!
+  scene.fog = new THREE.FogExp2(0x0A2463, 0.0015);
 
-  camera = new THREE.PerspectiveCamera(DEFAULT_CAM_FOV, vp.width / Math.max(1, vp.height), 0.15, 380);
+  camera = new THREE.PerspectiveCamera(DEFAULT_CAM_FOV, vp.width / Math.max(1, vp.height), 0.15, 420);
   camera.position.set(0, 2.2, 9.5);
 
-  renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
   const glCtx = renderer.getContext();
   const dbgExt = glCtx.getExtension('WEBGL_debug_renderer_info');
   const renStr = dbgExt ? String(glCtx.getParameter(dbgExt.UNMASKED_RENDERER_WEBGL) || '') : '';
@@ -1947,7 +2015,7 @@ function initThree() {
   renderer.setSize(vp.width, vp.height);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.06;
+  renderer.toneMappingExposure = 1.14;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   wrap.appendChild(renderer.domElement);
@@ -1956,29 +2024,29 @@ function initThree() {
 
   const pmrem = new THREE.PMREMGenerator(renderer);
   const envScene = new THREE.Scene();
-  envScene.add(new THREE.HemisphereLight(0xA8F9FF, 0x1D5C63, 1.9));
+  envScene.add(new THREE.HemisphereLight(0xFFF8E7, 0x0A2463, 2.15));
   scene.environment = pmrem.fromScene(envScene).texture;
   pmrem.dispose();
 
   skyDomeMesh = new THREE.Mesh(
-    new THREE.SphereGeometry(225, 32, 24),
+    new THREE.SphereGeometry(235, 32, 24),
     new THREE.MeshBasicMaterial({ map: getSkyGradientTexture('aquaria'), side: THREE.BackSide, fog: false })
   );
   scene.add(skyDomeMesh);
 
-  scene.add(new THREE.AmbientLight(0xF0FDFF, 0.38));
+  scene.add(new THREE.AmbientLight(0xFFF9EC, 0.44));
 
-  hemiLight = new THREE.HemisphereLight(0xA8F9FF, 0x246A73, 0.80);
-  hemiLight.position.set(0, 48, 0);
+  hemiLight = new THREE.HemisphereLight(0xFFF6D6, 0x0E2F7A, 0.92);
+  hemiLight.position.set(0, 56, 0);
   scene.add(hemiLight);
 
-  sunLight = new THREE.DirectionalLight(0xFFFDF0, 2.15);
-  sunLight.position.set(26, 46, 22);
+  sunLight = new THREE.DirectionalLight(0xFFF8E7, 2.42);
+  sunLight.position.set(28, 52, 24);
   sunLight.castShadow = true;
   sunLight.shadow.mapSize.set(1024, 1024);
   sunLight.shadow.camera.near = 2;
-  sunLight.shadow.camera.far = 150;
-  const d = 44;
+  sunLight.shadow.camera.far = 165;
+  const d = 52;
   sunLight.shadow.camera.left = -d;
   sunLight.shadow.camera.right = d;
   sunLight.shadow.camera.top = d;
@@ -1986,8 +2054,8 @@ function initThree() {
   sunLight.shadow.bias = -0.0005;
   scene.add(sunLight);
 
-  rimLight = new THREE.DirectionalLight(0x90F1EF, 0.68);
-  rimLight.position.set(-24, 18, -26);
+  rimLight = new THREE.DirectionalLight(0x38BDF8, 0.88);
+  rimLight.position.set(-28, 22, -30);
   scene.add(rimLight);
 
   const pCnt = 56;
@@ -2075,12 +2143,11 @@ function applyAtmosphere() {
     if (sunLight) sunLight.color.set('#90E0EF');
     if (hemiLight) { hemiLight.color.set('#48CAE4'); hemiLight.groundColor.set('#2A1B4E'); }
   } else {
-    const originCfg = PLANET_ORIGINS[0];
     skyDomeMesh.material.map = getSkyGradientTexture('aquaria');
-    scene.fog.color.set(originCfg?.fogDay || '#7BDFF2');
-    scene.fog.density = 0.0046;
-    if (sunLight) sunLight.color.set('#FFFDF0');
-    if (hemiLight) { hemiLight.color.set('#A8F9FF'); hemiLight.groundColor.set('#246A73'); }
+    scene.fog.color.set('#0A2463');
+    scene.fog.density = 0.0015;
+    if (sunLight) sunLight.color.set('#FFF8E7');
+    if (hemiLight) { hemiLight.color.set('#FFF6D6'); hemiLight.groundColor.set('#0E2F7A'); }
   }
   skyDomeMesh.material.needsUpdate = true;
 }
@@ -2207,11 +2274,21 @@ function rebuildWorld() {
     }
   }
 
-  planetRefs = buildPlanetTerrainMesh(state.terrain);
+  const isDevOrVisit = Boolean(state.devMode || state.visitingVillageId);
+  const stg = isDevOrVisit ? 5 : (state.story?.stage ?? 0);
+  const hasSeedPlanted = Boolean(isDevOrVisit || state.story?.seedPlanted || (activeWt?.level || 0) >= 1);
+  const hasTrees = Boolean(isDevOrVisit || state.story?.wateredSprout || stg >= 2);
+  const hasHouse = Boolean(isDevOrVisit || state.story?.builtHouse || stg >= 3);
+  const hasFarm = Boolean(isDevOrVisit || state.story?.farmDemoSeen || stg >= 4);
+  const hasAirlockOrMask = Boolean(isDevOrVisit || state.story?.builtAirlock || (state.oxygenMaskTier || 0) >= 1);
+  const hasShop = Boolean(isDevOrVisit || state.story?.builtShop || stg >= 5);
+
+  // STEP 3.1: 초기 빈 수족관 돔에서는 절벽 수풀·그루터기·화분 장식도 0개! (첫 씨앗 물주기 이후 개화)
+  planetRefs = buildPlanetTerrainMesh(state.terrain, hasTrees);
   worldGroup.add(planetRefs.root);
 
-  const oxyUnlocked = state.devMode || (state.oxygenMaskTier || 0) >= 1;
-  oxygenPortalRig = buildOxygenBarrierAndPortals(oxyUnlocked);
+  const showExpeditionPortals = Boolean(isDevOrVisit || (state.oxygenMaskTier || 0) >= 1 && stg >= 5);
+  oxygenPortalRig = buildOxygenBarrierAndPortals(hasAirlockOrMask, showExpeditionPortals);
   worldGroup.add(oxygenPortalRig);
 
   skyCreaturesRig = buildUnderwaterSkyCreaturesRig();
@@ -2220,16 +2297,19 @@ function rebuildWorld() {
   }
   worldGroup.add(skyCreaturesRig);
 
-  worldTreeMesh = (activeWt?.level || 0) >= 1
-    ? buildEvolvingWorldTreeStageMesh(activeWt.level, state.equippedOrbId)
-    : buildCustomWorldTreeMesh(activeWt);
-  worldTreeMesh.position.set(0, getTerrainHeightWorld(0, 0), 0);
-  worldGroup.add(worldTreeMesh);
+  // STEP 3.1: 보석 씨앗을 심기 전(stage 0)에는 중앙에 흙 화단만 있고 세계수 메쉬는 0개!
+  if (hasSeedPlanted) {
+    const wtLv = Math.max(1, activeWt?.level || 1);
+    worldTreeMesh = buildEvolvingWorldTreeStageMesh(wtLv, state.equippedOrbId);
+    worldTreeMesh.position.set(0, getTerrainHeightWorld(0, 0), 0);
+    worldGroup.add(worldTreeMesh);
+  }
+
   petitFeatures?.rebuildFeatureWorld();
   farmGardenNav?.rebuildGardenAndTerrace();
   storyNpcCtrl?.rebuildStoryWorld();
 
-  if (!state.visitingVillageId) {
+  if (!state.visitingVillageId && hasShop) {
     for (const stCfg of REFINERY_STATIONS) {
       const stm = buildRefineryStationMesh(stCfg);
       const sy = getTerrainHeightWorld(stCfg.pos.x, stCfg.pos.z);
@@ -2240,46 +2320,54 @@ function rebuildWorld() {
     }
   }
 
-  seaShopMesh = buildSeaShopMesh();
-  seaShopMesh.position.set(SEA_SHOP_POS.x, getTerrainHeightWorld(SEA_SHOP_POS.x, SEA_SHOP_POS.z), SEA_SHOP_POS.z);
-  seaShopMesh.rotation.y = -0.36;
-  worldGroup.add(seaShopMesh);
+  if (hasShop) {
+    seaShopMesh = buildSeaShopMesh();
+    seaShopMesh.position.set(SEA_SHOP_POS.x, getTerrainHeightWorld(SEA_SHOP_POS.x, SEA_SHOP_POS.z), SEA_SHOP_POS.z);
+    seaShopMesh.rotation.y = -0.36;
+    worldGroup.add(seaShopMesh);
 
-  for (const npcCfg of ABYSSAL_NPCS) {
-    const nm = buildAbyssalNPCMesh(npcCfg);
-    const ny = getTerrainHeightWorld(npcCfg.pos.x, npcCfg.pos.z);
-    nm.position.set(npcCfg.pos.x, ny, npcCfg.pos.z);
-    nm.rotation.y = npcCfg.rotY || 0;
-    worldGroup.add(nm);
-    npcEntities.push({ cfg: npcCfg, mesh: nm, baseX: npcCfg.pos.x, baseZ: npcCfg.pos.z, phase: Math.random() * 5 });
+    for (const npcCfg of ABYSSAL_NPCS) {
+      const nm = buildAbyssalNPCMesh(npcCfg);
+      const ny = getTerrainHeightWorld(npcCfg.pos.x, npcCfg.pos.z);
+      nm.position.set(npcCfg.pos.x, ny, npcCfg.pos.z);
+      nm.rotation.y = npcCfg.rotY || 0;
+      worldGroup.add(nm);
+      npcEntities.push({ cfg: npcCfg, mesh: nm, baseX: npcCfg.pos.x, baseZ: npcCfg.pos.z, phase: Math.random() * 5 });
+    }
+
+    shippingBoxMesh = buildShippingBoxMesh();
+    shippingBoxMesh.position.set(SHIPPING_BOX_POS.x, getTerrainHeightWorld(SHIPPING_BOX_POS.x, SHIPPING_BOX_POS.z), SHIPPING_BOX_POS.z);
+    shippingBoxMesh.rotation.y = 0.55;
+    worldGroup.add(shippingBoxMesh);
   }
 
-  shippingBoxMesh = buildShippingBoxMesh();
-  shippingBoxMesh.position.set(SHIPPING_BOX_POS.x, getTerrainHeightWorld(SHIPPING_BOX_POS.x, SHIPPING_BOX_POS.z), SHIPPING_BOX_POS.z);
-  shippingBoxMesh.rotation.y = 0.55;
-  worldGroup.add(shippingBoxMesh);
-
-  const hx = STARTER_CABIN_POS.x;
-  const hz = STARTER_CABIN_POS.z;
-  const hy = getTerrainHeightWorld(hx, hz);
-  if (activeHouseUpgraded) {
-    cabinHouseMesh = buildHouseConstructionMesh({ progress: 100, completed: true, infusedMineral: activeHouseEdition });
-  } else if ((state.cottageBuild?.progress || 0) > 0 && !state.visitingVillageId) {
-    cabinHouseMesh = buildHouseConstructionMesh(state.cottageBuild);
-  } else {
-    cabinHouseMesh = buildHumbleStarterCabinMesh(activeHouseEdition);
-  }
-  cabinHouseMesh.position.set(hx, hy, hz);
-  cabinHouseMesh.rotation.y = 0.22;
-  worldGroup.add(cabinHouseMesh);
-
-  for (const plot of state.cropPlots) {
-    mountCropPlot(plot);
+  if (hasHouse) {
+    const hx = STARTER_CABIN_POS.x;
+    const hz = STARTER_CABIN_POS.z;
+    const hy = getTerrainHeightWorld(hx, hz);
+    if (activeHouseUpgraded) {
+      cabinHouseMesh = buildHouseConstructionMesh({ progress: 100, completed: true, infusedMineral: activeHouseEdition });
+    } else if ((state.cottageBuild?.progress || 0) > 0 && !state.visitingVillageId) {
+      cabinHouseMesh = buildHouseConstructionMesh(state.cottageBuild);
+    } else {
+      cabinHouseMesh = buildHumbleStarterCabinMesh(activeHouseEdition);
+    }
+    cabinHouseMesh.position.set(hx, hy, hz);
+    cabinHouseMesh.rotation.y = 0.22;
+    worldGroup.add(cabinHouseMesh);
   }
 
-  state.plantedTrees.forEach((tr) => {
-    mountTreeEntity(tr);
-  });
+  if (hasFarm) {
+    for (const plot of state.cropPlots) {
+      mountCropPlot(plot);
+    }
+  }
+
+  if (hasTrees) {
+    state.plantedTrees.forEach((tr) => {
+      mountTreeEntity(tr);
+    });
+  }
 
   const spawnOrSkipIfRespawning = (spec) => {
     if (pendingRespawns.some((r) => r.zone === 'planet' && r.id === spec.id)) return;
@@ -2299,40 +2387,61 @@ function rebuildWorld() {
     resourceNodes.push({ ...spec, mesh: m, isCollected: false });
   };
 
-  [-12.0, -6.0, 0.0, 6.0, 12.0].forEach((sx, i) => {
-    spawnOrSkipIfRespawning({ id: `scoop_${i}`, kind: 'seawater_scoop', x: sx, z: getOrganicShorelineZ(sx) + 1.35 });
-  });
+  if (hasTrees) {
+    [-11.0, -5.8, -1.2, 5.4, 11.2].forEach((sx, i) => {
+      spawnOrSkipIfRespawning({ id: `sand_${i}`, kind: 'sand_spot', x: sx, z: 34.0 + (i % 2) * 2.2 });
+    });
 
-  [-11.0, -5.8, -1.2, 5.4, 11.2].forEach((sx, i) => {
-    spawnOrSkipIfRespawning({ id: `sand_${i}`, kind: 'sand_spot', x: sx, z: getOrganicShorelineZ(sx) - 1.25 });
-  });
+    [[-5.2, 5.4], [5.4, 4.8], [-4.2, -5.0], [6.2, -4.4]].forEach(([tx, tz], i) => {
+      spawnOrSkipIfRespawning({ id: `twig_${i}`, kind: 'twig_spot', x: tx, z: tz, rotY: i * 1.1 });
+    });
 
-  [[-4.2, 4.0], [4.4, 3.8], [-2.8, -3.6], [5.2, -3.4], [-7.8, 0.9], [7.2, -1.2]].forEach(([tx, tz], i) => {
-    spawnOrSkipIfRespawning({ id: `twig_${i}`, kind: 'twig_spot', x: tx, z: tz, rotY: i * 1.1 });
-  });
+    [[-4.8, -8.8], [5.4, -8.4], [9.2, -6.8], [4.2, 7.2], [-6.6, 6.6]].forEach(([fx, fz], i) => {
+      spawnOrSkipIfRespawning({ id: `wflower_${i}`, kind: 'wildflower_spot', x: fx, z: fz });
+    });
+  }
 
-  [[-3.8, -7.8], [4.4, -7.8], [8.8, -6.8], [3.4, 5.8], [-5.6, 5.6], [1.2, -5.8]].forEach(([fx, fz], i) => {
-    spawnOrSkipIfRespawning({ id: `wflower_${i}`, kind: 'wildflower_spot', x: fx, z: fz });
-  });
+  if (hasFarm) {
+    [-12.0, -6.0, 0.0, 6.0, 12.0].forEach((sx, i) => {
+      spawnOrSkipIfRespawning({ id: `scoop_${i}`, kind: 'seawater_scoop', x: sx, z: 42.0 });
+    });
 
-  [
-    { x: -30.5, z: -24.0, type: 'raw_star_ore' },
-    { x: -8.0, z: -28.0, type: 'raw_moonstone_ore' },
-    { x: 28.5, z: -24.5, type: 'raw_amber_ore' },
-    { x: -34.0, z: -6.5, type: 'raw_star_ore' },
-    { x: 32.0, z: -5.0, type: 'raw_moonstone_ore' }
-  ].forEach((v, i) => {
-    spawnOrSkipIfRespawning({ id: `vein_${i}`, kind: 'mineral_vein', mineralType: v.type, x: v.x, z: v.z });
-  });
+    [
+      { x: -30.5, z: -24.0, type: 'raw_star_ore' },
+      { x: -8.0, z: -28.0, type: 'raw_moonstone_ore' },
+      { x: 28.5, z: -24.5, type: 'raw_amber_ore' }
+    ].forEach((v, i) => {
+      spawnOrSkipIfRespawning({ id: `vein_${i}`, kind: 'mineral_vein', mineralType: v.type, x: v.x, z: v.z });
+    });
+  }
 
-  [-11.5, -4.8, 2.2, 8.6, 14.2].forEach((fx, i) => {
-    const id = `fish_${i}`;
-    const fz = getOrganicShorelineZ(fx) + 4.8 + (i % 2) * 1.2;
-    const wy = -0.30;
-    const m = buildFishShadowMesh(id);
-    m.position.set(fx, wy, fz);
+  // STEP 6: 크리스탈 수족관 유리 돔 바깥 남쪽 『심해 산호초 낚시 테라스(z: 62~83m)』에 유영하는 리얼 3D .glb 열대어 & 아기 만타가오리 8마리 상시 배치!
+  const outsideReefFishSpecs = [
+    { x: -14.0, z: 64.5, variant: 'clown' },
+    { x: -6.5, z: 63.0, variant: 'clown' },
+    { x: 0.0, z: 65.5, variant: 'rare' },
+    { x: 6.8, z: 63.2, variant: 'clown' },
+    { x: 14.2, z: 65.0, variant: 'manta' },
+    { x: -9.5, z: 73.5, variant: 'manta' },
+    { x: 1.5, z: 75.0, variant: 'clown' },
+    { x: 10.5, z: 72.8, variant: 'rare' }
+  ];
+  outsideReefFishSpecs.forEach((fs, i) => {
+    const id = `outside_dome_fish_${i}`;
+    const wy = getTerrainHeightWorld(fs.x, fs.z) + 0.42;
+    const m = buildFishShadowMesh(id, fs.variant);
+    m.position.set(fs.x, wy, fs.z);
     worldGroup.add(m);
-    fishEntities.push({ id, mesh: m, baseX: fx, baseZ: fz, baseY: wy, phase: i * 1.3 });
+    fishEntities.push({
+      id,
+      mesh: m,
+      baseX: fs.x,
+      baseZ: fs.z,
+      baseY: wy,
+      phase: i * 1.15,
+      isOutsideDome: true,
+      speciesVariant: fs.variant
+    });
   });
 
   for (const it of state.planetPlaced) {
@@ -2419,18 +2528,17 @@ function mountPlacedEntry(entry, withJellyBounce = false) {
 function refreshAvatarVisuals() {
   if (!scene) return;
   if (worldAvatarMesh) scene.remove(worldAvatarMesh);
-  // STEP 5: 육지(햇살 부유섬) · 심연 해구 원정 시 3D 산소마스크 & 반투명 아쿠아 유리 버블 헬멧 자동 장착!
+  // STEP 6: 크리스탈 수족관 돔 안쪽에서는 산소 헬멧 없이 자유 호흡, 남쪽 에어락 밖 심해(r > 57.3m) 또는 원정지에서는 고양이 귀 버블 산소 헬멧(gear_chibi_oxygen_helmet.glb) 자동 장착!
+  const isOutsideCrystalDome = state.currentZone === 'planet' && Math.hypot(player.pos.x, player.pos.z) > CRYSTAL_DOME_RADIUS - 0.7;
   const inExpeditionOrOutside = state.currentZone === 'sky_island'
     || state.currentZone === 'abyss_trench'
-    || Math.hypot(player.pos.x, player.pos.z) > OXYGEN_BARRIER_RADIUS - 1.0;
-  const effOxyTier = state.devMode
-    ? Math.max(2, state.oxygenMaskTier || 0)
-    : inExpeditionOrOutside
-      ? Math.max(1, state.oxygenMaskTier || 0)
-      : (state.oxygenMaskTier || 0);
+    || isOutsideCrystalDome;
+  const effOxyTier = inExpeditionOrOutside
+    ? Math.max(1, state.devMode ? 2 : (state.oxygenMaskTier || 1))
+    : 0;
   state.avatar = normalizeAvatarState({
     ...state.avatar,
-    wearOxygenMask: inExpeditionOrOutside ? true : state.avatar?.wearOxygenMask,
+    wearOxygenMask: inExpeditionOrOutside,
     oxygenMaskTier: effOxyTier
   });
   worldAvatarMesh = buildAvatarMesh(state.avatar, false);
@@ -3263,8 +3371,10 @@ function completeHoldTensionFishingCatch() {
   state.gatherStats.fish = (state.gatherStats.fish || 0) + 1;
 
   const fxPos = target ? target.position.clone() : player.pos.clone();
+  const caughtOutsideDome = state.currentZone === 'planet' && Math.hypot(fxPos.x, fxPos.z) > CRYSTAL_DOME_RADIUS - 1.0;
   spawnWaterTornadoVFX(fxPos);
-  const glbF = instantiateGLB('fish', grade === 'legendary' ? 1.45 : 1.18);
+  const dropKey = grade === 'legendary' ? 'fish_manta_vivid' : 'fish_clown_tropical';
+  const glbF = instantiateGLB(dropKey, grade === 'legendary' ? 1.35 : 1.15) || instantiateGLB('fish', 1.2);
   if (glbF) {
     const fDrop = glbF.wrapper;
     fDrop.position.set(fxPos.x, fxPos.y + 0.4, fxPos.z);
@@ -3279,12 +3389,15 @@ function completeHoldTensionFishingCatch() {
       maxAge: 1.05
     });
   }
-  const gradeTag = grade === 'legendary' ? '👑 전설 월척!' : grade === 'rare' ? '✨ 희귀 발광어!' : '🎣 포획 성공!';
+  const gradeTag = grade === 'legendary' ? '👑 전설 월척!' : grade === 'rare' ? '✨ 희귀 열대어!' : '🎣 심해 포획 성공!';
   const fishLuka = grade === 'legendary' ? 12 : grade === 'rare' ? 5 : 2;
   state.lukaEnergy = (state.lukaEnergy || 0) + fishLuka;
   systems.grantNatureExp(grade === 'legendary' ? 52 : grade === 'rare' ? 36 : 24, '');
-  farmGardenNav?.triggerLootShowcase(player.pos, meta.icon || '🐟', meta.name, 1, grade === 'legendary' ? '#FFE66D' : '#48CAE4', grade !== 'common');
-  petitFeatures?.triggerTrophyCloseup(`${gradeTag} [${meta.name}]을(를) 낚아 올렸어요!`, '✨ 바다 도감 해금!');
+  farmGardenNav?.triggerLootShowcase(player.pos, meta.icon || '🐠', meta.name, 1, grade === 'legendary' ? '#FFE66D' : '#FF9F1C', grade !== 'common');
+  petitFeatures?.triggerTrophyCloseup(`${gradeTag} [${meta.name}]을(를) 낚아 올렸어요!`, caughtOutsideDome ? '🤿 돔 밖 심해 산호초 월척!' : '✨ 바다 도감 해금!');
+  if (caughtOutsideDome) {
+    storyNpcCtrl?.onOutsideDomeFishCaught?.(meta.name);
+  }
   checkAndTriggerQuestUnlocks();
 }
 
@@ -3517,7 +3630,9 @@ function handleContextInteraction(explicitTarget = null) {
     return;
   }
 
-  const kind = target.userData.interactKind;
+  const kind = currentTargetInfo?.mesh === target && currentTargetInfo?.kind
+    ? currentTargetInfo.kind
+    : target.userData.interactKind;
   if (kind === 'flower_garden_slot') {
     farmGardenNav?.interactGardenSlot(target.userData.slotId);
     return;
@@ -3684,6 +3799,22 @@ function handleContextInteraction(explicitTarget = null) {
     if (idx !== -1) collectResourceNode(resourceNodes[idx], idx);
   } else if (kind === 'fish_spot') {
     startHoldTensionFishing(target);
+  } else if (kind === 'airlock_dive_gate') {
+    const currentlyOutside = Math.hypot(player.pos.x, player.pos.z) > CRYSTAL_DOME_RADIUS;
+    if (currentlyOutside) {
+      player.pos.set(0.0, getTerrainHeightWorld(0.0, 53.5), 53.5);
+      player.facingYaw = Math.PI;
+      showToast('🔮 에어락을 통과해 안전한 크리스탈 수족관 돔 안으로 들어왔어요!');
+    } else {
+      player.pos.set(0.0, getTerrainHeightWorld(0.0, 60.5), 60.5);
+      player.facingYaw = 0;
+      showToast('🤿 버블 산소 헬멧 가동! 수족관 돔 밖 진짜 심해 산호초 테라스로 출항했어요!');
+    }
+    refreshAvatarVisuals();
+    spawnWaterTornadoVFX(player.pos);
+  } else if (kind && kind.startsWith('living_npc_')) {
+    const npcObj = (storyNpcCtrl?.getLivingNPCs?.() || []).find((n) => n.id === target.userData.npcId);
+    if (npcObj) storyNpcCtrl.startLivingNpcConversation(npcObj);
   }
 }
 
@@ -4543,6 +4674,13 @@ function tickPrompt() {
       for (const fi of petitFeatures.getFeatureInteractables()) {
         consider(fi.mesh, fi.x, getTerrainHeightWorld(fi.x, fi.z) + fi.y, fi.z, fi.label, fi.kind, null, fi.range);
       }
+    }
+    if (state.devMode || state.story?.builtAirlock || (state.oxygenMaskTier || 0) >= 1) {
+      const gx = 0.0;
+      const gz = CRYSTAL_DOME_RADIUS - 0.85;
+      const gateObj = storyNpcCtrl?.getAirlockGateMesh?.() || oxygenPortalRig;
+      const isOut = Math.hypot(player.pos.x, player.pos.z) > CRYSTAL_DOME_RADIUS;
+      consider(gateObj, gx, getTerrainHeightWorld(gx, gz) + 1.8, gz, isOut ? '🔮 수족관 돔 안으로 들어가기' : '🤿 심해 산호초로 출항하기', 'airlock_dive_gate', null, 6.2);
     }
     if (farmGardenNav) {
       for (const gi of farmGardenNav.getGardenInteractables()) {
@@ -5552,7 +5690,14 @@ function bindEvents() {
     showToast(on ? '🎵 수중 하프·칼림바 리버브 BGM ON!' : '🔇 BGM 일시정지');
   });
 
-  document.getElementById('pp-btn-snap')?.addEventListener('click', () => togglePhotoMode());
+  document.getElementById('pp-btn-snap')?.addEventListener('click', () => {
+    if (photoStudioCtrl) {
+      closeAllExclusiveDrawers('photo');
+      photoStudioCtrl.enterCommemorativeStudio({});
+    } else {
+      togglePhotoMode();
+    }
+  });
   document.getElementById('pp-photo-exit-btn')?.addEventListener('click', () => togglePhotoMode(false));
   document.getElementById('pp-photo-zoom-slider')?.addEventListener('input', (e) => {
     applyPhotoZoomPercent(Number(e.target.value));
@@ -6079,9 +6224,19 @@ function animate(now) {
     }
 
     if (state.currentZone === 'planet' && !state.visitingVillageId) {
-      if (Math.hypot(player.pos.x - GEYSER_PORTAL_POS.x, player.pos.z - GEYSER_PORTAL_POS.z) < 1.85) {
+      // 남쪽 심해 에어락 해치 게이트(0, 57.15) 안쪽 문턱에 닿으면 자동으로 에어락을 통과해 돔 밖 심해 산호초로 스르륵 출항! (반대로 바깥에서 문턱에 닿으면 돔 안으로 복귀!)
+      const airlockUnlockedNow = Boolean(state.devMode || state.story?.builtAirlock || (state.oxygenMaskTier || 0) >= 1);
+      if (airlockUnlockedNow && Math.abs(player.pos.x) < 3.6) {
+        if (!wasOutsideCrystalDome && player.pos.z > CRYSTAL_DOME_RADIUS - 2.3 && moveZ > 0.18) {
+          player.pos.set(player.pos.x * 0.5, getTerrainHeightWorld(0, CRYSTAL_DOME_RADIUS + 3.2), CRYSTAL_DOME_RADIUS + 3.2);
+        } else if (wasOutsideCrystalDome && player.pos.z < CRYSTAL_DOME_RADIUS + 1.9 && moveZ < -0.18) {
+          player.pos.set(player.pos.x * 0.5, getTerrainHeightWorld(0, CRYSTAL_DOME_RADIUS - 3.6), CRYSTAL_DOME_RADIUS - 3.6);
+        }
+      }
+
+      if (Math.hypot(player.pos.x - GEYSER_PORTAL_POS.x, player.pos.z - GEYSER_PORTAL_POS.z) < 1.85 && (state.devMode || (state.story?.stage || 0) >= 5)) {
         warpToExpeditionZone('sky_island');
-      } else if (Math.hypot(player.pos.x - ABYSS_PORTAL_POS.x, player.pos.z - ABYSS_PORTAL_POS.z) < 1.95) {
+      } else if (Math.hypot(player.pos.x - ABYSS_PORTAL_POS.x, player.pos.z - ABYSS_PORTAL_POS.z) < 1.95 && (state.devMode || (state.story?.stage || 0) >= 5)) {
         warpToExpeditionZone('abyss_trench');
       }
     } else if (state.currentZone === 'sky_island' && Math.hypot(player.pos.x, player.pos.z - 13.8) < 1.75) {
@@ -6115,7 +6270,33 @@ function animate(now) {
   }
 
   const groundY = getTerrainHeightWorld(player.pos.x, player.pos.z);
-  player.pos.y = THREE.MathUtils.lerp(player.pos.y, groundY, Math.min(1, dt * 18));
+  const nowOutsideDome = state.currentZone === 'planet' && Math.hypot(player.pos.x, player.pos.z) > CRYSTAL_DOME_RADIUS - 0.7;
+  if (nowOutsideDome !== wasOutsideCrystalDome) {
+    wasOutsideCrystalDome = nowOutsideDome;
+    refreshAvatarVisuals();
+    spawnWaterTornadoVFX(player.pos);
+    if (nowOutsideDome) {
+      showToast('🤿 버블 산소 헬멧 자동 장착! 돔 밖 심해 산호초에서 헤엄치는 3D 열대어를 낚아 보세요!');
+    } else {
+      state.oxygenPct = 100;
+      showToast('🔮 크리스탈 수족관 돔 내부 진입! 산소 100% 충전 & 산소 헬멧 해제!');
+    }
+  }
+
+  // 돔 밖 심해 산호초에서는 물속 부력(Buoyancy)으로 살짝 둥실둥실 떠다니며 머리에서 공기방울 상승!
+  const swimBuoyancy = nowOutsideDome ? (0.18 + Math.sin(tSec * 2.8) * 0.09) : 0;
+  player.pos.y = THREE.MathUtils.lerp(player.pos.y, groundY + swimBuoyancy, Math.min(1, dt * 18));
+
+  if (nowOutsideDome) {
+    if (!state.devMode) {
+      state.oxygenPct = Math.max(12, (state.oxygenPct ?? 100) - dt * 0.55);
+    }
+    headBubbleCooldown -= dt;
+    if (headBubbleCooldown <= 0) {
+      headBubbleCooldown = 0.24;
+      spawnFootstepBubbleTrail(_tempVec1.set(player.pos.x, player.pos.y + 1.45, player.pos.z), true);
+    }
+  }
 
   let actionProg = 0;
   if (player.actionType) {
@@ -6206,11 +6387,12 @@ function animate(now) {
   const sinYaw = Math.sin(camRig.yaw);
   const cosYaw = Math.cos(camRig.yaw);
 
-  // PHASE 2 ~ 4 & STEP 2~4 (v26): 시네마틱 3D 성장 쇼케이스 + 살아 숨 쉬는 NPC 성격별 AI + 스토리 컷신
-  const camOverriddenByFeature = petitFeatures?.tickFeatures(dt, tSec, photoMode.active);
-  const camOverriddenByStory = storyNpcCtrl?.tickStoryAndLivingNPCs(dt, tSec, moving);
+  // PHASE 2 ~ 4 & STEP 2~5 (v28): 기념 촬영 스튜디오 + 시네마틱 3D 성장 쇼케이스 + 살아 숨 쉬는 NPC AI + 장편 스토리 컷신
+  const camOverriddenByPhotoStudio = photoStudioCtrl?.tickPhotoStudio(dt, tSec);
+  const camOverriddenByFeature = !camOverriddenByPhotoStudio && petitFeatures?.tickFeatures(dt, tSec, photoMode.active);
+  const camOverriddenByStory = !camOverriddenByPhotoStudio && storyNpcCtrl?.tickStoryAndLivingNPCs(dt, tSec, moving);
 
-  if (!camOverriddenByFeature && !camOverriddenByStory) {
+  if (!camOverriddenByPhotoStudio && !camOverriddenByFeature && !camOverriddenByStory) {
     camera.position.set(
       camRig.focus.x + sinYaw * hDist,
       Math.max(player.pos.y + 0.85, camRig.focus.y + vDist),
@@ -6236,49 +6418,77 @@ function animate(now) {
   }
 
   if (oxygenPortalRig?.userData) {
-    if (oxygenPortalRig.userData.waterColumn) {
-      oxygenPortalRig.userData.waterColumn.rotation.y += dt * 1.4;
+    const od = oxygenPortalRig.userData;
+    if (od.domeUniforms?.uTime) {
+      od.domeUniforms.uTime.value = tSec;
     }
-    if (oxygenPortalRig.userData.ventGlow) {
-      oxygenPortalRig.userData.ventGlow.scale.setScalar(1.0 + Math.sin(tSec * 3.2) * 0.10);
+    if (Array.isArray(od.ventBubbles)) {
+      for (const vb of od.ventBubbles) {
+        const cyc = ((tSec * 0.35 + vb.phase) % 1.0);
+        vb.mesh.position.set(
+          Math.cos(vb.ang + tSec * 0.4) * (vb.rad + cyc * 1.4),
+          CRYSTAL_DOME_RADIUS - 3.5 + cyc * 11.5,
+          Math.sin(vb.ang + tSec * 0.4) * (vb.rad + cyc * 1.4)
+        );
+      }
+    }
+    if (od.waterColumn) {
+      od.waterColumn.rotation.y += dt * 1.4;
+    }
+    if (od.ventGlow) {
+      od.ventGlow.scale.setScalar(1.0 + Math.sin(tSec * 3.2) * 0.10);
     }
   }
 
   if (skyCreaturesRig?.userData) {
     const sc = skyCreaturesRig.userData;
     if (sc.cyanWhale) {
-      const wAng = tSec * 0.085;
-      sc.cyanWhale.position.set(Math.cos(wAng) * 34, 25 + Math.sin(tSec * 0.5) * 1.8, Math.sin(wAng) * 28 - 10);
+      const wAng = tSec * 0.075;
+      sc.cyanWhale.position.set(Math.cos(wAng) * 72, 26 + Math.sin(tSec * 0.5) * 2.2, Math.sin(wAng) * 68);
       sc.cyanWhale.rotation.y = -wAng;
-      if (sc.cyanWhale.userData.tailPivot) {
-        sc.cyanWhale.userData.tailPivot.rotation.x = Math.sin(tSec * 2.2) * 0.24;
-      }
+    }
+    if (sc.skyOverWhale) {
+      const oAng = -tSec * 0.062 + 1.8;
+      sc.skyOverWhale.position.set(Math.cos(oAng) * 54, 48 + Math.sin(tSec * 0.45 + 1.2) * 2.0, Math.sin(oAng) * 52);
+      sc.skyOverWhale.rotation.y = -oAng + Math.PI;
     }
     if (sc.goldenWhale) {
       if (goldenWhaleSummonTimer > 0) {
         goldenWhaleSummonTimer = Math.max(0, goldenWhaleSummonTimer - dt);
         sc.goldenWhale.visible = true;
-        const gAng = tSec * 0.18;
-        sc.goldenWhale.position.set(Math.cos(gAng) * 18, 17.5 + Math.sin(tSec * 0.9) * 1.6, Math.sin(gAng) * 16);
+        const gAng = tSec * 0.16;
+        sc.goldenWhale.position.set(Math.cos(gAng) * 62, 24.5 + Math.sin(tSec * 0.9) * 1.8, Math.sin(gAng) * 62);
         sc.goldenWhale.rotation.y = -gAng;
-        if (sc.goldenWhale.userData.tailPivot) {
-          sc.goldenWhale.userData.tailPivot.rotation.x = Math.sin(tSec * 2.8) * 0.28;
-        }
       } else {
         sc.goldenWhale.visible = false;
       }
     }
     (sc.mantas || []).forEach((m) => {
-      const ma = tSec * 0.14 + m.phase;
-      m.mesh.position.set(Math.cos(ma) * m.radius, m.height + Math.sin(tSec * 1.2 + m.phase) * 0.9, Math.sin(ma) * m.radius);
+      const ma = tSec * (m.speed || 0.12) + m.phase;
+      m.mesh.position.set(Math.cos(ma) * m.radius, m.height + Math.sin(tSec * 1.2 + m.phase) * 1.1, Math.sin(ma) * m.radius);
       m.mesh.rotation.y = -ma;
       m.mesh.rotation.z = Math.sin(tSec * 2.4 + m.phase) * 0.14;
     });
     (sc.jellies || []).forEach((j) => {
-      const pulse = Math.sin(tSec * 2.6 + j.phase);
-      j.mesh.position.y = j.baseY + pulse * 0.65;
-      j.mesh.scale.set(1 - pulse * 0.08, 1 + pulse * 0.12, 1 - pulse * 0.08);
+      const pulse = Math.sin(tSec * 2.4 + j.phase);
+      j.mesh.position.y = j.baseY + pulse * 0.75;
+      j.mesh.scale.set(1 - pulse * 0.07, 1 + pulse * 0.11, 1 - pulse * 0.07);
     });
+    if (sc.tropicalSchoolInstanced && Array.isArray(sc.tropicalFishMeta)) {
+      const inst = sc.tropicalSchoolInstanced;
+      const meta = sc.tropicalFishMeta;
+      for (let i = 0; i < meta.length; i++) {
+        const fm = meta[i];
+        const ang = fm.baseAng + tSec * fm.speed;
+        const wy = fm.baseY + Math.sin(tSec * 2.1 + fm.wobblePhase) * 0.65;
+        _fishDummy.position.set(Math.cos(ang) * fm.rad, wy, Math.sin(ang) * fm.rad);
+        _fishDummy.rotation.set(0, -ang, Math.sin(tSec * 5.0 + fm.wobblePhase) * 0.08);
+        _fishDummy.scale.setScalar(fm.scale);
+        _fishDummy.updateMatrix();
+        inst.setMatrixAt(i, _fishDummy.matrix);
+      }
+      inst.instanceMatrix.needsUpdate = true;
+    }
   }
 
   // STEP 1.4: 주인공으로부터 38m 이상 떨어진 오브젝트·NPC·자원 노드 거리 컬링 (visible = false & 연산 스킵)
@@ -6424,13 +6634,17 @@ function animate(now) {
       continue;
     }
     f.mesh.visible = true;
-    const nx = f.baseX + Math.sin(tSec * 1.0 + f.phase) * 1.3;
-    const nz = f.isAbyss
-      ? f.baseZ + Math.cos(tSec * 0.85 + f.phase) * 0.85
-      : Math.max(getOrganicShorelineZ(nx) + 3.0, f.baseZ + Math.cos(tSec * 0.85 + f.phase) * 0.85);
+    const swimR = f.isOutsideDome ? 2.1 : 1.3;
+    const nx = f.baseX + Math.sin(tSec * 1.05 + f.phase) * swimR;
+    const nz = f.isOutsideDome
+      ? Math.max(CRYSTAL_DOME_RADIUS + 3.2, f.baseZ + Math.cos(tSec * 0.9 + f.phase) * 1.45)
+      : f.isAbyss
+        ? f.baseZ + Math.cos(tSec * 0.85 + f.phase) * 0.85
+        : Math.max(getOrganicShorelineZ(nx) + 3.0, f.baseZ + Math.cos(tSec * 0.85 + f.phase) * 0.85);
     f.mesh.position.x = nx;
     f.mesh.position.z = nz;
-    f.mesh.rotation.y = Math.atan2(Math.cos(tSec * 1.0 + f.phase), -Math.sin(tSec * 0.85 + f.phase));
+    f.mesh.position.y = (f.baseY ?? 0.25) + Math.sin(tSec * 2.4 + f.phase) * 0.12;
+    f.mesh.rotation.y = Math.atan2(Math.cos(tSec * 1.05 + f.phase), -Math.sin(tSec * 0.9 + f.phase));
   }
 
   const cropSpeedMult = state.planetPlaced.some((x) => x.catalogId === 'unique_solar_fountain') ? 2.0 : 1.0;
@@ -6681,7 +6895,7 @@ function bootstrap() {
   });
   farmGardenNav.mountNavAndGardenDOM();
 
-  // STEP 1~5 (v26): 살아 숨 쉬는 NPC 성격 AI + 쁘띠 플래닛 시그니처 UI + 황토 광장 풀 3D 스토리 컨트롤러!
+  // STEP 1~7 (v28): 살아 숨 쉬는 NPC AI + 장편 멀티컷 스토리 + 빈 수족관 돔 개척 컨트롤러!
   storyNpcCtrl = createStoryAndLivingNPCController({
     THREE,
     scene,
@@ -6703,8 +6917,18 @@ function bootstrap() {
     getTreeEntities: () => treeEntities,
     farmGardenNav,
     petitFeatures,
+    getPhotoStudio: () => photoStudioCtrl,
     rebuildWorld,
+    refreshAvatarVisuals,
     addInventoryItem: (id, qty) => systems.addInv(id, qty),
+    unlockStoryTools: (toolIds) => {
+      if (!Array.isArray(state.unlockedTools)) state.unlockedTools = ['hand'];
+      for (const tid of (toolIds || [])) {
+        if (!state.unlockedTools.includes(tid)) state.unlockedTools.push(tid);
+      }
+      syncRadialWheelUI(state.activeTool);
+      updateHUD();
+    },
     spawnBurst,
     spawnShockwaveRing,
     getOrganicShorelineZ,
@@ -6714,10 +6938,10 @@ function bootstrap() {
       const trData = { id: trId, x: wx, z: wz, variant: Math.random() < 0.45 ? 'sunlit_gold' : 'deep_green', fruitCount: 3 };
       state.plantedTrees.push(trData);
       mountTreeEntity(trData);
-      spawnShockwaveRing(new THREE.Vector3(wx, getTerrainHeightWorld(wx, wz), wz), '#72EFDD', 0.3, 2.8, 0.75, 0.08);
-      spawnBurst(new THREE.Vector3(wx, getTerrainHeightWorld(wx, wz) + 1.2, wz), '#FFE66D', 18);
+      spawnShockwaveRing(new THREE.Vector3(wx, getTerrainHeightWorld(wx, wz), wz), '#16C79A', 0.3, 2.8, 0.75, 0.08);
+      spawnBurst(new THREE.Vector3(wx, getTerrainHeightWorld(wx, wz) + 1.2, wz), '#FFD166', 18);
       saveState();
-      showToast('🌳 내가 고른 자리에 새 과일나무를 심었어요!');
+      showToast('🌳 내가 고른 자리에 새 젤리 과일나무를 심었어요!');
       return true;
     },
     onExpandCustomFarmPlot: (wx, wz) => {
@@ -6726,13 +6950,33 @@ function bootstrap() {
       const plot = { id: pid, x: wx, z: wz, tilled: true, cropId: null, watered: false, stage: 0, growTimer: 0 };
       state.cropPlots.push(plot);
       mountCropPlot(plot);
-      spawnShockwaveRing(new THREE.Vector3(wx, getTerrainHeightWorld(wx, wz), wz), '#F4D35E', 0.3, 2.6, 0.72, 0.08);
+      spawnShockwaveRing(new THREE.Vector3(wx, getTerrainHeightWorld(wx, wz), wz), '#FF9F1C', 0.3, 2.6, 0.72, 0.08);
       saveState();
       showToast('🌾 내가 고른 자리에 새 3D 밭고랑을 넓혔어요!');
       return true;
     }
   });
   storyNpcCtrl.mountStoryAndPetitUIDOM();
+
+  // STEP 5 (v28): 특별한 순간 기념 촬영 스튜디오(^ ▽ ^ 웃는 표정 & 5종 합동 포즈) & IndexedDB 인게임 『📖 추억 앨범』!
+  photoStudioCtrl = createPhotoStudioAndAlbumController({
+    THREE,
+    scene,
+    camera,
+    renderer,
+    composer,
+    camRig,
+    state,
+    player,
+    getTerrainHeightWorld,
+    getWorldAvatarMesh: () => worldAvatarMesh,
+    getLivingNPCs: () => storyNpcCtrl?.getLivingNPCs?.() || [],
+    getTreeEntities: () => treeEntities,
+    setFieldHUDVisible,
+    showToast,
+    spawnBurst
+  });
+  photoStudioCtrl.mountPhotoStudioAndAlbumDOM();
 
   bindEvents();
   if (!hadSave) {
@@ -6794,6 +7038,8 @@ function bootstrap() {
     farmGardenNav,
     petitFeatures,
     storyNpcCtrl,
+    photoStudioCtrl,
+    CRYSTAL_DOME_RADIUS,
     getWorldTreeMesh: () => worldTreeMesh,
     getQuestNavRig: () => questNavRig,
     getSeaShopMesh: () => seaShopMesh,

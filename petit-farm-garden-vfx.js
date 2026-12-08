@@ -4,6 +4,7 @@
 // 3) 우측 아쿠아 산호꽃 교차 교배 화원(4×6 오픈 화원) + 무지개 수분 광선(Pollination Helix Beam) + 5종 돌연변이 희귀 산호 꽃잎 + 점선 감성 라벨 + 교배 레시피 도감
 // 4) 행동별 고유 4대 3D 입체 수확 VFX (밭 작물 / 산호 꽃잎 회오리 / 나무 낙엽+3단 바운스 열매 / 광석 파편+물주기 무지개 아크)
 import * as THREE from 'three';
+import { instantiateGLB } from './petit-glb-loader.js';
 import {
   CROPS_CATALOG,
   AQUA_MOTHER_FLOWERS,
@@ -207,60 +208,52 @@ function buildVibrantCropClusterMesh(cropId, stage, watered) {
   return g;
 }
 
-// 통나무 틀 100% 폐기 -> 폭신하게 부풀어 오른 3D 입체 다크 초콜릿 밭고랑 타일 메쉬 (STEP 6 업그레이드!)
+// STEP 2 & STEP 7 (v28): 리얼 Meshy 귀염뽀짝 3D 밭고랑 타일(farm_ridge_kawaii_plot.glb) + 3D 작물(item_star_berry / fruit_solar_devil / crop) 바인딩!
 export function buildSeamlessChocolatePlotMesh(plot) {
   const g = new THREE.Group();
   g.userData = { interactKind: 'crop_plot', plotId: plot.id };
 
   const isWet = Boolean(plot.watered);
-  const soilHex = plot.tilled ? (isWet ? '#342115' : '#4A3322') : '#5F4532';
-  const ridgeTopHex = plot.tilled ? (isWet ? '#3F2819' : '#583D29') : '#6A4E39';
-  const soilMat = new THREE.MeshStandardMaterial({
-    color: new THREE.Color(soilHex),
-    roughness: isWet ? 0.26 : 0.86,
-    metalness: isWet ? 0.14 : 0.02
-  });
-  const ridgeMat = new THREE.MeshStandardMaterial({
-    color: new THREE.Color(ridgeTopHex),
-    roughness: isWet ? 0.30 : 0.84,
-    metalness: isWet ? 0.10 : 0.02
-  });
-
-  // 타일 간 틈 없이 일체형으로 매끄럽게 이어지는 다크 초콜릿 퇴적토 바닥 (2.66 x 3.06)
-  const base = new THREE.Mesh(_box, soilMat);
-  base.scale.set(2.66, 0.14, 3.06);
-  base.position.y = 0.05;
-  base.receiveShadow = true;
-  g.add(base);
-
-  if (plot.tilled) {
-    // 4줄의 폭신하게 부풀어 오른 3D 입체 밭고랑(Sculpted Rounded Furrows) + 양끝 둥근 캡
-    for (const rz of [-1.06, -0.36, 0.36, 1.06]) {
-      const furrow = new THREE.Mesh(_cyl, ridgeMat);
-      furrow.rotation.z = Math.PI / 2;
-      furrow.scale.set(0.26, 2.38, 0.46);
-      furrow.position.set(0, 0.125, rz);
-      furrow.receiveShadow = true;
-      furrow.castShadow = true;
-      g.add(furrow);
-
-      for (const endX of [-1.18, 1.18]) {
-        const cap = new THREE.Mesh(_sphere, ridgeMat);
-        cap.scale.set(0.24, 0.19, 0.44);
-        cap.position.set(endX, 0.125, rz);
-        cap.receiveShadow = true;
-        g.add(cap);
-      }
+  const glbRidge = instantiateGLB('farm_ridge_kawaii_plot', 1.0);
+  if (glbRidge) {
+    if (isWet) {
+      glbRidge.rawClone.traverse((n) => {
+        if (!n.isMesh) return;
+        const mats = Array.isArray(n.material) ? n.material : [n.material];
+        mats.forEach((m) => {
+          if (m?.color) m.color.multiplyScalar(0.84);
+          if (typeof m.roughness === 'number') m.roughness = 0.24;
+        });
+      });
     }
-    // 자연스러운 초콜릿 흙덩이(Crumbs) 6개
-    const crumbPos = [[-0.9, -0.7], [0.85, -0.68], [-0.4, 0.02], [0.95, 0.04], [-0.82, 0.74], [0.5, 0.72]];
-    for (const [cx, cz] of crumbPos) {
-      addP(g, _sphere, soilMat, cx, 0.15, cz, 0.2, cx * 2, 0.1, 0.13, 0.08, 0.11);
-    }
+    g.add(glbRidge.wrapper);
   }
 
   if (plot.cropId) {
-    const cluster = buildVibrantCropClusterMesh(plot.cropId, plot.stage || 0, isWet);
+    const isMature = (plot.stage || 0) >= 2;
+    const cropGlbKey = plot.cropId === 'star_berry'
+      ? 'item_star_berry'
+      : plot.cropId === 'honey_pumpkin'
+        ? 'fruit_solar_devil'
+        : 'crop';
+    const cluster = new THREE.Group();
+    const cScale = isMature ? 0.92 : (isWet ? 0.62 : 0.42);
+    for (const [ox, oz] of [[-0.46, -0.46], [0.46, -0.46], [-0.46, 0.46], [0.46, 0.46]]) {
+      const cInst = instantiateGLB(cropGlbKey, cScale) || instantiateGLB('crop', cScale);
+      if (cInst) {
+        cInst.wrapper.position.set(ox, 0.18, oz);
+        cInst.wrapper.rotation.y = (ox + oz) * 1.3;
+        cluster.add(cInst.wrapper);
+      }
+    }
+    if (isMature) {
+      const sp1 = buildGoldenStarSparkleMesh(0.24, '#FFE66D');
+      sp1.position.set(-0.42, 0.86, 0.24);
+      const sp2 = buildGoldenStarSparkleMesh(0.20, '#16C79A');
+      sp2.position.set(0.46, 0.78, -0.28);
+      cluster.add(sp1, sp2);
+      cluster.userData.matureSparkles = [sp1, sp2];
+    }
     g.add(cluster);
     g.userData.cropCluster = cluster;
   }
@@ -858,7 +851,7 @@ export function createFarmGardenAndNavController(ctx) {
     if (!silent) showToast('자동 이동이 해제되었어요');
   }
 
-  // ==================== STEP 2 & 3: 화원 빌드 · 교차 교배 · 수분 광선 ====================
+  // ==================== STEP 2 & 3: 화원 빌드 · 교차 교배 · 수분 광선 (STEP 3 & 7: 챕터 3 해금 전 텅 빈 테라코타 공터 유지!) ====================
   function rebuildGardenAndTerrace() {
     ensureGardenState();
     const wg = getWorldGroup?.();
@@ -871,6 +864,14 @@ export function createFarmGardenAndNavController(ctx) {
     pollinationBeams = [];
 
     if (state.currentZone !== 'planet') return;
+    const farmAndGardenUnlocked = Boolean(state.devMode || state.visitingVillageId || (state.story?.stage ?? 0) >= 3);
+    if (!farmAndGardenUnlocked) {
+      document.getElementById('pp-garden-tip-pill')?.classList.add('hidden');
+      document.getElementById('pp-garden-guide-bar')?.classList.add('hidden');
+      document.getElementById('pp-flower-dotted-label')?.classList.add('hidden');
+      return;
+    }
+
     if (!wg.children.includes(gardenGroup)) {
       wg.add(gardenGroup);
     }

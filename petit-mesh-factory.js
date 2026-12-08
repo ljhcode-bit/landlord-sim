@@ -19,11 +19,12 @@ import {
   getMangoGradientTexture
 } from './petit-textures.js';
 
-// STEP 3: 기존 대비 가로 2배 × 세로 2배 = 4배 대확장 해저 평원 (280m × 280m · 반경 140m)
+// STEP 1 (v28): 거대 크리스탈 유리 수족관 테라리움 돔(반경 58m · 직경 116m) & 외부 180m 360° 파노라마 심해 생태계!
 export const GRID_N = 28;
 export const TILE_SIZE = 5.0;
 export const ELEV_STEP = 1.25;
-export const OXYGEN_BARRIER_RADIUS = 52.0;
+export const OXYGEN_BARRIER_RADIUS = 58.0;
+export const CRYSTAL_DOME_RADIUS = 58.0;
 
 const shadowPlaneGeo = new THREE.PlaneGeometry(1, 1);
 let cachedShadowMat = null;
@@ -191,84 +192,96 @@ function createSeabedCausticsVelvetMaterial(causticsUniforms) {
        float cloudB = fbmCloud(wp * 0.19 - vec2(1.4, 4.2));
        float cloudC = fbmCloud(wp * 0.14 + vec2(5.2, -2.1));
 
-       // STEP 5.1: 6대 컬러 바이옴 (중앙 에메랄드 · 서쪽 코랄핑크&골든샌드 · 동쪽 라벤더 마켓 · 북쪽/해변 아이보리 · 북서쪽 진주눈밭 · 남동쪽 테라코타 광산)
-       vec3 velvetMint   = pow(vec3(0.220, 0.639, 0.584), vec3(2.2)); // #38A395 중앙 에메랄드 성소
-       vec3 brightKelp   = pow(vec3(0.325, 0.784, 0.710), vec3(2.2)); // #53C8B5
-       vec3 coralPink    = pow(vec3(0.969, 0.698, 0.741), vec3(2.2)); // #F7B2BD 서쪽 코랄 핑크 대농원
-       vec3 goldenSand   = pow(vec3(0.910, 0.773, 0.455), vec3(2.2)); // #E8C574 황금 모래
-       vec3 lavenderMkt  = pow(vec3(0.847, 0.706, 0.973), vec3(2.2)); // #D8B4F8 동쪽 라벤더 마켓 거리
-       vec3 ivoryBeach   = pow(vec3(1.000, 0.953, 0.820), vec3(2.2)); // #FFF3D1 골든 선샤인 백사장
-       vec3 pearlSnow    = pow(vec3(0.941, 0.969, 1.000), vec3(2.2)); // #F0F7FF 북서쪽 화이트 펄 눈송이 고원
-       vec3 amberTerra   = pow(vec3(0.878, 0.478, 0.373), vec3(2.2)); // #E07A5F 남동쪽 앰버 테라코타 광산
-       vec3 coralPatch   = pow(vec3(1.000, 0.624, 0.608), vec3(2.2));
+       // STEP 1.2 (v28): 『비비드 주얼 & 리치 트로피컬 시네마틱 톤』
+       // 돔 내부 = 따스하고 먹음직스러운 골든 시나몬 & 테라코타 오커 대지(#D9822B ~ #E6A15C) + 생생한 에메랄드 그린(#16C79A) 개화
+       // 돔 외부(r > 58m) = 깊고 영롱한 사파이어 코발트 블루 심해 산호초(#0A2463 ~ #1E56A0)
+       vec3 velvetMint   = pow(vec3(0.086, 0.780, 0.604), vec3(2.2)); // #16C79A 비비드 에메랄드 그린
+       vec3 brightKelp   = pow(vec3(0.120, 0.845, 0.655), vec3(2.2)); // #1FD8A7 영롱한 주얼 그린
+       vec3 coralPink    = pow(vec3(1.000, 0.420, 0.545), vec3(2.2)); // #FF6B8B 루비 코랄 핑크
+       vec3 goldenSand   = pow(vec3(0.955, 0.682, 0.255), vec3(2.2)); // #F4AE41 골든 썬샤인 샌드
+       vec3 lavenderMkt  = pow(vec3(0.620, 0.420, 0.945), vec3(2.2)); // #9E6BF1 로열 바이올렛 마켓
+       vec3 ivoryBeach   = pow(vec3(1.000, 0.890, 0.580), vec3(2.2)); // #FFE394 따뜻한 골든 비치
+       vec3 pearlSnow    = pow(vec3(0.925, 0.968, 1.000), vec3(2.2)); // #ECF7FF 크리스탈 스노우
+       vec3 amberTerra   = pow(vec3(0.851, 0.510, 0.169), vec3(2.2)); // #D9822B 골든 시나몬 테라코타
+       vec3 coralPatch   = pow(vec3(1.000, 0.365, 0.475), vec3(2.2));
 
        vec3 seabedCol = mix(velvetMint, brightKelp, smoothstep(0.32, 0.76, cloudA));
 
-       // 서쪽: 코랄 핑크 & 골든 샌드 대농원 (wp.x = worldX, wp.y = worldZ)
+       // 서쪽: 루비 코랄 & 골든 시나몬 대농원
        float westBiome = smoothstep(-8.0, -24.0, wp.x) * smoothstep(-14.0, 2.0, wp.y) * smoothstep(34.0, 22.0, wp.y);
        vec3 westCol = mix(coralPink, goldenSand, smoothstep(0.35, 0.72, cloudB));
-       seabedCol = mix(seabedCol, westCol, westBiome * 0.72);
+       seabedCol = mix(seabedCol, westCol, westBiome * 0.68);
 
-       // 동쪽: 라벤더 스타라이트 마켓 거리
+       // 동쪽: 로열 바이올렛 마켓 거리
        float eastBiome = smoothstep(12.0, 28.0, wp.x) * smoothstep(-28.0, -14.0, wp.y) * smoothstep(18.0, 4.0, wp.y);
-       seabedCol = mix(seabedCol, lavenderMkt, eastBiome * 0.68);
+       seabedCol = mix(seabedCol, lavenderMkt, eastBiome * 0.62);
 
-       // 북서쪽: 화이트 펄 눈송이 고원
+       // 북서쪽: 크리스탈 스노우 고원 (챕터 5 개방 이후 강조)
        float nwSnow = smoothstep(-8.0, -24.0, wp.x) * smoothstep(-12.0, -26.0, wp.y);
-       seabedCol = mix(seabedCol, pearlSnow, nwSnow * 0.86);
+       seabedCol = mix(seabedCol, pearlSnow, nwSnow * (1.0 - clamp(uOchreRatio, 0.0, 1.0)) * 0.82);
 
-       // 남동쪽: 앰버 크리스탈 테라코타 광산
+       // 남동쪽: 골든 시나몬 테라코타 광산
        float seMine = smoothstep(14.0, 30.0, wp.x) * smoothstep(12.0, 26.0, wp.y);
        seabedCol = mix(seabedCol, amberTerra, seMine * 0.78);
 
-       // 북쪽 & 해변: 골든 선샤인 아이보리 비치
-       float northBeach = smoothstep(-32.0, -48.0, wp.y) * smoothstep(-28.0, -8.0, wp.x);
-       float southBeach = smoothstep(26.0, 37.0, wp.y);
-       seabedCol = mix(seabedCol, ivoryBeach, max(northBeach * 0.72, southBeach * 0.82));
-       seabedCol = mix(seabedCol, goldenSand, smoothstep(0.68, 0.86, cloudC) * 0.46);
-       seabedCol = mix(seabedCol, coralPatch, smoothstep(0.74, 0.90, cloudA * cloudB * 1.45) * 0.38);
+       // 남쪽 해변: 골든 선샤인 샌드
+       float southBeach = smoothstep(34.0, 48.0, wp.y);
+       seabedCol = mix(seabedCol, ivoryBeach, southBeach * 0.78);
+       seabedCol = mix(seabedCol, goldenSand, smoothstep(0.68, 0.86, cloudC) * 0.42);
+       seabedCol = mix(seabedCol, coralPatch, smoothstep(0.76, 0.92, cloudA * cloudB * 1.45) * 0.34);
 
-       // 마을 중심과 상점·정제기를 잇는 부드러운 골든 진주 모래 오솔길
-       float dPath1 = segDist(wp, vec2(-11.2, -3.6), vec2(-4.5, 3.2));
-       float dPath2 = segDist(wp, vec2(-4.5, 3.2), vec2(0.0, 17.2));
-       float dPath3 = segDist(wp, vec2(0.0, 2.5), vec2(10.8, -5.8));
-       float dPath4 = segDist(wp, vec2(0.0, -2.5), vec2(0.0, -20.5));
-       float dPath = min(min(dPath1, dPath2), min(dPath3, dPath4));
-       float pathMask = 1.0 - smoothstep(0.76, 1.24, dPath + (cloudB - 0.5) * 0.25);
-       vec3 pearlSand = pow(mix(vec3(0.960, 0.905, 0.745), vec3(0.957, 0.827, 0.369), cloudA * 0.5), vec3(2.2));
-       seabedCol = mix(seabedCol, pearlSand, pathMask * 0.88);
+       // 마을 중심과 주요 건물을 잇는 골든 진주 오솔길 (건물 개방에 따라 서서히 선명해짐)
+       float dPath1 = segDist(wp, vec2(-18.0, -10.0), vec2(-3.5, 2.5));
+       float dPath2 = segDist(wp, vec2(0.0, 2.5), vec2(0.0, 56.5));
+       float dPath3 = segDist(wp, vec2(0.0, 2.5), vec2(18.0, -10.0));
+       float dPath = min(min(dPath1, dPath2), dPath3);
+       float pathMask = (1.0 - smoothstep(1.05, 1.65, dPath + (cloudB - 0.5) * 0.28)) * (1.0 - clamp(uOchreRatio, 0.0, 1.0) * 0.85);
+       vec3 pearlSand = pow(mix(vec3(0.965, 0.845, 0.525), vec3(0.902, 0.631, 0.361), cloudA * 0.5), vec3(2.2));
+       seabedCol = mix(seabedCol, pearlSand, pathMask * 0.86);
 
-       // 남쪽 해류 모래사장 그라데이션
-       float shoreZ = 18.2 + sin(wp.x * 0.13) * 1.9 + cos(wp.x * 0.24 + 0.7) * 0.85;
-       float sandBlend = smoothstep(shoreZ - 3.6, shoreZ - 0.2, wp.y + (cloudB - 0.5) * 1.1);
-       seabedCol = mix(seabedCol, pearlSand, sandBlend);
-
-       // 일렁이는 수면 물결 빛무늬 (Underwater Caustics Voronoi-Wave Shimmer!)
-       float ca1 = smoothNoise(wp * 0.48 + vec2(uWaterTime * 0.28, -uWaterTime * 0.21));
-       float ca2 = smoothNoise(wp * 0.52 - vec2(uWaterTime * 0.24, uWaterTime * 0.29));
+       // 일렁이는 수면 물결 빛무늬 (Vivid Underwater Caustics Shimmer!)
+       float ca1 = smoothNoise(wp * 0.46 + vec2(uWaterTime * 0.30, -uWaterTime * 0.22));
+       float ca2 = smoothNoise(wp * 0.50 - vec2(uWaterTime * 0.25, uWaterTime * 0.31));
        float causticBase = clamp(1.0 - abs(ca1 - ca2) * 2.2, 0.0, 1.0);
        float causticNet = causticBase * causticBase * causticBase;
 
-       // STEP 5 (v26): 초기 거대한 황토색 사암 타일 & 빈 흙 공터(uOchreRatio: 1.0 -> 0.0 단계별 생태계 개화!)
+       // STEP 1.2 & STEP 3.1: 텅 빈 초기 아쿠아리움 테라리움 바닥 — 진하고 따스한 골든 시나몬 & 테라코타 오커(#D9822B ~ #E6A15C)!
+       float rCenter = length(wp);
        float ochreAmt = clamp(uOchreRatio, 0.0, 1.0);
        if (ochreAmt > 0.005) {
-         float rCenter = length(wp);
-         vec3 ochreTileA = pow(vec3(0.910, 0.785, 0.560), vec3(2.2)); // #E8C88F 따뜻한 사암 타일
-         vec3 ochreTileB = pow(vec3(0.845, 0.698, 0.465), vec3(2.2)); // #D7B277 황토 공터 흙
-         vec3 groutCol   = pow(vec3(0.755, 0.610, 0.405), vec3(2.2));
-         vec2 tileUv = fract(wp * 0.42);
-         float groutLine = smoothstep(0.04, 0.0, min(tileUv.x, 1.0 - tileUv.x)) + smoothstep(0.04, 0.0, min(tileUv.y, 1.0 - tileUv.y));
-         float plazaMask = 1.0 - smoothstep(13.5, 17.5, rCenter + (cloudB - 0.5) * 1.4);
-         vec3 ochreBase = mix(ochreTileB, ochreTileA, smoothstep(0.28, 0.75, cloudA));
-         vec3 plazaCol = mix(ochreTileA, groutCol, clamp(groutLine * 0.55, 0.0, 0.65));
+         vec3 ochreTileA = pow(vec3(0.902, 0.631, 0.361), vec3(2.2)); // #E6A15C 골든 시나몬 샌드스톤
+         vec3 ochreTileB = pow(vec3(0.851, 0.510, 0.169), vec3(2.2)); // #D9822B 진한 테라코타 오커
+         vec3 groutCol   = pow(vec3(0.695, 0.395, 0.125), vec3(2.2)); // #B16520 따뜻한 테라코타 줄눈
+         vec2 tileUv = fract(wp * 0.36);
+         float groutLine = smoothstep(0.045, 0.0, min(tileUv.x, 1.0 - tileUv.x)) + smoothstep(0.045, 0.0, min(tileUv.y, 1.0 - tileUv.y));
+         float plazaMask = 1.0 - smoothstep(14.0, 20.0, rCenter + (cloudB - 0.5) * 1.6);
+         vec3 ochreBase = mix(ochreTileB, ochreTileA, smoothstep(0.25, 0.78, cloudA));
+         vec3 plazaCol = mix(ochreTileA, groutCol, clamp(groutLine * 0.52, 0.0, 0.62));
          vec3 ochreGround = mix(ochreBase, plazaCol, plazaMask);
-         // 1단계 이상에서는 바깥쪽부터 서서히 연두 잔디가 차오르도록 원형 마스크 적용
-         float clearRadius = mix(12.0, 92.0, ochreAmt);
-         float ochreCoverage = (1.0 - smoothstep(clearRadius - 8.0, clearRadius + 8.0, rCenter + (cloudB - 0.5) * 3.5)) * smoothstep(0.0, 0.25, ochreAmt);
-         seabedCol = mix(seabedCol, ochreGround, clamp(ochreCoverage, 0.0, 0.96));
+
+         // 씨앗을 심기 전(ochreAmt >= 0.98)에는 돔 내부 전체가 100% 골든 테라코타 흙 공터!
+         // 씨앗이 싹트고 성장할수록 중앙(0,0) 세계수 둘레부터 에메랄드 잔디가 원형으로 퍼져 나감!
+         float grassBloomRadius = (1.0 - ochreAmt) * 64.0;
+         float grassMask = 1.0 - smoothstep(max(0.0, grassBloomRadius - 5.5), grassBloomRadius + 4.5, rCenter + (cloudB - 0.5) * 3.0);
+         float ochreCoverage = clamp(1.0 - grassMask, 0.0, 1.0);
+         if (ochreAmt > 0.97) ochreCoverage = 1.0;
+         seabedCol = mix(seabedCol, ochreGround, ochreCoverage);
        }
 
-       seabedCol += pow(vec3(0.68, 0.96, 1.0), vec3(2.2)) * causticNet * 0.20;
+       // 돔 바깥(r > 58.0m): 깊고 영롱한 사파이어 코발트 블루 심해 산호초 테라스(#0A2463 ~ #1E56A0)!
+       float outsideDomeMask = smoothstep(57.2, 59.4, rCenter);
+       if (outsideDomeMask > 0.001) {
+         vec3 deepSapphireA = pow(vec3(0.039, 0.141, 0.388), vec3(2.2)); // #0A2463
+         vec3 deepSapphireB = pow(vec3(0.118, 0.337, 0.627), vec3(2.2)); // #1E56A0
+         vec3 reefTerrace   = pow(vec3(0.095, 0.445, 0.685), vec3(2.2)); // 남쪽 잠수 낚시 산호초 테라스
+         vec3 outerSeaCol = mix(deepSapphireA, deepSapphireB, smoothstep(0.25, 0.80, cloudA));
+         float southFishingReef = (1.0 - smoothstep(22.0, 34.0, abs(wp.x))) * smoothstep(56.0, 62.0, wp.y) * (1.0 - smoothstep(88.0, 98.0, wp.y));
+         outerSeaCol = mix(outerSeaCol, reefTerrace, southFishingReef * 0.72);
+         outerSeaCol += pow(vec3(0.28, 0.92, 1.0), vec3(2.2)) * causticNet * 0.42;
+         seabedCol = mix(seabedCol, outerSeaCol, outsideDomeMask);
+       } else {
+         seabedCol += pow(vec3(0.75, 0.96, 1.0), vec3(2.2)) * causticNet * 0.22;
+       }
 
        vec4 diffuseColor = vec4( max(seabedCol, vec3(0.0)), opacity );`
     );
@@ -321,10 +334,12 @@ function createPastelAquaWaterMaterial(sharedUniforms) {
     \n` + shader.fragmentShader.replace(
       'vec4 diffuseColor = vec4( diffuse, opacity );',
       `vec2 uvW = vAquaWorldPos.xz;
-       float shoreWave = sin(uWaterTime * 1.3 + uvW.x * 0.35) * 0.20;
-       float shoreZ = 18.2 + sin(uvW.x * 0.13) * 1.9 + cos(uvW.x * 0.24 + 0.7) * 0.85 + shoreWave;
+       float radDome = length(uvW);
+       if (radDome < 58.15) discard;
+       float shoreWave = sin(uWaterTime * 1.3 + uvW.x * 0.35) * 0.25;
+       float shoreZ = 58.15 + shoreWave;
        if (uvW.y < shoreZ - 0.15) discard;
-       float depthFactor = clamp((uvW.y - shoreZ) / 15.0, 0.0, 1.0);
+       float depthFactor = clamp((radDome - 58.15) / 24.0, 0.0, 1.0);
 
        vec3 shallowAqua = pow(vec3(0.48, 0.92, 0.95), vec3(2.2));
        vec3 midAqua = pow(vec3(0.28, 0.79, 0.89), vec3(2.2));
@@ -482,52 +497,185 @@ export function applyUniqueEditionMutation(rootGroup, editionId) {
   return rootGroup;
 }
 
-// ==================== STEP 1: 산소 방울 결계 돔 & 북쪽 『🌪️ 수면 상승 물기둥 게이저』 & 남동쪽 『🕳️ 초심해 열수 해구』 ====================
-export function buildOxygenBarrierAndPortals(oxygenUnlocked = false) {
+// ==================== STEP 1.1 (v28): 거대 반구형 크리스탈 유리 수족관 테라리움 돔 (Hexagonal Glass Refraction Shader + 골든 산호 금속 프레임 + 상단 에어벤트 & 갓레이) ====================
+export function buildOxygenBarrierAndPortals(oxygenUnlocked = false, showPortals = true) {
   const g = new THREE.Group();
+  const R = CRYSTAL_DOME_RADIUS;
 
-  // 1) 중앙 산호 세계수 산소 방울 결계 링 (반경 OXYGEN_BARRIER_RADIUS = 22.4m)
+  // 1) 황금·코랄 금속 수족관 하단 기단 테두리 링 (Aquarium Golden-Coral Base Foundation Rim)
+  const goldRimMat = new THREE.MeshStandardMaterial({
+    color: new THREE.Color('#FFB703'),
+    emissive: new THREE.Color('#FB8500'),
+    emissiveIntensity: 0.24,
+    roughness: 0.24,
+    metalness: 0.72
+  });
+  const coralAccentMat = new THREE.MeshStandardMaterial({
+    color: new THREE.Color('#FF4D6D'),
+    emissive: new THREE.Color('#FF758F'),
+    emissiveIntensity: 0.28,
+    roughness: 0.28,
+    metalness: 0.45
+  });
+
+  const baseRimTorus = new THREE.Mesh(new THREE.TorusGeometry(R, 0.52, 16, 128), goldRimMat);
+  baseRimTorus.rotation.x = Math.PI / 2;
+  baseRimTorus.position.y = 0.28;
+  g.add(baseRimTorus);
+
   const barrierRing = new THREE.Mesh(
-    new THREE.RingGeometry(OXYGEN_BARRIER_RADIUS - 0.22, OXYGEN_BARRIER_RADIUS + 0.18, 96),
+    new THREE.RingGeometry(R - 0.85, R + 0.85, 128),
     new THREE.MeshBasicMaterial({
-      color: oxygenUnlocked ? '#80FFDB' : '#48CAE4',
+      color: oxygenUnlocked ? '#16C79A' : '#38BDF8',
       transparent: true,
-      opacity: oxygenUnlocked ? 0.34 : 0.62,
+      opacity: 0.42,
       side: THREE.DoubleSide,
       depthWrite: false
     })
   );
   barrierRing.rotation.x = -Math.PI / 2;
-  barrierRing.position.y = 0.14;
+  barrierRing.position.y = 0.08;
   g.add(barrierRing);
 
+  // 2) 10개의 웅장한 골든·코랄 아치형 수족관 금속 리브 프레임 + 상단 공기방울 배출구 크라운 링 (y = R)
+  for (let i = 0; i < 10; i++) {
+    const yaw = (i / 10) * Math.PI * 2;
+    // 남쪽 에어록 게이트(yaw ≈ Math.PI/2 방향 z = +R)는 출입 아치와 간섭하지 않게 비워둠
+    const arch = new THREE.Mesh(
+      new THREE.TorusGeometry(R, 0.24, 10, 64, Math.PI),
+      i % 2 === 0 ? goldRimMat : coralAccentMat
+    );
+    arch.rotation.y = yaw;
+    g.add(arch);
+  }
+
+  // 천장 꼭대기 황금 공기방울 배출구(Top Crown Air-Bubble Vent Ring)
+  const crownVentGrp = new THREE.Group();
+  crownVentGrp.position.set(0, R - 0.6, 0);
+  const crownRing = new THREE.Mesh(new THREE.TorusGeometry(6.8, 0.46, 14, 48), goldRimMat);
+  crownRing.rotation.x = Math.PI / 2;
+  crownVentGrp.add(crownRing);
+  const crownInnerRing = new THREE.Mesh(new THREE.TorusGeometry(3.6, 0.30, 12, 36), coralAccentMat);
+  crownInnerRing.rotation.x = Math.PI / 2;
+  crownVentGrp.add(crownInnerRing);
+  g.add(crownVentGrp);
+
+  // 천장 수면에서 돔 내부로 영롱하게 쏟아지는 입체 햇살 빛기둥 (Volumetric Sunbeam God-Rays)
+  const godRayMat = new THREE.MeshBasicMaterial({
+    color: new THREE.Color('#72EFDD'),
+    transparent: true,
+    opacity: 0.075,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending
+  });
+  for (let r = 0; r < 5; r++) {
+    const ang = (r / 5) * Math.PI * 2 + 0.35;
+    const beam = new THREE.Mesh(new THREE.ConeGeometry(7.5 + (r % 2) * 2.5, R * 0.92, 20, 1, true), godRayMat);
+    beam.position.set(Math.cos(ang) * 11.0, R * 0.48, Math.sin(ang) * 11.0);
+    beam.rotation.z = Math.cos(ang) * 0.16;
+    beam.rotation.x = -Math.sin(ang) * 0.16;
+    g.add(beam);
+  }
+
+  // 3) 육각형 강화 크리스탈 유리 반사 & 프레넬 굴절 하이라이트 돔 셰이더 (Hexagonal Glass Refraction Shader)
+  const domeUniforms = {
+    uTime: { value: 0 }
+  };
+  const hexGlassMat = new THREE.ShaderMaterial({
+    uniforms: domeUniforms,
+    vertexShader: `
+      varying vec3 vWorldPos;
+      varying vec3 vWorldNorm;
+      void main() {
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vWorldPos = wp.xyz;
+        vWorldNorm = normalize(mat3(modelMatrix) * normal);
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
+    `,
+    fragmentShader: `
+      uniform float uTime;
+      varying vec3 vWorldPos;
+      varying vec3 vWorldNorm;
+
+      // 절차적 육각형 허니컴 강화유리 이음새 그리드
+      float hexEdgeDist(vec2 p) {
+        p *= vec2(1.0, 1.73205);
+        vec2 a = mod(p, vec2(1.0, 1.73205)) - vec2(0.5, 0.866025);
+        vec2 b = mod(p - vec2(0.5, 0.866025), vec2(1.0, 1.73205)) - vec2(0.5, 0.866025);
+        vec2 g = dot(a, a) < dot(b, b) ? a : b;
+        vec2 ab = abs(g);
+        return 0.5 - max(ab.x, ab.x * 0.5 + ab.y * 0.866025);
+      }
+
+      void main() {
+        vec3 viewDir = normalize(cameraPosition - vWorldPos);
+        float fresnel = pow(1.0 - clamp(abs(dot(normalize(vWorldNorm), viewDir)), 0.0, 1.0), 2.4);
+
+        // 구면 좌표 기반 육각형 강화유리 패널 이음새
+        float az = atan(vWorldPos.z, vWorldPos.x);
+        float el = asin(clamp(vWorldPos.y / ${R.toFixed(1)}, 0.0, 1.0));
+        vec2 hexUv = vec2(az * 5.8, el * 11.5);
+        float edgeD = hexEdgeDist(hexUv);
+        float hexLine = 1.0 - smoothstep(0.0, 0.042, edgeD);
+
+        float shimmer = 0.5 + 0.5 * sin(uTime * 1.8 + vWorldPos.y * 0.22 + az * 4.0);
+        vec3 glassTint = mix(vec3(0.18, 0.78, 1.0), vec3(0.55, 0.98, 0.92), shimmer);
+        vec3 goldSeam  = vec3(1.0, 0.88, 0.48);
+
+        vec3 col = mix(glassTint, goldSeam, hexLine * 0.55);
+        float alpha = clamp(0.038 + fresnel * 0.24 + hexLine * 0.16 * (0.65 + 0.35 * shimmer), 0.02, 0.42);
+        gl_FragColor = vec4(col, alpha);
+      }
+    `,
+    transparent: true,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending
+  });
+
   const domeShell = new THREE.Mesh(
-    new THREE.SphereGeometry(OXYGEN_BARRIER_RADIUS, 40, 24, 0, Math.PI * 2, 0, Math.PI * 0.48),
-    new THREE.MeshBasicMaterial({
-      color: '#90F1EF',
-      transparent: true,
-      opacity: 0.045,
-      wireframe: false,
-      side: THREE.BackSide,
-      depthWrite: false
-    })
+    new THREE.SphereGeometry(R, 56, 32, 0, Math.PI * 2, 0, Math.PI * 0.50),
+    hexGlassMat
   );
-  domeShell.position.y = -0.5;
+  domeShell.position.y = -0.2;
   g.add(domeShell);
 
-  // 2) 맵 북쪽 『🌪️ 수면 상승 물기둥 게이저 (육지 햇살 부유섬행 포털)』 (x: 0.0, z: -44.0)
+  // 상단 공기방울 배출구에서 보글보글 솟아오르는 진주 기포 스트림 18개
+  const ventBubbles = [];
+  const bubbleMat = new THREE.MeshPhysicalMaterial({
+    color: '#E0FBFC',
+    emissive: '#72EFDD',
+    emissiveIntensity: 0.35,
+    roughness: 0.08,
+    transparent: true,
+    opacity: 0.76
+  });
+  for (let b = 0; b < 18; b++) {
+    const bm = new THREE.Mesh(sphereGeo, bubbleMat);
+    const s = 0.38 + (b % 4) * 0.18;
+    bm.scale.setScalar(s);
+    const ba = (b / 18) * Math.PI * 2;
+    bm.position.set(Math.cos(ba) * 3.2, R - 2.0 + (b % 6) * 2.2, Math.sin(ba) * 3.2);
+    g.add(bm);
+    ventBubbles.push({ mesh: bm, ang: ba, phase: b * 0.65, rad: 1.8 + (b % 3) * 1.4 });
+  }
+
+  // 4) 북쪽 『🌪️ 수면 상승 물기둥 게이저』 & 남동쪽 『🕳️ 초심해 열수 해구』 (잠수 헬멧 해금 시 또는 원정 개방 시 노출)
   const geyserGrp = new THREE.Group();
   geyserGrp.position.set(0.0, 0.05, -44.0);
   geyserGrp.userData = { interactKind: 'geyser_portal' };
+  geyserGrp.visible = showPortals;
 
-  addPart(geyserGrp, torusGeo, toonMat('#F7F5EE', 0.45, 0.15), 0, 0.18, 0, Math.PI / 2, 0, 0, 3.6, 3.6, 1.4);
+  addPart(geyserGrp, torusGeo, toonMat('#FFE66D', 0.35, 0.35), 0, 0.18, 0, Math.PI / 2, 0, 0, 3.6, 3.6, 1.4);
   const columnMat = new THREE.MeshPhysicalMaterial({
-    color: oxygenUnlocked ? '#90F1EF' : '#64B5F6',
-    emissive: new THREE.Color(oxygenUnlocked ? '#00F5D4' : '#0284C7'),
-    emissiveIntensity: oxygenUnlocked ? 0.55 : 0.22,
+    color: oxygenUnlocked ? '#72EFDD' : '#38BDF8',
+    emissive: new THREE.Color(oxygenUnlocked ? '#16C79A' : '#0284C7'),
+    emissiveIntensity: oxygenUnlocked ? 0.58 : 0.24,
     roughness: 0.08,
     transparent: true,
-    opacity: oxygenUnlocked ? 0.72 : 0.42,
+    opacity: oxygenUnlocked ? 0.74 : 0.42,
     side: THREE.DoubleSide,
     depthWrite: false
   });
@@ -536,12 +684,12 @@ export function buildOxygenBarrierAndPortals(oxygenUnlocked = false) {
   geyserGrp.add(waterColumn);
   g.add(geyserGrp);
 
-  // 3) 남동쪽 절벽 아래 『🕳️ 초심해 열수 해구 (심연행 경사로 포털)』 (x: 34.0, z: 28.0)
   const abyssGrp = new THREE.Group();
   abyssGrp.position.set(34.0, -0.05, 28.0);
   abyssGrp.userData = { interactKind: 'abyss_portal' };
+  abyssGrp.visible = showPortals;
 
-  addPart(abyssGrp, torusGeo, toonMat('#3B2854', 0.72), 0, 0.16, 0, Math.PI / 2, 0, 0, 4.0, 4.0, 1.8);
+  addPart(abyssGrp, torusGeo, toonMat('#5A189A', 0.55), 0, 0.16, 0, Math.PI / 2, 0, 0, 4.0, 4.0, 1.8);
   const trenchVortex = new THREE.Mesh(
     new THREE.CircleGeometry(1.85, 36),
     new THREE.MeshBasicMaterial({
@@ -565,6 +713,9 @@ export function buildOxygenBarrierAndPortals(oxygenUnlocked = false) {
 
   g.userData = {
     barrierRing,
+    domeShell,
+    domeUniforms,
+    ventBubbles,
     waterColumn,
     geyserGrp,
     abyssGrp,
@@ -573,100 +724,150 @@ export function buildOxygenBarrierAndPortals(oxygenUnlocked = false) {
   return g;
 }
 
-// ==================== STEP 4.2: 심해 스카이돔 유영 생물 (거대 발광 대왕고래 · 만타가오리 · 해파리 떼 + 소환 황금 대왕고래!) ====================
+// ==================== STEP 1.1 & STEP 2 (v28): 유리벽 너머 360° 파노라마 심해 생태계 (리얼 Meshy .glb 혹등고래 · 만타가오리 편대 · 96마리 열대어 군집 · 발광 해파리 · 산호초 숲!) ====================
 export function buildUnderwaterSkyCreaturesRig() {
   const root = new THREE.Group();
 
-  const makeWhale = (bodyHex, bellyHex, glowHex, scale = 1.0) => {
+  const spawnRealWhale = (scaleMult = 1.0, tintHex = null) => {
     const wg = new THREE.Group();
-    const bMat = new THREE.MeshStandardMaterial({
-      color: bodyHex,
-      emissive: glowHex,
-      emissiveIntensity: 0.42,
-      roughness: 0.35,
-      metalness: 0.18
-    });
-    const bellyMat = new THREE.MeshStandardMaterial({
-      color: bellyHex,
-      emissive: glowHex,
-      emissiveIntensity: 0.25,
-      roughness: 0.45
-    });
-    addPart(wg, sphereGeo, bMat, 0, 0, 0, 0, 0, 0, 3.8 * scale, 2.6 * scale, 11.5 * scale);
-    addPart(wg, sphereGeo, bellyMat, 0, -0.35 * scale, 0.4 * scale, 0, 0, 0, 3.2 * scale, 1.8 * scale, 9.6 * scale);
-    // 가슴 지느러미 & 꼬리 지느러미
-    for (const side of [-1, 1]) {
-      addPart(wg, sphereGeo, bMat, side * 2.8 * scale, -0.3 * scale, 1.2 * scale, 0, side * 0.35, side * -0.25, 3.4 * scale, 0.28 * scale, 1.3 * scale);
+    const glbW = instantiateGLB('fish_whale_chibi', scaleMult) || instantiateGLB('fish', scaleMult * 6.5);
+    if (glbW) {
+      if (tintHex) {
+        glbW.rawClone.traverse((n) => {
+          if (!n.isMesh) return;
+          const mats = Array.isArray(n.material) ? n.material : [n.material];
+          mats.forEach((m) => {
+            if (m?.userData?.aoUniforms) {
+              m.userData.aoUniforms.uTintColA.value.set(tintHex);
+              m.userData.aoUniforms.uTintColB.value.set('#FFF3B0');
+              m.userData.aoUniforms.uTintMix.value = 0.72;
+              m.userData.aoUniforms.uRimCol.value.set('#FFD166');
+              m.userData.aoUniforms.uRimStrength.value = 0.65;
+            }
+          });
+        });
+      }
+      wg.add(glbW.wrapper);
     }
-    const tailPivot = new THREE.Group();
-    tailPivot.position.set(0, 0.1 * scale, -5.8 * scale);
-    addPart(tailPivot, sphereGeo, bMat, -1.5 * scale, 0, -0.8 * scale, 0, 0.35, 0, 2.8 * scale, 0.24 * scale, 1.2 * scale);
-    addPart(tailPivot, sphereGeo, bMat, 1.5 * scale, 0, -0.8 * scale, 0, -0.35, 0, 2.8 * scale, 0.24 * scale, 1.2 * scale);
-    wg.add(tailPivot);
-    wg.userData.tailPivot = tailPivot;
     return wg;
   };
 
-  // 상시 평화롭게 유영하는 아쿠아 발광 대왕고래
-  const cyanWhale = makeWhale('#1E88A8', '#CAF0F8', '#48CAE4', 1.35);
-  cyanWhale.position.set(-22, 26, -34);
+  // 1) 유리 돔 바깥과 천장 위를 유유히 유영하는 거대 혹등고래 2마리 + 황금 대왕고래 1마리 (100% 리얼 fish_whale_chibi.glb!)
+  const cyanWhale = spawnRealWhale(1.35, null);
+  cyanWhale.position.set(-68, 28, -42);
   root.add(cyanWhale);
 
-  // 유니크 『심해 군주의 산호 왕좌 & 황금 고래 오르골』 작동 시 소환되는 거대 황금 대왕고래!
-  const goldenWhale = makeWhale('#FFD166', '#FFFDF0', '#FFB703', 1.85);
-  goldenWhale.position.set(0, 21, -24);
+  const skyOverWhale = spawnRealWhale(1.12, '#38BDF8');
+  skyOverWhale.position.set(52, 46, 44);
+  root.add(skyOverWhale);
+
+  const goldenWhale = spawnRealWhale(1.68, '#FFD166');
+  goldenWhale.position.set(0, 32, -64);
   goldenWhale.visible = false;
   root.add(goldenWhale);
 
-  // 만타가오리 3마리 편대
+  // 2) 비비드 만타가오리 7마리 편대 (100% 리얼 fish_manta_vivid.glb!)
   const mantas = [];
-  const mantaMat = new THREE.MeshStandardMaterial({
-    color: '#2EC4B6',
-    emissive: '#80FFDB',
-    emissiveIntensity: 0.30,
-    roughness: 0.40
-  });
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 7; i++) {
     const mg = new THREE.Group();
-    addPart(mg, sphereGeo, mantaMat, 0, 0, 0, 0, 0, 0, 3.6, 0.28, 2.4);
-    addPart(mg, cylGeo, mantaMat, 0, 0, -2.2, Math.PI / 2, 0, 0, 0.08, 2.4, 0.08);
-    mg.position.set(16 + i * 5.5, 19 + i * 1.8, -22 - i * 4.5);
+    const glbM = instantiateGLB('fish_manta_vivid', 1.05 + (i % 3) * 0.22) || instantiateGLB('fish', 2.4);
+    if (glbM) mg.add(glbM.wrapper);
+    const rad = 66 + (i % 3) * 11;
+    const h = 13 + (i % 4) * 6.5;
+    const a = (i / 7) * Math.PI * 2;
+    mg.position.set(Math.cos(a) * rad, h, Math.sin(a) * rad);
     root.add(mg);
-    mantas.push({ mesh: mg, phase: i * 1.4, radius: 28 + i * 5, height: 18 + i * 2.2 });
+    mantas.push({ mesh: mg, phase: a, radius: rad, height: h, speed: 0.11 + (i % 3) * 0.025 });
   }
 
-  // 발광 해파리 떼 8마리
-  const jellies = [];
-  for (let j = 0; j < 8; j++) {
-    const jg = new THREE.Group();
-    const jCol = j % 2 === 0 ? '#FF8FA3' : '#72EFDD';
-    const jMat = new THREE.MeshPhysicalMaterial({
-      color: jCol,
-      emissive: jCol,
-      emissiveIntensity: 0.45,
-      transparent: true,
-      opacity: 0.78,
-      roughness: 0.15
+  // 3) 수백 마리 느낌의 알록달록 열대어 대군집 (fish_clown_tropical.glb 리얼 지오메트리 추출 InstancedMesh 96마리 — Draw Call 1회로 60FPS 고정!)
+  let tropicalSchoolInstanced = null;
+  const tropicalFishMeta = [];
+  const sampleFish = instantiateGLB('fish_clown_tropical', 1.0) || instantiateGLB('fish', 1.0);
+  if (sampleFish) {
+    let foundGeo = null;
+    let foundMat = null;
+    sampleFish.rawClone.traverse((n) => {
+      if (!foundGeo && n.isMesh && n.geometry) {
+        foundGeo = n.geometry.clone();
+        n.updateMatrixWorld(true);
+        foundGeo.applyMatrix4(n.matrixWorld);
+        foundMat = Array.isArray(n.material) ? n.material[0].clone() : n.material.clone();
+      }
     });
-    const bell = new THREE.Mesh(new THREE.SphereGeometry(0.65, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.58), jMat);
-    jg.add(bell);
-    const a = (j / 8) * Math.PI * 2;
-    jg.position.set(Math.cos(a) * 26, 12 + (j % 3) * 3.2, Math.sin(a) * 24 - 6);
+    if (foundGeo && foundMat) {
+      const FISH_CNT = 96;
+      tropicalSchoolInstanced = new THREE.InstancedMesh(foundGeo, foundMat, FISH_CNT);
+      tropicalSchoolInstanced.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      tropicalSchoolInstanced.frustumCulled = false;
+      const dummy = new THREE.Object3D();
+      for (let i = 0; i < FISH_CNT; i++) {
+        const schoolIdx = i % 6;
+        const baseAng = (schoolIdx / 6) * Math.PI * 2 + (i * 0.045);
+        const rad = 63.5 + (schoolIdx % 3) * 8.5 + (i % 4) * 1.6;
+        const y = 4.5 + (schoolIdx % 3) * 7.5 + ((i % 5) - 2) * 1.1;
+        const sc = 0.85 + (i % 4) * 0.22;
+        dummy.position.set(Math.cos(baseAng) * rad, y, Math.sin(baseAng) * rad);
+        dummy.rotation.set(0, -baseAng, 0);
+        dummy.scale.setScalar(sc);
+        dummy.updateMatrix();
+        tropicalSchoolInstanced.setMatrixAt(i, dummy.matrix);
+        tropicalFishMeta.push({
+          baseAng,
+          rad,
+          baseY: y,
+          scale: sc,
+          speed: 0.16 + (schoolIdx % 3) * 0.04,
+          wobblePhase: i * 0.73
+        });
+      }
+      root.add(tropicalSchoolInstanced);
+    }
+  }
+
+  // 4) 발광 해파리 10마리 (리얼 hat_jellyfish.glb 활용!)
+  const jellies = [];
+  for (let j = 0; j < 10; j++) {
+    const jg = new THREE.Group();
+    const glbJ = instantiateGLB('hat_jellyfish', 2.4 + (j % 3) * 0.45);
+    if (glbJ) {
+      jg.add(glbJ.wrapper);
+    }
+    const a = (j / 10) * Math.PI * 2 + 0.2;
+    const rad = 64 + (j % 2) * 9;
+    jg.position.set(Math.cos(a) * rad, 9 + (j % 4) * 5.2, Math.sin(a) * rad);
     root.add(jg);
-    jellies.push({ mesh: jg, baseY: jg.position.y, phase: j * 0.9 });
+    jellies.push({ mesh: jg, baseY: jg.position.y, phase: j * 0.9, ang: a, rad });
+  }
+
+  // 5) 유리벽 바깥 심해 해저 산호초 숲 실루엣 12곳 (리얼 coral_world_tree.glb & tree_fruit_jelly_coral.glb!)
+  for (let c = 0; c < 12; c++) {
+    const ca = (c / 12) * Math.PI * 2 + 0.18;
+    // 남쪽 낚시 산호초 출항로(ca ≈ Math.PI/2)는 시야가 탁 트이게 비워둠
+    if (Math.abs(Math.sin(ca) - 1.0) < 0.12 && Math.abs(Math.cos(ca)) < 0.35) continue;
+    const cr = 70 + (c % 3) * 10;
+    const reef = instantiateGLB(c % 2 === 0 ? 'coral_world_tree' : 'kelp_tree', 0.95 + (c % 3) * 0.25);
+    if (reef) {
+      reef.wrapper.position.set(Math.cos(ca) * cr, -1.6, Math.sin(ca) * cr);
+      reef.wrapper.rotation.y = ca * 2.1;
+      root.add(reef.wrapper);
+    }
   }
 
   root.userData = {
     cyanWhale,
+    skyOverWhale,
     goldenWhale,
     mantas,
-    jellies
+    jellies,
+    tropicalSchoolInstanced,
+    tropicalFishMeta
   };
   return root;
 }
 
 // ==================== 메인 심해 왕국 '아쿠아리아' 지형 빌더 ====================
-export function buildPlanetTerrainMesh(terrainGrid) {
+export function buildPlanetTerrainMesh(terrainGrid, includeAccents = true) {
   const root = new THREE.Group();
   const floorMeshes = [];
   const waterfallMeshes = [];
@@ -871,7 +1072,7 @@ export function buildPlanetTerrainMesh(terrainGrid) {
     { kind: 'stump', x: -3.6, z: 6.4, s: 0.94 }
   ];
 
-  for (const ac of cozyAccents) {
+  for (const ac of (includeAccents ? cozyAccents : [])) {
     const gCoord = worldToGrid(ac.x, ac.z);
     const cell = gCoord ? terrainGrid[gCoord.gz]?.[gCoord.gx] : null;
     if (cell?.water) continue;
@@ -1114,12 +1315,9 @@ export function buildSeaShopMesh() {
   };
   addContactShadow(g, 6.2, 5.8, 0.025);
 
-  const glbShop = instantiateGLB('sea_shop', 1.0) || instantiateGLB('house', 0.82);
+  const glbShop = instantiateGLB('bldg_kawaii_shop', 1.0) || instantiateGLB('sea_shop', 1.0) || instantiateGLB('house', 0.82);
   if (glbShop) {
     g.add(glbShop.wrapper);
-  } else {
-    addPart(g, cylGeo, toonMat('#F7F5EE', 0.52), 0, 1.1, 0, 0, 0, 0, 4.2, 2.2, 3.8);
-    addPart(g, sphereGeo, toonMat('#FF9F9B', 0.45), 0, 2.3, 0, 0, 0, 0, 4.5, 1.8, 4.0);
   }
   return g;
 }
@@ -1209,29 +1407,11 @@ export function buildLushGiantTreeMesh(treeId, variant = 'deep_green') {
   addContactShadow(g, 3.4, 3.2, 0.025);
 
   const isGoldTree = variant === 'sunlit_gold';
-  const scaleVar = 0.56 + ((String(treeId).charCodeAt(String(treeId).length - 1) || 0) % 4) * 0.025;
-  const glbTree = instantiateGLB('kelp_tree', scaleVar) || instantiateGLB('tree', scaleVar);
+  const scaleVar = 0.88 + ((String(treeId).charCodeAt(String(treeId).length - 1) || 0) % 4) * 0.04;
+  const glbTree = instantiateGLB('tree_fruit_jelly_coral', scaleVar) || instantiateGLB('kelp_tree', scaleVar) || instantiateGLB('tree', scaleVar);
   if (glbTree) {
-    applyPeacefulNaturalTreeTone(glbTree, isGoldTree ? 'sunlit_gold' : 'deep_green');
-    // 밑동 시꺼먼 바위 톤을 밝고 화사한 산호 모래빛으로 정화!
-    glbTree.rawClone.traverse((n) => {
-      if (!n.isMesh) return;
-      const mats = Array.isArray(n.material) ? n.material : [n.material];
-      mats.forEach((m) => {
-        if (!m) return;
-        const u = m.userData?.aoUniforms;
-        if (u?.uShadowCol?.value) u.uShadowCol.value.set('#3A7D7C');
-        if (u?.uAoStrength) u.uAoStrength.value = 0.14;
-        if (m.emissive) {
-          m.emissive.set('#265E5C');
-          m.emissiveIntensity = Math.max(m.emissiveIntensity || 0, 0.14);
-        }
-      });
-    });
+    if (isGoldTree) applyPeacefulNaturalTreeTone(glbTree, 'sunlit_gold');
     g.add(glbTree.wrapper);
-  } else {
-    addPart(g, cylGeo, toonMat('#B08968', 0.74), 0, 1.35 * scaleVar, 0, 0, 0, 0, 0.44 * scaleVar, 2.7 * scaleVar, 0.44 * scaleVar);
-    addPart(g, sphereGeo, toonMat(isGoldTree ? '#F4D35E' : '#38A395', 0.62), 0, 2.95 * scaleVar, 0, 0, 0, 0, 2.3 * scaleVar, 1.8 * scaleVar, 2.3 * scaleVar);
   }
 
   // 밑동 주변 1/4 크기의 밝은 모래색 조약돌 3알 (시꺼먼 바위 대체)
@@ -1270,13 +1450,11 @@ export function buildLushGiantTreeMesh(treeId, variant = 'deep_green') {
     ];
     for (const mo of fruitOffsets) {
       const fGrp = new THREE.Group();
-      fGrp.position.set(mo.x * scaleVar, mo.y * scaleVar, mo.z * scaleVar);
-      const glbFruit = instantiateGLB('fruit_abyss_swirl', 1.18);
+      fGrp.position.set(mo.x * 0.72, mo.y * 0.72, mo.z * 0.72);
+      const glbFruit = instantiateGLB('item_star_berry', 1.15) || instantiateGLB('fruit_abyss_swirl', 1.18);
       if (glbFruit) {
-        applyCollectibleRimGlow(glbFruit.rawClone, '#FFE66D', '#72EFDD');
+        applyCollectibleRimGlow(glbFruit.rawClone, '#FFE66D', '#FF4D6D');
         fGrp.add(glbFruit.wrapper);
-      } else {
-        addPart(fGrp, sphereGeo, swirlMat, 0, 0, 0, 0.15, 0, -0.12, 0.42, 0.48, 0.42);
       }
       g.add(fGrp);
       fruitMeshes.push(fGrp);
@@ -1512,12 +1690,9 @@ export function buildHumbleStarterCabinMesh(editionId = null) {
   g.userData = { interactKind: 'building', buildingId: 'player_house', supportsRimHighlight: true };
   addContactShadow(g, 6.4, 6.0, 0.025);
 
-  const glbH = instantiateGLB('shell_house', 0.82) || instantiateGLB('house', 0.72);
+  const glbH = instantiateGLB('bldg_kawaii_house', 0.92) || instantiateGLB('shell_house', 0.82) || instantiateGLB('house', 0.72);
   if (glbH) {
     g.add(glbH.wrapper);
-  } else {
-    addPart(g, cylGeo, toonMat('#F7F5EE', 0.52), 0, 1.35, 0, 0, 0, 0, 4.4, 2.7, 4.0);
-    addPart(g, coneGeo, toonMat('#38A395', 0.45), 0, 3.25, 0, 0, 0, 0, 5.0, 1.9, 4.6);
   }
   if (editionId) applyUniqueEditionMutation(g, editionId);
   return g;
@@ -1532,30 +1707,17 @@ export function buildHouseConstructionMesh(cottageBuild = {}) {
 
   if (isCompleted) {
     addContactShadow(g, 8.6, 8.2, 0.025);
-    const glbH = instantiateGLB('shell_house', 1.05) || instantiateGLB('house', 1.0);
+    const glbH = instantiateGLB('bldg_kawaii_house', 1.08) || instantiateGLB('shell_house', 1.05) || instantiateGLB('house', 1.0);
     if (glbH) {
       g.add(glbH.wrapper);
-    } else {
-      addPart(g, cylGeo, toonMat('#F7F5EE', 0.52), 0, 1.65, 0, 0, 0, 0, 5.2, 3.3, 4.8);
-      addPart(g, coneGeo, toonMat('#38A395', 0.45), 0, 4.0, 0, 0, 0, 0, 6.0, 2.3, 5.4);
     }
     if (editionId) applyUniqueEditionMutation(g, editionId);
     return g;
   }
 
   addContactShadow(g, 7.2, 6.8, 0.025);
-  const dirtPad = toonMat('#D8C8B8', 0.86);
-  const stakeWood = toonMat('#D4A373', 0.70);
-  addPart(g, boxGeo, dirtPad, 0, 0.06, 0, 0, 0, 0, 5.6, 0.12, 5.2);
-  for (const sx of [-1, 1]) {
-    for (const sz of [-1, 1]) {
-      addPart(g, cylGeo, stakeWood, sx * 2.5, 0.50, sz * 2.3, 0, 0, 0, 0.16, 1.0, 0.16);
-    }
-  }
-  if (progress >= 50) {
-    const partialHouse = instantiateGLB('shell_house', 0.88) || instantiateGLB('house', 0.88);
-    if (partialHouse) g.add(partialHouse.wrapper);
-  }
+  const partialHouse = instantiateGLB('bldg_kawaii_house', 0.55 + (progress / 100) * 0.45) || instantiateGLB('shell_house', 0.88);
+  if (partialHouse) g.add(partialHouse.wrapper);
   return g;
 }
 
@@ -1761,10 +1923,12 @@ export function buildSandMoundMesh(id) {
   g.userData = { interactKind: 'sand_spot', nodeId: id };
   addContactShadow(g, 1.45, 1.45, 0.015);
   addCollectibleGlowAura(g, 0.58, 0.70, '#FFE66D', '#72EFDD');
-  const shellCream = toonMat('#F7F5EE', 0.38, 0.08, '#FFE66D', 0.26);
-  const shellCoral = toonMat('#FF9F9B', 0.42, 0.06, '#72EFDD', 0.24);
-  addPart(g, coneGeo, shellCream, 0, 0.14, 0, Math.PI * 0.42, 0.4, 0.2, 0.48, 0.62, 0.42);
-  addPart(g, sphereGeo, shellCoral, 0.36, 0.09, 0.20, 0, 0.3, 0, 0.42, 0.16, 0.38);
+  const glbShell = instantiateGLB('item_rainbow_shell', 1.45) || instantiateGLB('item_sun_amber', 1.15);
+  if (glbShell) {
+    applyCollectibleRimGlow(glbShell.rawClone, '#FFE66D', '#FF758F');
+    g.add(glbShell.wrapper);
+    return g;
+  }
   return g;
 }
 
@@ -1772,12 +1936,17 @@ export function buildSeawaterScoopMarkerMesh(id) {
   const g = new THREE.Group();
   g.userData = { interactKind: 'seawater_scoop', nodeId: id };
   const r1 = new THREE.Mesh(
-    new THREE.RingGeometry(0.68, 0.80, 32),
-    new THREE.MeshBasicMaterial({ color: 0x72EFDD, transparent: true, opacity: 0.56, side: THREE.DoubleSide, depthWrite: false })
+    new THREE.RingGeometry(0.68, 0.82, 32),
+    new THREE.MeshBasicMaterial({ color: 0x38BDF8, transparent: true, opacity: 0.72, side: THREE.DoubleSide, depthWrite: false })
   );
   r1.rotation.x = -Math.PI / 2;
-  r1.position.y = 0.025;
+  r1.position.y = 0.04;
   g.add(r1);
+  const glbDrop = instantiateGLB('seed_jewel_heart', 0.72);
+  if (glbDrop) {
+    glbDrop.wrapper.position.y = 0.35;
+    g.add(glbDrop.wrapper);
+  }
   g.userData.groundRipple = r1;
   return g;
 }
@@ -1787,16 +1956,12 @@ export function buildWildflowerNodeMesh(id) {
   g.userData = { interactKind: 'wildflower_spot', nodeId: id };
   addContactShadow(g, 1.65, 1.65, 0.015);
   addCollectibleGlowAura(g, 0.64, 0.76, '#72EFDD', '#FFE66D');
-  const glbFlower = instantiateGLB('item_sea_flower', 1.75);
+  const glbFlower = instantiateGLB('item_crystal_flower', 1.65) || instantiateGLB('item_sea_flower', 1.75);
   if (glbFlower) {
-    applyCollectibleRimGlow(glbFlower.rawClone, '#72EFDD', '#90F1EF');
+    applyCollectibleRimGlow(glbFlower.rawClone, '#72EFDD', '#C77DFF');
     g.add(glbFlower.wrapper);
     return g;
   }
-  const stemMat = toonMat('#38A395', 0.65);
-  const glassMat = new THREE.MeshPhysicalMaterial({ color: '#90F1EF', emissive: '#72EFDD', emissiveIntensity: 0.42, roughness: 0.16, transparent: true, opacity: 0.90 });
-  addPart(g, cylGeo, stemMat, 0, 0.32, 0, 0, 0, 0, 0.09, 0.64, 0.09);
-  addPart(g, sphereGeo, glassMat, 0, 0.66, 0, 0, 0, 0, 0.56, 0.38, 0.56);
   return g;
 }
 
@@ -1837,34 +2002,31 @@ export function buildMineralVeinMesh(id, mineralType = 'raw_star_ore') {
   return g;
 }
 
-// 검은 심해어 실루엣 + 물결 링!
-export function buildFishShadowMesh(id) {
+// STEP 6 (v28): 눈에 선명히 보이는 리얼 3D 열대어·만타가오리 .glb 낚시 타겟 + 물결 발광 링!
+export function buildFishShadowMesh(id, speciesVariant = 'clown') {
   const g = new THREE.Group();
-  g.userData = { interactKind: 'fish_spot', fishId: id };
+  g.userData = { interactKind: 'fish_spot', fishId: id, speciesVariant };
 
-  const darkSilhouette = new THREE.MeshStandardMaterial({
-    color: '#0D2538',
-    emissive: '#0077B6',
-    emissiveIntensity: 0.18,
-    roughness: 0.55
-  });
-  const body = new THREE.Mesh(sphereGeo, darkSilhouette);
-  body.scale.set(0.32, 0.16, 0.78);
-  body.position.y = -0.06;
-  g.add(body);
-
-  const tail = new THREE.Mesh(coneGeo, darkSilhouette);
-  tail.rotation.x = Math.PI / 2;
-  tail.scale.set(0.28, 0.28, 0.12);
-  tail.position.set(0, -0.06, -0.46);
-  g.add(tail);
+  const glbKey = speciesVariant === 'manta'
+    ? 'fish_manta_vivid'
+    : speciesVariant === 'rare'
+      ? 'fish'
+      : 'fish_clown_tropical';
+  const mult = speciesVariant === 'manta' ? 0.52 : 1.45;
+  const glbFish = instantiateGLB(glbKey, mult) || instantiateGLB('fish_clown_tropical', 1.35) || instantiateGLB('fish', 1.25);
+  if (glbFish) {
+    glbFish.wrapper.position.y = 0.28;
+    applyCollectibleRimGlow(glbFish.rawClone, '#FFE66D', '#38BDF8');
+    g.add(glbFish.wrapper);
+    g.userData.fishBody = glbFish.wrapper;
+  }
 
   const ripple = new THREE.Mesh(
-    new THREE.RingGeometry(0.36, 0.48, 24),
-    new THREE.MeshBasicMaterial({ color: '#CAF0F8', transparent: true, opacity: 0.62, side: THREE.DoubleSide })
+    new THREE.RingGeometry(0.52, 0.68, 28),
+    new THREE.MeshBasicMaterial({ color: '#72EFDD', transparent: true, opacity: 0.74, side: THREE.DoubleSide, depthWrite: false })
   );
   ripple.rotation.x = -Math.PI / 2;
-  ripple.position.y = 0.04;
+  ripple.position.y = 0.05;
   g.add(ripple);
   g.userData.ripple = ripple;
   return g;

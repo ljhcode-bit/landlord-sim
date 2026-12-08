@@ -390,63 +390,44 @@ export function buildKalimbaStageMesh() {
   return g;
 }
 
-// ==================== STEP 5.2: 쁘띠 플래닛 스타일 마을 핵심 건물 7종 3D 빌더 ====================
+// ==================== STEP 2 & STEP 7 (v28): 마을 핵심 건물 7종 — 100% 리얼 Meshy 귀염뽀짝 3D .glb 모델 바인딩! ====================
+function tintRealBuildingGLB(inst, colAHex, colBHex, mixAmt = 0.42) {
+  if (!inst?.rawClone) return;
+  inst.rawClone.traverse((n) => {
+    if (!n.isMesh) return;
+    const mats = Array.isArray(n.material) ? n.material : [n.material];
+    mats.forEach((m) => {
+      if (m?.userData?.aoUniforms) {
+        m.userData.aoUniforms.uTintColA.value.set(colAHex);
+        m.userData.aoUniforms.uTintColB.value.set(colBHex);
+        m.userData.aoUniforms.uTintMix.value = mixAmt;
+      }
+    });
+  });
+}
+
 export function buildAquaMuseumMesh() {
   const g = new THREE.Group();
   g.userData = { interactKind: 'village_museum', solidBuilding: true, padHalf: 0.2 };
-  const cream = mat('#FFF8EE', 0.52, 0.05);
-  const trim = mat('#E2D2B8', 0.60, 0.04);
-  const domeGlass = mat('#48CAE4', 0.14, 0.25, '#72EFDD', 0.42, 0.86);
-  const gold = mat('#FFE66D', 0.25, 0.48, '#F4D35E', 0.35);
-  const doorMat = mat('#2B5876', 0.45, 0.12, '#72EFDD', 0.22);
-
-  // 기단 & 본관
-  addM(g, _box, trim, 0, 0.32, 0, 0, 0, 0, 7.6, 0.64, 6.2);
-  addM(g, _box, cream, 0, 2.15, -0.1, 0, 0, 0, 6.8, 3.1, 5.2);
-  // 전면 아치 기둥 4개
-  for (const cx of [-2.4, -1.0, 1.0, 2.4]) {
-    addM(g, _cyl, cream, cx, 2.1, 2.7, 0, 0, 0, 0.42, 3.0, 0.42);
-    addM(g, _box, gold, cx, 3.62, 2.7, 0, 0, 0, 0.56, 0.22, 0.56);
+  const glb = instantiateGLB('bldg_kawaii_shop', 1.16) || instantiateGLB('sea_shop', 1.12);
+  if (glb) {
+    tintRealBuildingGLB(glb, '#38BDF8', '#E0FBFC', 0.48);
+    g.add(glb.wrapper);
   }
-  // 상단 박공 지붕 & 영롱한 아쿠아 글래스 돔
-  addM(g, _box, trim, 0, 3.85, 0.2, 0, 0, 0, 7.2, 0.36, 5.8);
-  addM(g, _sphere, domeGlass, 0, 4.15, -0.1, 0, 0, 0, 4.6, 3.8, 4.4);
-  addM(g, _torus, gold, 0, 4.15, -0.1, Math.PI / 2, 0, 0, 4.65, 4.65, 0.28);
-  addM(g, _oct, gold, 0, 6.25, -0.1, 0, 0, 0, 0.62, 0.82, 0.62);
-  // 출입구 & 빛나는 창문
-  addM(g, _box, doorMat, 0, 1.65, 2.54, 0, 0, 0, 1.45, 2.1, 0.18);
-  addM(g, _sphere, gold, 0, 3.05, 2.72, 0, 0, 0, 0.55, 0.55, 0.16);
+  const fountainTop = instantiateGLB('unique_solar_fountain', 0.55);
+  if (fountainTop) {
+    fountainTop.wrapper.position.set(0, 4.1, 0);
+    g.add(fountainTop.wrapper);
+  }
   return g;
 }
 
 export function buildStarlightCafeMesh() {
   const g = new THREE.Group();
   g.userData = { interactKind: 'village_cafe', solidBuilding: true, padHalf: 0.2 };
-  const wall = mat('#FFF4E6', 0.56, 0.04);
-  const wood = mat('#B07D52', 0.68, 0.04);
-  const pink = mat('#FF8FA3', 0.42, 0.06, '#FF8FA3', 0.16);
-  const mint = mat('#72EFDD', 0.38, 0.08, '#48CAE4', 0.22);
-  const glow = mat('#FFE66D', 0.22, 0.2, '#FFE66D', 0.68);
-
-  // 우드 테라스 데크 & 카페 본체
-  addM(g, _box, wood, 0, 0.18, 0.4, 0, 0, 0, 7.2, 0.36, 6.4);
-  addM(g, _box, wall, 0, 1.85, -0.6, 0, 0, 0, 5.8, 3.0, 4.0);
-  // 파스텔 라벤더-핑크 지붕 + 줄무늬 차양(Awning)
-  addM(g, _cone, pink, 0, 4.15, -0.6, 0, Math.PI * 0.25, 0, 7.6, 1.85, 5.6);
-  for (let i = 0; i < 6; i++) {
-    const ax = -2.25 + i * 0.9;
-    addM(g, _box, i % 2 === 0 ? pink : mint, ax, 2.62, 1.82, 0.28, 0, 0, 0.88, 0.18, 1.35);
-  }
-  // 커피 카운터 창 & 거대 커피컵 간판
-  addM(g, _box, glow, 0, 1.85, 1.44, 0, 0, 0, 2.4, 1.25, 0.12);
-  addM(g, _cyl, mat('#FFFFFF', 0.35), 0, 4.55, 1.0, 0, 0, 0, 0.85, 0.72, 0.85);
-  addM(g, _torus, mat('#FFFFFF', 0.35), 0.45, 4.55, 1.0, 0, 0, 0, 0.36, 0.36, 0.25);
-  // 앞마당 노천 파라솔 테이블 2개
-  for (const tx of [-2.2, 2.2]) {
-    addM(g, _cyl, wood, tx, 0.68, 2.65, 0, 0, 0, 0.14, 0.88, 0.14);
-    addM(g, _cyl, mat('#FFF8EE', 0.5), tx, 1.08, 2.65, 0, 0, 0, 1.15, 0.12, 1.15);
-    addM(g, _cyl, wood, tx, 1.75, 2.65, 0, 0, 0, 0.08, 1.6, 0.08);
-    addM(g, _cone, tx < 0 ? mint : pink, tx, 2.45, 2.65, 0, 0, 0, 1.95, 0.56, 1.95);
+  const glb = instantiateGLB('bldg_kawaii_cafe', 1.08) || instantiateGLB('bldg_kawaii_house', 0.95);
+  if (glb) {
+    g.add(glb.wrapper);
   }
   return g;
 }
@@ -454,23 +435,10 @@ export function buildStarlightCafeMesh() {
 export function buildNeighborCenterMesh() {
   const g = new THREE.Group();
   g.userData = { interactKind: 'village_center', solidBuilding: true, padHalf: 0.2 };
-  const body = mat('#FFF7EB', 0.52, 0.04);
-  const roof = mat('#2AA8B8', 0.42, 0.10, '#48CAE4', 0.15);
-  const gold = mat('#FFE66D', 0.24, 0.42, '#FFD166', 0.36);
-  const wood = mat('#9E6D47', 0.68);
-
-  // 2층 타운홀 본관 + 시계탑
-  addM(g, _box, mat('#E6D6BE', 0.64), 0, 0.28, 0, 0, 0, 0, 7.6, 0.56, 5.8);
-  addM(g, _box, body, 0, 2.15, 0, 0, 0, 0, 6.8, 3.2, 4.9);
-  addM(g, _cone, roof, 0, 4.55, 0, 0, Math.PI * 0.25, 0, 8.6, 2.0, 6.8);
-  // 중앙 시계탑 + 황금 시계판
-  addM(g, _box, body, 0, 5.25, 0.4, 0, 0, 0, 2.1, 2.4, 2.1);
-  addM(g, _cone, roof, 0, 7.05, 0.4, 0, Math.PI * 0.25, 0, 2.8, 1.5, 2.8);
-  addM(g, _cyl, gold, 0, 5.45, 1.52, Math.PI / 2, 0, 0, 1.25, 0.14, 1.25);
-  // 아치 현관 & 창문
-  addM(g, _box, wood, 0, 1.52, 2.48, 0, 0, 0, 1.5, 2.0, 0.18);
-  for (const wx of [-2.1, 2.1]) {
-    addM(g, _box, mat('#72EFDD', 0.2, 0.2, '#72EFDD', 0.45), wx, 2.25, 2.48, 0, 0, 0, 1.15, 1.15, 0.12);
+  const glb = instantiateGLB('bldg_kawaii_house', 1.12) || instantiateGLB('shell_house', 1.08);
+  if (glb) {
+    tintRealBuildingGLB(glb, '#FFD166', '#16C79A', 0.36);
+    g.add(glb.wrapper);
   }
   return g;
 }
@@ -478,41 +446,21 @@ export function buildNeighborCenterMesh() {
 export function buildSailStationPierMesh() {
   const g = new THREE.Group();
   g.userData = { interactKind: 'village_sail_station', solidBuilding: true, padHalf: 0.2 };
-  const wood = mat('#A47148', 0.72);
-  const white = mat('#F7FBFF', 0.46, 0.05);
-  const aqua = mat('#00B4D8', 0.34, 0.14, '#72EFDD', 0.25);
-  const lantern = mat('#FFE66D', 0.16, 0.25, '#FFE66D', 0.82);
-
-  // 선착장 나무 데크 + 대합실 + 등대 탑
-  addM(g, _box, wood, 0, 0.24, 0, 0, 0, 0, 6.0, 0.48, 4.8);
-  addM(g, _box, white, -0.7, 1.65, -0.3, 0, 0, 0, 3.4, 2.4, 3.2);
-  addM(g, _cone, aqua, -0.7, 3.45, -0.3, 0, Math.PI * 0.25, 0, 4.6, 1.4, 4.2);
-  // 미니 등대 탑
-  addM(g, _cyl, white, 1.85, 2.35, -0.3, 0, 0, 0, 1.35, 4.2, 1.35);
-  addM(g, _cyl, aqua, 1.85, 2.35, -0.3, 0, 0, 0, 1.40, 0.75, 1.40);
-  addM(g, _cyl, lantern, 1.85, 4.85, -0.3, 0, 0, 0, 1.05, 0.85, 1.05);
-  addM(g, _cone, aqua, 1.85, 5.75, -0.3, 0, 0, 0, 1.55, 1.0, 1.55);
+  const glb = instantiateGLB('bldg_kawaii_airlock_gate', 1.12) || instantiateGLB('bldg_kawaii_shop', 0.95);
+  if (glb) {
+    g.add(glb.wrapper);
+  }
   return g;
 }
 
 export function buildNeighborHouseMesh(kind, name, roofHex, wallHex, trimHex) {
   const g = new THREE.Group();
   g.userData = { interactKind: kind, neighborName: name, solidBuilding: true, padHalf: 0.2 };
-  const wall = mat(wallHex || '#FFF8EE', 0.56, 0.04);
-  const roof = mat(roofHex || '#FF8FA3', 0.44, 0.08, roofHex, 0.14);
-  const trim = mat(trimHex || '#FFE66D', 0.36, 0.18);
-  const wood = mat('#8D5B3E', 0.68);
-  const winGlow = mat('#FFE66D', 0.2, 0.15, '#FFE66D', 0.55);
-
-  addM(g, _cyl, mat('#E6DAC8', 0.65), 0, 0.22, 0, 0, 0, 0, 4.9, 0.44, 4.9);
-  addM(g, _cyl, wall, 0, 1.65, 0, 0, 0, 0, 4.1, 2.5, 4.1);
-  addM(g, _cone, roof, 0, 3.85, 0, 0, 0, 0, 5.4, 2.2, 5.4);
-  addM(g, _torus, trim, 0, 2.86, 0, Math.PI / 2, 0, 0, 4.4, 4.4, 0.24);
-  // 굴뚝 & 문 & 둥근 창문 2개
-  addM(g, _cyl, wall, 1.25, 4.35, -0.6, 0, 0, 0, 0.52, 1.5, 0.52);
-  addM(g, _box, wood, 0, 1.32, 2.02, 0, 0, 0, 1.05, 1.72, 0.22);
-  addM(g, _sphere, winGlow, -1.25, 1.78, 1.68, 0, 0, 0, 0.68, 0.68, 0.18);
-  addM(g, _sphere, winGlow, 1.25, 1.78, 1.68, 0, 0, 0, 0.68, 0.68, 0.18);
+  const glb = instantiateGLB('shell_house', 0.88) || instantiateGLB('bldg_kawaii_house', 0.86);
+  if (glb) {
+    tintRealBuildingGLB(glb, roofHex || '#FF6B8B', trimHex || '#FFE66D', 0.45);
+    g.add(glb.wrapper);
+  }
   return g;
 }
 
@@ -591,12 +539,13 @@ export function createPetitFeaturesController(ctx) {
   const growthCutscene = {
     active: false,
     elapsed: 0,
-    duration: 3.8,
+    duration: 18.0,
     newLevel: 1,
     stage: 1,
     stageName: '',
     helixPoints: null,
     morphSwapped: false,
+    auroraFired: false,
     savedYaw: 0,
     savedPitch: 15,
     savedDist: 7.2
@@ -654,11 +603,12 @@ export function createPetitFeaturesController(ctx) {
     const wrap = document.createElement('div');
     wrap.id = 'pp-petit-features-root';
     wrap.innerHTML = `
-      <!-- PHASE 2.2: 3.8초 3D 세계수 성장 쇼케이스 엠블럼 배너 -->
+      <!-- STEP 4.3 (v28): 18초 풀스크린 3D 산호 세계수 성장 진화 시네마틱 엠블럼 & 건너뛰기 버튼 -->
+      <button type="button" id="pp-growth-cs-skip" class="hidden" style="position:fixed;top:14px;right:16px;z-index:10095;padding:8px 16px;border-radius:999px;border:2px solid rgba(255,230,109,0.85);background:rgba(10,36,99,0.84);color:#FFFDF5;font-family:'Jua',sans-serif;font-size:13.5px;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,0.35);">건너뛰기 ⏭</button>
       <div id="pp-growth-banner" class="hidden">
-        <div class="pp-gb-star">✦ 산호 세계수 업그레이드 완료 ✦</div>
-        <div class="pp-gb-level" id="pp-gb-level">Lv. 2</div>
-        <div class="pp-gb-stage" id="pp-gb-stage">【 1단계 : 아쿠아 루카 새싹 (Stage 1 / 5) 】</div>
+        <div class="pp-gb-star">✦ 산호 세계수 진화 달성 ✦</div>
+        <div class="pp-gb-level" id="pp-gb-level">[ Lv. 2 달성! · 1단계 진화 ]</div>
+        <div class="pp-gb-stage" id="pp-gb-stage">【 1단계 : 보석 젤리 새싹 (Stage 1 / 5) 】</div>
         <div class="pp-gb-prog-wrap">
           <div class="pp-gb-prog-lbl" id="pp-gb-prog-lbl">다음 단계까지: 80%</div>
           <div class="pp-gb-prog-bar"><div class="pp-gb-prog-fill" id="pp-gb-prog-fill" style="width:60%;"></div></div>
@@ -822,81 +772,89 @@ export function createPetitFeaturesController(ctx) {
 
     if (state.currentZone !== 'planet') return;
 
-    // 1) 눈송이 언덕: 굴리면 커지는 진주 눈덩이 2개 (12, 22) & (16, 22)
-    if (!state.completedPhysicalMissions.includes('pm_snowman')) {
-      for (const [idx, pos] of [[11.0, 21.0], [15.2, 21.0]].entries()) {
-        const radius = idx === 0 ? 0.34 : 0.25;
-        const m = buildSnowballMesh(radius);
-        m.position.set(pos[0], getTerrainHeightWorld(pos[0], pos[1]), pos[1]);
-        featureWorldGroup.add(m);
-        snowballs.push({ id: `sb_${idx}`, mesh: m, x: pos[0], z: pos[1], radius, vx: 0, vz: 0 });
+    // STEP 3 & STEP 7 (v28): 초기 테라리움 돔은 100% 텅 빈 황토 대지로 시작!
+    // 챕터 5+ 및 세계수 단계(Lv.3~5) 해금 또는 [체험 ON]일 때만 카페·박물관·눈덩이 언덕·서핑 풀장이 차례로 등장!
+    const stg = (state.devMode || state.visitingVillageId) ? 6 : (state.story?.stage || 0);
+    const wtLv = (state.devMode || state.visitingVillageId) ? 10 : (state.worldTree?.level || 0);
+    const unlockCafe = Boolean(state.devMode || state.visitingVillageId || state.story?.builtCafe || stg >= 5 || wtLv >= 4);
+    const unlockMuseum = Boolean(state.devMode || state.visitingVillageId || state.story?.builtMuseum || stg >= 6 || wtLv >= 5);
+    const unlockLeisure = Boolean(state.devMode || state.visitingVillageId || stg >= 5 || wtLv >= 5);
+
+    if (unlockLeisure) {
+      // 1) 눈송이 언덕: 굴리면 커지는 진주 눈덩이 2개
+      if (!state.completedPhysicalMissions.includes('pm_snowman')) {
+        for (const [idx, pos] of [[11.0, 21.0], [15.2, 21.0]].entries()) {
+          const radius = idx === 0 ? 0.34 : 0.25;
+          const m = buildSnowballMesh(radius);
+          m.position.set(pos[0], getTerrainHeightWorld(pos[0], pos[1]), pos[1]);
+          featureWorldGroup.add(m);
+          snowballs.push({ id: `sb_${idx}`, mesh: m, x: pos[0], z: pos[1], radius, vx: 0, vz: 0 });
+        }
+      } else {
+        snowmanMesh = buildCompleteSnowmanMesh();
+        snowmanMesh.position.set(13.0, getTerrainHeightWorld(13.0, 21.0), 21.0);
+        featureWorldGroup.add(snowmanMesh);
       }
-    } else {
-      snowmanMesh = buildCompleteSnowmanMesh();
-      snowmanMesh.position.set(13.0, getTerrainHeightWorld(13.0, 21.0), 21.0);
-      featureWorldGroup.add(snowmanMesh);
+
+      // 2) 해변 서핑보드 파도타기 스팟
+      surfSpotMarker = buildSurfboardMesh();
+      surfSpotMarker.position.set(2.0, getTerrainHeightWorld(2.0, 35.5) + 0.35, 35.5);
+      surfSpotMarker.rotation.x = 0.25;
+      surfSpotMarker.userData = { interactKind: 'surf_challenge' };
+      featureWorldGroup.add(surfSpotMarker);
+
+      // 3) 별바다 원정 보트
+      starBoatMesh = buildStarBoatMesh();
+      starBoatMesh.position.set(-10.0, -0.18, 39.2);
+      starBoatMesh.rotation.y = 0.45;
+      featureWorldGroup.add(starBoatMesh);
+
+      if (!state.saphirState.rescued) {
+        saphirTreeMesh = buildSaphirInTreeMesh();
+        saphirTreeMesh.position.set(18.0, getTerrainHeightWorld(18.0, -2.0), -2.0);
+        featureWorldGroup.add(saphirTreeMesh);
+      }
+      if (!state.completedPhysicalMissions.includes('pm_porridge')) {
+        overfedMesh = buildOverfedNeighborMesh();
+        overfedMesh.position.set(-5.5, getTerrainHeightWorld(-5.5, 16.5), 16.5);
+        featureWorldGroup.add(overfedMesh);
+      }
+      if (!state.completedPhysicalMissions.includes('pm_drift_star')) {
+        driftStarMesh = buildDriftStarMesh();
+        driftStarMesh.position.set(-28.0, getTerrainHeightWorld(-28.0, 8.0) + 0.3, 8.0);
+        featureWorldGroup.add(driftStarMesh);
+      }
+
+      marketBoardMesh = buildMarketBoardMesh();
+      marketBoardMesh.position.set(19.2, getTerrainHeightWorld(19.2, -10.5), -10.5);
+      marketBoardMesh.rotation.y = -0.35;
+      featureWorldGroup.add(marketBoardMesh);
+
+      mannequinMesh = buildMannequinStandMesh();
+      mannequinMesh.position.set(27.2, getTerrainHeightWorld(27.2, -10.8), -10.8);
+      mannequinMesh.rotation.y = -0.5;
+      featureWorldGroup.add(mannequinMesh);
+
+      kalimbaStageMesh = buildKalimbaStageMesh();
+      kalimbaStageMesh.position.set(10.5, getTerrainHeightWorld(10.5, 10.0), 10.0);
+      featureWorldGroup.add(kalimbaStageMesh);
     }
 
-    // 2) 해변 서핑보드 파도타기 스팟 (x: 2.0, z: 36.5)
-    surfSpotMarker = buildSurfboardMesh();
-    surfSpotMarker.position.set(2.0, getTerrainHeightWorld(2.0, 35.5) + 0.35, 35.5);
-    surfSpotMarker.rotation.x = 0.25;
-    surfSpotMarker.userData = { interactKind: 'surf_challenge' };
-    featureWorldGroup.add(surfSpotMarker);
-
-    // 3) 별바다 원정 목조 보트 (x: -10.0, z: 39.2)
-    starBoatMesh = buildStarBoatMesh();
-    starBoatMesh.position.set(-10.0, -0.18, 39.2);
-    starBoatMesh.rotation.y = 0.45;
-    featureWorldGroup.add(starBoatMesh);
-
-    // 4) 나무에 거꾸로 끼인 모험가 사피르 (x: 18.0, z: -2.0)
-    if (!state.saphirState.rescued) {
-      saphirTreeMesh = buildSaphirInTreeMesh();
-      saphirTreeMesh.position.set(18.0, getTerrainHeightWorld(18.0, -2.0), -2.0);
-      featureWorldGroup.add(saphirTreeMesh);
+    // 퀘스트 해금 건물들만 등장!
+    const buildingSpecs = [];
+    if (unlockCafe) {
+      buildingSpecs.push({ kind: 'village_cafe', label: '🍰 딸기 케이크 노천 카페', x: 24.0, z: 12.0, ry: -0.65, range: 7.4, build: buildStarlightCafeMesh });
     }
-
-    // 5) 과식해 쓰러진 여우 이웃 (x: -5.5, z: 16.5)
-    if (!state.completedPhysicalMissions.includes('pm_porridge')) {
-      overfedMesh = buildOverfedNeighborMesh();
-      overfedMesh.position.set(-5.5, getTerrainHeightWorld(-5.5, 16.5), 16.5);
-      featureWorldGroup.add(overfedMesh);
+    if (unlockMuseum) {
+      buildingSpecs.push({ kind: 'village_museum', label: '🏛️ 아쿠아 수족관 박물관', x: 16.0, z: -28.0, ry: -0.18, range: 7.6, build: buildAquaMuseumMesh });
     }
-
-    // 6) 숨겨진 여행 표류별 (x: -28.0, z: 8.0)
-    if (!state.completedPhysicalMissions.includes('pm_drift_star')) {
-      driftStarMesh = buildDriftStarMesh();
-      driftStarMesh.position.set(-28.0, getTerrainHeightWorld(-28.0, 8.0) + 0.3, 8.0);
-      featureWorldGroup.add(driftStarMesh);
+    if (unlockLeisure) {
+      buildingSpecs.push(
+        { kind: 'village_center', label: '🏢 아쿠아 이웃 센터', x: -2.0, z: -28.0, ry: 0.05, range: 7.6, build: buildNeighborCenterMesh },
+        { kind: 'neighbor_house_coco', label: '🏠 코코의 산호 오두막', x: -34.0, z: -12.0, ry: 0.55, range: 6.4, build: () => buildNeighborHouseMesh('neighbor_house_coco', '코코', '#FF6B8B', '#FFF5EE', '#FFE66D') },
+        { kind: 'neighbor_house_toto', label: '🏠 토토의 바이올렛 별장', x: 36.0, z: -18.0, ry: -0.65, range: 6.4, build: () => buildNeighborHouseMesh('neighbor_house_toto', '토토', '#9E6BF1', '#F9F6FF', '#16C79A') }
+      );
     }
-
-    // 7) 포포 상점 입구 채소 시세 칠판 & 의상 마네킹 스탠드 (x: 20.5, z: -10.5 / x: 26.8, z: -10.2)
-    marketBoardMesh = buildMarketBoardMesh();
-    marketBoardMesh.position.set(19.2, getTerrainHeightWorld(19.2, -10.5), -10.5);
-    marketBoardMesh.rotation.y = -0.35;
-    featureWorldGroup.add(marketBoardMesh);
-
-    mannequinMesh = buildMannequinStandMesh();
-    mannequinMesh.position.set(27.2, getTerrainHeightWorld(27.2, -10.8), -10.8);
-    mannequinMesh.rotation.y = -0.5;
-    featureWorldGroup.add(mannequinMesh);
-
-    // 8) 광장 별빛 칼림바 야외 무대 (x: 10.5, z: 10.0)
-    kalimbaStageMesh = buildKalimbaStageMesh();
-    kalimbaStageMesh.position.set(10.5, getTerrainHeightWorld(10.5, 10.0), 10.0);
-    featureWorldGroup.add(kalimbaStageMesh);
-
-    // 8.5) STEP 5.2: 쁘띠 플래닛 스타일 마을 핵심 건물 7종 배치 (6대 컬러 바이옴 전반에 배치 · Box3 물리 충돌 지원!)
-    const buildingSpecs = [
-      { kind: 'village_museum', label: '🏛️ 아쿠아 생태 박물관', x: 16.0, z: -30.0, ry: -0.18, range: 7.6, build: buildAquaMuseumMesh },
-      { kind: 'village_cafe', label: '☕ 스타라이트 노천 카페', x: 36.0, z: 6.0, ry: -0.75, range: 7.6, build: buildStarlightCafeMesh },
-      { kind: 'village_center', label: '🏢 아쿠아 이웃 센터', x: -2.0, z: -28.0, ry: 0.05, range: 7.6, build: buildNeighborCenterMesh },
-      { kind: 'village_sail_station', label: '⛵ 별바다 항해 정거장', x: -16.0, z: 36.0, ry: 0.35, range: 7.2, build: buildSailStationPierMesh },
-      { kind: 'neighbor_house_coco', label: '🏠 코코의 산호 오두막', x: -36.0, z: -12.0, ry: 0.55, range: 6.4, build: () => buildNeighborHouseMesh('neighbor_house_coco', '코코', '#FF8FA3', '#FFF5EE', '#FFE66D') },
-      { kind: 'neighbor_house_toto', label: '🏠 토토의 라벤더 별장', x: 42.0, z: -18.0, ry: -0.65, range: 6.4, build: () => buildNeighborHouseMesh('neighbor_house_toto', '토토', '#B388EB', '#F9F6FF', '#72EFDD') },
-      { kind: 'neighbor_house_saphir', label: '🏠 사피르의 눈꽃 산장', x: -34.0, z: -38.0, ry: 0.45, range: 6.4, build: () => buildNeighborHouseMesh('neighbor_house_saphir', '사피르', '#72EFDD', '#F4FBFF', '#FFD166') }
-    ];
     for (const sp of buildingSpecs) {
       const bm = sp.build();
       bm.position.set(sp.x, getTerrainHeightWorld(sp.x, sp.z), sp.z);
@@ -945,7 +903,39 @@ export function createPetitFeaturesController(ctx) {
     planetTileMeshes.set(key, m);
   }
 
-  // ==================== PHASE 2.1 & 2.2: 3.8초 풀스크린 3D 세계수 성장 모핑 컷신 ====================
+  // ==================== STEP 4.3 (v28): 18초 장편 풀스크린 3D 산호 세계수 단계 진화 시네마틱 ====================
+  function finishGrowthCutsceneNow() {
+    if (!growthCutscene.active) return;
+    const baseY = getTerrainHeightWorld(0, 0);
+    if (!growthCutscene.morphSwapped) {
+      growthCutscene.morphSwapped = true;
+      rebuildWorld();
+    }
+    const wt = getWorldTreeMesh?.();
+    if (wt) wt.scale.set(1, 1, 1);
+    growthCutscene.active = false;
+    document.getElementById('pp-growth-banner')?.classList.add('hidden');
+    document.getElementById('pp-growth-cs-skip')?.classList.add('hidden');
+    if (growthCutscene.helixPoints) {
+      scene.remove(growthCutscene.helixPoints);
+      growthCutscene.helixPoints.geometry?.dispose?.();
+      growthCutscene.helixPoints.material?.dispose?.();
+      growthCutscene.helixPoints = null;
+    }
+    camRig.targetYaw = growthCutscene.savedYaw;
+    camRig.targetPitchDeg = growthCutscene.savedPitch;
+    camRig.targetDist = growthCutscene.savedDist;
+    setFieldHUDVisible(true);
+    spawnShockwaveRing(new T.Vector3(0, baseY, 0), '#FFD166', 0.6, 14.0, 1.3, 0.14);
+    if (window.__aquariaPhotoStudio?.offerMilestonePhoto) {
+      window.__aquariaPhotoStudio.offerMilestonePhoto({
+        chapterTitle: `산호 세계수 Lv.${growthCutscene.newLevel} (${growthCutscene.stage}단계) 진화 기념!`,
+        placeLabel: '중앙 보석 세계수 광장',
+        backdropPos: { x: 0, z: 0 }
+      });
+    }
+  }
+
   function startTreeGrowthCutscene(newLevel = null) {
     ensureFeatureState();
     const targetLv = newLevel || Math.max(1, (state.worldTree?.level || 0) + 1);
@@ -960,42 +950,45 @@ export function createPetitFeaturesController(ctx) {
 
     growthCutscene.active = true;
     growthCutscene.elapsed = 0;
+    growthCutscene.duration = 18.0;
     growthCutscene.newLevel = targetLv;
     growthCutscene.stage = stage;
     growthCutscene.stageName = tl.stageName;
     growthCutscene.morphSwapped = false;
+    growthCutscene.auroraFired = false;
     growthCutscene.savedYaw = camRig.targetYaw;
     growthCutscene.savedPitch = camRig.targetPitchDeg;
     growthCutscene.savedDist = camRig.targetDist;
 
-    // 0.0~1.2s 별빛 나선 파티클 생성
+    document.getElementById('pp-growth-cs-skip')?.classList.remove('hidden');
+
+    // 0.0~4.0s 뿌리 별빛 소용돌이 파티클 96개 생성
     if (growthCutscene.helixPoints) scene.remove(growthCutscene.helixPoints);
-    const cnt = 64;
+    const cnt = 96;
     const arr = new Float32Array(cnt * 3);
     for (let i = 0; i < cnt; i++) {
-      const a = (i / cnt) * Math.PI * 6;
-      const r = 1.8 - (i / cnt) * 1.1;
+      const a = (i / cnt) * Math.PI * 8;
+      const r = 2.6 - (i / cnt) * 1.6;
       arr[i * 3] = Math.cos(a) * r;
-      arr[i * 3 + 1] = 0.2 + (i / cnt) * 4.5;
+      arr[i * 3 + 1] = 0.15 + (i / cnt) * 6.5;
       arr[i * 3 + 2] = Math.sin(a) * r;
     }
     const geo = new T.BufferGeometry();
     geo.setAttribute('position', new T.BufferAttribute(arr, 3));
     growthCutscene.helixPoints = new T.Points(
       geo,
-      new T.PointsMaterial({ color: '#72EFDD', size: 0.34, transparent: true, opacity: 0.92, blending: T.AdditiveBlending, depthWrite: false })
+      new T.PointsMaterial({ color: '#FFE66D', size: 0.38, transparent: true, opacity: 0.95, blending: T.AdditiveBlending, depthWrite: false })
     );
     growthCutscene.helixPoints.position.set(0, getTerrainHeightWorld(0, 0), 0);
     scene.add(growthCutscene.helixPoints);
 
-    // 배너 텍스트 세팅 (정점 순간 2.2s에 페이드인)
     const lvEl = document.getElementById('pp-gb-level');
     const stEl = document.getElementById('pp-gb-stage');
     const prLbl = document.getElementById('pp-gb-prog-lbl');
     const prFill = document.getElementById('pp-gb-prog-fill');
     const nextTl = WORLD_TREE_TIMELINE.find((t) => t.lv > targetLv) || tl;
     const pct = Math.min(100, Math.round(((state.lukaEnergy || 0) / Math.max(1, nextTl.needLuka)) * 100));
-    if (lvEl) lvEl.textContent = `Lv. ${targetLv}`;
+    if (lvEl) lvEl.textContent = `[ Lv. ${targetLv} 달성! · ${stage}단계 진화 ]`;
     if (stEl) stEl.textContent = `【 ${tl.stageName} (Stage ${stage} / 5) 】`;
     if (prLbl) prLbl.textContent = `다음 Lv.${nextTl.lv}(${nextTl.title})까지: ${pct}% (루카 ${state.lukaEnergy}/${nextTl.needLuka})`;
     if (prFill) prFill.style.width = `${pct}%`;
@@ -1379,6 +1372,8 @@ export function createPetitFeaturesController(ctx) {
 
     if (view === 'home') {
       const apps = [
+        { id: 'photo_album', icon: '📖', name: '추억 앨범' },
+        { id: 'photo_camera', icon: '📸', name: '기념 사진기' },
         { id: 'tree', icon: '🌳', name: '세계수 트리' },
         { id: 'missions', icon: '🎯', name: '피지컬 10미션' },
         { id: 'planet_maker', icon: '🗺️', name: '플래닛 메이커' },
@@ -1388,9 +1383,7 @@ export function createPetitFeaturesController(ctx) {
         { id: 'kalimba', icon: '🎵', name: '칼림바 무대' },
         { id: 'mannequin', icon: '👗', name: '루미 쇼핑 코디' },
         { id: 'housing', icon: '🏠', name: '하우징 계약' },
-        { id: 'broadcast', icon: '📺', name: '트릭시 방송' },
-        { id: 'stamps', icon: '🐾', name: '발자취 업적' },
-        { id: 'boat', icon: '⛵', name: '동행 원정 보트' }
+        { id: 'broadcast', icon: '📺', name: '트릭시 방송' }
       ];
       body.innerHTML = `
         <div class="pp-phone-status">✨ 루카 에너지: <strong>${state.lukaEnergy || 0}</strong> · 완료 미션: <strong>${state.completedPhysicalMissions.length}/10</strong></div>
@@ -1401,13 +1394,14 @@ export function createPetitFeaturesController(ctx) {
       body.querySelectorAll('[data-phone-app]').forEach((btn) => {
         btn.addEventListener('click', () => {
           const aid = btn.dataset.phoneApp;
-          if (aid === 'tree') { closeLumiPhone(); openTreeTimelineModal(); }
+          if (aid === 'photo_album') { closeLumiPhone(); window.__aquariaPhotoStudio?.openAlbumModal(); }
+          else if (aid === 'photo_camera') { closeLumiPhone(); window.__aquariaPhotoStudio?.enterCommemorativeStudio(); }
+          else if (aid === 'tree') { closeLumiPhone(); openTreeTimelineModal(); }
           else if (aid === 'planet_maker') { closeLumiPhone(); togglePlanetMaker(true); }
           else if (aid === 'surfing') { closeLumiPhone(); startWaveSurfingChallenge(); }
           else if (aid === 'delivery') { closeLumiPhone(); startStarOrderDelivery(); }
           else if (aid === 'kalimba') { closeLumiPhone(); setFieldHUDVisible(false); document.getElementById('pp-kalimba-bar')?.classList.remove('hidden'); }
           else if (aid === 'broadcast') { closeLumiPhone(); openMorningBroadcast(); }
-          else if (aid === 'boat') { closeLumiPhone(); showToast('⛵ 이웃들과 함께 별바다 목조 보트에 올라타 해안가에서 출항할 수 있어요!'); player.pos.set(-8.5, getTerrainHeightWorld(-8.5, 34.0), 34.0); }
           else renderLumiPhoneView(aid);
         });
       });
@@ -1641,6 +1635,7 @@ export function createPetitFeaturesController(ctx) {
   // ==================== UI 이벤트 바인딩 ====================
   function bindFeatureUIEvents() {
     document.getElementById('pp-tt-close-btn')?.addEventListener('click', closeTreeTimelineModal);
+    document.getElementById('pp-growth-cs-skip')?.addEventListener('click', finishGrowthCutsceneNow);
     document.getElementById('pp-tt-grow-btn')?.addEventListener('click', () => {
       const curLv = Math.max(1, state.worldTree?.level || 1);
       const selTl = WORLD_TREE_TIMELINE.find((t) => t.lv === selectedTimelineLv) || WORLD_TREE_TIMELINE[0];
@@ -1937,62 +1932,87 @@ export function createPetitFeaturesController(ctx) {
       }
     }
 
-    // 6) PHASE 2.1: 3.8초 풀스크린 3D 세계수 성장 모핑 컷신 카메라 & 애니메이션
+    // 6) STEP 4.3 (v28): 18.0초 장편 풀스크린 3D 세계수 단계 진화 시네마틱 카메라 (4컷 구성!)
     if (growthCutscene.active) {
       growthCutscene.elapsed += dt;
       const e = growthCutscene.elapsed;
       const wt = getWorldTreeMesh?.();
       const baseY = getTerrainHeightWorld(0, 0);
 
-      // Orbit + Pan-Up 로우 앵글 카메라 (Pitch 8°, dist 4.5m -> 5.8m)
-      const orbAng = e * 0.65;
-      const cDist = THREE.MathUtils.lerp(4.4, 6.2, Math.min(1, e / growthCutscene.duration));
-      const cY = baseY + THREE.MathUtils.lerp(1.4, 3.2, Math.min(1, e / growthCutscene.duration));
-      camera.position.set(Math.sin(orbAng) * cDist, cY, Math.cos(orbAng) * cDist);
-      camera.lookAt(0, baseY + 1.8 + (e / growthCutscene.duration) * 1.4, 0);
+      if (e < 4.0) {
+        // [컷 1: 0~4초] 뿌리로 별빛 소용돌이가 흡수되는 근접 로우 앵글
+        const p1 = e / 4.0;
+        const ang = p1 * Math.PI * 0.9;
+        const dist = THREE.MathUtils.lerp(5.2, 3.6, p1);
+        camera.position.set(Math.sin(ang) * dist, baseY + THREE.MathUtils.lerp(2.2, 0.95, p1), Math.cos(ang) * dist);
+        camera.lookAt(0, baseY + 0.65, 0);
+        if (growthCutscene.helixPoints) {
+          growthCutscene.helixPoints.visible = true;
+          growthCutscene.helixPoints.rotation.y += dt * 4.8;
+          growthCutscene.helixPoints.scale.setScalar(1.15 - p1 * 0.35);
+        }
+        if (Math.random() < 0.35) spawnBurst(new T.Vector3((Math.random() - 0.5) * 2.4, baseY + 0.3, (Math.random() - 0.5) * 2.4), '#FFE66D', 3);
+      } else if (e < 11.0) {
+        // [컷 2: 4~11초] 새 단계 .glb 교체 + 7초간 360° 나선형 팬업(Pan-Up)하며 줄기 상승 & 보석 산호 가지/열매 톡톡 개화!
+        if (!growthCutscene.morphSwapped) {
+          growthCutscene.morphSwapped = true;
+          rebuildWorld();
+          spawnShockwaveRing(new T.Vector3(0, baseY, 0), '#16C79A', 0.5, 11.5, 1.5, 0.14);
+          spawnBurst(new T.Vector3(0, baseY + 2.4, 0), '#FFE66D', 45);
+        }
+        const p2 = (e - 4.0) / 7.0;
+        const spiralAng = p2 * Math.PI * 2.15;
+        const cDist = THREE.MathUtils.lerp(4.2, 7.6, p2);
+        const treeTopH = 1.6 + growthCutscene.stage * 1.45;
+        camera.position.set(Math.sin(spiralAng) * cDist, baseY + THREE.MathUtils.lerp(1.1, treeTopH + 1.2, p2), Math.cos(spiralAng) * cDist);
+        camera.lookAt(0, baseY + THREE.MathUtils.lerp(0.8, treeTopH * 0.72, p2), 0);
 
-      if (growthCutscene.helixPoints) {
-        growthCutscene.helixPoints.rotation.y += dt * 4.5;
-        growthCutscene.helixPoints.visible = e < 2.2;
-      }
-
-      if (e >= 1.2 && !growthCutscene.morphSwapped) {
-        growthCutscene.morphSwapped = true;
-        rebuildWorld();
-        spawnShockwaveRing(new T.Vector3(0, baseY, 0), '#72EFDD', 0.5, 9.5, 1.4, 0.14);
-        spawnBurst(new T.Vector3(0, baseY + 3.0, 0), '#FFE66D', 42);
-      }
-
-      // 1.2s ~ 2.6s EaseOutBack 용수철 탄성 신장!
-      if (wt && e >= 1.2 && e < 2.6) {
-        const p = (e - 1.2) / 1.4;
-        const c1 = 1.70158;
-        const c3 = c1 + 1;
-        const easeBack = 1 + c3 * Math.pow(p - 1, 3) + c1 * Math.pow(p - 1, 2);
-        wt.scale.set(0.7 + easeBack * 0.3, Math.max(0.2, easeBack), 0.7 + easeBack * 0.3);
-      } else if (wt && e >= 2.6) {
-        wt.scale.set(1, 1, 1);
-      }
-
-      if (e >= 1.9) {
+        const newWt = getWorldTreeMesh?.();
+        if (newWt) {
+          const growP = Math.min(1, p2 * 1.25);
+          const c1 = 1.70158;
+          const c3 = c1 + 1;
+          const easeBack = 1 + c3 * Math.pow(growP - 1, 3) + c1 * Math.pow(growP - 1, 2);
+          newWt.scale.set(0.45 + easeBack * 0.55, Math.max(0.15, easeBack), 0.45 + easeBack * 0.55);
+        }
+        if (growthCutscene.helixPoints) {
+          growthCutscene.helixPoints.rotation.y += dt * 5.2;
+          growthCutscene.helixPoints.position.y = baseY + p2 * 3.5;
+        }
+        if (Math.random() < 0.32) {
+          const ba = Math.random() * Math.PI * 2;
+          spawnBurst(new T.Vector3(Math.cos(ba) * 1.8, baseY + 1.0 + p2 * treeTopH, Math.sin(ba) * 1.8), p2 > 0.5 ? '#FF4D6D' : '#16C79A', 4);
+        }
+      } else if (e < 14.5) {
+        // [컷 3: 11~14.5초] 돔 전체로 퍼지는 무지개 오로라 충격파 3연발 & 별빛 꽃비 풀샷!
+        if (!growthCutscene.auroraFired) {
+          growthCutscene.auroraFired = true;
+          if (growthCutscene.helixPoints) growthCutscene.helixPoints.visible = false;
+          spawnShockwaveRing(new T.Vector3(0, baseY, 0), '#16C79A', 1.0, 28.0, 1.8, 0.16);
+          setTimeout(() => spawnShockwaveRing(new T.Vector3(0, baseY, 0), '#FFD166', 1.0, 34.0, 1.9, 0.20), 260);
+          setTimeout(() => spawnShockwaveRing(new T.Vector3(0, baseY, 0), '#FF4D6D', 1.0, 40.0, 2.0, 0.24), 520);
+        }
+        const p3 = (e - 11.0) / 3.5;
+        const wideAng = 0.4 + p3 * 0.65;
+        camera.position.set(Math.sin(wideAng) * 14.5, baseY + 7.2, Math.cos(wideAng) * 14.5);
+        camera.lookAt(0, baseY + 2.4, 0);
+        if (wt) wt.scale.set(1, 1, 1);
+        if (Math.random() < 0.45) {
+          spawnBurst(new T.Vector3((Math.random() - 0.5) * 14.0, baseY + 5.5, (Math.random() - 0.5) * 14.0), Math.random() < 0.5 ? '#FFE66D' : '#72EFDD', 3);
+        }
+      } else {
+        // [컷 4: 14.5~18.0초] 황금 레벨업 엠블럼 등장 & 히어로 로우 앵글 쇼케이스!
         document.getElementById('pp-growth-banner')?.classList.remove('hidden');
+        const p4 = (e - 14.5) / 3.5;
+        const heroAng = -0.35 + p4 * 0.45;
+        camera.position.set(Math.sin(heroAng) * 7.4, baseY + 2.35, Math.cos(heroAng) * 7.4);
+        camera.lookAt(0, baseY + 2.2 + growthCutscene.stage * 0.35, 0);
       }
 
       if (e >= growthCutscene.duration) {
-        growthCutscene.active = false;
-        document.getElementById('pp-growth-banner')?.classList.add('hidden');
-        if (growthCutscene.helixPoints) {
-          scene.remove(growthCutscene.helixPoints);
-          growthCutscene.helixPoints.geometry?.dispose?.();
-          growthCutscene.helixPoints.material?.dispose?.();
-          growthCutscene.helixPoints = null;
-        }
-        camRig.targetYaw = growthCutscene.savedYaw;
-        camRig.targetPitchDeg = growthCutscene.savedPitch;
-        camRig.targetDist = growthCutscene.savedDist;
-        setFieldHUDVisible(true);
+        finishGrowthCutsceneNow();
       }
-      return true; // 메인 카메라 오버라이드 신호!
+      return true;
     }
 
     // 7) PHASE 2.3: 세계수 타임라인 UI 열려 있을 때 좌측 배경 3D 세계수 로우 앵글 포커스

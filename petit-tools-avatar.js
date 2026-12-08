@@ -251,45 +251,49 @@ function buildOxygenMaskAndTankAttachment(maskTier = 1, headSlice = null) {
   };
 
   const isMk2 = maskTier >= 2;
-  const maskGlbKey = isMk2 ? 'gear_abyss_helmet_mk2' : 'gear_oxygen_mask_mk1';
+  const maskGlbKey = isMk2 ? 'gear_abyss_helmet_mk2' : 'gear_chibi_oxygen_helmet';
   const fitScale = THREE.MathUtils.clamp(hs.headWidth / 0.32, 0.85, 1.24);
 
   const goldTrimMat = new THREE.MeshStandardMaterial({
-    color: isMk2 ? '#FFD166' : '#F4D35E',
+    color: isMk2 ? '#FFD166' : '#FFB703',
     emissive: '#F4A261',
-    emissiveIntensity: 0.18,
-    roughness: 0.24,
-    metalness: 0.65
+    emissiveIntensity: 0.22,
+    roughness: 0.22,
+    metalness: 0.68
   });
   const pearlTrimMat = new THREE.MeshStandardMaterial({
     color: '#F8FBFF',
     emissive: '#72EFDD',
-    emissiveIntensity: 0.22,
-    roughness: 0.22,
+    emissiveIntensity: 0.24,
+    roughness: 0.20,
     metalness: 0.28
   });
 
-  // 1) 얼굴(코·입·볼)에 밀착되는 황금·진주 테두리 3D 산소 호흡기 마스크
+  // 1) 귀가 달린 귀염뽀짝 투명 버블 산소 헬멧 .glb (gear_chibi_oxygen_helmet.glb) + 황금·진주 호흡기 장착!
   const maskSocket = new THREE.Group();
-  maskSocket.position.set(0, hs.faceCenterY - 0.025, hs.faceFrontZ + 0.015);
+  maskSocket.position.set(0, hs.faceCenterY + 0.035, 0.01);
 
-  const glbMask = instantiateGLB(maskGlbKey, isMk2 ? 1.04 * fitScale : 0.96 * fitScale);
+  const glbMask = instantiateGLB('gear_chibi_oxygen_helmet', 1.48 * fitScale) || instantiateGLB(maskGlbKey, isMk2 ? 1.04 * fitScale : 0.96 * fitScale);
   if (glbMask) {
+    glbMask.rawClone.traverse((n) => {
+      if (!n.isMesh) return;
+      const mats = Array.isArray(n.material) ? n.material : [n.material];
+      mats.forEach((m) => {
+        if (!m) return;
+        m.transparent = true;
+        m.opacity = 0.56;
+        m.depthWrite = false;
+      });
+    });
     maskSocket.add(glbMask.wrapper);
   }
-  const breatherFrame = new THREE.Mesh(new THREE.TorusGeometry(0.068 * fitScale, 0.013 * fitScale, 10, 24), goldTrimMat);
-  breatherFrame.position.set(0, -0.018, 0.012);
+  const breatherFrame = new THREE.Mesh(new THREE.TorusGeometry(0.056 * fitScale, 0.011 * fitScale, 10, 24), goldTrimMat);
+  breatherFrame.position.set(0, -0.052, hs.faceFrontZ + 0.018);
   maskSocket.add(breatherFrame);
-  const breatherCore = new THREE.Mesh(new THREE.CylinderGeometry(0.046 * fitScale, 0.036 * fitScale, 0.036, 16), pearlTrimMat);
+  const breatherCore = new THREE.Mesh(new THREE.CylinderGeometry(0.036 * fitScale, 0.028 * fitScale, 0.030, 16), pearlTrimMat);
   breatherCore.rotation.x = Math.PI / 2;
-  breatherCore.position.set(0, -0.018, 0.022);
+  breatherCore.position.set(0, -0.052, hs.faceFrontZ + 0.026);
   maskSocket.add(breatherCore);
-  for (const side of [-1, 1]) {
-    const pod = new THREE.Mesh(new THREE.CylinderGeometry(0.024 * fitScale, 0.024 * fitScale, 0.042, 12), goldTrimMat);
-    pod.rotation.z = Math.PI / 2;
-    pod.position.set(side * 0.082 * fitScale, -0.014, -0.008);
-    maskSocket.add(pod);
-  }
   group.add(maskSocket);
 
   // 2) 머리 전체를 영롱하게 감싸는 반투명 아쿠아 유리 버블 헬멧 (Water-Breathing Bubble Dome, transmission 0.75)

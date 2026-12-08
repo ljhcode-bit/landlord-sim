@@ -322,29 +322,39 @@ export function getSkyGradientTexture(zone = 'aquaria') {
       return;
     }
 
-    // 기본: 발광 심해 산호 왕국 '아쿠아리아' 수중 햇살 스카이돔 + 수면 빛기둥(God-Rays)
-    g.addColorStop(0.0, '#A8F5FF');
-    g.addColorStop(0.18, '#5CE1E6');
-    g.addColorStop(0.52, '#1E96B8');
-    g.addColorStop(0.84, '#146B8C');
-    g.addColorStop(1.0, '#1B5E6E');
+    // STEP 1.2: 『비비드 주얼 & 트로피컬 시네마틱 톤』 — 깊고 영롱한 사파이어 코발트 블루 심해 하늘 (#0A2463 ~ #1E56A0) + 골든·터쿼이즈 햇살 빛기둥(God-Rays)
+    g.addColorStop(0.0, '#1488CC');
+    g.addColorStop(0.16, '#1E56A0');
+    g.addColorStop(0.48, '#103778');
+    g.addColorStop(0.80, '#0A2463');
+    g.addColorStop(1.0, '#06163E');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, w, h);
 
-    // 수면 위에서 쏟아지는 대각선 아쿠아 햇살 빛기둥 (God-Rays)
-    for (let r = 0; r < 9; r++) {
-      const rx = (r * 58 + 24) % w;
-      const rayGrad = ctx.createLinearGradient(rx, 0, rx + 42, h * 0.72);
-      rayGrad.addColorStop(0, 'rgba(232, 255, 255, 0.36)');
-      rayGrad.addColorStop(0.45, 'rgba(144, 240, 255, 0.16)');
-      rayGrad.addColorStop(1, 'rgba(72, 202, 228, 0)');
+    // 천장 수면에서 쏟아지는 영롱한 사파이어·골든 햇살 빛기둥 (God-Rays)
+    for (let r = 0; r < 12; r++) {
+      const rx = (r * 44 + 18) % w;
+      const rayGrad = ctx.createLinearGradient(rx, 0, rx + 54, h * 0.78);
+      rayGrad.addColorStop(0, r % 3 === 0 ? 'rgba(255, 232, 140, 0.44)' : 'rgba(114, 239, 221, 0.42)');
+      rayGrad.addColorStop(0.42, 'rgba(56, 189, 248, 0.18)');
+      rayGrad.addColorStop(1, 'rgba(10, 36, 99, 0)');
       ctx.fillStyle = rayGrad;
       ctx.beginPath();
       ctx.moveTo(rx - 14, 0);
       ctx.lineTo(rx + 18, 0);
-      ctx.lineTo(rx + 74, h * 0.74);
-      ctx.lineTo(rx - 32, h * 0.74);
+      ctx.lineTo(rx + 84, h * 0.80);
+      ctx.lineTo(rx - 30, h * 0.80);
       ctx.closePath();
+      ctx.fill();
+    }
+
+    // 심해 수평선 산호초 실루엣 & 발광 플랑크톤 별빛
+    for (let s = 0; s < 54; s++) {
+      const sx = (s * 73 + 11) % w;
+      const sy = (s * 47 + 23) % Math.floor(h * 0.72);
+      ctx.fillStyle = s % 3 === 0 ? 'rgba(255, 224, 102, 0.65)' : 'rgba(114, 239, 221, 0.58)';
+      ctx.beginPath();
+      ctx.arc(sx, sy, 1.2 + (s % 3) * 0.8, 0, Math.PI * 2);
       ctx.fill();
     }
   }, 1, 1);

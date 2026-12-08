@@ -305,43 +305,68 @@ export const GLB_ASSET_SPECS = {
     anchorBottom: true
   },
 
-  // ==================== PHASE 1: 신규 3D .glb 18종 (성장 5단계 나무 · 피지컬 미션 6종 · UX/NPC 7종 · 프로시저럴 Hot-Swap 겸용) ====================
-  tree_stage1_sprout: { url: './assets/models/tree_stages/tree_stage1_sprout.glb', goldenRatio: 0.45, fitMode: 'height', anchorBottom: true, optionalHotSwap: true },
-  tree_stage2_sapling: { url: './assets/models/tree_stages/tree_stage2_sapling.glb', goldenRatio: 1.22, fitMode: 'height', anchorBottom: true, optionalHotSwap: true },
-  tree_stage3_young_tree: { url: './assets/models/tree_stages/tree_stage3_young_tree.glb', goldenRatio: 2.11, fitMode: 'height', anchorBottom: true, optionalHotSwap: true },
-  tree_stage4_blooming_tree: { url: './assets/models/tree_stages/tree_stage4_blooming_tree.glb', goldenRatio: 2.88, fitMode: 'height', anchorBottom: true, optionalHotSwap: true },
-  tree_stage5_grand_sanctuary: { url: './assets/models/tree_stages/tree_stage5_grand_sanctuary.glb', goldenRatio: 3.75, fitMode: 'height', anchorBottom: true, optionalHotSwap: true },
+  // ==================== PHASE 1 & v28 KAWAII OVERHAUL: 23종 신규 리얼 Meshy 귀염뽀짝 3D .glb 100% 직결 (기본 도형 폴백 0%!) ====================
+  bus_submarine_chibi: { url: './assets/models/kawaii_chars/bus_submarine_chibi.glb', goldenRatio: 2.45, fitMode: 'maxDim', anchorBottom: true },
+  npc_chief_otter_mungchi: { url: './assets/models/kawaii_chars/npc_chief_otter_mungchi.glb', goldenRatio: 1.00, fitMode: 'height', anchorBottom: true },
+  npc_helper_bunny_haeri: { url: './assets/models/kawaii_chars/npc_helper_bunny_haeri.glb', goldenRatio: 0.96, fitMode: 'height', anchorBottom: true },
+  npc_craft_redpanda_dori: { url: './assets/models/kawaii_chars/npc_craft_redpanda_dori.glb', goldenRatio: 0.90, fitMode: 'height', anchorBottom: true },
+
+  seed_jewel_heart: { url: './assets/models/kawaii_nature/seed_jewel_heart.glb', goldenRatio: 0.46, fitMode: 'maxDim', anchorBottom: false },
+  worldtree_kawaii_s1: { url: './assets/models/kawaii_nature/worldtree_kawaii_s1.glb', goldenRatio: 0.78, fitMode: 'height', anchorBottom: true },
+  worldtree_kawaii_s2: { url: './assets/models/kawaii_nature/worldtree_kawaii_s2.glb', goldenRatio: 1.68, fitMode: 'height', anchorBottom: true },
+  worldtree_kawaii_s3: { url: './assets/models/kawaii_nature/worldtree_kawaii_s3.glb', goldenRatio: 2.75, fitMode: 'height', anchorBottom: true },
+  worldtree_kawaii_s4: { url: './assets/models/kawaii_nature/worldtree_kawaii_s4.glb', goldenRatio: 3.92, fitMode: 'height', anchorBottom: true },
+  worldtree_kawaii_s5: { url: './assets/models/kawaii_nature/worldtree_kawaii_s5.glb', goldenRatio: 5.25, fitMode: 'height', anchorBottom: true },
+  tree_fruit_jelly_coral: { url: './assets/models/kawaii_nature/tree_fruit_jelly_coral.glb', goldenRatio: 3.35, fitMode: 'height', anchorBottom: true },
+  farm_ridge_kawaii_plot: { url: './assets/models/kawaii_nature/farm_ridge_kawaii_plot.glb', goldenRatio: 1.52, fitMode: 'maxDim', anchorBottom: true },
+
+  bldg_kawaii_house: { url: './assets/models/kawaii_items/bldg_kawaii_house.glb', goldenRatio: 4.45, fitMode: 'height', anchorBottom: true },
+  bldg_kawaii_shop: { url: './assets/models/kawaii_items/bldg_kawaii_shop.glb', goldenRatio: 3.95, fitMode: 'height', anchorBottom: true },
+  bldg_kawaii_cafe: { url: './assets/models/kawaii_items/bldg_kawaii_cafe.glb', goldenRatio: 3.75, fitMode: 'height', anchorBottom: true },
+  bldg_kawaii_airlock_gate: { url: './assets/models/kawaii_items/bldg_kawaii_airlock_gate.glb', goldenRatio: 3.55, fitMode: 'height', anchorBottom: true },
+  item_star_berry: { url: './assets/models/kawaii_items/item_star_berry.glb', goldenRatio: 0.38, fitMode: 'maxDim', anchorBottom: true },
+  item_rainbow_shell: { url: './assets/models/kawaii_items/item_rainbow_shell.glb', goldenRatio: 0.40, fitMode: 'maxDim', anchorBottom: true },
+  item_crystal_flower: { url: './assets/models/kawaii_items/item_crystal_flower.glb', goldenRatio: 0.46, fitMode: 'height', anchorBottom: true },
+  gear_chibi_oxygen_helmet: { url: './assets/models/kawaii_items/gear_chibi_oxygen_helmet.glb', goldenRatio: 0.30, fitMode: 'maxDim', anchorBottom: false },
+  fish_whale_chibi: { url: './assets/models/kawaii_items/fish_whale_chibi.glb', goldenRatio: 8.20, fitMode: 'maxDim', anchorBottom: false },
+  fish_manta_vivid: { url: './assets/models/kawaii_items/fish_manta_vivid.glb', goldenRatio: 3.15, fitMode: 'maxDim', anchorBottom: false },
+  fish_clown_tropical: { url: './assets/models/kawaii_items/fish_clown_tropical.glb', goldenRatio: 0.56, fitMode: 'maxDim', anchorBottom: false },
+
+  // 기존 키 -> 신규 리얼 kawaii .glb 1:1 호환 매핑
+  tree_stage1_sprout: { url: './assets/models/kawaii_nature/worldtree_kawaii_s1.glb', goldenRatio: 0.78, fitMode: 'height', anchorBottom: true },
+  tree_stage2_sapling: { url: './assets/models/kawaii_nature/worldtree_kawaii_s2.glb', goldenRatio: 1.68, fitMode: 'height', anchorBottom: true },
+  tree_stage3_young_tree: { url: './assets/models/kawaii_nature/worldtree_kawaii_s3.glb', goldenRatio: 2.75, fitMode: 'height', anchorBottom: true },
+  tree_stage4_blooming_tree: { url: './assets/models/kawaii_nature/worldtree_kawaii_s4.glb', goldenRatio: 3.92, fitMode: 'height', anchorBottom: true },
+  tree_stage5_grand_sanctuary: { url: './assets/models/kawaii_nature/worldtree_kawaii_s5.glb', goldenRatio: 5.25, fitMode: 'height', anchorBottom: true },
 
   prop_snowball_roll: { url: './assets/models/missions/prop_snowball_roll.glb', goldenRatio: 0.34, fitMode: 'maxDim', anchorBottom: true, optionalHotSwap: true },
   prop_snowman_complete: { url: './assets/models/missions/prop_snowman_complete.glb', goldenRatio: 0.85, fitMode: 'height', anchorBottom: true, optionalHotSwap: true },
   gear_surfboard_aqua: { url: './assets/models/missions/gear_surfboard_aqua.glb', goldenRatio: 1.0, fitMode: 'maxDim', anchorBottom: false, optionalHotSwap: true },
   prop_surfing_wave: { url: './assets/models/missions/prop_surfing_wave.glb', goldenRatio: 1.8, fitMode: 'height', anchorBottom: true, optionalHotSwap: true },
-  item_drift_star: { url: './assets/models/missions/item_drift_star.glb', goldenRatio: 0.40, fitMode: 'maxDim', anchorBottom: false, optionalHotSwap: true },
-  item_luka_bottle: { url: './assets/models/missions/item_luka_bottle.glb', goldenRatio: 0.32, fitMode: 'height', anchorBottom: true, optionalHotSwap: true },
+  item_drift_star: { url: './assets/models/kawaii_items/item_star_berry.glb', goldenRatio: 0.44, fitMode: 'maxDim', anchorBottom: false },
+  item_luka_bottle: { url: './assets/models/kawaii_nature/seed_jewel_heart.glb', goldenRatio: 0.36, fitMode: 'height', anchorBottom: true },
 
-  gear_delivery_helmet: { url: './assets/models/ux_props/gear_delivery_helmet.glb', goldenRatio: 0.22, fitMode: 'maxDim', anchorBottom: false, optionalHotSwap: true },
-  gear_delivery_backpack: { url: './assets/models/ux_props/gear_delivery_backpack.glb', goldenRatio: 0.34, fitMode: 'height', anchorBottom: false, optionalHotSwap: true },
-  vehicle_star_boat: { url: './assets/models/ux_props/vehicle_star_boat.glb', goldenRatio: 1.25, fitMode: 'maxDim', anchorBottom: true, optionalHotSwap: true },
-  building_market_board: { url: './assets/models/ux_props/building_market_board.glb', goldenRatio: 1.18, fitMode: 'height', anchorBottom: true, optionalHotSwap: true },
-  prop_mannequin_stand: { url: './assets/models/ux_props/prop_mannequin_stand.glb', goldenRatio: 0.88, fitMode: 'height', anchorBottom: true, optionalHotSwap: true },
-  npc_trixie_announcer: { url: './assets/models/ux_props/npc_trixie_announcer.glb', goldenRatio: 0.82, fitMode: 'height', anchorBottom: true, optionalHotSwap: true },
-  npc_saphir_lynx: { url: './assets/models/ux_props/npc_saphir_lynx.glb', goldenRatio: 0.88, fitMode: 'height', anchorBottom: true, optionalHotSwap: true },
+  gear_delivery_helmet: { url: './assets/models/kawaii_items/gear_chibi_oxygen_helmet.glb', goldenRatio: 0.24, fitMode: 'maxDim', anchorBottom: false },
+  gear_delivery_backpack: { url: './assets/models/cosmetics/bag_backpack.glb', goldenRatio: 0.34, fitMode: 'height', anchorBottom: false },
+  vehicle_star_boat: { url: './assets/models/kawaii_chars/bus_submarine_chibi.glb', goldenRatio: 1.65, fitMode: 'maxDim', anchorBottom: true },
+  building_market_board: { url: './assets/models/stations/station_workbench.glb', goldenRatio: 1.18, fitMode: 'height', anchorBottom: true },
+  prop_mannequin_stand: { url: './assets/models/cosmetics/cape_manta_starlight.glb', goldenRatio: 0.88, fitMode: 'height', anchorBottom: true },
+  npc_trixie_announcer: { url: './assets/models/npcs/npc_lulu_octo.glb', goldenRatio: 0.84, fitMode: 'height', anchorBottom: true },
+  npc_saphir_lynx: { url: './assets/models/npcs/npc_toto_turtle.glb', goldenRatio: 0.88, fitMode: 'height', anchorBottom: true },
 
-  // STEP 3: 유기적 해저 절벽 & 산호 테라스 언덕 4종 (Hot-Swap)
   terrain_coral_cliff_wall: { url: './assets/models/terrain/terrain_coral_cliff_wall.glb', goldenRatio: 2.0, fitMode: 'height', anchorBottom: true, optionalHotSwap: true },
   terrain_terrace_hill_slope: { url: './assets/models/terrain/terrain_terrace_hill_slope.glb', goldenRatio: 1.6, fitMode: 'height', anchorBottom: true, optionalHotSwap: true },
   terrain_layered_plateau: { url: './assets/models/terrain/terrain_layered_plateau.glb', goldenRatio: 2.2, fitMode: 'height', anchorBottom: true, optionalHotSwap: true },
   terrain_arch_rock_bridge: { url: './assets/models/terrain/terrain_arch_rock_bridge.glb', goldenRatio: 1.9, fitMode: 'height', anchorBottom: true, optionalHotSwap: true },
 
-  // STEP 1 (v26): 스토리 오프닝 · 초기 황토 공터 · 개성 만점 NPC 8종 (Hot-Swap)
-  vehicle_yellow_aqua_van: { url: './assets/models/story/vehicle_yellow_aqua_van.glb', goldenRatio: 1.85, fitMode: 'maxDim', anchorBottom: true, optionalHotSwap: true },
-  prop_moving_boxes_set: { url: './assets/models/story/prop_moving_boxes_set.glb', goldenRatio: 1.15, fitMode: 'maxDim', anchorBottom: true, optionalHotSwap: true },
-  building_welcome_kiosk: { url: './assets/models/story/building_welcome_kiosk.glb', goldenRatio: 1.95, fitMode: 'height', anchorBottom: true, optionalHotSwap: true },
-  prop_glowing_aqua_seed: { url: './assets/models/story/prop_glowing_aqua_seed.glb', goldenRatio: 0.42, fitMode: 'maxDim', anchorBottom: false, optionalHotSwap: true },
-  prop_center_seed_altar: { url: './assets/models/story/prop_center_seed_altar.glb', goldenRatio: 1.45, fitMode: 'maxDim', anchorBottom: true, optionalHotSwap: true },
-  npc_haeri_bunny: { url: './assets/models/story/npc_haeri_bunny.glb', goldenRatio: 0.94, fitMode: 'height', anchorBottom: true, optionalHotSwap: true },
-  npc_mungchi_chief: { url: './assets/models/story/npc_mungchi_chief.glb', goldenRatio: 0.96, fitMode: 'height', anchorBottom: true, optionalHotSwap: true },
-  npc_dori_squirrel: { url: './assets/models/story/npc_dori_squirrel.glb', goldenRatio: 0.84, fitMode: 'height', anchorBottom: true, optionalHotSwap: true }
+  vehicle_yellow_aqua_van: { url: './assets/models/kawaii_chars/bus_submarine_chibi.glb', goldenRatio: 2.45, fitMode: 'maxDim', anchorBottom: true },
+  prop_moving_boxes_set: { url: './assets/models/shipping_box.glb', goldenRatio: 1.15, fitMode: 'maxDim', anchorBottom: true },
+  building_welcome_kiosk: { url: './assets/models/kawaii_items/bldg_kawaii_shop.glb', goldenRatio: 1.95, fitMode: 'height', anchorBottom: true },
+  prop_glowing_aqua_seed: { url: './assets/models/kawaii_nature/seed_jewel_heart.glb', goldenRatio: 0.46, fitMode: 'maxDim', anchorBottom: false },
+  prop_center_seed_altar: { url: './assets/models/kawaii_nature/farm_ridge_kawaii_plot.glb', goldenRatio: 1.95, fitMode: 'maxDim', anchorBottom: true },
+  npc_haeri_bunny: { url: './assets/models/kawaii_chars/npc_helper_bunny_haeri.glb', goldenRatio: 0.96, fitMode: 'height', anchorBottom: true },
+  npc_mungchi_chief: { url: './assets/models/kawaii_chars/npc_chief_otter_mungchi.glb', goldenRatio: 1.00, fitMode: 'height', anchorBottom: true },
+  npc_dori_squirrel: { url: './assets/models/kawaii_chars/npc_craft_redpanda_dori.glb', goldenRatio: 0.90, fitMode: 'height', anchorBottom: true }
 };
 
 const gltfLoader = new GLTFLoader();
@@ -595,18 +620,19 @@ export function measureCharacterHeadSlice(wrapperGroup) {
 }
 
 function tuneGLBMaterials(rootObj, assetKey = '') {
-  const isFoliage = ['tree', 'kelp_tree', 'world_tree', 'coral_world_tree', 'crop', 'item_sea_flower'].includes(assetKey);
-  const isCharacter = ['player', 'player_tpose', 'player_male', 'player_female', 'coco', 'npc_coco_angler', 'npc_popo_otter', 'npc_toto_turtle', 'npc_lulu_octo'].includes(assetKey);
-  const maxY = (assetKey === 'world_tree' || assetKey === 'coral_world_tree') ? 9.5
-    : (assetKey === 'house' || assetKey === 'shell_house' || assetKey === 'sea_shop') ? 7.8
-      : (assetKey === 'tree' || assetKey === 'kelp_tree') ? 6.6
+  const isFoliage = ['tree', 'kelp_tree', 'world_tree', 'coral_world_tree', 'crop', 'item_sea_flower', 'tree_fruit_jelly_coral', 'worldtree_kawaii_s1', 'worldtree_kawaii_s2', 'worldtree_kawaii_s3', 'worldtree_kawaii_s4', 'worldtree_kawaii_s5', 'tree_stage1_sprout', 'tree_stage2_sapling', 'tree_stage3_young_tree', 'tree_stage4_blooming_tree', 'tree_stage5_grand_sanctuary'].includes(assetKey);
+  const isCharacter = ['player', 'player_tpose', 'player_male', 'player_female', 'coco', 'npc_coco_angler', 'npc_popo_otter', 'npc_toto_turtle', 'npc_lulu_octo', 'npc_chief_otter_mungchi', 'npc_helper_bunny_haeri', 'npc_craft_redpanda_dori', 'npc_mungchi_chief', 'npc_haeri_bunny', 'npc_dori_squirrel'].includes(assetKey);
+  const maxY = (assetKey === 'world_tree' || assetKey === 'coral_world_tree' || /^worldtree_kawaii_s[45]|tree_stage[45]/.test(assetKey)) ? 9.5
+    : (assetKey === 'house' || assetKey === 'shell_house' || assetKey === 'sea_shop' || /^bldg_kawaii_/.test(assetKey)) ? 7.8
+      : (assetKey === 'tree' || assetKey === 'kelp_tree' || assetKey === 'tree_fruit_jelly_coral') ? 6.4
         : isCharacter ? 1.8
-          : 1.8;
+          : 2.2;
 
   const restBounds = isCharacter ? computeRestPositionBoundsY(rootObj) : { minY: 0, maxY: 1.8 };
 
-  const isSmallNoShadowProp = /^(crop|fish|item_|fruit_|tool_|hat_|bag_|gear_)/i.test(assetKey);
+  const isSmallNoShadowProp = /^(crop|fish|item_|fruit_|tool_|hat_|bag_|gear_|seed_)/i.test(assetKey);
 
+  // STEP 1.2: 『비비드 주얼 & 리치 트로피컬 시네마틱 톤』 — 디즈니·픽사 & 닌텐도 스위치(꿈꾸는 섬) 유광 피규어 클레이 질감!
   rootObj.traverse((node) => {
     if (!node.isMesh) return;
     node.castShadow = !isSmallNoShadowProp;
@@ -619,21 +645,26 @@ function tuneGLBMaterials(rootObj, assetKey = '') {
       const mat = origMat.clone();
       if (mat.map) {
         mat.map.colorSpace = THREE.SRGBColorSpace;
-        mat.map.anisotropy = 2;
+        mat.map.anisotropy = 4;
         mat.map.needsUpdate = true;
       }
       if (mat.emissiveMap) {
         mat.emissiveMap.colorSpace = THREE.SRGBColorSpace;
       }
+      if (mat.color) {
+        const hsl = { h: 0, s: 0, l: 0 };
+        mat.color.getHSL(hsl);
+        mat.color.setHSL(hsl.h, Math.min(1.0, hsl.s * 1.18), Math.min(0.96, hsl.l * 1.04));
+      }
       if (typeof mat.metalness === 'number') {
-        mat.metalness = Math.min(mat.metalness, 0.18);
+        mat.metalness = Math.min(mat.metalness, 0.16);
       }
       if (typeof mat.roughness === 'number') {
-        const targetRough = isFoliage ? 0.70 : isCharacter ? 0.64 : 0.66;
-        mat.roughness = THREE.MathUtils.clamp(Math.max(mat.roughness || targetRough, 0.56), 0.56, 0.80);
+        const targetRough = isFoliage ? 0.38 : isCharacter ? 0.34 : 0.36;
+        mat.roughness = THREE.MathUtils.clamp(Math.min(mat.roughness || targetRough, 0.46), 0.24, 0.46);
       }
       if ('envMapIntensity' in mat) {
-        mat.envMapIntensity = 1.12;
+        mat.envMapIntensity = 1.42;
       }
 
       applyVolumetricGradientAO(mat, {
@@ -641,12 +672,12 @@ function tuneGLBMaterials(rootObj, assetKey = '') {
         maxY,
         objMinY: restBounds.minY,
         objMaxY: restBounds.maxY,
-        shadowHex: isFoliage ? '#103D42' : isCharacter ? '#2E2B3F' : '#183644',
-        topHex: isFoliage ? '#A8F9FF' : '#FFFDF5',
-        sssHex: '#FFCFB8',
-        aoStrength: isFoliage ? 0.44 : isCharacter ? 0.22 : 0.32,
-        topBoost: isFoliage ? 0.24 : 0.14,
-        sssBoost: isCharacter ? 0.055 : 0.0
+        shadowHex: isFoliage ? '#083A36' : isCharacter ? '#1B274D' : '#0A2463',
+        topHex: isFoliage ? '#72FFDF' : '#FFF7D6',
+        sssHex: '#FFBA92',
+        aoStrength: isFoliage ? 0.36 : isCharacter ? 0.18 : 0.26,
+        topBoost: isFoliage ? 0.28 : 0.20,
+        sssBoost: isCharacter ? 0.075 : 0.03
       });
       return mat;
     });
@@ -774,21 +805,38 @@ async function loadOneEntryKey(key, spec, cacheTag, results) {
 export function preloadPetitGLBModels(onLoadedCallback = null, forceReload = false) {
   if (preloadPromise && !forceReload) return preloadPromise;
 
-  const cacheTag = '?v=opt2';
-  const heroPriorityKeys = ['player_male', 'player_female', 'coral_world_tree', 'npc_coco_angler', 'pearl_purifier'];
+  const cacheTag = '?v=opt28';
+  const heroPriorityKeys = [
+    'player_male',
+    'player_female',
+    'bus_submarine_chibi',
+    'npc_chief_otter_mungchi',
+    'npc_helper_bunny_haeri',
+    'npc_craft_redpanda_dori',
+    'seed_jewel_heart',
+    'worldtree_kawaii_s1',
+    'fish_whale_chibi',
+    'fish_manta_vivid',
+    'fish_clown_tropical',
+    'vehicle_yellow_aqua_van',
+    'npc_mungchi_chief',
+    'npc_haeri_bunny',
+    'npc_dori_squirrel',
+    'prop_glowing_aqua_seed'
+  ];
   const allEntries = Object.entries(GLB_ASSET_SPECS).filter(([, sp]) => !sp.optionalHotSwap);
   const heroEntries = allEntries.filter(([k]) => heroPriorityKeys.includes(k));
   const restEntries = allEntries.filter(([k]) => !heroPriorityKeys.includes(k));
 
   preloadPromise = (async () => {
     const results = [];
-    // 1단계: 캐릭터 선택 무대용 남/여 주인공 최우선 로딩 (선택 화면 60FPS 즉시 가동)
+    // 1단계: 캐릭터 선택 무대 + 오프닝 잠수버스 & 해달 대장 뭉치 일행 최우선 로딩 (첫 프레임부터 리얼 .glb 100%!)
     await Promise.all(heroEntries.map(([k, sp]) => loadOneEntryKey(k, sp, cacheTag, results)));
     await nextFrameYield();
 
-    // 2단계: 나머지 배경·도구 에셋은 프레임 끊김 없이 소규모 병렬 스트리밍
+    // 2단계: 나머지 kawaii 건물·자연·아이템 에셋 병렬 스트리밍
     let cursor = 0;
-    const CONC = 3;
+    const CONC = 5;
     async function worker() {
       while (cursor < restEntries.length) {
         const [key, spec] = restEntries[cursor++];
