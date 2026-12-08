@@ -107,65 +107,8 @@ async function deleteAlbumPhotoRecord(photoId) {
   } catch (_) {}
 }
 
-// ==================== 3D 해피 스마일 표정(^ ▽ ^ 반달 눈웃음 + 발그레 볼터치 + 활짝 입꼬리 + 머리 위 하트/음표) 스프라이트 ====================
+// ==================== 머리 위 3D 하트/음표 포즈 배지 (가짜 2D 얼굴 눈코입 스티커 100% 영구 제거!) ====================
 const smileTextureCache = new Map();
-
-function getHappySmileFaceTexture() {
-  if (smileTextureCache.has('face')) return smileTextureCache.get('face');
-  const cv = document.createElement('canvas');
-  cv.width = 256;
-  cv.height = 160;
-  const ctx = cv.getContext('2d');
-  ctx.clearRect(0, 0, cv.width, cv.height);
-
-  // 양볼 발그레 복숭아빛 볼터치
-  for (const cx of [54, 202]) {
-    const g = ctx.createRadialGradient(cx, 96, 2, cx, 96, 28);
-    g.addColorStop(0, 'rgba(255, 105, 145, 0.85)');
-    g.addColorStop(0.6, 'rgba(255, 143, 171, 0.45)');
-    g.addColorStop(1, 'rgba(255, 143, 171, 0)');
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.arc(cx, 96, 28, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  // 반달 모양으로 접힌 귀여운 눈웃음 (^  ^)
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  ctx.strokeStyle = '#FFFDF7';
-  ctx.lineWidth = 13;
-  for (const ex of [78, 178]) {
-    ctx.beginPath();
-    ctx.arc(ex, 78, 22, Math.PI * 1.15, Math.PI * 1.85, false);
-    ctx.stroke();
-  }
-  ctx.strokeStyle = '#2B1D28';
-  ctx.lineWidth = 8.5;
-  for (const ex of [78, 178]) {
-    ctx.beginPath();
-    ctx.arc(ex, 78, 22, Math.PI * 1.15, Math.PI * 1.85, false);
-    ctx.stroke();
-  }
-
-  // 활짝 올라간 행복한 미소 입꼬리 (▽)
-  ctx.fillStyle = '#FF4D6D';
-  ctx.strokeStyle = '#2B1D28';
-  ctx.lineWidth = 6;
-  ctx.beginPath();
-  ctx.moveTo(104, 102);
-  ctx.quadraticCurveTo(128, 106, 152, 102);
-  ctx.quadraticCurveTo(146, 134, 128, 134);
-  ctx.quadraticCurveTo(110, 134, 104, 102);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-
-  const tex = new THREE.CanvasTexture(cv);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  smileTextureCache.set('face', tex);
-  return tex;
-}
 
 function getFloatingEmoteBadgeTexture(text = '❤️ ✨') {
   if (smileTextureCache.has(text)) return smileTextureCache.get(text);
@@ -476,19 +419,6 @@ export function createPhotoStudioAndAlbumController(ctx) {
     const size = box.getSize(new T.Vector3());
     const h = Math.max(1.2, Math.min(2.3, size.y || 1.7));
 
-    const faceSprite = new T.Sprite(
-      new T.SpriteMaterial({
-        map: getHappySmileFaceTexture(),
-        transparent: true,
-        depthTest: false,
-        depthWrite: false
-      })
-    );
-    faceSprite.scale.set(0.42, 0.26, 1);
-    faceSprite.position.set(0, h * 0.72, 0.28);
-    faceSprite.renderOrder = 45;
-    meshObj.add(faceSprite);
-
     const badgeSprite = new T.Sprite(
       new T.SpriteMaterial({
         map: getFloatingEmoteBadgeTexture(badgeText),
@@ -502,13 +432,12 @@ export function createPhotoStudioAndAlbumController(ctx) {
     badgeSprite.renderOrder = 46;
     meshObj.add(badgeSprite);
 
-    studio.smileAttachments.push({ parent: meshObj, faceSprite, badgeSprite, baseBadgeY: h + 0.34 });
+    studio.smileAttachments.push({ parent: meshObj, badgeSprite, baseBadgeY: h + 0.34 });
   }
 
   function clearSmileAttachments() {
     for (const item of studio.smileAttachments) {
-      item.parent?.remove(item.faceSprite);
-      item.parent?.remove(item.badgeSprite);
+      if (item.badgeSprite) item.parent?.remove(item.badgeSprite);
     }
     studio.smileAttachments.length = 0;
   }

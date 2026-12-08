@@ -46,31 +46,83 @@ function addM(parent, geo, m, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 
 
 // ==================== PHASE 1: 18종 신규 3D Hot-Swap 메쉬 빌더 ====================
 export function getWorldTreeStageFromLevel(level = 1) {
-  if (level <= 2) return 1;
-  if (level <= 4) return 2;
-  if (level <= 6) return 3;
-  if (level <= 9) return 4;
+  const lv = Math.max(1, Math.floor(Number(level) || 1));
+  if (lv <= 1) return 1;
+  if (lv === 2) return 2;
+  if (lv === 3) return 3;
+  if (lv === 4) return 4;
   return 5;
 }
 
-export function buildEvolvingWorldTreeStageMesh(level = 1, equippedOrbId = 'orb_star_kelp') {
+export function buildEvolvingWorldTreeStageMesh(level = 1, equippedOrbId = 'orb_star_kelp', waterProgressSteps = 0) {
   const stage = getWorldTreeStageFromLevel(Math.max(1, level));
   const glbKey = [
+    'worldtree_kawaii_s1',
+    'worldtree_kawaii_s2',
+    'worldtree_kawaii_s3',
+    'worldtree_kawaii_s4',
+    'worldtree_kawaii_s5'
+  ][stage - 1];
+
+  const orbSpec = LUKA_ECOLOGY_ORBS.find((o) => o.id === equippedOrbId) || LUKA_ECOLOGY_ORBS[0];
+  const root = new THREE.Group();
+  const subScale = 1.0 + Math.min(0.26, Math.max(0, Number(waterProgressSteps) || 0) * 0.10);
+  root.userData = { interactKind: 'wish_seed', stage, level, subScale };
+
+  const glb = instantiateGLB(glbKey, 1.0) || instantiateGLB([
     'tree_stage1_sprout',
     'tree_stage2_sapling',
     'tree_stage3_young_tree',
     'tree_stage4_blooming_tree',
     'tree_stage5_grand_sanctuary'
-  ][stage - 1];
+  ][stage - 1], 1.0);
 
-  const orbSpec = LUKA_ECOLOGY_ORBS.find((o) => o.id === equippedOrbId) || LUKA_ECOLOGY_ORBS[0];
-  const root = new THREE.Group();
-  root.userData = { interactKind: 'wish_seed', stage, level };
-
-  const glb = instantiateGLB(glbKey, 1.0);
   if (glb) {
-    root.add(glb.wrapper);
+    const treeVisual = new THREE.Group();
+    treeVisual.add(glb.wrapper);
+
+    // 단계별 영롱한 보석 열매 & 회전 루카 보석 구슬 장식 부착 (Lv.1~Lv.5 외형 차별화 극대화!)
+    const orbOrbit = new THREE.Group();
+    const stageH = glb.height || [1.22, 2.70, 4.10, 5.51, 7.02][stage - 1];
+    if (stage >= 2) {
+      const orbCount = stage === 2 ? 1 : (stage === 3 ? 2 : (stage === 4 ? 3 : 5));
+      const orbRadius = stage === 2 ? 0.85 : (stage === 3 ? 1.45 : (stage === 4 ? 1.95 : 2.55));
+      for (let i = 0; i < orbCount; i++) {
+        const ang = (i / orbCount) * Math.PI * 2;
+        const orbGlb = instantiateGLB(i % 2 === 0 ? 'seed_jewel_heart' : 'item_star_berry', stage >= 4 ? 0.92 : 0.76);
+        if (orbGlb) {
+          orbGlb.wrapper.position.set(
+            Math.cos(ang) * orbRadius,
+            stageH * (0.62 + (i % 2) * 0.10),
+            Math.sin(ang) * orbRadius
+          );
+          orbOrbit.add(orbGlb.wrapper);
+        }
+      }
+      treeVisual.add(orbOrbit);
+    }
+
+    // 바닥 생명수 오라 링
+    const auraRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.95 + stage * 0.24, 1.18 + stage * 0.28, 40),
+      new THREE.MeshBasicMaterial({
+        color: new THREE.Color(orbSpec?.particleHex || '#72EFDD'),
+        transparent: true,
+        opacity: 0.42,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      })
+    );
+    auraRing.rotation.x = -Math.PI * 0.5;
+    auraRing.position.y = 0.06;
+    treeVisual.add(auraRing);
+
+    treeVisual.scale.setScalar(subScale);
+    root.add(treeVisual);
     root.userData.stemGroup = glb.wrapper;
+    root.userData.orbGroup = orbOrbit;
+    root.userData.wtAura = auraRing;
+    root.userData.fishOrbit = orbOrbit;
     return root;
   }
 
@@ -1059,7 +1111,7 @@ export function createPetitFeaturesController(ctx) {
     if (growBtn) {
       const canGrow = haveLuka >= selTl.needLuka || state.devMode;
       growBtn.disabled = !canGrow;
-      growBtn.textContent = curLv >= selTl.lv ? '✨ 3D 성장 쇼케이스 다시 보기' : '🌱 산호 세계수 성장!';
+      growBtn.textContent = curLv >= selTl.lv ? '✨ 성장 연출 다시 보기' : '🌱 산호 세계수 성장!';
     }
 
     const orbRow = document.getElementById('pp-tt-orb-row');
@@ -1505,7 +1557,7 @@ export function createPetitFeaturesController(ctx) {
         <div class="pp-phone-list">
           ${MANNEQUIN_TRYON_OUTFITS.map((o) => `
             <div class="pp-pm-row">
-              <div class="info"><strong>👗 ${o.name}</strong><small>사기 전에 바로 입어보고 3D로 감상!</small></div>
+              <div class="info"><strong>👗 ${o.name}</strong><small>사기 전에 바로 입어보고 한바퀴 돌려 감상!</small></div>
               <button type="button" class="pp-pm-go" data-try-outfit="${o.id}">입어보기</button>
             </div>
           `).join('')}

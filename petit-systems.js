@@ -21,6 +21,7 @@ import {
 import { uiArtIcon, renderClamStampSlotSvg, getToolArtName } from './petit-ui-art.js';
 import { getTool3DThumb } from './petit-tools-avatar.js';
 import { getGLBSnapshotDataURL } from './petit-glb-loader.js';
+import { getEdibleMeta } from './petit-stamina-hunger.js';
 
 const EXTRA_ITEM_SPECS = {
   golden_rice: { name: '황금 진주해초', artIcon: 'golden_kelp', glbKey: 'crop', dna: 'sea', dnaPts: 26, exp: 32, sellPrice: 115, hex: '#48CAE4', bgHex: '#FBF7EE', isRefined: true, feedCat: 'crop' },
@@ -125,7 +126,10 @@ export function createSystemsController(ctx) {
     infuseHouseWithMineral,
     openDressupStudio,
     toggleBuilderMode,
-    resetToNewGame
+    resetToNewGame,
+    onEatFoodItem,
+    onOpenCooking,
+    onOpenMapDecorator
   } = ctx;
 
   let activeDiaryTab = 'todo';
@@ -694,8 +698,9 @@ export function createSystemsController(ctx) {
 
   const SHIPPABLE_IDS = [
     'golden_rice', 'honey_carrot', 'star_berry', 'honey_pumpkin',
-    'sea_kelp_stew',
-    'fish_cloud_carp', 'fish_star_koi', 'fish_udon_puffer', 'fish_coral_clown', 'fish_abyss_lantern',
+    'fruit_golden_mango', 'fruit_ruby_apple', 'fruit_coral_peach',
+    'sea_kelp_stew', 'food_seaweed_onigiri', 'food_fruit_cream_tart', 'food_golden_seafood_porridge',
+    'fish_cloud_carp', 'fish_star_koi', 'fish_udon_puffer', 'fish_coral_clown', 'fish_abyss_lantern', 'fish_golden_tang', 'fish_crystal_jelly',
     'herb_berry', 'acorn', 'clover'
   ];
 
@@ -1194,6 +1199,7 @@ export function createSystemsController(ctx) {
         </button>
       </div>
       <div class="pp-pearl-tab-row">
+        <button type="button" class="pp-btn pp-btn-sage" id="pp-bag-open-cooking">🍳<span>보양 요리하기</span></button>
         <button type="button" class="pp-btn pp-btn-sage" id="pp-bag-use-o2">${uiArtIcon('life_water', 17)}<span>숨결 방울 물약 마시기 (×${o2Cnt})</span></button>
         ${RARE_MINERAL_EDITIONS.map((ed) => {
           const cnt = state.devMode ? 99 : (state.inventory[ed.mineralId] || 0);
@@ -1215,14 +1221,16 @@ export function createSystemsController(ctx) {
           ${entries.map(([id, qty]) => {
             const meta = getMatMeta(id);
             const isBp = id === 'blueprint_oxygen_mk1';
+            const edible = getEdibleMeta(id);
             return `
-              <button type="button" class="pp-jumbo-card ready" data-sell-item="${id}">
+              <div class="pp-jumbo-card ready" style="display:flex;flex-direction:column;align-items:center;gap:4px;">
                 <span class="pp-washi-tape"></span>
                 <span class="pp-jumbo-qty">×${qty}</span>
                 ${render3DPreviewSlotHtml(meta.glbKey, meta.hex, meta.artIcon)}
                 <div class="pp-jumbo-name">${meta.name}</div>
-                <span class="pp-jumbo-subtag">${isBp ? '포포 상점에서 만들기' : `${meta.sellPrice} G 팔기`}</span>
-              </button>
+                ${edible ? `<button type="button" class="pp-bag-eat-pill" data-eat-bag-item="${id}">🍽️ 냠냠 먹기 (⚡+${edible.energyGain})</button>` : ''}
+                <button type="button" class="pp-jumbo-subtag" data-sell-item="${id}" style="border:none;cursor:pointer;">${isBp ? '포포 상점에서 만들기' : `${meta.sellPrice} G 팔기`}</button>
+              </div>
             `;
           }).join('')}
         </div>
@@ -1230,12 +1238,25 @@ export function createSystemsController(ctx) {
     `;
 
     bodyEl.querySelector('[data-hub-tab="wardrobe"]')?.addEventListener('click', () => {
-      closeModal?.();
+      closeModal?.('pp-modal-subapp');
       openDressupStudio?.();
     });
     bodyEl.querySelector('[data-hub-tab="decor"]')?.addEventListener('click', () => {
-      closeModal?.();
-      toggleBuilderMode?.(true);
+      closeModal?.('pp-modal-subapp');
+      if (onOpenMapDecorator) onOpenMapDecorator();
+      else toggleBuilderMode?.(true);
+    });
+    bodyEl.querySelector('#pp-bag-open-cooking')?.addEventListener('click', () => {
+      closeModal?.('pp-modal-subapp');
+      onOpenCooking?.();
+    });
+    bodyEl.querySelectorAll('[data-eat-bag-item]').forEach((btn) => {
+      btn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        const itemId = btn.dataset.eatBagItem;
+        closeModal?.('pp-modal-subapp');
+        onEatFoodItem?.(itemId);
+      });
     });
     bodyEl.querySelector('#pp-bag-use-o2')?.addEventListener('click', () => {
       useOxygenRefillPotion();

@@ -312,13 +312,13 @@ export const GLB_ASSET_SPECS = {
   npc_craft_redpanda_dori: { url: './assets/models/kawaii_chars/npc_craft_redpanda_dori.glb', goldenRatio: 0.90, fitMode: 'height', anchorBottom: true },
 
   seed_jewel_heart: { url: './assets/models/kawaii_nature/seed_jewel_heart.glb', goldenRatio: 0.46, fitMode: 'maxDim', anchorBottom: false },
-  worldtree_kawaii_s1: { url: './assets/models/kawaii_nature/worldtree_kawaii_s1.glb', goldenRatio: 0.78, fitMode: 'height', anchorBottom: true },
-  worldtree_kawaii_s2: { url: './assets/models/kawaii_nature/worldtree_kawaii_s2.glb', goldenRatio: 1.68, fitMode: 'height', anchorBottom: true },
-  worldtree_kawaii_s3: { url: './assets/models/kawaii_nature/worldtree_kawaii_s3.glb', goldenRatio: 2.75, fitMode: 'height', anchorBottom: true },
-  worldtree_kawaii_s4: { url: './assets/models/kawaii_nature/worldtree_kawaii_s4.glb', goldenRatio: 3.92, fitMode: 'height', anchorBottom: true },
-  worldtree_kawaii_s5: { url: './assets/models/kawaii_nature/worldtree_kawaii_s5.glb', goldenRatio: 5.25, fitMode: 'height', anchorBottom: true },
-  tree_fruit_jelly_coral: { url: './assets/models/kawaii_nature/tree_fruit_jelly_coral.glb', goldenRatio: 3.35, fitMode: 'height', anchorBottom: true },
-  farm_ridge_kawaii_plot: { url: './assets/models/kawaii_nature/farm_ridge_kawaii_plot.glb', goldenRatio: 1.52, fitMode: 'maxDim', anchorBottom: true },
+  worldtree_kawaii_s1: { url: './assets/models/kawaii_nature/worldtree_kawaii_s1.glb', goldenRatio: 0.68, fitMode: 'height', anchorBottom: true },
+  worldtree_kawaii_s2: { url: './assets/models/kawaii_nature/worldtree_kawaii_s2.glb', goldenRatio: 1.50, fitMode: 'height', anchorBottom: true },
+  worldtree_kawaii_s3: { url: './assets/models/kawaii_nature/worldtree_kawaii_s3.glb', goldenRatio: 2.28, fitMode: 'height', anchorBottom: true },
+  worldtree_kawaii_s4: { url: './assets/models/kawaii_nature/worldtree_kawaii_s4.glb', goldenRatio: 3.06, fitMode: 'height', anchorBottom: true },
+  worldtree_kawaii_s5: { url: './assets/models/kawaii_nature/worldtree_kawaii_s5.glb', goldenRatio: 3.90, fitMode: 'height', anchorBottom: true },
+  tree_fruit_jelly_coral: { url: './assets/models/v43_nature/tree_layered_canopy_base.glb', goldenRatio: 2.05, fitMode: 'height', anchorBottom: true },
+  farm_soil_furrow_bed_v2: { url: './assets/models/v43_subdome/farm_soil_furrow_bed_v2.glb', goldenRatio: 1.48, fitMode: 'maxDim', anchorBottom: true },
 
   bldg_kawaii_house: { url: './assets/models/kawaii_items/bldg_kawaii_house.glb', goldenRatio: 4.45, fitMode: 'height', anchorBottom: true },
   bldg_kawaii_shop: { url: './assets/models/kawaii_items/bldg_kawaii_shop.glb', goldenRatio: 3.95, fitMode: 'height', anchorBottom: true },
@@ -332,12 +332,12 @@ export const GLB_ASSET_SPECS = {
   fish_manta_vivid: { url: './assets/models/kawaii_items/fish_manta_vivid.glb', goldenRatio: 3.15, fitMode: 'maxDim', anchorBottom: false },
   fish_clown_tropical: { url: './assets/models/kawaii_items/fish_clown_tropical.glb', goldenRatio: 0.56, fitMode: 'maxDim', anchorBottom: false },
 
-  // 기존 키 -> 신규 리얼 kawaii .glb 1:1 호환 매핑
-  tree_stage1_sprout: { url: './assets/models/kawaii_nature/worldtree_kawaii_s1.glb', goldenRatio: 0.78, fitMode: 'height', anchorBottom: true },
-  tree_stage2_sapling: { url: './assets/models/kawaii_nature/worldtree_kawaii_s2.glb', goldenRatio: 1.68, fitMode: 'height', anchorBottom: true },
-  tree_stage3_young_tree: { url: './assets/models/kawaii_nature/worldtree_kawaii_s3.glb', goldenRatio: 2.75, fitMode: 'height', anchorBottom: true },
-  tree_stage4_blooming_tree: { url: './assets/models/kawaii_nature/worldtree_kawaii_s4.glb', goldenRatio: 3.92, fitMode: 'height', anchorBottom: true },
-  tree_stage5_grand_sanctuary: { url: './assets/models/kawaii_nature/worldtree_kawaii_s5.glb', goldenRatio: 5.25, fitMode: 'height', anchorBottom: true },
+  // 기존 키 -> 신규 리얼 kawaii .glb 1:1 호환 매핑 (Lv.1: 1.2m -> Lv.2: 2.7m -> Lv.3: 4.1m -> Lv.4: 5.5m -> Lv.5: 7.0m)
+  tree_stage1_sprout: { url: './assets/models/kawaii_nature/worldtree_kawaii_s1.glb', goldenRatio: 0.68, fitMode: 'height', anchorBottom: true },
+  tree_stage2_sapling: { url: './assets/models/kawaii_nature/worldtree_kawaii_s2.glb', goldenRatio: 1.50, fitMode: 'height', anchorBottom: true },
+  tree_stage3_young_tree: { url: './assets/models/kawaii_nature/worldtree_kawaii_s3.glb', goldenRatio: 2.28, fitMode: 'height', anchorBottom: true },
+  tree_stage4_blooming_tree: { url: './assets/models/kawaii_nature/worldtree_kawaii_s4.glb', goldenRatio: 3.06, fitMode: 'height', anchorBottom: true },
+  tree_stage5_grand_sanctuary: { url: './assets/models/kawaii_nature/worldtree_kawaii_s5.glb', goldenRatio: 3.90, fitMode: 'height', anchorBottom: true },
 
   prop_snowball_roll: { url: './assets/models/missions/prop_snowball_roll.glb', goldenRatio: 0.34, fitMode: 'maxDim', anchorBottom: true, optionalHotSwap: true },
   prop_snowman_complete: { url: './assets/models/missions/prop_snowman_complete.glb', goldenRatio: 0.85, fitMode: 'height', anchorBottom: true, optionalHotSwap: true },
@@ -363,10 +363,34 @@ export const GLB_ASSET_SPECS = {
   prop_moving_boxes_set: { url: './assets/models/shipping_box.glb', goldenRatio: 1.15, fitMode: 'maxDim', anchorBottom: true },
   building_welcome_kiosk: { url: './assets/models/kawaii_items/bldg_kawaii_shop.glb', goldenRatio: 1.95, fitMode: 'height', anchorBottom: true },
   prop_glowing_aqua_seed: { url: './assets/models/kawaii_nature/seed_jewel_heart.glb', goldenRatio: 0.46, fitMode: 'maxDim', anchorBottom: false },
-  prop_center_seed_altar: { url: './assets/models/kawaii_nature/farm_ridge_kawaii_plot.glb', goldenRatio: 1.95, fitMode: 'maxDim', anchorBottom: true },
   npc_haeri_bunny: { url: './assets/models/kawaii_chars/npc_helper_bunny_haeri.glb', goldenRatio: 0.96, fitMode: 'height', anchorBottom: true },
   npc_mungchi_chief: { url: './assets/models/kawaii_chars/npc_chief_otter_mungchi.glb', goldenRatio: 1.00, fitMode: 'height', anchorBottom: true },
-  npc_dori_squirrel: { url: './assets/models/kawaii_chars/npc_craft_redpanda_dori.glb', goldenRatio: 0.90, fitMode: 'height', anchorBottom: true }
+  npc_dori_squirrel: { url: './assets/models/kawaii_chars/npc_craft_redpanda_dori.glb', goldenRatio: 0.90, fitMode: 'height', anchorBottom: true },
+
+  // ==================== v43 MASTER EXPANSION: 20종 신규 Meshy 3D .glb 에셋 (다층 과일나무·다품종 나무·꽃밭·침대/스윙체어·서브어항 유리문·빈 흙고랑·작살/버블어망) ====================
+  tree_layered_canopy_base: { url: './assets/models/v43_nature/tree_layered_canopy_base.glb', goldenRatio: 2.05, fitMode: 'height', anchorBottom: true },
+  tree_yellow_blossom: { url: './assets/models/v43_nature/tree_yellow_blossom.glb', goldenRatio: 2.00, fitMode: 'height', anchorBottom: true },
+  tree_golden_autumn: { url: './assets/models/v43_nature/tree_golden_autumn.glb', goldenRatio: 2.05, fitMode: 'height', anchorBottom: true },
+  tree_pine_cone_evergreen: { url: './assets/models/v43_nature/tree_pine_cone_evergreen.glb', goldenRatio: 2.22, fitMode: 'height', anchorBottom: true },
+
+  fruit_golden_mango: { url: './assets/models/v43_nature/fruit_golden_mango.glb', goldenRatio: 0.34, fitMode: 'maxDim', anchorBottom: false },
+  fruit_ruby_apple: { url: './assets/models/v43_nature/fruit_ruby_apple.glb', goldenRatio: 0.33, fitMode: 'maxDim', anchorBottom: false },
+  fruit_coral_peach: { url: './assets/models/v43_nature/fruit_coral_peach.glb', goldenRatio: 0.34, fitMode: 'maxDim', anchorBottom: false },
+
+  flower_sunflower_cluster: { url: './assets/models/v43_nature/flower_sunflower_cluster.glb', goldenRatio: 0.68, fitMode: 'height', anchorBottom: true },
+  flower_white_daisy_patch: { url: './assets/models/v43_nature/flower_white_daisy_patch.glb', goldenRatio: 0.44, fitMode: 'height', anchorBottom: true },
+  flower_orange_lily_patch: { url: './assets/models/v43_nature/flower_orange_lily_patch.glb', goldenRatio: 0.52, fitMode: 'height', anchorBottom: true },
+
+  furn_star_rug_patch: { url: './assets/models/v43_furn/furn_star_rug_patch.glb', goldenRatio: 1.45, fitMode: 'maxDim', anchorBottom: true },
+  furn_pearl_shell_bed: { url: './assets/models/v43_furn/furn_pearl_shell_bed.glb', goldenRatio: 1.32, fitMode: 'maxDim', anchorBottom: true },
+  furn_green_leaf_bed: { url: './assets/models/v43_furn/furn_green_leaf_bed.glb', goldenRatio: 1.34, fitMode: 'maxDim', anchorBottom: true },
+  furn_golden_canopy_bed: { url: './assets/models/v43_furn/furn_golden_canopy_bed.glb', goldenRatio: 1.56, fitMode: 'height', anchorBottom: true },
+  furn_beach_sun_lounger: { url: './assets/models/v43_furn/furn_beach_sun_lounger.glb', goldenRatio: 1.25, fitMode: 'maxDim', anchorBottom: true },
+  furn_rattan_egg_swing: { url: './assets/models/v43_furn/furn_rattan_egg_swing.glb', goldenRatio: 1.32, fitMode: 'height', anchorBottom: true },
+
+  bldg_subdome_connector_door: { url: './assets/models/v43_subdome/bldg_subdome_connector_door.glb', goldenRatio: 2.15, fitMode: 'height', anchorBottom: true },
+  weapon_bubble_net_gun: { url: './assets/models/v43_deepsea/weapon_bubble_net_gun.glb', goldenRatio: 0.36, fitMode: 'maxDim', anchorBottom: false },
+  weapon_aqua_harpoon: { url: './assets/models/v43_deepsea/weapon_aqua_harpoon.glb', goldenRatio: 0.46, fitMode: 'maxDim', anchorBottom: false }
 };
 
 const gltfLoader = new GLTFLoader();
@@ -825,14 +849,18 @@ export function preloadPetitGLBModels(onLoadedCallback = null, forceReload = fal
 
   const cacheTag = '?v=opt28';
   const heroPriorityKeys = [
+    'bus_submarine_chibi',
+    'seed_jewel_heart',
+    'fish_clown_tropical',
+    'item_star_berry',
     'player_male',
     'player_female',
-    'bus_submarine_chibi',
     'npc_chief_otter_mungchi',
     'npc_helper_bunny_haeri',
     'npc_craft_redpanda_dori',
-    'seed_jewel_heart',
     'worldtree_kawaii_s1',
+    'worldtree_kawaii_s2',
+    'worldtree_kawaii_s3',
     'fish_whale_chibi',
     'fish_manta_vivid',
     'fish_clown_tropical',

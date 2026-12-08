@@ -518,8 +518,10 @@ export function buildOxygenBarrierAndPortals(oxygenUnlocked = false, showPortals
     metalness: 0.45
   });
 
-  const baseRimTorus = new THREE.Mesh(new THREE.TorusGeometry(R, 0.52, 16, 128), goldRimMat);
+  // 서쪽 온실 연결 통로(angle = Math.PI 부근 ±0.10rad) 구간은 바닥 황금 기단 턱이 막지 않도록 열림 아크(2*PI - 0.20)로 생성!
+  const baseRimTorus = new THREE.Mesh(new THREE.TorusGeometry(R, 0.52, 16, 128, Math.PI * 2 - 0.20), goldRimMat);
   baseRimTorus.rotation.x = Math.PI / 2;
+  baseRimTorus.rotation.z = -Math.PI + 0.10;
   baseRimTorus.position.y = 0.28;
   g.add(baseRimTorus);
 
@@ -537,10 +539,9 @@ export function buildOxygenBarrierAndPortals(oxygenUnlocked = false, showPortals
   barrierRing.position.y = 0.08;
   g.add(barrierRing);
 
-  // 2) 10개의 웅장한 골든·코랄 아치형 수족관 금속 리브 프레임 + 상단 공기방울 배출구 크라운 링 (y = R)
+  // 2) 10개의 웅장한 골든·코랄 아치형 수족관 금속 리브 프레임 (+0.5칸 회전 오프셋으로 서쪽 x=-58, z=0 온실 출입문 정중앙 간섭 100% 제거!)
   for (let i = 0; i < 10; i++) {
-    const yaw = (i / 10) * Math.PI * 2;
-    // 남쪽 에어록 게이트(yaw ≈ Math.PI/2 방향 z = +R)는 출입 아치와 간섭하지 않게 비워둠
+    const yaw = ((i + 0.5) / 10) * Math.PI * 2;
     const arch = new THREE.Mesh(
       new THREE.TorusGeometry(R, 0.24, 10, 64, Math.PI),
       i % 2 === 0 ? goldRimMat : coralAccentMat
@@ -1397,7 +1398,31 @@ function applyPeacefulNaturalTreeTone(glbTreeInst, toneId = 'deep_green') {
 }
 
 // STEP 2 & 3.2: 일반 배경 나무 크기 고정(높이 ~3.5m, 물주기로 절대 안 자람!) + 밑동 시꺼먼 바위 제거(밝은 모래 조약돌) + 열매 발광 림 글로우
-export function buildLushGiantTreeMesh(treeId, variant = 'deep_green') {
+export function buildShellNodeMesh(id) {
+  const g = new THREE.Group();
+  g.userData = { interactKind: 'shell_spot', nodeId: id };
+  addContactShadow(g, 0.9, 0.9, 0.018);
+  const glb = instantiateGLB('item_rainbow_shell', 1.28) || instantiateGLB('shell_house', 0.16);
+  if (glb) {
+    applyCollectibleRimGlow(glb.rawClone, '#FFE66D', '#FF758F');
+    g.add(glb.wrapper);
+  }
+  return g;
+}
+
+export function buildSeaweedNodeMesh(id) {
+  const g = new THREE.Group();
+  g.userData = { interactKind: 'seaweed_spot', nodeId: id };
+  addContactShadow(g, 0.9, 0.9, 0.018);
+  const glb = instantiateGLB('worldtree_kawaii_s1', 0.56) || instantiateGLB('kelp_tree', 0.25);
+  if (glb) {
+    applyCollectibleRimGlow(glb.rawClone, '#72EFDD', '#2EC4B6');
+    g.add(glb.wrapper);
+  }
+  return g;
+}
+
+export function buildLushGiantTreeMesh(treeId, variant = 'deep_green', customFruitType = null) {
   const g = new THREE.Group();
   g.userData = { interactKind: 'tree_spot', treeId, variant, fixedBackgroundTree: true };
 
@@ -1406,20 +1431,73 @@ export function buildLushGiantTreeMesh(treeId, variant = 'deep_green') {
 
   addContactShadow(g, 3.4, 3.2, 0.025);
 
-  const isGoldTree = variant === 'sunlit_gold';
-  const scaleVar = 0.88 + ((String(treeId).charCodeAt(String(treeId).length - 1) || 0) % 4) * 0.04;
-  const glbTree = instantiateGLB('tree_fruit_jelly_coral', scaleVar) || instantiateGLB('kelp_tree', scaleVar) || instantiateGLB('tree', scaleVar);
+  const hashNum = (String(treeId).split('').reduce((acc, ch) => acc + ch.charCodeAt(0), 0)) || 0;
+  const scaleVar = 0.94 + (hashNum % 4) * 0.04;
+
+  // STEP 2.4 & STEP 3.1 (v43): 다품종 조경 나무(꽃나무·단풍나무·침엽수) 및 다층 비늘형 잎사귀 과일나무 베이스(tree_layered_canopy_base.glb)
+  const isOrnamentalTree = ['yellow_blossom', 'golden_autumn', 'pine_cone'].includes(variant);
+  const treeGlbKey = variant === 'yellow_blossom'
+    ? 'tree_yellow_blossom'
+    : variant === 'golden_autumn'
+      ? 'tree_golden_autumn'
+      : variant === 'pine_cone'
+        ? 'tree_pine_cone_evergreen'
+        : 'tree_layered_canopy_base';
+
+  const fruitKind = customFruitType
+    || (variant === 'sunlit_gold' || variant === 'mango'
+      ? 'mango'
+      : variant === 'peach'
+        ? 'peach'
+        : (hashNum % 3 === 0 ? 'mango' : (hashNum % 3 === 1 ? 'apple' : 'peach')));
+
+  const fruitGlbKey = fruitKind === 'mango'
+    ? 'fruit_golden_mango'
+    : fruitKind === 'peach'
+      ? 'fruit_coral_peach'
+      : 'fruit_ruby_apple';
+  g.userData.fruitKind = isOrnamentalTree ? null : fruitKind;
+
+  // 1) 온전한 다층 과일나무 본체 그룹
+  const treeBodyGroup = new THREE.Group();
+  const glbTree = instantiateGLB(treeGlbKey, scaleVar)
+    || instantiateGLB('tree_fruit_jelly_coral', scaleVar)
+    || instantiateGLB('tree', scaleVar);
   if (glbTree) {
-    if (isGoldTree) applyPeacefulNaturalTreeTone(glbTree, 'sunlit_gold');
-    g.add(glbTree.wrapper);
+    treeBodyGroup.add(glbTree.wrapper);
   }
 
-  // 밑동 주변 1/4 크기의 밝은 모래색 조약돌 3알 (시꺼먼 바위 대체)
-  const pebbleMat = toonMat('#E9DAC1', 0.65);
-  addPart(g, dodecaGeo, pebbleMat, 0.52, 0.10, 0.34, 0.2, 0.5, 0, 0.34, 0.20, 0.28);
-  addPart(g, dodecaGeo, pebbleMat, -0.46, 0.09, 0.28, 0.4, 1.1, 0, 0.28, 0.18, 0.26);
+  // 뿌리 옆 연노랑/하얀 들꽃 수풀 장식 (1796700447688.jpeg 감성 고증!)
+  const rootFlower = instantiateGLB('flower_white_daisy_patch', 0.56) || instantiateGLB('item_crystal_flower', 0.65);
+  if (rootFlower) {
+    rootFlower.wrapper.position.set(0.68, 0.0, 0.46);
+    rootFlower.wrapper.rotation.y = (hashNum % 6) * 0.8;
+    treeBodyGroup.add(rootFlower.wrapper);
+  }
 
-  // 나무 바닥 점선 물결 원형 링 (가까이 다가가면 활성화!)
+  g.add(treeBodyGroup);
+  g.userData.treeBodyGroup = treeBodyGroup;
+
+  // 2) 벌목(도끼) 시 나타나는 귀여운 그루터기 + 어린 새순 그룹 (85초 후 재성장!)
+  const stumpGroup = new THREE.Group();
+  stumpGroup.visible = false;
+  const barkMat = toonMat('#9C6B4E', 0.72);
+  const ringTopMat = toonMat('#F3D5A5', 0.55);
+  addPart(stumpGroup, cylGeo, barkMat, 0, 0.24, 0, 0, 0, 0, 0.54, 0.48, 0.54);
+  addPart(stumpGroup, cylGeo, ringTopMat, 0, 0.49, 0, 0, 0, 0, 0.48, 0.04, 0.48);
+  const miniSprout = instantiateGLB('worldtree_kawaii_s1', 0.30);
+  if (miniSprout) {
+    miniSprout.wrapper.position.set(0.24, 0.44, 0.14);
+    stumpGroup.add(miniSprout.wrapper);
+  }
+  g.add(stumpGroup);
+  g.userData.stumpGroup = stumpGroup;
+
+  // 밑동 주변 밝은 모래색 조약돌
+  const pebbleMat = toonMat('#E9DAC1', 0.65);
+  addPart(g, dodecaGeo, pebbleMat, -0.52, 0.09, 0.32, 0.4, 1.1, 0, 0.28, 0.18, 0.26);
+
+  // 나무 바닥 점선 물결 원형 링
   const dottedRingGrp = new THREE.Group();
   const dotMat = new THREE.MeshBasicMaterial({ color: '#90F1EF', transparent: true, opacity: 0.68, side: THREE.DoubleSide, depthWrite: false });
   for (let d = 0; d < 16; d++) {
@@ -1433,30 +1511,26 @@ export function buildLushGiantTreeMesh(treeId, variant = 'deep_green') {
   g.add(dottedRingGrp);
   g.userData.dottedRippleRing = dottedRingGrp;
 
-  // 수관에 매달린 입체 소용돌이 심해 열매(fruit_abyss_swirl.glb) 3개 + STEP 4 발광 림 글로우!
+  // STEP 3.1 & 3.2: 수관 바깥 아랫단 소켓에 잎 앞으로 또렷하게 매달린 3D 과일(망고·사과·복숭아)!
+  // 수확 즉시 100% 숨겨져 멀리서도 열매 열린 나무와 빈 잎사귀 나무가 한눈에 구별됨!
   const fruitMeshes = [];
-  if (!isGoldTree) {
-    const swirlMat = new THREE.MeshStandardMaterial({
-      map: getMangoGradientTexture('abyss'),
-      emissive: new THREE.Color('#72EFDD'),
-      emissiveIntensity: 0.42,
-      roughness: 0.36,
-      metalness: 0.08
-    });
-    const fruitOffsets = [
-      { x: -1.05, y: 3.15, z: 0.82 },
-      { x: 1.02, y: 3.25, z: 0.68 },
-      { x: 0.14, y: 3.18, z: -1.02 }
+  if (!isOrnamentalTree) {
+    const fruitSockets = [
+      { x: -0.96, y: 1.72, z: 0.92 },
+      { x: 0.98, y: 1.78, z: 0.88 },
+      { x: 0.06, y: 2.08, z: 1.08 }
     ];
-    for (const mo of fruitOffsets) {
+    const rimHi = fruitKind === 'mango' ? '#FFF3B0' : (fruitKind === 'peach' ? '#FFE5EC' : '#FFD6D6');
+    const rimEmi = fruitKind === 'mango' ? '#FFB703' : (fruitKind === 'peach' ? '#FF758F' : '#E63946');
+    for (const sk of fruitSockets) {
       const fGrp = new THREE.Group();
-      fGrp.position.set(mo.x * 0.72, mo.y * 0.72, mo.z * 0.72);
-      const glbFruit = instantiateGLB('item_star_berry', 1.15) || instantiateGLB('fruit_abyss_swirl', 1.18);
+      fGrp.position.set(sk.x, sk.y, sk.z);
+      const glbFruit = instantiateGLB(fruitGlbKey, 1.24) || instantiateGLB('item_star_berry', 1.18);
       if (glbFruit) {
-        applyCollectibleRimGlow(glbFruit.rawClone, '#FFE66D', '#FF4D6D');
+        applyCollectibleRimGlow(glbFruit.rawClone, rimHi, rimEmi);
         fGrp.add(glbFruit.wrapper);
       }
-      g.add(fGrp);
+      treeBodyGroup.add(fGrp);
       fruitMeshes.push(fGrp);
     }
   }
@@ -2164,6 +2238,15 @@ export function buildFurnitureMesh(item, editionId = null, buildProgress = 100) 
     for (const sx of [-1.0, 0, 1.0]) addPart(g, cylGeo, pearl, sx, 0.52, 0, 0, 0, 0, 0.15, 1.04, 0.15);
     addPart(g, boxGeo, wood, 0, 0.74, 0, 0, 0, 0, 2.25, 0.10, 0.08);
     addPart(g, boxGeo, wood, 0, 0.38, 0, 0, 0, 0, 2.25, 0.10, 0.08);
+  } else if (item.glbKey) {
+    const sz = item.size || [1.4, 1.2, 1.4];
+    addContactShadow(g, Math.max(1.0, sz[0] * 1.08), Math.max(1.0, sz[2] * 1.08), 0.02);
+    const glbGeneric = instantiateGLB(item.glbKey, 1.0);
+    if (glbGeneric) {
+      g.add(glbGeneric.wrapper);
+    } else {
+      addPart(g, boxGeo, pearl, 0, sz[1] * 0.5, 0, 0, 0, 0, sz[0] * 0.88, sz[1] * 0.88, sz[2] * 0.88);
+    }
   } else {
     const sz = item.size || [1.2, 0.9, 1.0];
     addPart(g, boxGeo, pearl, 0, sz[1] * 0.5, 0, 0, 0, 0, sz[0] * 0.88, sz[1] * 0.88, sz[2] * 0.88);

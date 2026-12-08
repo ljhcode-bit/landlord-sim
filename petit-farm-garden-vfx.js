@@ -75,26 +75,25 @@ function buildGoldenStarSparkleMesh(scale = 0.16, hex = '#FFE66D') {
 
 // ==================== STEP 2: 일체형 다크 초콜릿 테라스 밭 (통나무 틀 100% 폐기!) & 4종 알록달록 해저 작물 ====================
 export function createTerraceFarmPlots() {
-  // 3열 × 4행 = 12칸 일체형 롱 테라스 농장 (좌측: x = -22.2 ~ -17.0, z = 6.8 ~ 15.8)
-  const xs = [-22.2, -19.6, -17.0];
-  const zs = [6.8, 9.8, 12.8, 15.8];
+  // STEP 4 (v43): 서쪽 연결 『반구형 서브 어항 온실 농장(중심 x=-84, z=0)』 내부 3열 × 4행 = 12칸 순수 빈 흙고랑 텃밭!
+  const xs = [-88.5, -84.0, -79.5];
+  const zs = [-6.0, -2.0, 2.0, 6.0];
   const presetCrops = ['golden_rice', 'honey_carrot', 'star_berry', 'honey_pumpkin'];
   const plots = [];
   let idx = 0;
   for (let r = 0; r < zs.length; r++) {
     for (let c = 0; c < xs.length; c++) {
-      // 앞쪽 2줄은 경작·성장 쇼케이스로 풍성하게, 나머지는 바로 경작 가능하게 구성!
-      const isStarterShowcase = r < 2;
+      const isStarterShowcase = r === 0;
       const cid = isStarterShowcase ? presetCrops[(c + r) % presetCrops.length] : null;
       plots.push({
         id: `p${idx++}`,
         x: xs[c],
         z: zs[r],
-        tilled: isStarterShowcase || r === 2,
+        tilled: isStarterShowcase || r === 1,
         cropId: cid,
         watered: isStarterShowcase,
-        stage: isStarterShowcase ? (r === 0 ? 2 : 1) : 0,
-        growTimer: isStarterShowcase && r === 1 ? 6.5 : 0
+        stage: isStarterShowcase ? 2 : 0,
+        growTimer: 0
       });
     }
   }
@@ -208,44 +207,79 @@ function buildVibrantCropClusterMesh(cropId, stage, watered) {
   return g;
 }
 
-// STEP 2 & STEP 7 (v28): 리얼 Meshy 귀염뽀짝 3D 밭고랑 타일(farm_ridge_kawaii_plot.glb) + 3D 작물(item_star_berry / fruit_solar_devil / crop) 바인딩!
+// STEP 4.2 (v43): 딸기 초코 브라우니 케이크 밭 100% 영구 폐기!
+// 음식 미포함 순수 3D 빈 흙고랑(farm_soil_furrow_bed_v2.glb) + [빈 흙 ➔ 새싹 ➔ 줄기 ➔ 열매] 완전 분리 성장!
 export function buildSeamlessChocolatePlotMesh(plot) {
   const g = new THREE.Group();
   g.userData = { interactKind: 'crop_plot', plotId: plot.id };
 
   const isWet = Boolean(plot.watered);
-  const glbRidge = instantiateGLB('farm_ridge_kawaii_plot', 1.0);
-  if (glbRidge) {
+  const glbFurrow = instantiateGLB('farm_soil_furrow_bed_v2', 1.0);
+  if (glbFurrow) {
+    if (!plot.tilled) {
+      glbFurrow.wrapper.scale.y *= 0.65;
+    }
     if (isWet) {
-      glbRidge.rawClone.traverse((n) => {
+      glbFurrow.rawClone.traverse((n) => {
         if (!n.isMesh) return;
         const mats = Array.isArray(n.material) ? n.material : [n.material];
         mats.forEach((m) => {
-          if (m?.color) m.color.multiplyScalar(0.84);
-          if (typeof m.roughness === 'number') m.roughness = 0.24;
+          if (m?.color) m.color.multiplyScalar(0.76);
+          if (typeof m.roughness === 'number') m.roughness = 0.22;
         });
       });
     }
-    g.add(glbRidge.wrapper);
+    g.add(glbFurrow.wrapper);
   }
 
+  // 씨앗이 심어진 경우에만 단계별 [새싹(stage 0) ➔ 줄기(stage 1) ➔ 탐스러운 열매(stage >= 2)] 분리 메쉬 장착!
   if (plot.cropId) {
-    const isMature = (plot.stage || 0) >= 2;
-    const cropGlbKey = plot.cropId === 'star_berry'
-      ? 'item_star_berry'
-      : plot.cropId === 'honey_pumpkin'
-        ? 'fruit_solar_devil'
-        : 'crop';
+    const stg = plot.stage || 0;
+    const isMature = stg >= 2;
+    const fruitGlbKey = plot.cropId === 'honey_carrot'
+      ? 'fruit_golden_mango'
+      : plot.cropId === 'star_berry'
+        ? 'fruit_ruby_apple'
+        : plot.cropId === 'honey_pumpkin'
+          ? 'fruit_coral_peach'
+          : 'item_star_berry';
+
     const cluster = new THREE.Group();
-    const cScale = isMature ? 0.92 : (isWet ? 0.62 : 0.42);
-    for (const [ox, oz] of [[-0.46, -0.46], [0.46, -0.46], [-0.46, 0.46], [0.46, 0.46]]) {
-      const cInst = instantiateGLB(cropGlbKey, cScale) || instantiateGLB('crop', cScale);
-      if (cInst) {
-        cInst.wrapper.position.set(ox, 0.18, oz);
-        cInst.wrapper.rotation.y = (ox + oz) * 1.3;
-        cluster.add(cInst.wrapper);
+    const spots = [[-0.44, -0.44], [0.44, -0.44], [-0.44, 0.44], [0.44, 0.44]];
+
+    for (const [ox, oz] of spots) {
+      if (stg === 0) {
+        // 1단계: 막 얼굴을 내민 귀여운 두 잎 어린 새싹
+        const spr = instantiateGLB('worldtree_kawaii_s1', 0.25);
+        if (spr) {
+          spr.wrapper.position.set(ox, 0.16, oz);
+          spr.wrapper.rotation.y = (ox + oz) * 1.4;
+          cluster.add(spr.wrapper);
+        }
+      } else if (stg === 1) {
+        // 2단계: 무성하게 자라난 초록 줄기 & 잎사귀
+        const stem = instantiateGLB('crop', 0.60) || instantiateGLB('worldtree_kawaii_s1', 0.42);
+        if (stem) {
+          stem.wrapper.position.set(ox, 0.17, oz);
+          stem.wrapper.rotation.y = (ox - oz) * 1.2;
+          cluster.add(stem.wrapper);
+        }
+      } else {
+        // 3단계(수확 가능): 초록 줄기 + 분리된 탐스러운 3D 열매 메쉬!
+        const stem = instantiateGLB('crop', 0.68);
+        if (stem) {
+          stem.wrapper.position.set(ox, 0.17, oz);
+          cluster.add(stem.wrapper);
+        }
+        const fr = instantiateGLB(fruitGlbKey, 0.86);
+        if (fr) {
+          fr.wrapper.position.set(ox, 0.48, oz);
+          fr.wrapper.rotation.y = (ox + oz) * 1.5;
+          cluster.add(fr.wrapper);
+        }
       }
     }
+
     if (isMature) {
       const sp1 = buildGoldenStarSparkleMesh(0.24, '#FFE66D');
       sp1.position.set(-0.42, 0.86, 0.24);
@@ -264,15 +298,14 @@ export function buildSeamlessChocolatePlotMesh(plot) {
 export function buildFarmTerraceAndGoldenPathDecor(getTerrainHeightWorld) {
   const g = new THREE.Group();
 
-  // 1) 좌측 대농장(3×4 일체형) 외곽 유기적 진주 산호 모래 거품 레이스(Irregular Organic Pearl Foam Lace)
   const foamMat = mStd('#F5FEFF', 0.44, 0.04, '#A8F5F0', 0.16, 0.90);
   const foamAccentMat = mStd('#FFF7EB', 0.52, 0.02, '#FFE6A7', 0.08, 0.92);
-  const farmCx = -19.6;
-  const farmCz = 11.3;
-  const halfW = 4.32;
-  const halfD = 6.38;
+  const farmCx = -84.0;
+  const farmCz = 0.0;
+  const halfW = 6.6;
+  const halfD = 8.4;
 
-  // 4변을 따라 크기와 위치가 불규칙하게 어우러지는 둥근 산호 거품 조약돌 레이스 배치
+  // 1) 서쪽 온실 서브 어항 텃밭 둘레 진주 모래 조약돌 테두리
   for (let i = 0; i <= 18; i++) {
     const t = i / 18;
     const x = THREE.MathUtils.lerp(farmCx - halfW, farmCx + halfW, t);
@@ -296,19 +329,16 @@ export function buildFarmTerraceAndGoldenPathDecor(getTerrainHeightWorld) {
     }
   }
 
-  // 2) 중앙 3.2m 폭 황금 산호 모래 산책로(#E3BE7A) + 따뜻한 사암 디딤돌(Sandstone Stepping Stones)
-  const pathX = -13.6;
+  // 2) 메인 광장 -> 서쪽 연결 유리문(-56.4, 0) -> 온실 서브 어항(-76, 0)을 잇는 황금 디딤돌 산책로!
   const pathMat = mStd('#E3BE7A', 0.80, 0.02, '#F4D35E', 0.08);
   const stoneMatA = mStd('#F0DFC2', 0.72, 0.04);
   const stoneMatB = mStd('#E6CCA3', 0.74, 0.04);
-  for (let i = 0; i < 10; i++) {
-    const pz = 4.4 + i * 1.62;
-    const py = getTerrainHeightWorld(pathX, pz) + 0.032;
-    addP(g, _cyl, pathMat, pathX + Math.sin(i * 0.7) * 0.14, py, pz, 0, i * 0.3, 0, 3.28, 0.06, 2.05);
-    // 교차 배치된 따뜻한 사암 디딤돌 2개씩
-    const sxOff = i % 2 === 0 ? -0.58 : 0.54;
-    addP(g, _cyl, i % 2 === 0 ? stoneMatA : stoneMatB, pathX + sxOff, py + 0.038, pz - 0.15, 0, i * 0.55, 0, 0.88, 0.055, 0.68);
-    addP(g, _cyl, i % 2 === 0 ? stoneMatB : stoneMatA, pathX - sxOff * 0.75, py + 0.035, pz + 0.58, 0, -i * 0.4, 0, 0.66, 0.05, 0.52);
+  for (let i = 0; i < 18; i++) {
+    const px = -22.0 - i * 3.0;
+    const pz = Math.sin(i * 0.45) * 0.35;
+    const py = getTerrainHeightWorld(px, pz) + 0.032;
+    addP(g, _cyl, pathMat, px, py, pz, 0, i * 0.25, 0, 2.5, 0.055, 2.8);
+    addP(g, _cyl, i % 2 === 0 ? stoneMatA : stoneMatB, px - 0.4, py + 0.036, pz + (i % 2 === 0 ? -0.45 : 0.45), 0, i * 0.4, 0, 0.85, 0.05, 0.68);
   }
 
   // 3) 우측 4×6 아쿠아 산호꽃 화원: 부드러운 파스텔 연초록·민트 오픈 화단 + 가장자리 풀잎 악센트

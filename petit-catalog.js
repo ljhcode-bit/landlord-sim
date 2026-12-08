@@ -200,7 +200,15 @@ export const CRAFT_MATERIALS = [
   { id: 'seaweed', name: '푸른 해조', icon: '🌿', artIcon: 'golden_kelp', glbKey: 'kelp_tree', group: '바다 재료', dna: 'sea', dnaPts: 7, rarity: 'common', hex: '#38A395', bgHex: '#F4F8F2', basePrice: 9 },
   { id: 'star_shell', name: '무지개 조개', icon: '🐚', artIcon: 'pearl_clam', glbKey: 'shell_house', group: '바다 재료', dna: 'sea', dnaPts: 10, rarity: 'uncommon', hex: '#FF9F9B', bgHex: '#FFF3F0', basePrice: 12 },
   { id: 'dew_drop', name: '물방울 구슬', icon: '💧', artIcon: 'life_water', glbKey: 'gear_oxygen_mask_mk1', group: '바다 재료', dna: 'sea', dnaPts: 10, rarity: 'common', hex: '#48CAE4', bgHex: '#F5FAFC', basePrice: 10 },
-  { id: 'herb_berry', name: '소용돌이 열매', icon: '🍇', artIcon: 'flower_potion', glbKey: 'fruit_abyss_swirl', group: '바다 열매', dna: 'sea', dnaPts: 14, rarity: 'uncommon', hex: '#7209B7', bgHex: '#F7F0FC', basePrice: 16 },
+  { id: 'herb_berry', name: '별빛 산호열매', icon: '🍓', artIcon: 'flower_potion', glbKey: 'item_star_berry', group: '바다 열매', dna: 'sea', dnaPts: 16, rarity: 'uncommon', hex: '#FF5A5F', bgHex: '#FFF1F2', basePrice: 28 },
+  { id: 'fruit_golden_mango', name: '황금 망고', icon: '🥭', artIcon: 'sun_amber', glbKey: 'fruit_golden_mango', group: '과일나무 열매', dna: 'blossom', dnaPts: 18, rarity: 'uncommon', hex: '#FFB703', bgHex: '#FFF8DB', basePrice: 34 },
+  { id: 'fruit_ruby_apple', name: '루비 사과', icon: '🍎', artIcon: 'flower_potion', glbKey: 'fruit_ruby_apple', group: '과일나무 열매', dna: 'forest', dnaPts: 18, rarity: 'uncommon', hex: '#E63946', bgHex: '#FFF1F2', basePrice: 34 },
+  { id: 'fruit_coral_peach', name: '코랄 복숭아', icon: '🍑', artIcon: 'flower_potion', glbKey: 'fruit_coral_peach', group: '과일나무 열매', dna: 'blossom', dnaPts: 18, rarity: 'uncommon', hex: '#FF8FA3', bgHex: '#FFF0F5', basePrice: 36 },
+  { id: 'food_seaweed_onigiri', name: '따끈한 해초 주먹밥', icon: '🍙', artIcon: 'alchemy_pot', glbKey: 'seed_jewel_heart', group: '따끈한 요리', dna: 'sea', dnaPts: 36, rarity: 'uncommon', hex: '#38A395', bgHex: '#F0FDF4', basePrice: 140, isRefined: true, feedCat: 'crop' },
+  { id: 'food_fruit_cream_tart', name: '달콤 과일 생크림 타르트', icon: '🥧', artIcon: 'flower_potion', glbKey: 'fruit_coral_peach', group: '따끈한 요리', dna: 'blossom', dnaPts: 58, rarity: 'rare', hex: '#FF758F', bgHex: '#FFF0F3', basePrice: 290, isRefined: true, feedCat: 'crop' },
+  { id: 'food_golden_seafood_porridge', name: '황금 복어 해물 영양죽', icon: '🥘', artIcon: 'alchemy_pot', glbKey: 'fruit_golden_mango', group: '따끈한 요리', dna: 'sea', dnaPts: 85, rarity: 'epic', hex: '#FFB703', bgHex: '#FFFBEB', basePrice: 520, isRefined: true, feedCat: 'fish' },
+  { id: 'fish_golden_tang', name: '황금 나비돔', icon: '🐡', artIcon: 'golden_starfish', glbKey: 'fish_clown_tropical', group: '심해 물고기', dna: 'sea', dnaPts: 38, rarity: 'rare', hex: '#FFD166', bgHex: '#FFF8DB', basePrice: 220, feedCat: 'fish' },
+  { id: 'fish_crystal_jelly', name: '은하수 만타가오리', icon: '🐟', artIcon: 'abyss_pearl', glbKey: 'fish_manta_vivid', group: '심해 물고기', dna: 'sea', dnaPts: 64, rarity: 'epic', hex: '#48CAE4', bgHex: '#EFF6FF', basePrice: 420, feedCat: 'fish' },
   { id: 'cream_sand', name: '모래 벽돌', icon: '💎', artIcon: 'coral_plank', glbKey: 'item_coral_branch', group: '바위 재료', dna: 'mineral', dnaPts: 10, rarity: 'common', hex: '#D8C8B8', bgHex: '#F7F5EE', basePrice: 11 },
   { id: 'terracotta', name: '분홍 산호흙', icon: '🧱', artIcon: 'coral_plank', glbKey: 'item_sea_flower', group: '바위 재료', dna: 'forest', dnaPts: 10, rarity: 'common', hex: '#E07A5F', bgHex: '#FCF0E8', basePrice: 11 },
   { id: 'petal_golden_starlight', name: '황금 별빛 프리즘 꽃잎', icon: '✨', artIcon: 'flower_potion', glbKey: 'item_sea_flower', group: '교배 꽃잎', dna: 'blossom', dnaPts: 45, rarity: 'rare', hex: '#FFE66D', bgHex: '#FFF8DB', basePrice: 480, isRefined: true },
@@ -596,11 +604,11 @@ export const SEASONS = [
 
 export const WISH_SEED_STAGES = [
   { level: 0, reqExp: 0, title: '잠든 산호터', scale: 0.0, reqComposite: { water: 0, crop: 0, plank_gem: 0, fish: 0 } },
-  { level: 1, reqExp: 20, title: '아기 산호 새싹', scale: 0.92, reqComposite: { water: 0, crop: 0, plank_gem: 0, fish: 0 } },
-  { level: 2, reqExp: 120, deltaExp: 100, title: '초롱 산호 묘목', scale: 1.48, reqComposite: { water: 3, crop: 1, plank_gem: 2, fish: 0 } },
-  { level: 3, reqExp: 470, deltaExp: 350, title: '숨결 방울 나무', scale: 2.05, reqComposite: { water: 7, crop: 4, plank_gem: 5, fish: 2 } },
-  { level: 4, reqExp: 1370, deltaExp: 900, title: '무지개 진주 나무', scale: 2.45, reqComposite: { water: 12, crop: 8, plank_gem: 9, fish: 5 } },
-  { level: 5, reqExp: 3570, deltaExp: 2200, title: '아쿠아리아 세계수', scale: 2.82, reqComposite: { water: 18, crop: 14, plank_gem: 15, fish: 9 } }
+  { level: 1, reqExp: 20, title: '아기 산호 새싹', scale: 1.0, reqComposite: { water: 0, crop: 0, plank_gem: 0, fish: 0 } },
+  { level: 2, reqExp: 60, deltaExp: 40, title: '초롱 산호 묘목', scale: 1.48, reqComposite: { water: 2, crop: 0, plank_gem: 0, fish: 0 } },
+  { level: 3, reqExp: 210, deltaExp: 150, title: '숨결 방울 나무', scale: 2.05, reqComposite: { water: 5, crop: 2, plank_gem: 1, fish: 0 } },
+  { level: 4, reqExp: 650, deltaExp: 440, title: '무지개 진주 나무', scale: 2.45, reqComposite: { water: 9, crop: 6, plank_gem: 4, fish: 2 } },
+  { level: 5, reqExp: 1650, deltaExp: 1000, title: '아쿠아리아 세계수', scale: 2.82, reqComposite: { water: 15, crop: 12, plank_gem: 8, fish: 6 } }
 ];
 
 export const NATURAL_TREE_TONES = {
@@ -713,10 +721,10 @@ export function computeWorldTreeProfile(wtState) {
 }
 
 export const CROPS_CATALOG = [
-  { id: 'golden_rice', name: '루비 산호 딸기덩굴', matureName: '🍓 루비 산호 딸기', daysLabel: '하루', seedCost: 15, baseSell: 125, color: '#EF476F', stalkHex: '#2D936C', growSec: 10, dna: 'blossom', dnaPts: 28, cropKind: 'strawberry' },
-  { id: 'honey_carrot', name: '황금 진주 옥수수초', matureName: '🌽 황금 진주 옥수수', daysLabel: '하루', seedCost: 25, baseSell: 165, color: '#FFD166', stalkHex: '#1B9AAA', growSec: 12, dna: 'sea', dnaPts: 32, cropKind: 'corn' },
-  { id: 'star_berry', name: '태양 불꽃 해저토마토', matureName: '🍅 태양 불꽃 토마토', daysLabel: '이틀', seedCost: 40, baseSell: 235, color: '#FF5A36', stalkHex: '#2E8B57', growSec: 15, dna: 'blossom', dnaPts: 38, cropKind: 'tomato' },
-  { id: 'honey_pumpkin', name: '오로라 버블 포도송이', matureName: '🍇 오로라 버블 포도', daysLabel: '이틀', seedCost: 60, baseSell: 320, color: '#9D4EDD', stalkHex: '#38A395', growSec: 18, dna: 'sea', dnaPts: 44, cropKind: 'grape' }
+  { id: 'golden_rice', name: '루비 산호 딸기덩굴', matureName: '🍓 루비 산호 딸기', daysLabel: '하루', seedCost: 20, baseSell: 95, color: '#EF476F', stalkHex: '#2D936C', growSec: 18, dna: 'blossom', dnaPts: 28, cropKind: 'strawberry' },
+  { id: 'honey_carrot', name: '황금 진주 옥수수초', matureName: '🌽 황금 진주 옥수수', daysLabel: '하루', seedCost: 35, baseSell: 145, color: '#FFD166', stalkHex: '#1B9AAA', growSec: 22, dna: 'sea', dnaPts: 32, cropKind: 'corn' },
+  { id: 'star_berry', name: '태양 불꽃 해저토마토', matureName: '🍅 태양 불꽃 토마토', daysLabel: '이틀', seedCost: 55, baseSell: 215, color: '#FF5A36', stalkHex: '#2E8B57', growSec: 27, dna: 'blossom', dnaPts: 38, cropKind: 'tomato' },
+  { id: 'honey_pumpkin', name: '오로라 버블 포도송이', matureName: '🍇 오로라 버블 포도', daysLabel: '이틀', seedCost: 80, baseSell: 295, color: '#9D4EDD', stalkHex: '#38A395', growSec: 32, dna: 'sea', dnaPts: 44, cropKind: 'grape' }
 ];
 
 // ==================== STEP 3: 아쿠아 산호꽃 교차 교배 시스템 (3대 기본 모체 + 5종 돌연변이 희귀 산호 꽃잎) ====================
@@ -1181,6 +1189,67 @@ export const FURNITURE_CATALOG = [
     id: 'wall_vine_mirror', name: '진주 옷거울', category: 'wall_ceiling', mountType: 'wall', theme: 'sea',
     price: 340, materials: { crafted_plank: 1 }, size: [0.8, 1.12, 0.12],
     icon: '✨', interactLabel: '바닷속 옷장 열기', interactType: 'wardrobe'
+  },
+  // ==================== v43 신규 Meshy 3D 침대 · 휴식 의자 · 별 러그 · 다품종 나무 & 꽃밭 ====================
+  {
+    id: 'furn_pearl_shell_bed', name: '진주 조개 싱글 침대', category: 'signature', decCat: 'basic', mountType: 'outdoor', theme: 'sea', glbKey: 'furn_pearl_shell_bed',
+    price: 380, materials: { wood: 2 }, size: [1.5, 1.2, 2.0], starterQty: 3,
+    icon: '🛏️', interactLabel: '🛏️ 침대에 누워 눈 붙이기', interactType: 'bed_rest'
+  },
+  {
+    id: 'furn_green_leaf_bed', name: '나뭇잎 퀼트 침대', category: 'signature', decCat: 'basic', mountType: 'outdoor', theme: 'forest', glbKey: 'furn_green_leaf_bed',
+    price: 420, materials: { wood: 2 }, size: [1.5, 1.15, 2.0], starterQty: 2,
+    icon: '🛏️', interactLabel: '🛏️ 침대에 누워 눈 붙이기', interactType: 'bed_rest'
+  },
+  {
+    id: 'furn_golden_canopy_bed', name: '로열 캐노피 더블 침대', category: 'signature', decCat: 'fixed', mountType: 'outdoor', theme: 'cloud', glbKey: 'furn_golden_canopy_bed',
+    price: 980, materials: { crafted_plank: 3 }, size: [2.1, 2.4, 2.2], starterQty: 2,
+    icon: '👑', interactLabel: '🛏️ 침대에 누워 눈 붙이기', interactType: 'bed_rest'
+  },
+  {
+    id: 'furn_beach_sun_lounger', name: '하얀 해변 썬베드', category: 'outdoor', decCat: 'outdoor', mountType: 'outdoor', theme: 'sea', glbKey: 'furn_beach_sun_lounger',
+    price: 260, materials: { wood: 2 }, size: [1.0, 0.9, 1.9], starterQty: 3,
+    icon: '🏖️', interactLabel: '🪑 앉아서 쉬기', interactType: 'chair_rest'
+  },
+  {
+    id: 'furn_rattan_egg_swing', name: '라탄 에그 행잉 스윙체어', category: 'signature', decCat: 'func', mountType: 'outdoor', theme: 'tea', glbKey: 'furn_rattan_egg_swing',
+    price: 520, materials: { wood: 3 }, size: [1.3, 2.0, 1.3], starterQty: 3,
+    icon: '🪑', interactLabel: '🪑 앉아서 쉬기', interactType: 'chair_rest'
+  },
+  {
+    id: 'furn_star_rug_patch', name: '황금 별 바닥 패치', category: 'clutter', decCat: 'deco', mountType: 'outdoor', theme: 'cloud', glbKey: 'furn_star_rug_patch',
+    price: 180, materials: { fine_sand: 2 }, size: [2.0, 0.12, 2.0], starterQty: 4,
+    icon: '⭐', interactLabel: '별빛 패치 위에서 반짝이기', interactType: 'sparkle'
+  },
+  {
+    id: 'tree_yellow_blossom_item', name: '노란 꽃나무', category: 'outdoor', decCat: 'plant', mountType: 'outdoor', theme: 'forest', glbKey: 'tree_yellow_blossom',
+    price: 220, materials: { wood: 1 }, size: [2.2, 3.6, 2.2], starterQty: 5,
+    icon: '🌼', interactLabel: '향기로운 꽃잎 감상하기', interactType: 'sparkle'
+  },
+  {
+    id: 'tree_golden_autumn_item', name: '황금 단풍나무', category: 'outdoor', decCat: 'plant', mountType: 'outdoor', theme: 'forest', glbKey: 'tree_golden_autumn',
+    price: 240, materials: { wood: 1 }, size: [2.2, 3.7, 2.2], starterQty: 5,
+    icon: '🍁', interactLabel: '황금 단풍 감상하기', interactType: 'sparkle'
+  },
+  {
+    id: 'tree_pine_cone_item', name: '청록 원뿔 침엽수', category: 'outdoor', decCat: 'plant', mountType: 'outdoor', theme: 'forest', glbKey: 'tree_pine_cone_evergreen',
+    price: 210, materials: { wood: 1 }, size: [1.9, 4.0, 1.9], starterQty: 5,
+    icon: '🌲', interactLabel: '상쾌한 솔향기 맡기', interactType: 'sparkle'
+  },
+  {
+    id: 'flower_sunflower_item', name: '해바라기 군락', category: 'clutter', decCat: 'plant', mountType: 'outdoor', theme: 'forest', glbKey: 'flower_sunflower_cluster',
+    price: 110, materials: { wildflower: 1 }, size: [1.1, 1.2, 1.1], starterQty: 8,
+    icon: '🌻', interactLabel: '햇살 해바라기 쓰다듬기', interactType: 'sparkle'
+  },
+  {
+    id: 'flower_white_daisy_item', name: '하얀 데이지 들꽃밭', category: 'clutter', decCat: 'plant', mountType: 'outdoor', theme: 'forest', glbKey: 'flower_white_daisy_patch',
+    price: 95, materials: { wildflower: 1 }, size: [1.2, 0.8, 1.2], starterQty: 8,
+    icon: '🌼', interactLabel: '하얀 데이지 향기 맡기', interactType: 'sparkle'
+  },
+  {
+    id: 'flower_orange_lily_item', name: '주황 나리·튤립 꽃밭', category: 'clutter', decCat: 'plant', mountType: 'outdoor', theme: 'forest', glbKey: 'flower_orange_lily_patch',
+    price: 105, materials: { wildflower: 1 }, size: [1.2, 0.9, 1.2], starterQty: 8,
+    icon: '🌷', interactLabel: '주황 나리꽃 감상하기', interactType: 'sparkle'
   }
 ];
 

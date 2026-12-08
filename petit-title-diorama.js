@@ -118,46 +118,6 @@ export function renderAquariaOfficialLogoSVG() {
   `;
 }
 
-// ==================== 웃는 얼굴(^ ▽ ^) 선택 리액션 미니 스프라이트 ====================
-let cachedWaveSmileTex = null;
-function getTitleSmileSpriteTexture() {
-  if (cachedWaveSmileTex) return cachedWaveSmileTex;
-  const cv = document.createElement('canvas');
-  cv.width = 192;
-  cv.height = 120;
-  const ctx = cv.getContext('2d');
-  ctx.clearRect(0, 0, cv.width, cv.height);
-
-  for (const cx of [40, 152]) {
-    const g = ctx.createRadialGradient(cx, 72, 2, cx, 72, 22);
-    g.addColorStop(0, 'rgba(255, 105, 145, 0.85)');
-    g.addColorStop(1, 'rgba(255, 105, 145, 0)');
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.arc(cx, 72, 22, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  ctx.lineCap = 'round';
-  ctx.strokeStyle = '#3B2314';
-  ctx.lineWidth = 7;
-  for (const ex of [60, 132]) {
-    ctx.beginPath();
-    ctx.arc(ex, 58, 15, Math.PI * 1.15, Math.PI * 1.85, false);
-    ctx.stroke();
-  }
-  ctx.fillStyle = '#FF6B8B';
-  ctx.beginPath();
-  ctx.arc(96, 74, 12, 0, Math.PI, false);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-
-  const tex = new THREE.CanvasTexture(cv);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  cachedWaveSmileTex = tex;
-  return tex;
-}
-
 // ==================== STEP 1.1 & 1.2: 3D 라이브 수중 어항 디오라마 & 산호·진주 해변 스탠딩 쇼케이스 컨트롤러 ====================
 export function createLiveTitleDioramaController(ctx) {
   const {
@@ -244,12 +204,12 @@ export function createLiveTitleDioramaController(ctx) {
 
     // 2) 단상 둘레 가장자리에 아담하고 귀여운 3D .glb 조개·산호꽃·별 열매 장식 배치 (캐릭터 발밑을 절대 가리지 않는 아담한 스케일!)
     const decoSpecs = [
-      { key: 'item_rainbow_shell', x: -1.92, z: 0.72, ry: 0.5, sc: 0.44 },
-      { key: 'item_crystal_flower', x: -2.02, z: -0.65, ry: 1.1, sc: 0.48 },
-      { key: 'item_rainbow_shell', x: 1.94, z: 0.68, ry: -0.6, sc: 0.44 },
-      { key: 'item_crystal_flower', x: 2.02, z: -0.70, ry: -1.2, sc: 0.48 },
-      { key: 'item_star_berry', x: 0.04, z: 1.88, ry: 0.2, sc: 0.40 },
-      { key: 'seed_jewel_heart', x: -1.35, z: 1.48, ry: 0.4, sc: 0.36 }
+      { key: 'flower_white_daisy_patch', x: -1.86, z: 0.72, ry: 0.5, sc: 0.48 },
+      { key: 'flower_sunflower_cluster', x: -1.96, z: -0.65, ry: 1.1, sc: 0.42 },
+      { key: 'flower_white_daisy_patch', x: 1.90, z: 0.68, ry: -0.6, sc: 0.48 },
+      { key: 'flower_orange_lily_patch', x: 1.98, z: -0.70, ry: -1.2, sc: 0.44 },
+      { key: 'fruit_golden_mango', x: 0.04, z: 1.86, ry: 0.2, sc: 0.95 },
+      { key: 'fruit_coral_peach', x: -1.25, z: 1.45, ry: 0.4, sc: 0.92 }
     ];
     for (const ds of decoSpecs) {
       const inst = instantiateGLB(ds.key, ds.sc);
@@ -334,21 +294,6 @@ export function createLiveTitleDioramaController(ctx) {
     sh.position.y = 0.015;
     mesh.add(sh);
 
-    // 반갑게 손 흔들 때 켜지는 웃는 얼굴(^ ▽ ^) 스프라이트
-    const smileSprite = new T.Sprite(
-      new T.SpriteMaterial({
-        map: getTitleSmileSpriteTexture(),
-        transparent: true,
-        opacity: 0.0,
-        depthTest: true,
-        depthWrite: false
-      })
-    );
-    const hs = mesh.userData?.glbRig?.headSlice;
-    smileSprite.position.set(0, hs?.faceCenterY || (PLAYER_UNIT_HEIGHT * 0.74), (hs?.faceFrontZ || 0.15) + 0.075);
-    smileSprite.scale.set(0.36, 0.22, 1);
-    mesh.add(smileSprite);
-
     const podY = getTerrainHeightWorld(STAGE_CENTER.x, STAGE_CENTER.z) + 0.28;
     const selectedNow = (state.avatar?.gender || 'male') === gender;
     const initZ = STAGE_CENTER.z + (selectedNow ? 0.26 : -0.18);
@@ -362,7 +307,6 @@ export function createLiveTitleDioramaController(ctx) {
     return {
       gender,
       mesh,
-      smileSprite,
       isRealGLB: Boolean(mesh.userData?.glbRig?.isGLB),
       baseX: STAGE_CENTER.x + baseSlotX,
       baseY: podY,
@@ -678,10 +622,8 @@ export function createLiveTitleDioramaController(ctx) {
 
       if (ac.waveTimer > 0) {
         ac.waveTimer = Math.max(0, ac.waveTimer - dt);
-      }
-      if (ac.smileSprite?.material) {
-        const targetSmileOp = ac.waveTimer > 0.15 ? 0.95 : 0.0;
-        ac.smileSprite.material.opacity = T.MathUtils.lerp(ac.smileSprite.material.opacity, targetSmileOp, Math.min(1, dt * 10));
+        // 가짜 2D 평면 얼굴 스티커 없이 순수 3D 본체 해피 바운스 & 손흔들기 모션으로 생동감 표현!
+        ac.mesh.position.y = ac.baseY + Math.abs(Math.sin(tSec * 7.5)) * 0.09 * Math.min(1, ac.waveTimer);
       }
 
       const lookCamYaw = Math.atan2(camera.position.x - ac.mesh.position.x, camera.position.z - ac.mesh.position.z);

@@ -12,7 +12,9 @@ const TOOL_GLB_KEY_MAP = {
   pickaxe: 'tool_pickaxe',
   hammer: 'tool_hammer',
   seed_bag: 'tool_seed_bag',
-  planter: 'item_sea_flower'
+  planter: 'item_sea_flower',
+  bubble_net: 'weapon_bubble_net_gun',
+  harpoon: 'weapon_aqua_harpoon'
 };
 
 const COSMETIC_GLB_KEY_MAP = {
@@ -533,15 +535,6 @@ export function buildPetitPlanetStylizedAvatar(rawAvatarCfg, worldScale = 1.0, w
   toolCarrier.position.set(-0.20, PLAYER_UNIT_HEIGHT * 0.43, 0.28);
   bodyPivot.add(toolCarrier);
 
-  const overheadPrizeSocket = new THREE.Group();
-  overheadPrizeSocket.position.set(0, PLAYER_UNIT_HEIGHT * 1.12, 0.12);
-  overheadPrizeSocket.visible = false;
-  const glbPrize = instantiateGLB('fruit_abyss_swirl', 0.9) || instantiateGLB('crop', 0.75);
-  if (glbPrize) {
-    overheadPrizeSocket.add(glbPrize.wrapper);
-  }
-  bodyPivot.add(overheadPrizeSocket);
-
   if (glbInst) {
     bodyPivot.add(glbInst.wrapper);
 
@@ -605,7 +598,6 @@ export function buildPetitPlanetStylizedAvatar(rawAvatarCfg, worldScale = 1.0, w
       boneRest,
       wardAttach,
       toolCarrier,
-      overheadPrizeSocket,
       capeLiftRad: 0.08,
       equippedToolId: null,
       equippedWasGLB: false,
@@ -674,7 +666,6 @@ export function buildPetitPlanetStylizedAvatar(rawAvatarCfg, worldScale = 1.0, w
     boneRest: {},
     wardAttach,
     toolCarrier,
-    overheadPrizeSocket,
     capeLiftRad: 0.08,
     locomotionBlend: 0,
     equippedToolId: null,
@@ -704,7 +695,8 @@ export function applyAvatarJointAnimation(avatarMesh, animState = {}, nowMs = 0)
     studioIdle = false,
     waveTimer = 0,
     idlePhaseOffset = 0,
-    activeTool = 'hand'
+    activeTool = 'hand',
+    isDeepSeaSwimming = false
   } = animState;
 
   // STEP 2.1 (v29): 실제 수평 이동 속도(horizontalSpeed >= 0.05) 기반 엄격한 IDLE vs WALK vs RUN 상태 판정!
@@ -806,15 +798,17 @@ export function applyAvatarJointAnimation(avatarMesh, animState = {}, nowMs = 0)
     }
   }
 
-  const stowWhileRunning = effectiveMoving && !actionType;
+  const stowWhileRunning = effectiveMoving && !actionType && !isDeepSeaSwimming;
   rig.toolCarrier.visible = Boolean(
     !studioIdle &&
     activeTool &&
     activeTool !== 'hand' &&
     !stowWhileRunning &&
-    actionType !== 'pickup_celebrate'
+    actionType !== 'pickup_celebrate' &&
+    actionType !== 'hand_wave' &&
+    actionType !== 'hungry_slump' &&
+    actionType !== 'eat_snack'
   );
-  rig.overheadPrizeSocket.visible = false;
 
   rig.bodyPivot.position.set(0, 0, 0);
   rig.bodyPivot.rotation.set(0, 0, 0);
@@ -966,7 +960,11 @@ export function applyAvatarJointAnimation(avatarMesh, animState = {}, nowMs = 0)
     return;
   }
 
-  if (activeTool === 'watering') {
+  if (activeTool === 'bubble_net' || activeTool === 'harpoon') {
+    const bob = Math.sin(t * 2.8) * 0.02;
+    rig.toolCarrier.position.set(-0.18, PLAYER_UNIT_HEIGHT * 0.50 + bob, 0.36);
+    rig.toolCarrier.rotation.set(isDeepSeaSwimming ? -0.55 : 0.05, 0, 0);
+  } else if (activeTool === 'watering') {
     const bob = Math.sin(t * 2.2) * 0.015;
     rig.toolCarrier.position.set(-0.21, PLAYER_UNIT_HEIGHT * 0.42 + bob, 0.28);
     rig.toolCarrier.rotation.set(0.10, 0, 0);
@@ -988,22 +986,107 @@ export function applyAvatarJointAnimation(avatarMesh, animState = {}, nowMs = 0)
     rig.toolCarrier.rotation.set(0.22, 0, 0);
   }
 
+  // STEP 5 (v43): 독립 3D 심해 산호초 공간 입체 수영(오리발 착용 + 몸 기울임 + 팔다리 헤엄 모션)!
+  if (isDeepSeaSwimming) {
+    if (!rig.swimFlippers && rig.bodyPivot) {
+      const flipGrp = new THREE.Group();
+      const flipMat = new THREE.MeshStandardMaterial({ color: '#00F5D4', roughness: 0.28, metalness: 0.18, emissive: '#0096C7', emissiveIntensity: 0.2 });
+      const leftFin = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.035, 0.36), flipMat);
+      leftFin.position.set(-0.10, 0.04, 0.14);
+      const rightFin = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.035, 0.36), flipMat);
+      rightFin.position.set(0.10, 0.04, 0.14);
+      flipGrp.add(leftFin, rightFin);
+      rig.bodyPivot.add(flipGrp);
+      rig.swimFlippers = { group: flipGrp, leftFin, rightFin };
+    }
+    if (rig.swimFlippers) {
+      rig.swimFlippers.group.visible = true;
+      const kick = Math.sin(t * (effectiveMoving ? 11.5 : 4.2)) * (effectiveMoving ? 0.42 : 0.16);
+      rig.swimFlippers.leftFin.rotation.x = kick;
+      rig.swimFlippers.rightFin.rotation.x = -kick;
+    }
+
+    const targetTilt = effectiveMoving ? 0.98 : 0.32;
+    rig.swimTilt = THREE.MathUtils.lerp(rig.swimTilt ?? 0.32, targetTilt, Math.min(1, dt * 7.5));
+    rig.bodyPivot.rotation.x = rig.swimTilt;
+    rig.bodyPivot.rotation.z = Math.sin(t * 2.4) * 0.06;
+    rig.bodyPivot.position.y = 0.24 + Math.sin(t * 2.8) * 0.09;
+
+    const stroke = Math.sin(t * (effectiveMoving ? 7.8 : 2.8));
+    if (bones.leftArm) {
+      bones.leftArm.rotation.x = (rig.boneRest.leftArm?.x || 0) - 0.85 + stroke * 0.45;
+      bones.leftArm.rotation.z = (rig.boneRest.leftArm?.z || 0) + 0.35 + Math.abs(stroke) * 0.25;
+    }
+    if (bones.rightArm && activeTool !== 'bubble_net' && activeTool !== 'harpoon') {
+      bones.rightArm.rotation.x = (rig.boneRest.rightArm?.x || 0) - 0.85 - stroke * 0.45;
+      bones.rightArm.rotation.z = (rig.boneRest.rightArm?.z || 0) - 0.35 - Math.abs(stroke) * 0.25;
+    } else if (bones.rightArm) {
+      bones.rightArm.rotation.x = (rig.boneRest.rightArm?.x || 0) - 1.05;
+    }
+    if (bones.leftUpLeg) bones.leftUpLeg.rotation.x = (rig.boneRest.leftUpLeg?.x || 0) + Math.sin(t * 10.5) * 0.32;
+    if (bones.rightUpLeg) bones.rightUpLeg.rotation.x = (rig.boneRest.rightUpLeg?.x || 0) - Math.sin(t * 10.5) * 0.32;
+  } else if (rig.swimFlippers) {
+    rig.swimFlippers.group.visible = false;
+  }
+
   if (!actionType) return;
   const p = THREE.MathUtils.clamp(actionProg, 0, 1);
 
-  if (actionType === 'pickup_celebrate') {
+  if (actionType === 'hungry_slump') {
+    const env = Math.sin(p * Math.PI);
+    const shiver = Math.sin(p * Math.PI * 8.0) * 0.035 * env;
+    rig.bodyPivot.position.y = -0.10 * env;
+    rig.bodyPivot.rotation.x = 0.34 * env;
+    rig.bodyPivot.rotation.z = shiver;
+    if (bones.head) bones.head.rotation.x += 0.28 * env;
+    if (bones.rightArm) {
+      bones.rightArm.rotation.x -= 0.72 * env;
+      bones.rightArm.rotation.z += 0.38 * env;
+    }
+    if (bones.leftArm) {
+      bones.leftArm.rotation.x -= 0.72 * env;
+      bones.leftArm.rotation.z -= 0.38 * env;
+    }
+  } else if (actionType === 'eat_snack') {
+    const env = Math.sin(p * Math.PI);
+    const chomp = Math.abs(Math.sin(p * Math.PI * 5.0));
+    rig.bodyPivot.position.y = chomp * 0.07 * env;
+    rig.bodyPivot.rotation.x = (-0.08 + chomp * 0.12) * env;
+    if (bones.rightArm) {
+      bones.rightArm.rotation.x -= (1.18 + chomp * 0.14) * env;
+      bones.rightArm.rotation.z += 0.32 * env;
+    }
+    if (bones.leftArm) {
+      bones.leftArm.rotation.x -= (1.18 + chomp * 0.14) * env;
+      bones.leftArm.rotation.z -= 0.32 * env;
+    }
+  } else if (actionType === 'harpoon_fire') {
+    const recoil = Math.sin(p * Math.PI);
+    rig.toolCarrier.visible = true;
+    rig.toolCarrier.position.z = 0.36 - recoil * 0.14;
+    rig.toolCarrier.rotation.x = (isDeepSeaSwimming ? -0.55 : 0.05) - recoil * 0.26;
+  } else if (actionType === 'hand_wave') {
+    const env = Math.sin(p * Math.PI);
+    const wave = Math.sin(p * Math.PI * 3.0);
+    rig.bodyPivot.rotation.y = wave * 0.08 * env;
+    if (bones.rightArm) {
+      bones.rightArm.rotation.x -= 1.35 * env;
+      bones.rightArm.rotation.z -= (0.45 + wave * 0.28) * env;
+    }
+    if (bones.rightForeArm) {
+      bones.rightForeArm.rotation.z -= (0.35 + wave * 0.36) * env;
+    }
+  } else if (actionType === 'pickup_celebrate') {
     if (p < 0.42) {
       const k = Math.sin((p / 0.42) * Math.PI);
-      rig.bodyPivot.position.y = -0.20 * k;
-      rig.bodyPivot.rotation.x = 0.42 * k;
+      rig.bodyPivot.position.y = -0.18 * k;
+      rig.bodyPivot.rotation.x = 0.36 * k;
     } else {
       const k = Math.sin(((p - 0.42) / 0.58) * Math.PI);
-      rig.bodyPivot.position.y = 0.14 * k;
-      rig.bodyPivot.rotation.x = -0.08 * k;
-      if (bones.rightArm) bones.rightArm.rotation.x = -2.1 * k;
-      if (bones.leftArm) bones.leftArm.rotation.x = -2.1 * k;
-      rig.overheadPrizeSocket.visible = k > 0.18;
-      rig.overheadPrizeSocket.scale.setScalar(Math.min(1, k * 1.3));
+      rig.bodyPivot.position.y = 0.12 * k;
+      rig.bodyPivot.rotation.x = -0.06 * k;
+      if (bones.rightArm) bones.rightArm.rotation.x -= 1.25 * k;
+      if (bones.leftArm) bones.leftArm.rotation.x -= 1.25 * k;
     }
   } else if (actionType === 'water_pour') {
     const tilt = Math.sin(p * Math.PI);
