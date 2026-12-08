@@ -138,12 +138,13 @@ function getFloatingEmoteBadgeTexture(text = '❤️ ✨') {
   return tex;
 }
 
-// 기계식 카메라 셔터 효과음 ("찰칵!")
+// 기계식 카메라 셔터 효과음 ("찰칵!") — 공유 AudioContext 재사용으로 인스턴스 누수 원천 차단!
 function playShutterSound() {
   try {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
-    const ctx = new AC();
+    const ctx = window.__aquariaShutterAudioCtx || (window.__aquariaShutterAudioCtx = new AC());
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
     const now = ctx.currentTime;
 
     // 1차 기계식 미러 클릭 노이즈
@@ -206,7 +207,8 @@ export function createPhotoStudioAndAlbumController(ctx) {
     getTreeEntities,
     setFieldHUDVisible,
     showToast,
-    spawnBurst
+    spawnBurst,
+    closeAllExclusiveDrawers
   } = ctx;
 
   let cachedPhotos = [];
@@ -545,6 +547,7 @@ export function createPhotoStudioAndAlbumController(ctx) {
   }
 
   function enterCommemorativeStudio(opts = {}) {
+    closeAllExclusiveDrawers?.('photo_studio');
     document.getElementById('pp-milestone-photo-prompt')?.classList.add('hidden');
     document.getElementById('pp-memory-album-modal')?.classList.add('hidden');
 
@@ -799,6 +802,7 @@ export function createPhotoStudioAndAlbumController(ctx) {
 
   async function openAlbumModal() {
     stopSlideshow();
+    closeAllExclusiveDrawers?.('memory_album');
     if (studio.active) {
       document.getElementById('pp-polaroid-develop-modal')?.classList.add('hidden');
       exitCommemorativeStudio();

@@ -4,7 +4,7 @@
 //    - 기존 6% 낚싯대 게이지 폐기! 산소 헬멧 + 오리발 착용 3D 입체 수영 + 황금 버블 어망(weapon_bubble_net_gun.glb) & 아쿠아 로프 작살총(weapon_aqua_harpoon.glb) 조준 발사 사냥!
 
 import * as THREE from 'three';
-import { instantiateGLB } from './petit-glb-loader.js';
+import { instantiateGLB, disposeObject3DTree } from './petit-glb-loader.js';
 
 export const SUBDOME_CENTER = { x: -85.0, z: 0.0 };
 export const SUBDOME_RADIUS = 26.5;
@@ -253,9 +253,11 @@ export function createDeepSeaSwimmingHuntingController(ctx) {
     player,
     getWorldGroup,
     getWorldAvatarMesh,
+    getTerrainHeightWorld,
     getLogicalViewport,
     getStaminaCtrl,
     getLoadingDirector,
+    closeAllExclusiveDrawers,
     rebuildWorld,
     refreshAvatarVisuals,
     applyAtmosphere,
@@ -392,16 +394,36 @@ export function createDeepSeaSwimmingHuntingController(ctx) {
     refreshAvatarVisuals?.();
   }
 
+  function disposeProjectile(pr) {
+    if (!pr) return;
+    if (pr.mesh) {
+      if (pr.mesh.parent) pr.mesh.parent.remove(pr.mesh);
+      disposeObject3DTree(pr.mesh);
+    }
+    if (pr.ropeLine) {
+      if (pr.ropeLine.parent) pr.ropeLine.parent.remove(pr.ropeLine);
+      try { pr.ropeLine.geometry?.dispose?.(); } catch (_) {}
+      try { pr.ropeLine.material?.dispose?.(); } catch (_) {}
+    }
+  }
+
+  function clearAllProjectiles() {
+    for (let i = activeProjectiles.length - 1; i >= 0; i--) {
+      disposeProjectile(activeProjectiles[i]);
+    }
+    activeProjectiles.length = 0;
+  }
+
   // ==================== 독립 3D 심해 산호초 사냥터 월드 구축 ====================
   function buildDeepSeaReefZoneWorld() {
     mountDeepSeaHUD();
+    clearAllProjectiles();
     const wg = getWorldGroup?.();
     if (!wg) return;
 
     reefRootGroup = new T.Group();
     reefRootGroup.name = 'IndependentDeepSeaReefWorld';
     reefFishList.length = 0;
-    activeProjectiles.length = 0;
 
     // 1) 사파이어·코발트 심해 모래 해저면 (반경 48m)
     const seabedMat = new T.MeshStandardMaterial({
@@ -514,6 +536,13 @@ export function createDeepSeaSwimmingHuntingController(ctx) {
     mountDeepSeaHUD();
 
     const doEnter = () => {
+      closeAllExclusiveDrawers?.('deep_sea');
+      const stCtrl = getStaminaCtrl?.();
+      stCtrl?.stopFurnitureRest?.(false);
+      stCtrl?.hideQuickSnackTray?.();
+      stCtrl?.closeCafeCookingModal?.();
+      document.getElementById('pp-hungry-speech-bubble')?.classList.add('hidden');
+
       state.currentZone = 'deep_sea_reef';
       state.oxygenMaskTier = Math.max(1, state.oxygenMaskTier || 1);
       state.oxygenPct = 100;
@@ -522,6 +551,10 @@ export function createDeepSeaSwimmingHuntingController(ctx) {
         state.avatar.wearOxygenMask = true;
       }
 
+      verticalInput = 0;
+      lockedFish = null;
+      player.actionType = null;
+      player.actionElapsed = 0;
       swimTargetY = 2.6;
       player.pos.set(0, 2.6, 15.5);
       player.facingYaw = Math.PI;
@@ -530,6 +563,7 @@ export function createDeepSeaSwimmingHuntingController(ctx) {
       document.getElementById('pp-top-map-decorator-btn')?.classList.add('hidden');
       document.getElementById('pp-self-expand-bar')?.classList.add('hidden');
       document.getElementById('pp-fish-tension-hud')?.classList.add('hidden');
+      document.getElementById('pp-quest-beacon-tag')?.classList.add('hidden');
       hudEl?.classList.remove('hidden');
 
       setWeapon(activeWeapon);
@@ -558,6 +592,17 @@ export function createDeepSeaSwimmingHuntingController(ctx) {
     if (state.currentZone !== 'deep_sea_reef') return;
 
     const doReturn = () => {
+      clearAllProjectiles();
+      closeAllExclusiveDrawers?.('deep_sea_exit');
+      const stCtrl = getStaminaCtrl?.();
+      stCtrl?.hideQuickSnackTray?.();
+      document.getElementById('pp-hungry-speech-bubble')?.classList.add('hidden');
+
+      verticalInput = 0;
+      lockedFish = null;
+      player.actionType = null;
+      player.actionElapsed = 0;
+
       state.currentZone = 'planet';
       state.oxygenPct = 100;
       if (state.avatar) {
@@ -568,11 +613,35 @@ export function createDeepSeaSwimmingHuntingController(ctx) {
       document.getElementById('pp-top-map-decorator-btn')?.classList.remove('hidden');
 
       state.activeTool = 'hand';
-      player.pos.set(NORTHEAST_DIVE_AIRLOCK_POS.x - 3.6, 0, NORTHEAST_DIVE_AIRLOCK_POS.z + 3.6);
+      selectQuickTool?.('hand', true);
+
+      const landX = NORTHEAST_DIVE_AIRLOCK_POS.x - 3.6;
+      const landZ = NORTHEAST_DIVE_AIRLOCK_POS.z + 3.6;
+      const landY = getTerrainHeightWorld ? getTerrainHeightWorld(landX, landZ) : 0;
+      player.pos.set(landX, landY, landZ);
       player.facingYaw = -Math.PI * 0.75;
 
       rebuildWorld?.();
       refreshAvatarVisuals?.();
+
+      // 수영 기울기(pitch/roll) 및 오리발·몸통 피벗 회전 축 100% 직립 스탠딩 리셋 (육지 헤엄 버그 원천 차단!)
+      const av = getWorldAvatarMesh?.();
+      if (av) {
+        av.position.copy(player.pos);
+        av.rotation.set(0, player.facingYaw, 0);
+        const rig = av.userData?.glbRig;
+        if (rig) {
+          rig.swimTilt = 0;
+          if (rig.bodyPivot) {
+            rig.bodyPivot.position.set(0, 0, 0);
+            rig.bodyPivot.rotation.set(0, 0, 0);
+          }
+          if (rig.swimFlippers) {
+            rig.swimFlippers.group.visible = false;
+          }
+        }
+      }
+
       applyAtmosphere?.();
       setFieldHUDVisible?.(true);
       updateHUD?.();
@@ -824,8 +893,7 @@ export function createDeepSeaSwimmingHuntingController(ctx) {
       }
 
       if (hit || pr.age >= pr.maxLife) {
-        if (pr.mesh.parent) pr.mesh.parent.remove(pr.mesh);
-        if (pr.ropeLine?.parent) pr.ropeLine.parent.remove(pr.ropeLine);
+        disposeProjectile(pr);
         activeProjectiles.splice(i, 1);
       }
     }

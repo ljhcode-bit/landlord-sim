@@ -1,5 +1,5 @@
-// sw.js — 아쿠아리아 모바일 풀스크린 PWA Network-First 즉시 갱신 서비스 워커 (aquaria-cache-v43)
-const CACHE_NAME = 'aquaria-cache-v43';
+// sw.js — 아쿠아리아 모바일 풀스크린 PWA Network-First 즉시 갱신 서비스 워커 (aquaria-cache-v44)
+const CACHE_NAME = 'aquaria-cache-v44';
 const CORE_SHELL = [
   './',
   './index.html',

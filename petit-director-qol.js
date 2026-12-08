@@ -5,7 +5,7 @@
 // STEP 6: LoadingDirector (3D Live Rotating Miniature Diorama Loading Screen + 20 Context-Aware Interactive Tips)
 
 import * as THREE from 'three';
-import { isGLBReady, instantiateGLB } from './petit-glb-loader.js';
+import { isGLBReady, instantiateGLB, disposeObject3DTree } from './petit-glb-loader.js';
 
 // ==================== 1. CANONICAL +Z FORWARD AXIS & NORMALIZED ACTOR RIG ====================
 // Geometry audit results:
@@ -692,7 +692,9 @@ export function createLoadingDirector({ containerEl }) {
   function clearGroup(grp) {
     if (!grp) return;
     while (grp.children.length > 0) {
-      grp.remove(grp.children[0]);
+      const ch = grp.children[0];
+      grp.remove(ch);
+      disposeObject3DTree(ch);
     }
   }
 
@@ -914,9 +916,9 @@ export function createOverlaySlideDismissManager({ onOverlayClosed } = {}) {
     { id: 'pp-radial-wheel-overlay', cardSelector: '.pp-radial-ring, #pp-radial-center-pill', useOpenClass: true, dir: 'down', group: 'primary', triggers: ['#pp-tool-quick-swap', '#pp-active-tool-btn'] },
     { id: 'pp-modal-subapp', cardSelector: '.pp-modal-panel', closeBtnSelector: '[data-close-modal="pp-modal-subapp"]', dir: 'down', group: 'primary', triggers: ['#pp-btn-bag-open', '#pp-btn-shop-open', '#pp-top-alchemy', '#pp-top-neighbors'] },
     { id: 'pp-modal-expand', cardSelector: '.pp-modal-panel', closeBtnSelector: '[data-close-modal="pp-modal-expand"]', dir: 'down', group: 'primary', triggers: [] },
-    { id: 'pp-petit-journal-modal', cardSelector: '.pp-pj-shell', closeBtnSelector: '#pp-pj-close-btn', dir: 'left', group: 'primary', triggers: ['#pp-petit-journal-btn', '#pp-quest-tracker-card', '#pp-floating-quest-tracker'] },
+    { id: 'pp-petit-journal-modal', cardSelector: '.pp-pj-shell', closeBtnSelector: '#pp-pj-close', dir: 'left', group: 'primary', triggers: ['#pp-petit-journal-btn', '#pp-quest-tracker-card', '#pp-floating-quest-tracker'] },
     { id: 'pp-memory-album-modal', cardSelector: '.pp-malb-shell, .pp-malb-viewer-inner', closeBtnSelector: '#pp-malb-close-btn', dir: 'down', group: 'primary', triggers: ['#pp-top-album-btn', '#pp-cs-open-album', '#pp-pdev-open-album'] },
-    { id: 'pp-polaroid-develop-modal', cardSelector: '.pp-pdev-card, .pp-pdev-shell', closeBtnSelector: '#pp-pdev-close', dir: 'down', group: 'secondary', triggers: ['#pp-cs-shutter'] },
+    { id: 'pp-polaroid-develop-modal', cardSelector: '.pp-pdev-card, .pp-pdev-shell', closeBtnSelector: '#pp-pdev-save-stay', dir: 'down', group: 'secondary', triggers: ['#pp-cs-shutter-btn'] },
     { id: 'pp-polaroid-modal', cardSelector: '.pp-pol-card, .pp-polaroid-card', dir: 'down', group: 'secondary', triggers: [] },
     { id: 'pp-trophy-dialog', cardSelector: '.pp-tr-card, .pp-trophy-card, .pp-trophy-shell', dir: 'down', group: 'primary', triggers: [] },
     { id: 'pp-garden-guide-bar', cardSelector: '.pp-gg-head, .pp-flower-card-tray', closeBtnSelector: '#pp-garden-guide-close', dir: 'down', group: 'primary', triggers: ['#pp-garden-tip-pill'] },

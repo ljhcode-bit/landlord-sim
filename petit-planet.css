@@ -7568,7 +7568,7 @@ body,
 }
 .pp-ccm-card {
   width: min(560px, 92vw);
-  max-height: min(440px, 88vh);
+  max-height: min(440px, calc(100dvh - 18px));
   overflow-y: auto;
   padding: 16px 18px;
   border-radius: 24px;
@@ -7615,7 +7615,8 @@ body,
   flex-direction: column;
   gap: 9px;
 }
-.pp-ccm-recipe-card {
+.pp-ccm-recipe-card,
+.pp-ccm-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -7634,21 +7635,27 @@ body,
   align-items: center;
   gap: 10px;
 }
-.pp-ccm-r-ico {
+.pp-ccm-r-ico,
+.pp-ccm-ico {
+  flex: 0 0 auto;
   font-size: 28px;
 }
-.pp-ccm-r-info {
+.pp-ccm-r-info,
+.pp-ccm-info {
+  flex: 1 1 auto;
   display: flex;
   flex-direction: column;
   gap: 3px;
 }
-.pp-ccm-r-title {
+.pp-ccm-r-title,
+.pp-ccm-title-line {
   display: flex;
   align-items: center;
   gap: 7px;
   flex-wrap: wrap;
 }
-.pp-ccm-r-title strong {
+.pp-ccm-r-title strong,
+.pp-ccm-title-line strong {
   font-family: 'Cafe24Ssurround', 'Jua', sans-serif;
   font-size: 13.5px;
   color: #3D2B1F;
@@ -7661,12 +7668,14 @@ body,
   font-size: 10.5px;
   font-weight: 800;
 }
-.pp-ccm-r-info p {
+.pp-ccm-r-info p,
+.pp-ccm-info p {
   margin: 0;
   font-size: 11px;
   color: #7A5C43;
 }
-.pp-ccm-reqs {
+.pp-ccm-reqs,
+.pp-ccm-req-list {
   display: flex;
   gap: 6px;
   flex-wrap: wrap;
@@ -7679,6 +7688,13 @@ body,
 }
 .pp-ccm-req.ok { background: #DCFCE7; color: #166534; }
 .pp-ccm-req.lack { background: #FEE2E2; color: #991B1B; }
+.pp-ccm-cta-col {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 5px;
+}
 .pp-ccm-cook-btn {
   flex: 0 0 auto;
   padding: 8px 13px;
@@ -7691,10 +7707,23 @@ body,
   cursor: pointer;
   box-shadow: 0 4px 12px rgba(247, 127, 0, 0.32);
 }
-.pp-ccm-cook-btn.disabled {
+.pp-ccm-cook-btn.disabled,
+.pp-ccm-cook-btn:disabled {
   background: #D6CFC4;
   color: #7A6F64;
   box-shadow: none;
+  cursor: not-allowed;
+}
+.pp-ccm-eat-now {
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1.5px solid #FFFFFF;
+  background: linear-gradient(180deg, #16C79A, #0D9488);
+  color: #FFFFFF;
+  font-family: 'Cafe24Ssurround', 'Jua', sans-serif;
+  font-size: 10.5px;
+  cursor: pointer;
+  box-shadow: 0 3px 8px rgba(13, 148, 136, 0.28);
 }
 
 /* --- STEP 2: 쁘띠 플래닛식 [🏡 맵 꾸미기] 상단 진입 버튼 & 풀스크린 에디터 UI --- */
@@ -8176,7 +8205,7 @@ body,
 .pp-dsh-fire-btn .fire-col strong { font-size: 13.5px; }
 .pp-dsh-fire-btn .fire-col small { font-size: 10px; color: #FFF3B0; }
 
-/* 모바일 가로(844x390 / 844x300) 컴팩트 반응형 보호 */
+/* 모바일 가로(844x390 / 844x300) 컴팩트 반응형 보호 & 모든 모달 100dvh 0px 잘림 보장 */
 @media (max-height: 430px) {
   .pp-dec-bottom-dock {
     padding: 5px 10px;
@@ -8194,10 +8223,52 @@ body,
   }
   .pp-quick-snack-tray {
     padding: 9px 12px;
-    bottom: 10px;
+    bottom: 8px;
+    max-height: calc(100dvh - 16px);
+    overflow-y: auto;
   }
   .pp-dsh-fire-btn {
     padding: 8px 15px;
+  }
+  .pp-ccm-card,
+  .pp-modal-panel,
+  .pp-pj-shell,
+  .pp-malb-shell,
+  .pp-pdev-card,
+  .pp-phone-shell,
+  .pp-bc-card,
+  .pp-ll-shell {
+    max-height: calc(100dvh - 14px) !important;
+    overflow-y: auto;
+  }
+}
+
+@media (max-height: 330px) {
+  .pp-ccm-card {
+    padding: 10px 13px;
+  }
+  .pp-ccm-row {
+    padding: 7px 10px;
+  }
+  .pp-malb-shell {
+    height: calc(100dvh - 12px) !important;
+  }
+  .pp-dec-right-rail {
+    top: 48px;
+    gap: 4px;
+  }
+  .pp-dec-rail-btn {
+    padding: 4px 3px;
+  }
+  .pp-dsh-right-controls {
+    bottom: 8px;
+    gap: 5px;
+  }
+  .pp-dsh-wpn-btn {
+    padding: 4px 8px;
+  }
+  .pp-dsh-fire-btn {
+    padding: 6px 13px;
   }
 }
 

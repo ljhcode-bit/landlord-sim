@@ -1,6 +1,6 @@
 // 아쿠아리아 (AQUARIA : 산호 세계수의 숨결) — 해초 벨벳 해저 바닥(Caustics) · 세로 홈 샌드스톤 & 산호 입술 절벽 · 산소 결계 & 북쪽 물기둥 게이저 · 남동쪽 초심해 열수 해구 · 햇살 부유섬 & 초심해 바이옴 · 대왕고래/만타가오리/해파리 스카이돔 팩토리
 import * as THREE from 'three';
-import { instantiateGLB, applyVolumetricGradientAO } from './petit-glb-loader.js';
+import { instantiateGLB, applyVolumetricGradientAO, protectSharedThreeResource } from './petit-glb-loader.js';
 import { buildPetitPlanetStylizedAvatar } from './petit-tools-avatar.js';
 import {
   NATURAL_TREE_TONES,
@@ -26,16 +26,16 @@ export const ELEV_STEP = 1.25;
 export const OXYGEN_BARRIER_RADIUS = 58.0;
 export const CRYSTAL_DOME_RADIUS = 58.0;
 
-const shadowPlaneGeo = new THREE.PlaneGeometry(1, 1);
+const shadowPlaneGeo = protectSharedThreeResource(new THREE.PlaneGeometry(1, 1));
 let cachedShadowMat = null;
 export function addContactShadow(parent, sx = 2.8, sz = 2.8, y = 0.025) {
   if (!cachedShadowMat) {
-    cachedShadowMat = new THREE.MeshBasicMaterial({
+    cachedShadowMat = protectSharedThreeResource(new THREE.MeshBasicMaterial({
       map: getSoftShadowTexture(),
       transparent: true,
       opacity: 0.84,
       depthWrite: false
-    });
+    }));
   }
   const m = new THREE.Mesh(shadowPlaneGeo, cachedShadowMat);
   m.rotation.x = -Math.PI / 2;
@@ -70,18 +70,19 @@ export function toonMat(hex, rough = 0.72, metal = 0.02, emissive = 0x000000, em
         topBoost: 0.14
       });
     }
+    protectSharedThreeResource(m);
     matCache.set(key, m);
   }
   return matCache.get(key);
 }
 
-const sphereGeo = new THREE.SphereGeometry(0.5, 20, 16);
-const cylGeo = new THREE.CylinderGeometry(0.5, 0.5, 1, 18);
-const boxGeo = new THREE.BoxGeometry(1, 1, 1);
-const coneGeo = new THREE.ConeGeometry(0.5, 1, 16);
-const octGeo = new THREE.OctahedronGeometry(0.48, 0);
-const dodecaGeo = new THREE.DodecahedronGeometry(0.5, 1);
-const torusGeo = new THREE.TorusGeometry(0.5, 0.12, 12, 28);
+const sphereGeo = protectSharedThreeResource(new THREE.SphereGeometry(0.5, 20, 16));
+const cylGeo = protectSharedThreeResource(new THREE.CylinderGeometry(0.5, 0.5, 1, 18));
+const boxGeo = protectSharedThreeResource(new THREE.BoxGeometry(1, 1, 1));
+const coneGeo = protectSharedThreeResource(new THREE.ConeGeometry(0.5, 1, 16));
+const octGeo = protectSharedThreeResource(new THREE.OctahedronGeometry(0.48, 0));
+const dodecaGeo = protectSharedThreeResource(new THREE.DodecahedronGeometry(0.5, 1));
+const torusGeo = protectSharedThreeResource(new THREE.TorusGeometry(0.5, 0.12, 12, 28));
 
 function addPart(parent, geo, mat, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) {
   const m = new THREE.Mesh(geo, mat);
@@ -994,39 +995,32 @@ export function buildPlanetTerrainMesh(terrainGrid, includeAccents = true) {
         const totalH = tileBaseH + cell.h * ELEV_STEP;
         const isSnowZone = wp.x < -8 && wp.z < -12;
         const topCapMat = isSnowZone ? snowHillTopMat : hillTurfMat;
-        const glbCliff = instantiateGLB('terrain_layered_plateau', 1.0);
-        if (glbCliff) {
-          glbCliff.wrapper.position.set(wp.x, elev - totalH * 0.45, wp.z);
-          root.add(glbCliff.wrapper);
-          floorMeshes.push(glbCliff.wrapper);
-        } else {
-          const cliffGrp = new THREE.Group();
-          cliffGrp.position.set(wp.x, elev, wp.z);
-          cliffGrp.userData = { gx, gz, elev };
+        const cliffGrp = new THREE.Group();
+        cliffGrp.position.set(wp.x, elev, wp.z);
+        cliffGrp.userData = { gx, gz, elev };
 
-          // 둥글고 완만하게 좁아지는 자연 사암 기단 (동그라미 무늬 0%!)
-          const rockBody = new THREE.Mesh(
-            new THREE.CylinderGeometry(TILE_SIZE * 0.62, TILE_SIZE * 0.74, totalH, 10),
-            (gx + gz) % 2 === 0 ? naturalSandstoneMat : warmCliffBandMat
-          );
-          rockBody.position.y = -totalH * 0.5;
-          rockBody.rotation.y = ((gx * 7 + gz * 13) % 10) * 0.31;
-          rockBody.castShadow = true;
-          rockBody.receiveShadow = true;
-          cliffGrp.add(rockBody);
+        // 둥글고 완만하게 좁아지는 자연 사암 기단 (동그라미 무늬 0%!)
+        const rockBody = new THREE.Mesh(
+          new THREE.CylinderGeometry(TILE_SIZE * 0.62, TILE_SIZE * 0.74, totalH, 10),
+          (gx + gz) % 2 === 0 ? naturalSandstoneMat : warmCliffBandMat
+        );
+        rockBody.position.y = -totalH * 0.5;
+        rockBody.rotation.y = ((gx * 7 + gz * 13) % 10) * 0.31;
+        rockBody.castShadow = true;
+        rockBody.receiveShadow = true;
+        cliffGrp.add(rockBody);
 
-          // 상단 부드러운 둥근 이끼/진주눈 베벨 오버행 캡
-          const topCap = new THREE.Mesh(
-            new THREE.CylinderGeometry(TILE_SIZE * 0.64, TILE_SIZE * 0.66, 0.32, 10),
-            topCapMat
-          );
-          topCap.position.y = -0.14;
-          topCap.receiveShadow = true;
-          cliffGrp.add(topCap);
+        // 상단 부드러운 둥근 이끼/진주눈 베벨 오버행 캡
+        const topCap = new THREE.Mesh(
+          new THREE.CylinderGeometry(TILE_SIZE * 0.64, TILE_SIZE * 0.66, 0.32, 10),
+          topCapMat
+        );
+        topCap.position.y = -0.14;
+        topCap.receiveShadow = true;
+        cliffGrp.add(topCap);
 
-          root.add(cliffGrp);
-          floorMeshes.push(cliffGrp);
-        }
+        root.add(cliffGrp);
+        floorMeshes.push(cliffGrp);
       }
 
       if (cell.decal) {

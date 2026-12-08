@@ -1025,8 +1025,13 @@ export function applyAvatarJointAnimation(avatarMesh, animState = {}, nowMs = 0)
     }
     if (bones.leftUpLeg) bones.leftUpLeg.rotation.x = (rig.boneRest.leftUpLeg?.x || 0) + Math.sin(t * 10.5) * 0.32;
     if (bones.rightUpLeg) bones.rightUpLeg.rotation.x = (rig.boneRest.rightUpLeg?.x || 0) - Math.sin(t * 10.5) * 0.32;
-  } else if (rig.swimFlippers) {
-    rig.swimFlippers.group.visible = false;
+  } else {
+    rig.swimTilt = 0;
+    if (rig.swimFlippers) {
+      rig.swimFlippers.group.visible = false;
+      rig.swimFlippers.leftFin.rotation.x = 0;
+      rig.swimFlippers.rightFin.rotation.x = 0;
+    }
   }
 
   if (!actionType) return;

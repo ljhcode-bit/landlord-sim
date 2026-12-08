@@ -92,7 +92,8 @@ import {
   PLAYER_UNIT_HEIGHT,
   attachSharedRendererFor3DCards,
   tickVisible3DCardCanvases,
-  tickTitleCharacterStage
+  tickTitleCharacterStage,
+  disposeObject3DTree
 } from './petit-glb-loader.js';
 import { createSystemsController, render3DPreviewSlotHtml } from './petit-systems.js';
 import { createPetitFeaturesController, buildEvolvingWorldTreeStageMesh } from './petit-petit-features.js';
@@ -189,67 +190,72 @@ function createAquariaReverbAudioEngine() {
 
   function ensureContext() {
     if (ctx) return ctx;
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) return null;
-    ctx = new AudioCtx();
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return null;
+      ctx = new AudioCtx();
 
-    masterGain = ctx.createGain();
-    masterGain.gain.value = enabled ? 0.36 : 0.0;
-    masterGain.connect(ctx.destination);
+      masterGain = ctx.createGain();
+      masterGain.gain.value = enabled ? 0.36 : 0.0;
+      masterGain.connect(ctx.destination);
 
-    delayNode = ctx.createDelay(1.2);
-    delayNode.delayTime.value = 0.44;
-    delayFeedback = ctx.createGain();
-    delayFeedback.gain.value = 0.34;
-    const delayFilter = ctx.createBiquadFilter();
-    delayFilter.type = 'lowpass';
-    delayFilter.frequency.value = 1280;
+      delayNode = ctx.createDelay(1.2);
+      delayNode.delayTime.value = 0.44;
+      delayFeedback = ctx.createGain();
+      delayFeedback.gain.value = 0.34;
+      const delayFilter = ctx.createBiquadFilter();
+      delayFilter.type = 'lowpass';
+      delayFilter.frequency.value = 1280;
 
-    delayNode.connect(delayFilter);
-    delayFilter.connect(delayFeedback);
-    delayFeedback.connect(delayNode);
-    delayFilter.connect(masterGain);
+      delayNode.connect(delayFilter);
+      delayFilter.connect(delayFeedback);
+      delayFeedback.connect(delayNode);
+      delayFilter.connect(masterGain);
 
-    const bufLen = ctx.sampleRate * 3;
-    const noiseBuf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
-    const data = noiseBuf.getChannelData(0);
-    let b0 = 0;
-    let b1 = 0;
-    let b2 = 0;
-    for (let i = 0; i < bufLen; i++) {
-      const white = Math.random() * 2 - 1;
-      b0 = 0.997 * b0 + white * 0.029;
-      b1 = 0.985 * b1 + white * 0.032;
-      b2 = 0.950 * b2 + white * 0.048;
-      data[i] = (b0 + b1 + b2) * 0.25;
+      const bufLen = ctx.sampleRate * 3;
+      const noiseBuf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
+      const data = noiseBuf.getChannelData(0);
+      let b0 = 0;
+      let b1 = 0;
+      let b2 = 0;
+      for (let i = 0; i < bufLen; i++) {
+        const white = Math.random() * 2 - 1;
+        b0 = 0.997 * b0 + white * 0.029;
+        b1 = 0.985 * b1 + white * 0.032;
+        b2 = 0.950 * b2 + white * 0.048;
+        data[i] = (b0 + b1 + b2) * 0.25;
+      }
+
+      windSource = ctx.createBufferSource();
+      windSource.buffer = noiseBuf;
+      windSource.loop = true;
+
+      ambientFilter = ctx.createBiquadFilter();
+      ambientFilter.type = 'lowpass';
+      ambientFilter.frequency.value = 340;
+      ambientFilter.Q.value = 1.1;
+
+      lfoOsc = ctx.createOscillator();
+      lfoOsc.frequency.value = 0.14;
+      const lfoGain = ctx.createGain();
+      lfoGain.gain.value = 130;
+      lfoOsc.connect(lfoGain);
+      lfoGain.connect(ambientFilter.frequency);
+
+      ambientGain = ctx.createGain();
+      ambientGain.gain.value = 0.052;
+
+      windSource.connect(ambientFilter);
+      ambientFilter.connect(ambientGain);
+      ambientGain.connect(masterGain);
+
+      windSource.start();
+      lfoOsc.start();
+      return ctx;
+    } catch (_) {
+      ctx = null;
+      return null;
     }
-
-    windSource = ctx.createBufferSource();
-    windSource.buffer = noiseBuf;
-    windSource.loop = true;
-
-    ambientFilter = ctx.createBiquadFilter();
-    ambientFilter.type = 'lowpass';
-    ambientFilter.frequency.value = 340;
-    ambientFilter.Q.value = 1.1;
-
-    lfoOsc = ctx.createOscillator();
-    lfoOsc.frequency.value = 0.14;
-    const lfoGain = ctx.createGain();
-    lfoGain.gain.value = 130;
-    lfoOsc.connect(lfoGain);
-    lfoGain.connect(ambientFilter.frequency);
-
-    ambientGain = ctx.createGain();
-    ambientGain.gain.value = 0.052;
-
-    windSource.connect(ambientFilter);
-    ambientFilter.connect(ambientGain);
-    ambientGain.connect(masterGain);
-
-    windSource.start();
-    lfoOsc.start();
-    return ctx;
   }
 
   function setZoneBiome(zone) {
@@ -849,20 +855,30 @@ function syncJoystickOverlayVisibility() {
   const expOpen = !document.getElementById('pp-modal-expand')?.classList.contains('hidden');
   const duOpen = Boolean(dressupStudio?.open) || !document.getElementById('pp-dressup-studio')?.classList.contains('hidden');
   const unlockOpen = !document.getElementById('pp-tool-unlock-modal')?.classList.contains('hidden');
-    const anySubScreen = Boolean(
-      introActive ||
-      subOpen ||
-      expOpen ||
-      duOpen ||
-      unlockOpen ||
-      radialWheelOpen ||
-      state.decorateMode ||
-      mapDecoratorCtrl?.isActive?.() ||
-      photoMode.active ||
-      photoStudioCtrl?.isStudioActive?.() ||
-      state.precisionFarmMode
-    );
-    setFieldHUDVisible(!anySubScreen);
+  const timelineOpen = !document.getElementById('pp-tree-timeline-overlay')?.classList.contains('hidden');
+  const journalOpen = !document.getElementById('pp-petit-journal-modal')?.classList.contains('hidden');
+  const albumOpen = !document.getElementById('pp-memory-album-modal')?.classList.contains('hidden');
+  const phoneOpen = !document.getElementById('pp-lumiphone-overlay')?.classList.contains('hidden');
+  const cookOpen = !document.getElementById('pp-cafe-cooking-modal')?.classList.contains('hidden');
+  const anySubScreen = Boolean(
+    introActive ||
+    subOpen ||
+    expOpen ||
+    duOpen ||
+    unlockOpen ||
+    timelineOpen ||
+    journalOpen ||
+    albumOpen ||
+    phoneOpen ||
+    cookOpen ||
+    radialWheelOpen ||
+    state.decorateMode ||
+    mapDecoratorCtrl?.isActive?.() ||
+    photoMode.active ||
+    photoStudioCtrl?.isStudioActive?.() ||
+    state.precisionFarmMode
+  );
+  setFieldHUDVisible(!anySubScreen);
 }
 
 function unlockMovementOnPlayerInput() {
@@ -918,11 +934,18 @@ function showToast(msg) {
   toastTimer = setTimeout(() => el.classList.remove('show'), 2000);
 }
 
-// ==================== STEP 3.4: UI 드로어 중첩 완벽 차단 배타적 매니저 ====================
+// ==================== STEP 3.4 & STEP 5 (v44): 모든 팝업·드로어·트레이 중첩 완벽 차단 배타적 매니저 ====================
 function closeAllExclusiveDrawers(exceptKey = '') {
   if (exceptKey !== 'more') document.getElementById('pp-more-menu-drawer')?.classList.add('hidden');
   if (exceptKey !== 'subapp') document.getElementById('pp-modal-subapp')?.classList.add('hidden');
   if (exceptKey !== 'expand') document.getElementById('pp-modal-expand')?.classList.add('hidden');
+  if (exceptKey !== 'tree_timeline') document.getElementById('pp-tree-timeline-overlay')?.classList.add('hidden');
+  if (exceptKey !== 'journal') document.getElementById('pp-petit-journal-modal')?.classList.add('hidden');
+  if (exceptKey !== 'lumiphone') document.getElementById('pp-lumiphone-overlay')?.classList.add('hidden');
+  if (exceptKey !== 'broadcast') document.getElementById('pp-broadcast-overlay')?.classList.add('hidden');
+  if (exceptKey !== 'memory_album') document.getElementById('pp-memory-album-modal')?.classList.add('hidden');
+  if (exceptKey !== 'snack_tray') staminaCtrl?.hideQuickSnackTray?.();
+  if (exceptKey !== 'cafe_cooking') staminaCtrl?.closeCafeCookingModal?.();
   if (exceptKey !== 'radial' && radialWheelOpen) closeRadialWheel();
   if (exceptKey !== 'coco' && cocoCloseupActive) {
     cocoCloseupActive = false;
@@ -1164,44 +1187,140 @@ function saveState() {
   } catch (_) {}
 }
 
+function finiteNum(val, fallback, minVal = -Infinity, maxVal = Infinity) {
+  const n = Number(val);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.max(minVal, Math.min(maxVal, n));
+}
+
+function sanitizeNumericDict(rawObj) {
+  const out = {};
+  if (!rawObj || typeof rawObj !== 'object' || Array.isArray(rawObj)) return out;
+  for (const [k, v] of Object.entries(rawObj)) {
+    const n = Number(v);
+    if (Number.isFinite(n) && n >= 0) {
+      out[k] = Math.floor(n);
+    }
+  }
+  return out;
+}
+
+function sanitizeAndMigrateSaveState(parsed) {
+  const safeParsed = (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) ? parsed : {};
+  const gender = safeParsed?.avatar?.gender === 'female' ? 'female' : 'male';
+  const def = createDefaultState(gender);
+
+  const maxEnergy = finiteNum(safeParsed.maxEnergy, 100, 10, 500);
+  const energy = finiteNum(safeParsed.energy, maxEnergy, 0, maxEnergy);
+  const rawZone = String(safeParsed.currentZone || 'planet');
+  const validZones = new Set(['planet', 'indoor', 'sky_island', 'abyss_trench']);
+  const wasInDeepSea = rawZone === 'deep_sea_reef';
+  const currentZone = validZones.has(rawZone) ? rawZone : 'planet';
+
+  const rawWt = (safeParsed.worldTree && typeof safeParsed.worldTree === 'object') ? safeParsed.worldTree : {};
+  const rawStory = (safeParsed.story && typeof safeParsed.story === 'object') ? safeParsed.story : {};
+  const rawCottage = (safeParsed.cottageBuild && typeof safeParsed.cottageBuild === 'object') ? safeParsed.cottageBuild : {};
+
+  const merged = {
+    ...def,
+    ...safeParsed,
+    devMode: false,
+    decorateMode: false,
+    precisionFarmMode: false,
+    visitingVillageId: null,
+    coins: Math.floor(finiteNum(safeParsed.coins, 0, 0, 999999999)),
+    energy,
+    maxEnergy,
+    speedBuffRemainingSec: finiteNum(safeParsed.speedBuffRemainingSec, 0, 0, 3600),
+    wateringCanCharges: Math.floor(finiteNum(safeParsed.wateringCanCharges, 0, 0, 5)),
+    playerLevel: Math.floor(finiteNum(safeParsed.playerLevel, 1, 1, 99)),
+    natureExp: finiteNum(safeParsed.natureExp, 0, 0, 99999999),
+    lukaEnergy: Math.floor(finiteNum(safeParsed.lukaEnergy, 10, 0, 999999)),
+    oxygenMaskTier: Math.floor(finiteNum(safeParsed.oxygenMaskTier, 0, 0, 2)),
+    oxygenPct: finiteNum(safeParsed.oxygenPct, 100, 0, 100),
+    currentZone,
+    cottageBuild: {
+      ...def.cottageBuild,
+      ...rawCottage,
+      stage: Math.floor(finiteNum(rawCottage.stage, 0, 0, 4)),
+      progress: finiteNum(rawCottage.progress, 0, 0, 100),
+      upgraded: Boolean(rawCottage.upgraded)
+    },
+    worldTree: {
+      ...def.worldTree,
+      ...rawWt,
+      level: Math.floor(finiteNum(rawWt.level, 0, 0, 20)),
+      exp: finiteNum(rawWt.exp, 0, 0, 9999999),
+      waterCount: Math.floor(finiteNum(rawWt.waterCount, 0, 0, 99999)),
+      composite: { ...def.worldTree.composite, ...sanitizeNumericDict(rawWt.composite) },
+      dna: { ...def.worldTree.dna, ...sanitizeNumericDict(rawWt.dna) }
+    },
+    story: {
+      ...def.story,
+      ...rawStory,
+      stage: Math.floor(finiteNum(rawStory.stage, 0, 0, 10)),
+      harvestedFruitCount: Math.floor(finiteNum(rawStory.harvestedFruitCount, 0, 0, 99999)),
+      harvestedCropCount: Math.floor(finiteNum(rawStory.harvestedCropCount, 0, 0, 99999)),
+      outsideFishCaught: Math.floor(finiteNum(rawStory.outsideFishCaught, 0, 0, 99999))
+    },
+    gatherStats: { ...def.gatherStats, ...sanitizeNumericDict(safeParsed.gatherStats) },
+    craftStats: { ...def.craftStats, ...sanitizeNumericDict(safeParsed.craftStats) },
+    inventory: sanitizeNumericDict(safeParsed.inventory),
+    harvestCooldowns: {},
+    decoratorStock: sanitizeNumericDict(safeParsed.decoratorStock),
+    paintedFloorTiles: Array.isArray(safeParsed.paintedFloorTiles)
+      ? safeParsed.paintedFloorTiles.filter((t) => t && Number.isFinite(Number(t.x)) && Number.isFinite(Number(t.z)) && typeof t.swatchId === 'string')
+          .map((t) => ({ x: Number(t.x), z: Number(t.z), swatchId: t.swatchId }))
+      : [],
+    discoveredIds: Array.isArray(safeParsed.discoveredIds) ? safeParsed.discoveredIds.filter((x) => typeof x === 'string') : [],
+    ownedCosmetics: Array.isArray(safeParsed.ownedCosmetics) && safeParsed.ownedCosmetics.length > 0
+      ? safeParsed.ownedCosmetics.filter((x) => typeof x === 'string')
+      : ['jellyfish_hood'],
+    craftedUniques: Array.isArray(safeParsed.craftedUniques) ? safeParsed.craftedUniques.filter((x) => typeof x === 'string') : [],
+    completedStarOrders: Array.isArray(safeParsed.completedStarOrders) ? safeParsed.completedStarOrders.filter((x) => typeof x === 'string') : [],
+    unlockedQuestIds: Array.isArray(safeParsed.unlockedQuestIds) ? safeParsed.unlockedQuestIds.filter((x) => typeof x === 'string') : [],
+    claimedMissionIds: Array.isArray(safeParsed.claimedMissionIds) ? safeParsed.claimedMissionIds.filter((x) => typeof x === 'string') : [],
+    cheeredVillages: Array.isArray(safeParsed.cheeredVillages) ? safeParsed.cheeredVillages.filter((x) => typeof x === 'string') : [],
+    avatar: normalizeAvatarState({
+      ...(safeParsed.avatar && typeof safeParsed.avatar === 'object' ? safeParsed.avatar : {}),
+      oxygenMaskTier: Math.floor(finiteNum(safeParsed.oxygenMaskTier ?? safeParsed.avatar?.oxygenMaskTier, 0, 0, 2)),
+      wearOxygenMask: currentZone === 'sky_island' || currentZone === 'abyss_trench'
+    })
+  };
+
+  if (safeParsed.harvestCooldowns && typeof safeParsed.harvestCooldowns === 'object' && !Array.isArray(safeParsed.harvestCooldowns)) {
+    for (const [k, v] of Object.entries(safeParsed.harvestCooldowns)) {
+      const ts = Number(v);
+      if (Number.isFinite(ts) && ts > 0) merged.harvestCooldowns[k] = ts;
+    }
+  }
+
+  if (!Array.isArray(merged.unlockedTools) || merged.unlockedTools.length === 0) {
+    merged.unlockedTools = ['hand'];
+  } else {
+    merged.unlockedTools = merged.unlockedTools.filter((t) => typeof t === 'string');
+    if (!merged.unlockedTools.includes('hand')) merged.unlockedTools.unshift('hand');
+  }
+
+  return { merged, wasInDeepSea };
+}
+
 function loadState() {
   try {
     const raw = localStorage.getItem(SAVE_KEY);
     if (!raw) return false;
     const parsed = JSON.parse(raw);
-    const def = createDefaultState(parsed?.avatar?.gender || 'male');
-    const merged = {
-      ...def,
-      ...parsed,
-      devMode: false,
-      cottageBuild: { ...def.cottageBuild, ...(parsed.cottageBuild || {}) },
-      worldTree: {
-        ...def.worldTree,
-        ...(parsed.worldTree || {}),
-        composite: { ...def.worldTree.composite, ...(parsed.worldTree?.composite || {}) },
-        dna: { ...def.worldTree.dna, ...(parsed.worldTree?.dna || {}) }
-      },
-      gatherStats: { ...def.gatherStats, ...(parsed.gatherStats || {}) },
-      craftStats: { ...def.craftStats, ...(parsed.craftStats || {}) },
-      harvestCooldowns: (parsed.harvestCooldowns && typeof parsed.harvestCooldowns === 'object') ? { ...parsed.harvestCooldowns } : {},
-      energy: typeof parsed.energy === 'number' && isFinite(parsed.energy) ? THREE.MathUtils.clamp(parsed.energy, 0, parsed.maxEnergy || 100) : 100,
-      maxEnergy: typeof parsed.maxEnergy === 'number' && parsed.maxEnergy > 0 ? parsed.maxEnergy : 100,
-      speedBuffRemainingSec: typeof parsed.speedBuffRemainingSec === 'number' ? Math.max(0, parsed.speedBuffRemainingSec) : 0,
-      decoratorStock: (parsed.decoratorStock && typeof parsed.decoratorStock === 'object') ? { ...parsed.decoratorStock } : {},
-      paintedFloorTiles: Array.isArray(parsed.paintedFloorTiles) ? parsed.paintedFloorTiles : [],
-      currentZone: parsed.currentZone === 'deep_sea_reef' ? 'planet' : (parsed.currentZone || 'planet'),
-      avatar: normalizeAvatarState({
-        ...(parsed.avatar || {}),
-        oxygenMaskTier: parsed.oxygenMaskTier || parsed.avatar?.oxygenMaskTier || 0
-      }),
-      visitingVillageId: null
-    };
-    if (!Array.isArray(merged.unlockedTools) || merged.unlockedTools.length === 0) {
-      merged.unlockedTools = ['hand'];
-    }
+    const { merged, wasInDeepSea } = sanitizeAndMigrateSaveState(parsed);
+    const def = createDefaultState(merged.avatar?.gender || 'male');
+
     Object.keys(state).forEach((k) => { delete state[k]; });
     Object.assign(state, merged);
-    if (!Array.isArray(state.terrain) || state.terrain.length !== GRID_N) {
+
+    const terrainValid = Array.isArray(state.terrain)
+      && state.terrain.length === GRID_N
+      && state.terrain.every((row) => Array.isArray(row) && row.length === GRID_N);
+
+    if (!terrainValid) {
       state.terrain = createDefaultOpenFieldTerrain();
       state.cropPlots = createStarterCropPlots();
       state.plantedTrees = createStarterTrees();
@@ -1215,16 +1334,85 @@ function loadState() {
           }
         }
       }
-      if (!Array.isArray(state.cropPlots) || state.cropPlots.length < 4 || state.cropPlots.some((cp) => cp && cp.x > -48 && String(cp.id || '').startsWith('plot_'))) {
-        // STEP 4 (v43): 구버전 메인 광장 케이크 밭 좌표를 서쪽 서브 어항 온실(x=-84) 순수 흙고랑 텃밭으로 즉시 마이그레이션!
+      const plotsNeedMigration = !Array.isArray(state.cropPlots)
+        || state.cropPlots.length === 0
+        || state.cropPlots.some((cp) => !cp || !Number.isFinite(Number(cp.x)) || !Number.isFinite(Number(cp.z)) || (cp.x > -48 && String(cp.id || '').startsWith('plot_')));
+      if (plotsNeedMigration) {
         state.cropPlots = createStarterCropPlots();
+      } else {
+        state.cropPlots = state.cropPlots.map((cp, idx) => ({
+          id: String(cp.id || `plot_mig_${idx}`),
+          x: finiteNum(cp.x, -84, -110, 56),
+          z: finiteNum(cp.z, 0, -56, 56),
+          tilled: cp.tilled !== false,
+          cropId: typeof cp.cropId === 'string' ? cp.cropId : null,
+          watered: Boolean(cp.watered),
+          stage: Math.floor(finiteNum(cp.stage, 0, 0, 2)),
+          growTimer: finiteNum(cp.growTimer, 0, 0, 9999)
+        }));
       }
     }
-    if (!Array.isArray(state.planetPlaced) || state.planetPlaced.length === 0) {
-      state.planetPlaced = createDefaultState(state.avatar?.gender || 'male').planetPlaced;
+
+    if (!Array.isArray(state.plantedTrees) || state.plantedTrees.length === 0) {
+      state.plantedTrees = createStarterTrees();
+    } else {
+      const cleanedTrees = state.plantedTrees
+        .filter((tr) => tr && Number.isFinite(Number(tr.x)) && Number.isFinite(Number(tr.z)))
+        .map((tr, idx) => ({
+          ...tr,
+          id: String(tr.id || `tr_mig_${idx}`),
+          x: Number(tr.x),
+          z: Number(tr.z)
+        }));
+      state.plantedTrees = cleanedTrees.length > 0 ? cleanedTrees : createStarterTrees();
     }
-    if (Array.isArray(parsed.savedPlayerPos) && parsed.savedPlayerPos.length === 3) {
-      player.pos.set(parsed.savedPlayerPos[0], parsed.savedPlayerPos[1], parsed.savedPlayerPos[2]);
+
+    const sanitizePlacedList = (arr) => {
+      if (!Array.isArray(arr)) return [];
+      return arr
+        .filter((it) => it && typeof it.catalogId === 'string' && Array.isArray(it.pos) && it.pos.length >= 3 && Number.isFinite(Number(it.pos[0])) && Number.isFinite(Number(it.pos[2])))
+        .map((it, idx) => ({
+          ...it,
+          uid: String(it.uid || `placed_mig_${idx}`),
+          pos: [Number(it.pos[0]), finiteNum(it.pos[1], 0), Number(it.pos[2])],
+          rotY: finiteNum(it.rotY, 0),
+          buildProgress: finiteNum(it.buildProgress, 100, 0, 100)
+        }));
+    };
+
+    state.planetPlaced = sanitizePlacedList(state.planetPlaced);
+    state.indoorPlaced = sanitizePlacedList(state.indoorPlaced);
+
+    if (state.planetPlaced.length === 0) {
+      state.planetPlaced = def.planetPlaced;
+    } else if (!state.planetPlaced.some((p) => isRestFurnitureId(p.catalogId)) && !state.decoratorSeededRestBedV44) {
+      // 구버전(v1~v42) 세이브에서 휴식용 침대/의자가 하나도 없을 때 소프트락 방지용 진주 조개 침대 1개 무상 배치!
+      state.planetPlaced.push({
+        uid: 'starter_rest_bed_v44_mig',
+        catalogId: 'furn_pearl_shell_bed',
+        pos: [-14.2, 0, -5.4],
+        rotY: 0.32,
+        lightOn: true,
+        edition: null,
+        buildProgress: 100
+      });
+      state.decoratorSeededRestBedV44 = true;
+    }
+
+    if (wasInDeepSea) {
+      const lx = NORTHEAST_DIVE_AIRLOCK_POS.x - 3.6;
+      const lz = NORTHEAST_DIVE_AIRLOCK_POS.z + 3.6;
+      player.pos.set(lx, getTerrainHeightWorld(lx, lz), lz);
+    } else if (Array.isArray(parsed?.savedPlayerPos) && parsed.savedPlayerPos.length === 3) {
+      let sx = finiteNum(parsed.savedPlayerPos[0], 0.4, -112, 60);
+      let sz = finiteNum(parsed.savedPlayerPos[2], 5.2, -60, 60);
+      if (state.currentZone === 'planet') {
+        const cl = clampToConnectedDomes(sx, sz, CRYSTAL_DOME_RADIUS);
+        sx = cl.x;
+        sz = cl.z;
+      }
+      const sy = getTerrainHeightWorld(sx, sz);
+      player.pos.set(sx, sy, sz);
     }
     return true;
   } catch (_) {
@@ -2275,7 +2463,10 @@ function applyAtmosphere() {
 // ==================== 월드 빌더 ====================
 function rebuildWorld() {
   if (!scene) return;
-  if (worldGroup) scene.remove(worldGroup);
+  if (worldGroup) {
+    scene.remove(worldGroup);
+    disposeObject3DTree(worldGroup);
+  }
 
   worldGroup = new THREE.Group();
   scene.add(worldGroup);
@@ -2635,7 +2826,10 @@ function rebuildWorld() {
 function mountCropPlot(plot) {
   if (!worldGroup || state.currentZone !== 'planet') return;
   const old = cropMeshes.get(plot.id);
-  if (old) worldGroup.remove(old);
+  if (old) {
+    worldGroup.remove(old);
+    disposeObject3DTree(old);
+  }
   const m = buildSeamlessChocolatePlotMesh(plot);
   m.position.set(plot.x, getTerrainHeightWorld(plot.x, plot.z), plot.z);
   worldGroup.add(m);
@@ -2701,7 +2895,10 @@ function triggerJellyPlacementBounce(mesh, worldPos) {
 function mountPlacedEntry(entry, withJellyBounce = false) {
   if (!worldGroup) return null;
   const old = placedMeshes.get(entry.uid);
-  if (old) worldGroup.remove(old);
+  if (old) {
+    worldGroup.remove(old);
+    disposeObject3DTree(old);
+  }
 
   const cat = FURNITURE_CATALOG.find((x) => x.id === entry.catalogId);
   if (!cat) return null;
@@ -2726,7 +2923,10 @@ function mountPlacedEntry(entry, withJellyBounce = false) {
 
 function refreshAvatarVisuals() {
   if (!scene) return;
-  if (worldAvatarMesh) scene.remove(worldAvatarMesh);
+  if (worldAvatarMesh) {
+    scene.remove(worldAvatarMesh);
+    disposeObject3DTree(worldAvatarMesh);
+  }
   // STEP 4 & STEP 5 (v43): 메인 크리스탈 어항 & 서쪽 서브 어항 온실 안에서는 산소 헬멧 없이 자유 호흡, 심해 산호초 수영 사냥터(deep_sea_reef) 및 원정지에서는 산소 헬멧 + 아쿠아 오리발 자동 장착!
   const isOutsideCrystalDome = state.currentZone === 'planet' && !isInsideAnyBreathableDome(player.pos.x, player.pos.z, CRYSTAL_DOME_RADIUS);
   const inExpeditionOrOutside = state.currentZone === 'deep_sea_reef'
@@ -2748,7 +2948,10 @@ function refreshAvatarVisuals() {
   scene.add(worldAvatarMesh);
 
   if (dressupStudio?.scene) {
-    if (dressupStudio.mesh) dressupStudio.scene.remove(dressupStudio.mesh);
+    if (dressupStudio.mesh) {
+      dressupStudio.scene.remove(dressupStudio.mesh);
+      disposeObject3DTree(dressupStudio.mesh);
+    }
     dressupStudio.mesh = buildPetitPlanetStylizedAvatar(state.avatar, 1.0, false);
     dressupStudio.mesh.rotation.y = dressupStudio.yaw || 0;
     dressupStudio.scene.add(dressupStudio.mesh);
@@ -3211,7 +3414,11 @@ function showOxygenGearUnlockCelebration(gearCfg) {
 
   const stg = ensureToolUnlockStage();
   if (stg) {
-    while (stg.holder.children.length) stg.holder.remove(stg.holder.children[0]);
+    while (stg.holder.children.length) {
+      const ch = stg.holder.children[0];
+      stg.holder.remove(ch);
+      disposeObject3DTree(ch);
+    }
     const inst = instantiateGLB(gearCfg.glbKey, 1.0);
     const meshObj = inst ? inst.wrapper : new THREE.Mesh(new THREE.SphereGeometry(0.5, 24, 18), new THREE.MeshStandardMaterial({ color: '#48CAE4', roughness: 0.2 }));
     const box = new THREE.Box3().setFromObject(meshObj);
@@ -3245,7 +3452,11 @@ function showToolUnlockCelebration(questCfg) {
 
   const stg = ensureToolUnlockStage();
   if (stg) {
-    while (stg.holder.children.length) stg.holder.remove(stg.holder.children[0]);
+    while (stg.holder.children.length) {
+      const ch = stg.holder.children[0];
+      stg.holder.remove(ch);
+      disposeObject3DTree(ch);
+    }
     const tools = questCfg.unlocksTools;
     const spacing = tools.length === 1 ? 0 : (tools.length === 2 ? 0.95 : 0.82);
     tools.forEach((tid, idx) => {
@@ -3832,6 +4043,7 @@ function collectResourceNode(node, idx) {
   }
 
   worldGroup.remove(node.mesh);
+  disposeObject3DTree(node.mesh);
   const snap = { ...node, mesh: null, isCollected: false };
   const liveIdx = resourceNodes.indexOf(node);
   if (liveIdx >= 0) resourceNodes.splice(liveIdx, 1);
@@ -6630,6 +6842,7 @@ function animate(now) {
       pendingRespawns.splice(i, 1);
       if (item.depletedRockMesh && worldGroup) {
         worldGroup.remove(item.depletedRockMesh);
+        disposeObject3DTree(item.depletedRockMesh);
       }
       resourceNodeMgr?.clearCooldown(`${item.zone}:${item.id}`);
       if (state.currentZone === item.zone && worldGroup && !state.visitingVillageId) {
@@ -7209,6 +7422,7 @@ function animate(now) {
     }
     if (d.age >= d.maxAge) {
       scene.remove(d.mesh);
+      disposeObject3DTree(d.mesh);
       poppingDrops.splice(i, 1);
     }
   }
@@ -7225,6 +7439,7 @@ function animate(now) {
     p.mesh.material.opacity = Math.max(0, Math.min(1, p.life * 1.3));
     if (p.life <= 0) {
       scene.remove(p.mesh);
+      disposeObject3DTree(p.mesh);
       fxParticles.splice(i, 1);
     }
   }
@@ -7445,7 +7660,8 @@ function bootstrap() {
     updateHUD,
     triggerPlayerAction,
     spawnBurst,
-    spawnShockwaveRing
+    spawnShockwaveRing,
+    closeAllExclusiveDrawers
   });
 
   // STEP 2 (v43): 쁘띠 플래닛식 [🏡 맵 꾸미기] 3D 월드 & 인테리어 에디터 (기운 소모 0 · 다중 선택 · 지형 브러시 · 9탭 도크)!
@@ -7467,6 +7683,11 @@ function bootstrap() {
     mountTreeEntity,
     mountCropPlot,
     rebuildWorld,
+    onBeforeEnterDecorator: () => {
+      staminaCtrl?.stopFurnitureRest?.(false);
+      closeAllExclusiveDrawers('map_decorator');
+    },
+    onSyncWorldColliders: () => rebuildWorldBoxColliders(),
     setFieldHUDVisible,
     showToast,
     saveState
@@ -7483,9 +7704,11 @@ function bootstrap() {
     player,
     getWorldGroup: () => worldGroup,
     getWorldAvatarMesh: () => worldAvatarMesh,
+    getTerrainHeightWorld,
     getLogicalViewport,
     getStaminaCtrl: () => staminaCtrl,
     getLoadingDirector: () => loadingDirector,
+    closeAllExclusiveDrawers,
     rebuildWorld,
     refreshAvatarVisuals,
     applyAtmosphere,
@@ -7530,7 +7753,8 @@ function bootstrap() {
     openDressupStudio,
     toggleBuilderMode,
     togglePhotoMode,
-    openModal
+    openModal,
+    closeAllExclusiveDrawers
   });
   petitFeatures.mountFeatureOverlays();
 
@@ -7597,6 +7821,7 @@ function bootstrap() {
     spawnShockwaveRing,
     getOrganicShorelineZ,
     onCheckHungryEmergencyFood: (npcName) => staminaCtrl?.checkNpcEmergencyFoodGift(npcName),
+    closeAllExclusiveDrawers,
     onPlantCustomTree: (wx, wz) => {
       if (state.currentZone !== 'planet') return false;
       const saplingCost = (!state.devMode && state.plantedTrees.length >= 4) ? 120 : 0;
@@ -7649,7 +7874,8 @@ function bootstrap() {
     getTreeEntities: () => treeEntities,
     setFieldHUDVisible,
     showToast,
-    spawnBurst
+    spawnBurst,
+    closeAllExclusiveDrawers
   });
   photoStudioCtrl.mountPhotoStudioAndAlbumDOM();
 
@@ -7770,7 +7996,11 @@ function bootstrap() {
     updateHUD
   };
 
-  requestAnimationFrame(animate);
+  window.__ppDebug.sanitizeAndMigrateSaveState = sanitizeAndMigrateSaveState;
+  if (!window.__aquariaMainAnimLoopStarted) {
+    window.__aquariaMainAnimLoopStarted = true;
+    requestAnimationFrame(animate);
+  }
 }
 
 bootstrap();

@@ -6,7 +6,9 @@
 
 import * as THREE from 'three';
 import { FURNITURE_CATALOG } from './petit-catalog.js';
-import { instantiateGLB } from './petit-glb-loader.js';
+import { instantiateGLB, disposeObject3DTree } from './petit-glb-loader.js';
+import { clampToConnectedDomes } from './petit-deepsea-hunting.js';
+import { CRYSTAL_DOME_RADIUS } from './petit-mesh-factory.js';
 
 export const DECORATOR_CATEGORIES = [
   { id: 'all', label: '전체' },
@@ -71,6 +73,8 @@ export function createAquaMapDecoratorController(ctx) {
     mountTreeEntity,
     mountCropPlot,
     rebuildWorld,
+    onBeforeEnterDecorator,
+    onSyncWorldColliders,
     setFieldHUDVisible,
     showToast,
     saveState
@@ -268,6 +272,7 @@ export function createAquaMapDecoratorController(ctx) {
     document.getElementById('pp-dec-act-exit')?.addEventListener('click', () => exitMapDecorator());
     document.getElementById('pp-dec-act-rotate')?.addEventListener('click', () => rotateSelectedItems());
     document.getElementById('pp-dec-act-save')?.addEventListener('click', () => {
+      onSyncWorldColliders?.();
       saveState?.();
       showToast('💾 나만의 수족관 맵 꾸미기 배치를 커스텀 저장했어요! (기운 소모 0)');
     });
@@ -362,6 +367,7 @@ export function createAquaMapDecoratorController(ctx) {
     if (!wg) return;
     if (paintedTilesGroup) {
       wg.remove(paintedTilesGroup);
+      disposeObject3DTree(paintedTilesGroup);
     }
     paintedTilesGroup = new T.Group();
     paintedTilesGroup.name = 'pp_painted_floor_tiles';
@@ -402,9 +408,12 @@ export function createAquaMapDecoratorController(ctx) {
             getX: () => entry.pos[0],
             getZ: () => entry.pos[2],
             setXZ: (nx, nz) => {
-              const ny = getTerrainHeightWorld ? getTerrainHeightWorld(nx, nz) : 0;
-              entry.pos = [nx, ny, nz];
-              mesh.position.set(nx, ny, nz);
+              const cl = clampToConnectedDomes(nx, nz, CRYSTAL_DOME_RADIUS);
+              const cx = cl.x;
+              const cz = cl.z;
+              const ny = getTerrainHeightWorld ? getTerrainHeightWorld(cx, cz) : 0;
+              entry.pos = [cx, ny, cz];
+              mesh.position.set(cx, ny, cz);
             },
             rotate90: () => {
               entry.rotY = ((entry.rotY || 0) + Math.PI * 0.5) % (Math.PI * 2);
@@ -414,6 +423,7 @@ export function createAquaMapDecoratorController(ctx) {
               const idx = state.planetPlaced.findIndex((p) => p.uid === entry.uid);
               if (idx >= 0) state.planetPlaced.splice(idx, 1);
               if (mesh.parent) mesh.parent.remove(mesh);
+              disposeObject3DTree(mesh);
               placedMap.delete(entry.uid);
               state.decoratorStock[entry.catalogId] = (state.decoratorStock[entry.catalogId] || 0) + 1;
             }
@@ -433,13 +443,16 @@ export function createAquaMapDecoratorController(ctx) {
         getX: () => tr.x,
         getZ: () => tr.z,
         setXZ: (nx, nz) => {
-          const ny = getTerrainHeightWorld ? getTerrainHeightWorld(nx, nz) : 0;
-          tr.x = nx;
-          tr.z = nz;
+          const cl = clampToConnectedDomes(nx, nz, CRYSTAL_DOME_RADIUS);
+          const cx = cl.x;
+          const cz = cl.z;
+          const ny = getTerrainHeightWorld ? getTerrainHeightWorld(cx, cz) : 0;
+          tr.x = cx;
+          tr.z = cz;
           tr.baseY = ny;
-          tr.mesh.position.set(nx, ny, nz);
+          tr.mesh.position.set(cx, ny, cz);
           const rec = (state.plantedTrees || []).find((t) => t.id === tr.id);
-          if (rec) { rec.x = nx; rec.z = nz; }
+          if (rec) { rec.x = cx; rec.z = cz; }
         },
         rotate90: () => {
           tr.mesh.rotation.y = ((tr.mesh.rotation.y || 0) + Math.PI * 0.5) % (Math.PI * 2);
@@ -451,6 +464,7 @@ export function createAquaMapDecoratorController(ctx) {
           const tIdx = trees.indexOf(tr);
           if (tIdx >= 0) trees.splice(tIdx, 1);
           if (tr.mesh.parent) tr.mesh.parent.remove(tr.mesh);
+          disposeObject3DTree(tr.mesh);
           const stockKey = tr.variant === 'yellow_blossom' ? 'dec_tree_blossom'
             : tr.variant === 'golden_autumn' ? 'dec_tree_autumn'
             : tr.variant === 'pine_cone' ? 'dec_tree_pine'
@@ -475,10 +489,13 @@ export function createAquaMapDecoratorController(ctx) {
           getX: () => plot.x,
           getZ: () => plot.z,
           setXZ: (nx, nz) => {
-            const ny = getTerrainHeightWorld ? getTerrainHeightWorld(nx, nz) : 0;
-            plot.x = nx;
-            plot.z = nz;
-            mesh.position.set(nx, ny, nz);
+            const cl = clampToConnectedDomes(nx, nz, CRYSTAL_DOME_RADIUS);
+            const cx = cl.x;
+            const cz = cl.z;
+            const ny = getTerrainHeightWorld ? getTerrainHeightWorld(cx, cz) : 0;
+            plot.x = cx;
+            plot.z = cz;
+            mesh.position.set(cx, ny, cz);
           },
           rotate90: () => {
             mesh.rotation.y = ((mesh.rotation.y || 0) + Math.PI * 0.5) % (Math.PI * 2);
@@ -487,6 +504,7 @@ export function createAquaMapDecoratorController(ctx) {
             const idx = state.cropPlots.findIndex((p) => p.id === plot.id);
             if (idx >= 0) state.cropPlots.splice(idx, 1);
             if (mesh.parent) mesh.parent.remove(mesh);
+            disposeObject3DTree(mesh);
             cropMap.delete(plot.id);
             state.decoratorStock.dec_soil_furrow = (state.decoratorStock.dec_soil_furrow || 0) + 1;
           }
@@ -501,7 +519,9 @@ export function createAquaMapDecoratorController(ctx) {
     ensureGridAndSelectionGroups();
     if (selectionPadsGroup) {
       while (selectionPadsGroup.children.length > 0) {
-        selectionPadsGroup.remove(selectionPadsGroup.children[0]);
+        const ch = selectionPadsGroup.children[0];
+        selectionPadsGroup.remove(ch);
+        disposeObject3DTree(ch);
       }
     }
 
@@ -658,6 +678,7 @@ export function createAquaMapDecoratorController(ctx) {
     if (newKey) selectedKeys.add(newKey);
     renderDockSlots();
     refreshSelectionVisuals();
+    onSyncWorldColliders?.();
     saveState?.();
     showToast(`✨ 「${spec.name}」 배치 완료! 드래그해 원하는 타일로 옮겨 보세요 (기운 소모 0)`);
   }
@@ -689,8 +710,9 @@ export function createAquaMapDecoratorController(ctx) {
       selectedKeys.clear();
       renderDockSlots();
       refreshSelectionVisuals();
+      onSyncWorldColliders?.();
       saveState?.();
-      showToast(`📦 선택한 ${count}개의 오브젝트를 보관함 도크로 깔끔하게 접었어요!`);
+      showToast(`📦 선택한 ${count}개의 가구와 조경을 보관함 도크로 깔끔하게 접었어요!`);
       return;
     }
 
@@ -704,6 +726,7 @@ export function createAquaMapDecoratorController(ctx) {
     selectedKeys.clear();
     renderDockSlots();
     refreshSelectionVisuals();
+    onSyncWorldColliders?.();
     saveState?.();
     showToast(`📦 배치된 가구 ${placedOnly.length}개를 모두 보관함으로 접었어요!`);
   }
@@ -891,7 +914,7 @@ export function createAquaMapDecoratorController(ctx) {
         const sinY = Math.sin(decCam.yawRad);
         decCam.focusX -= (dx * cosY + dy * sinY) * panScale;
         decCam.focusZ -= (-dx * sinY + dy * cosY) * panScale;
-        decCam.focusX = THREE.MathUtils.clamp(decCam.focusX, -88, 62);
+        decCam.focusX = THREE.MathUtils.clamp(decCam.focusX, -112, 62);
         decCam.focusZ = THREE.MathUtils.clamp(decCam.focusZ, -60, 60);
       }
     });
@@ -921,7 +944,7 @@ export function createAquaMapDecoratorController(ctx) {
           }
           refreshSelectionVisuals();
           if (selectedKeys.size > 0) {
-            showToast(`⊞ ${selectedKeys.size}개의 오브젝트를 한꺼번에 선택했어요! 드래그해 통째로 옮겨 보세요.`);
+            showToast(`⊞ ${selectedKeys.size}개의 가구와 조경을 한꺼번에 선택했어요! 드래그해 통째로 옮겨 보세요.`);
           }
         }
       } else if (pointerState.mode === 'pan') {
@@ -931,6 +954,7 @@ export function createAquaMapDecoratorController(ctx) {
           refreshSelectionVisuals();
         }
       } else if (pointerState.mode === 'drag_items' || pointerState.mode === 'paint_tile') {
+        onSyncWorldColliders?.();
         saveState?.();
       }
 
@@ -968,6 +992,7 @@ export function createAquaMapDecoratorController(ctx) {
     }
     ensureDecoratorState();
     mountDecoratorDOM();
+    onBeforeEnterDecorator?.();
 
     active = true;
     state.decorateMode = true;
@@ -1008,6 +1033,7 @@ export function createAquaMapDecoratorController(ctx) {
 
     setAllActorsVisibility(true);
     setFieldHUDVisible?.(true);
+    onSyncWorldColliders?.();
     saveState?.();
   }
 

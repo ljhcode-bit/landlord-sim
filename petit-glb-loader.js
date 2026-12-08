@@ -5,6 +5,46 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 
 export const PLAYER_UNIT_HEIGHT = 1.8;
 
+const protectedThreeResources = new WeakSet();
+
+export function protectSharedThreeResource(res) {
+  if (res && typeof res === 'object') {
+    protectedThreeResources.add(res);
+  }
+  return res;
+}
+
+export function protectObject3DHierarchy(root) {
+  if (!root || typeof root.traverse !== 'function') return root;
+  root.traverse((n) => {
+    if (n.geometry) protectSharedThreeResource(n.geometry);
+    if (n.material) {
+      const mats = Array.isArray(n.material) ? n.material : [n.material];
+      for (const m of mats) {
+        if (m) protectSharedThreeResource(m);
+      }
+    }
+  });
+  return root;
+}
+
+export function disposeObject3DTree(root) {
+  if (!root || typeof root.traverse !== 'function') return;
+  root.traverse((n) => {
+    if (n.geometry && !protectedThreeResources.has(n.geometry)) {
+      try { n.geometry.dispose(); } catch (_) {}
+    }
+    if (n.material) {
+      const mats = Array.isArray(n.material) ? n.material : [n.material];
+      for (const m of mats) {
+        if (m && !protectedThreeResources.has(m)) {
+          try { m.dispose(); } catch (_) {}
+        }
+      }
+    }
+  });
+}
+
 export const GLB_ASSET_SPECS = {
   // 기존 호환 코어 에셋
   player: {
@@ -339,10 +379,6 @@ export const GLB_ASSET_SPECS = {
   tree_stage4_blooming_tree: { url: './assets/models/kawaii_nature/worldtree_kawaii_s4.glb', goldenRatio: 3.06, fitMode: 'height', anchorBottom: true },
   tree_stage5_grand_sanctuary: { url: './assets/models/kawaii_nature/worldtree_kawaii_s5.glb', goldenRatio: 3.90, fitMode: 'height', anchorBottom: true },
 
-  prop_snowball_roll: { url: './assets/models/missions/prop_snowball_roll.glb', goldenRatio: 0.34, fitMode: 'maxDim', anchorBottom: true, optionalHotSwap: true },
-  prop_snowman_complete: { url: './assets/models/missions/prop_snowman_complete.glb', goldenRatio: 0.85, fitMode: 'height', anchorBottom: true, optionalHotSwap: true },
-  gear_surfboard_aqua: { url: './assets/models/missions/gear_surfboard_aqua.glb', goldenRatio: 1.0, fitMode: 'maxDim', anchorBottom: false, optionalHotSwap: true },
-  prop_surfing_wave: { url: './assets/models/missions/prop_surfing_wave.glb', goldenRatio: 1.8, fitMode: 'height', anchorBottom: true, optionalHotSwap: true },
   item_drift_star: { url: './assets/models/kawaii_items/item_star_berry.glb', goldenRatio: 0.44, fitMode: 'maxDim', anchorBottom: false },
   item_luka_bottle: { url: './assets/models/kawaii_nature/seed_jewel_heart.glb', goldenRatio: 0.36, fitMode: 'height', anchorBottom: true },
 
@@ -353,11 +389,6 @@ export const GLB_ASSET_SPECS = {
   prop_mannequin_stand: { url: './assets/models/cosmetics/cape_manta_starlight.glb', goldenRatio: 0.88, fitMode: 'height', anchorBottom: true },
   npc_trixie_announcer: { url: './assets/models/npcs/npc_lulu_octo.glb', goldenRatio: 0.84, fitMode: 'height', anchorBottom: true },
   npc_saphir_lynx: { url: './assets/models/npcs/npc_toto_turtle.glb', goldenRatio: 0.88, fitMode: 'height', anchorBottom: true },
-
-  terrain_coral_cliff_wall: { url: './assets/models/terrain/terrain_coral_cliff_wall.glb', goldenRatio: 2.0, fitMode: 'height', anchorBottom: true, optionalHotSwap: true },
-  terrain_terrace_hill_slope: { url: './assets/models/terrain/terrain_terrace_hill_slope.glb', goldenRatio: 1.6, fitMode: 'height', anchorBottom: true, optionalHotSwap: true },
-  terrain_layered_plateau: { url: './assets/models/terrain/terrain_layered_plateau.glb', goldenRatio: 2.2, fitMode: 'height', anchorBottom: true, optionalHotSwap: true },
-  terrain_arch_rock_bridge: { url: './assets/models/terrain/terrain_arch_rock_bridge.glb', goldenRatio: 1.9, fitMode: 'height', anchorBottom: true, optionalHotSwap: true },
 
   vehicle_yellow_aqua_van: { url: './assets/models/kawaii_chars/bus_submarine_chibi.glb', goldenRatio: 2.45, fitMode: 'maxDim', anchorBottom: true },
   prop_moving_boxes_set: { url: './assets/models/shipping_box.glb', goldenRatio: 1.15, fitMode: 'maxDim', anchorBottom: true },
@@ -832,6 +863,7 @@ async function loadOneEntryKey(key, spec, cacheTag, results) {
         }
       } catch (_) {}
     }
+    protectObject3DHierarchy(gltf.scene);
     glbRegistry.set(key, {
       key,
       spec,

@@ -4,7 +4,7 @@
 // - 눈덩이 굴려 눈사람 합체 · 아쿠아 서핑보드 파도타기 등 피지컬 메인/서브 미션 10종
 // - 트로피 정면 자랑 컷신 · 작업대 대패질 컷신 · 채소 시세판 · 마네킹 입어보기 · 플래닛 메이커 탑뷰 건설 · 트릭시&쿠쿠 아침 방송 · 루미폰 12앱
 import * as THREE from 'three';
-import { instantiateGLB } from './petit-glb-loader.js';
+import { instantiateGLB, protectSharedThreeResource, disposeObject3DTree } from './petit-glb-loader.js';
 import {
   WORLD_TREE_TIMELINE,
   LUKA_ECOLOGY_ORBS,
@@ -14,12 +14,12 @@ import {
   CROPS_CATALOG
 } from './petit-catalog.js';
 
-const _sphere = new THREE.SphereGeometry(0.5, 18, 14);
-const _cyl = new THREE.CylinderGeometry(0.5, 0.5, 1, 16);
-const _box = new THREE.BoxGeometry(1, 1, 1);
-const _cone = new THREE.ConeGeometry(0.5, 1, 14);
-const _torus = new THREE.TorusGeometry(0.5, 0.12, 10, 24);
-const _oct = new THREE.OctahedronGeometry(0.5, 0);
+const _sphere = protectSharedThreeResource(new THREE.SphereGeometry(0.5, 18, 14));
+const _cyl = protectSharedThreeResource(new THREE.CylinderGeometry(0.5, 0.5, 1, 16));
+const _box = protectSharedThreeResource(new THREE.BoxGeometry(1, 1, 1));
+const _cone = protectSharedThreeResource(new THREE.ConeGeometry(0.5, 1, 14));
+const _torus = protectSharedThreeResource(new THREE.TorusGeometry(0.5, 0.12, 10, 24));
+const _oct = protectSharedThreeResource(new THREE.OctahedronGeometry(0.5, 0));
 
 function mat(hex, rough = 0.55, metal = 0.08, emiHex = null, emiInt = 0, opacity = 1) {
   return new THREE.MeshStandardMaterial({
@@ -214,11 +214,6 @@ export function buildEvolvingWorldTreeStageMesh(level = 1, equippedOrbId = 'orb_
 
 export function buildSnowballMesh(radius = 0.28) {
   const g = new THREE.Group();
-  const glb = instantiateGLB('prop_snowball_roll', radius / 0.30);
-  if (glb) {
-    g.add(glb.wrapper);
-    return g;
-  }
   const snowMat = mat('#F4FBFF', 0.48, 0.06, '#BDE0FE', 0.22);
   const ball = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 16), snowMat);
   ball.scale.setScalar(radius);
@@ -233,8 +228,6 @@ export function buildSnowballMesh(radius = 0.28) {
 export function buildCompleteSnowmanMesh() {
   const g = new THREE.Group();
   g.userData = { interactKind: 'snowman_done' };
-  const glb = instantiateGLB('prop_snowman_complete', 1.0);
-  if (glb) { g.add(glb.wrapper); return g; }
 
   const snow = mat('#FFFFFF', 0.42, 0.04, '#CAF0F8', 0.16);
   const coral = mat('#FF8FA3', 0.45, 0.05);
@@ -258,9 +251,6 @@ export function buildCompleteSnowmanMesh() {
 
 export function buildSurfboardMesh() {
   const g = new THREE.Group();
-  const glb = instantiateGLB('gear_surfboard_aqua', 1.0);
-  if (glb) { g.add(glb.wrapper); return g; }
-
   const boardMat = mat('#00B4D8', 0.24, 0.18, '#72EFDD', 0.36);
   const stripeMat = mat('#FFE66D', 0.28, 0.25, '#F4D35E', 0.35);
   const finMat = mat('#FF8FA3', 0.38, 0.10);
@@ -272,9 +262,6 @@ export function buildSurfboardMesh() {
 
 export function buildSurfingWaveTunnelMesh() {
   const g = new THREE.Group();
-  const glb = instantiateGLB('prop_surfing_wave', 1.0);
-  if (glb) { g.add(glb.wrapper); return g; }
-
   const waveMat = new THREE.MeshPhysicalMaterial({
     color: '#00B4D8',
     emissive: '#48CAE4',
@@ -541,7 +528,8 @@ export function createPetitFeaturesController(ctx) {
     openDressupStudio,
     toggleBuilderMode,
     togglePhotoMode,
-    openModal
+    openModal,
+    closeAllExclusiveDrawers
   } = ctx;
 
   // 상태 초기화 보장 (Lv.1 시작 시 루카 에너지 10 -> 첫 성장 1회 체험 후 채집·교배·피지컬 미션으로 자연스럽게 수급!)
@@ -805,7 +793,9 @@ export function createPetitFeaturesController(ctx) {
   function rebuildFeatureWorld() {
     ensureFeatureState();
     while (featureWorldGroup.children.length) {
-      featureWorldGroup.remove(featureWorldGroup.children[0]);
+      const ch = featureWorldGroup.children[0];
+      featureWorldGroup.remove(ch);
+      disposeObject3DTree(ch);
     }
     if (!scene.children.includes(featureWorldGroup)) {
       scene.add(featureWorldGroup);
@@ -990,6 +980,7 @@ export function createPetitFeaturesController(ctx) {
 
   function startTreeGrowthCutscene(newLevel = null) {
     ensureFeatureState();
+    closeAllExclusiveDrawers?.('cutscene');
     const targetLv = newLevel || Math.max(1, (state.worldTree?.level || 0) + 1);
     state.worldTree.level = targetLv;
     state.playerLevel = Math.max(state.playerLevel || 1, targetLv);
@@ -1015,7 +1006,11 @@ export function createPetitFeaturesController(ctx) {
     document.getElementById('pp-growth-cs-skip')?.classList.remove('hidden');
 
     // 0.0~4.0s 뿌리 별빛 소용돌이 파티클 96개 생성
-    if (growthCutscene.helixPoints) scene.remove(growthCutscene.helixPoints);
+    if (growthCutscene.helixPoints) {
+      scene.remove(growthCutscene.helixPoints);
+      growthCutscene.helixPoints.geometry?.dispose?.();
+      growthCutscene.helixPoints.material?.dispose?.();
+    }
     const cnt = 96;
     const arr = new Float32Array(cnt * 3);
     for (let i = 0; i < cnt; i++) {
@@ -1054,6 +1049,7 @@ export function createPetitFeaturesController(ctx) {
 
   function openTreeTimelineModal() {
     ensureFeatureState();
+    closeAllExclusiveDrawers?.('tree_timeline');
     treeTimelineOpen = true;
     setFieldHUDVisible(false);
     selectedTimelineLv = Math.max(1, (state.worldTree?.level || 0) + 1);
@@ -1394,6 +1390,7 @@ export function createPetitFeaturesController(ctx) {
   // ==================== PHASE 4.6: 📺 트릭시 & 쿠쿠 아침 뉴스 & 📱 루미폰 12앱 ====================
   function openMorningBroadcast() {
     ensureFeatureState();
+    closeAllExclusiveDrawers?.('broadcast');
     setFieldHUDVisible(false);
     const bestCrop = [...state.marketPrices].sort((a, b) => b.pct - a.pct)[0];
     const orb = LUKA_ECOLOGY_ORBS.find((o) => o.id === state.equippedOrbId) || LUKA_ECOLOGY_ORBS[0];
@@ -1408,6 +1405,7 @@ export function createPetitFeaturesController(ctx) {
 
   function openLumiPhone(initialView = 'home') {
     ensureFeatureState();
+    closeAllExclusiveDrawers?.('lumiphone');
     setFieldHUDVisible(false);
     renderLumiPhoneView(initialView);
     document.getElementById('pp-lumiphone-overlay')?.classList.remove('hidden');

@@ -5,7 +5,9 @@
 // 4) 1.4초 두 손 3D 과일/요리 시식(먹방) 애니메이션 + 카페 화덕 특제 요리 3종 + 배치한 침대·썬베드·스윙체어 휴식(+8/초) 무료 회복!
 
 import * as THREE from 'three';
-import { instantiateGLB } from './petit-glb-loader.js';
+import { instantiateGLB, disposeObject3DTree } from './petit-glb-loader.js';
+import { clampToConnectedDomes } from './petit-deepsea-hunting.js';
+import { CRYSTAL_DOME_RADIUS } from './petit-mesh-factory.js';
 
 export const ENERGY_COSTS = {
   TREE_SHAKE: 8,
@@ -115,7 +117,8 @@ export function createStaminaAndHungerController(ctx) {
     updateHUD,
     triggerPlayerAction,
     spawnBurst,
-    spawnShockwaveRing
+    spawnShockwaveRing,
+    closeAllExclusiveDrawers
   } = ctx;
 
   let hudCapsuleEl = null;
@@ -139,10 +142,12 @@ export function createStaminaAndHungerController(ctx) {
   };
 
   function ensureEnergyState() {
-    if (typeof state.maxEnergy !== 'number' || state.maxEnergy <= 0) state.maxEnergy = 100;
-    if (typeof state.energy !== 'number' || Number.isNaN(state.energy)) state.energy = 100;
+    if (typeof state.maxEnergy !== 'number' || !Number.isFinite(state.maxEnergy) || state.maxEnergy <= 0) state.maxEnergy = 100;
+    if (typeof state.energy !== 'number' || !Number.isFinite(state.energy)) state.energy = 100;
     state.energy = Math.max(0, Math.min(state.maxEnergy, state.energy));
-    if (typeof state.speedBuffRemainingSec !== 'number') state.speedBuffRemainingSec = 0;
+    if (typeof state.speedBuffRemainingSec !== 'number' || !Number.isFinite(state.speedBuffRemainingSec) || state.speedBuffRemainingSec < 0) {
+      state.speedBuffRemainingSec = 0;
+    }
   }
 
   function playCrunchChime(isCook = false) {
@@ -150,7 +155,7 @@ export function createStaminaAndHungerController(ctx) {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return;
       const ac = window.__aquariaSnackAudioCtx || (window.__aquariaSnackAudioCtx = new AC());
-      if (ac.state === 'suspended') ac.resume();
+      if (ac.state === 'suspended') ac.resume().catch(() => {});
       const now = ac.currentTime;
       const notes = isCook ? [523.25, 659.25, 783.99, 1046.5] : [587.33, 783.99, 987.77];
       notes.forEach((freq, idx) => {
@@ -436,8 +441,9 @@ export function createStaminaAndHungerController(ctx) {
   }
 
   function clearHeldFoodMesh() {
-    if (heldFoodMesh && heldFoodMesh.parent) {
-      heldFoodMesh.parent.remove(heldFoodMesh);
+    if (heldFoodMesh) {
+      if (heldFoodMesh.parent) heldFoodMesh.parent.remove(heldFoodMesh);
+      disposeObject3DTree(heldFoodMesh);
     }
     heldFoodMesh = null;
     heldFoodTimer = 0;
@@ -593,6 +599,8 @@ export function createStaminaAndHungerController(ctx) {
 
   function openCafeCookingModal() {
     if (!cookingModalEl) mountStaminaDOM();
+    closeAllExclusiveDrawers?.('cafe_cooking');
+    hideQuickSnackTray();
     renderCafeCookingRecipes();
     cookingModalEl?.classList.remove('hidden');
   }
@@ -638,11 +646,13 @@ export function createStaminaAndHungerController(ctx) {
     if (av) {
       av.rotation.x = 0;
       av.rotation.z = 0;
+      if (av.userData?.glbRig?.bodyPivot) {
+        av.userData.glbRig.bodyPivot.rotation.set(0, 0, 0);
+      }
     }
     if (restoreStandingPos && getTerrainHeightWorld) {
-      const standX = player.pos.x + 0.65;
-      const standZ = player.pos.z + 0.65;
-      player.pos.set(standX, getTerrainHeightWorld(standX, standZ), standZ);
+      const clamped = clampToConnectedDomes(player.pos.x + 0.65, player.pos.z + 0.65, CRYSTAL_DOME_RADIUS);
+      player.pos.set(clamped.x, getTerrainHeightWorld(clamped.x, clamped.z), clamped.z);
     }
     syncEnergyHUD();
     saveState?.();

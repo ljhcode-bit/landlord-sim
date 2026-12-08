@@ -4,7 +4,7 @@
 // 3) 3~4배 확장 멀티 컷 시네마틱 3D 애니메이션 (오프닝 잠수 버스 해저 여정 26초 5컷 · 합동 보석 씨앗 심기 18초 4컷 · 나무 흔들기 시범 13초 · 3D 밭고랑 시범 15초 · 신규 건물 완공 15초 + 우상단 [건너뛰기 ⏭])
 // 4) 제1장 ➔ 제5장+ 해달 대장 '뭉치' 주도 빈 돔 개척 스토리라인 + 완공/개화 순간 기념 촬영(Photo Studio) 자동 연동
 import * as THREE from 'three';
-import { instantiateGLB } from './petit-glb-loader.js';
+import { instantiateGLB, disposeObject3DTree } from './petit-glb-loader.js';
 import { CRYSTAL_DOME_RADIUS } from './petit-mesh-factory.js';
 import { createNormalizedRig, createSmartCameraDirector } from './petit-director-qol.js';
 
@@ -203,7 +203,8 @@ export function createStoryAndLivingNPCController(ctx) {
     spawnShockwaveRing,
     onPlantCustomTree,
     onExpandCustomFarmPlot,
-    onCheckHungryEmergencyFood
+    onCheckHungryEmergencyFood,
+    closeAllExclusiveDrawers
   } = ctx;
 
   const AIRLOCK_GATE_POS = { x: 39.2, z: -39.2 };
@@ -456,13 +457,13 @@ export function createStoryAndLivingNPCController(ctx) {
       {
         id: 'dq_2',
         chapter: '매일 생활 임무',
-        title: '돔 밖 심해 산호초 나들이 & 기념 촬영',
-        location: '남쪽 에어락 밖 심해 테라스',
-        summary: '버블 산소 헬멧을 쓰고 유리벽 너머 심해 산호초에서 열대어를 구경하거나 [📷 사진기]로 추억 앨범 사진을 남겨 보세요!',
+        title: '동북쪽 잠수 에어록 심해 사냥 & 기념 촬영',
+        location: '동북쪽 잠수 에어록 & 심해 산호초 사냥터',
+        summary: '버블 산소 헬멧과 오리발을 끼고 동북쪽 잠수 에어록 너머 심해 산호초에서 물고기를 사냥하거나 [📷 사진기]로 추억 앨범 사진을 남겨 보세요!',
         done: (st.outsideFishCaught || 0) >= 2,
-        targetFn: () => ({ x: 0, z: 64.0, label: '남쪽 에어락 밖 심해 테라스' }),
+        targetFn: () => ({ x: 39.2, z: -39.2, label: '동북쪽 잠수 에어록으로 심해 사냥 출항' }),
         steps: [
-          { text: '돔 밖 심해에서 물고기 낚거나 기념사진 찍기', done: (st.outsideFishCaught || 0) >= 2 }
+          { text: '심해 산호초에서 물고기 사냥하거나 기념사진 찍기', done: (st.outsideFishCaught || 0) >= 2 }
         ]
       }
     ];
@@ -769,6 +770,7 @@ export function createStoryAndLivingNPCController(ctx) {
 
   let selectedJournalQuestId = null;
   function openPetitJournal() {
+    closeAllExclusiveDrawers?.('journal');
     journalOpen = true;
     setFieldHUDVisible(false);
     const { activeQuest } = getCurrentStoryQuests();
@@ -880,7 +882,9 @@ export function createStoryAndLivingNPCController(ctx) {
     if (!wg) return;
 
     while (storyWorldGroup.children.length) {
-      storyWorldGroup.remove(storyWorldGroup.children[0]);
+      const ch = storyWorldGroup.children[0];
+      storyWorldGroup.remove(ch);
+      disposeObject3DTree(ch);
     }
     livingNPCs.length = 0;
     yellowVanMesh = null;
@@ -1221,7 +1225,7 @@ export function createStoryAndLivingNPCController(ctx) {
         '🦦 해달 대장 뭉치',
         [
           '소라 캔디 하우스가 생기니 벌써 아늑한 마을 같지 않나요?',
-          '이번에는 서쪽 땅에 통나무 테두리를 두른 폭신한 초콜릿빛 「텃밭 고랑」을 일구어 볼 차례예요!',
+          '이번에는 서쪽 온실 어항의 유리문을 지나 폭신하고 비옥한 「온실 흙고랑」을 일구어 볼 차례예요!',
           '내가 조개 모종삽과 씨앗 주머니도 선물로 줄 테니, 먼저 밭 가꾸는 시범을 천천히 구경해 보세요!'
         ],
         null,
@@ -1292,6 +1296,7 @@ export function createStoryAndLivingNPCController(ctx) {
 
   // ==================== STEP 4: 3~4배 확장 장편 멀티 컷 3D 시네마틱 컷신 엔진 (13초 ~ 26초 + 우상단 [건너뛰기 ⏭]) ====================
   function beginStoryCutscene(kind, duration, onComplete, extra = null) {
+    closeAllExclusiveDrawers?.('cutscene');
     storyCutscene.active = true;
     storyCutscene.kind = kind;
     storyCutscene.elapsed = 0;
@@ -1676,6 +1681,12 @@ export function createStoryAndLivingNPCController(ctx) {
   function tickStoryAndLivingNPCs(dt, tSec, manualMoved) {
     if (manualMoved) hideFingerWalkGuide();
     syncOchreGroundUniform();
+
+    if (state.decorateMode) {
+      document.getElementById('pp-npc-talk-capsule')?.classList.add('hidden');
+      document.getElementById('pp-yellow-target-pointer')?.classList.add('hidden');
+      return;
+    }
 
     const goldEl = document.getElementById('pp-pt-gold');
     const lvEl = document.getElementById('pp-pt-lv');
