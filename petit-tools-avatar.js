@@ -1,6 +1,7 @@
 // 아쿠아리아 (AQUARIA : 산호 세계수의 숨결) — 남/여 3D 주인공 · Head-Slice 1:1 산소마스크 & 진주 산소통 · 수중 유체 사인파 망토(30°~55° 질주 양력) · 해파리 스쿼시 & 산호 스프링 모자 모듈
 import * as THREE from 'three';
 import { RADIAL_TOOLS, DRESSUP_PARTS } from './petit-catalog.js';
+import { computeNormalizedAvatarSockets, computeAutoSocketFitOffset } from './petit-decor-dressroom-core.js';
 import { getSoftShadowTexture, getStardustGlowTexture } from './petit-textures.js';
 import { instantiateGLB, isGLBReady, measureCharacterHeadSlice, PLAYER_UNIT_HEIGHT } from './petit-glb-loader.js';
 import { bakeAllGLBUIIcons, getBaked3DIconUrl } from './petit-glb-icon-studio.js';
@@ -438,6 +439,11 @@ function buildFluidUnderwaterCapeRig(c1Hex = '#0077B6', c2Hex = '#90E0EF', isRoy
 // ==================== STEP 5: 얼굴 밀착 3D 황금·진주 산소호흡기 + 반투명 아쿠아 유리 버블 헬멧(Water-Breathing Bubble Dome) + 양볼 3D 방울 스트림 ====================
 function buildOxygenMaskAndTankAttachment(maskTier = 1, headSlice = null) {
   const group = new THREE.Group();
+  group.userData.normalizedSockets = computeNormalizedAvatarSockets({
+    min: { x: -0.34, y: 0, z: -0.28 },
+    max: { x: 0.34, y: PLAYER_UNIT_HEIGHT, z: 0.28 }
+  });
+  group.userData.computeAutoSocketFitOffset = computeAutoSocketFitOffset;
   const hs = headSlice || {
     headTopY: PLAYER_UNIT_HEIGHT,
     faceCenterY: PLAYER_UNIT_HEIGHT * 0.745,
@@ -621,6 +627,11 @@ function buildSproutHoodAndStarScarfMesh(hoodHex = '#48CAE4', scarfHex = '#F4D35
 
 function buildWardrobeAttachments(cfg, headSlice) {
   const group = new THREE.Group();
+  group.userData.normalizedSockets = computeNormalizedAvatarSockets({
+    min: { x: -0.34, y: 0, z: -0.28 },
+    max: { x: 0.34, y: PLAYER_UNIT_HEIGHT, z: 0.28 }
+  });
+  group.userData.computeAutoSocketFitOffset = computeAutoSocketFitOffset;
   const maxHeadY = headSlice?.headTopY || PLAYER_UNIT_HEIGHT;
 
   // 1) 아틀란티스 로열 윙 / 만타가오리 판초 / 발광 해파리 케이프 / 진주 조개 프릴 / 해달 멜빵 세트 3D 실루엣 파츠 장착

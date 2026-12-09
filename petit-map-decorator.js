@@ -10,6 +10,13 @@ import { instantiateGLB, disposeObject3DTree } from './petit-glb-loader.js';
 import { render3DUIIcon } from './petit-glb-icon-studio.js';
 import { clampToConnectedDomes } from './petit-deepsea-hunting.js';
 import { CRYSTAL_DOME_RADIUS } from './petit-mesh-factory.js';
+import {
+  DECOR_GRID_STEP,
+  snapToHalfMeterGrid,
+  validateFurniturePlacement,
+  evaluateHousingThemeResonance,
+  computeHousingEconomics
+} from './petit-decor-dressroom-core.js';
 
 export const DECORATOR_CATEGORIES = [
   { id: 'all', label: '전체' },
@@ -350,7 +357,7 @@ export function createAquaMapDecoratorController(ctx) {
     if (!gridHelperGroup) {
       gridHelperGroup = new T.Group();
       gridHelperGroup.name = 'pp_decorator_snap_grid';
-      const grid = new T.GridHelper(110, 110, 0xffffff, 0xffffff);
+      const grid = new T.GridHelper(110, 220, 0x00f5d4, 0x72efdd);
       grid.position.y = 0.05;
       const mats = Array.isArray(grid.material) ? grid.material : [grid.material];
       for (const m of mats) {
@@ -645,8 +652,15 @@ export function createAquaMapDecoratorController(ctx) {
       return;
     }
 
-    const px = snapTo1m(decCam.focusX);
-    const pz = snapTo1m(decCam.focusZ);
+    const rawX = snapToHalfMeterGrid(decCam.focusX);
+    const rawZ = snapToHalfMeterGrid(decCam.focusZ);
+    const check = validateFurniturePlacement({ x: rawX, z: rawZ, radius: 0.75 }, state.planetPlaced || []);
+    if (!check.valid) {
+      showToast(`🚫 ${check.reason}`);
+      return;
+    }
+    const px = check.x;
+    const pz = check.z;
     const py = getTerrainHeightWorld ? getTerrainHeightWorld(px, pz) : 0;
 
     let newKey = null;
@@ -696,7 +710,9 @@ export function createAquaMapDecoratorController(ctx) {
     refreshSelectionVisuals();
     onSyncWorldColliders?.();
     saveState?.();
-    showToast(`「${spec.name}」 배치 완료! 드래그해 원하는 타일로 옮겨 보세요 (기운 소모 0)`);
+    const eco = computeHousingEconomics(state.planetPlaced || [], 0);
+    const setMsg = eco.activeSets.length > 0 ? ` · ✨ [${eco.activeSets[0].name} 공명 ×${eco.rentMult}배!]` : '';
+    showToast(`「${spec.name}」 배치 완료! ✨ 매력도 +25 ★${setMsg}`);
   }
 
   function rotateSelectedItems() {

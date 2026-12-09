@@ -148,6 +148,19 @@ import {
   LEGACY_VAULT_POS,
   ATLANTIS_MONOLITH_POS
 } from './petit-saga-story-data.js';
+import {
+  createJuiceLocomotionState,
+  stepJuiceLocomotion,
+  projectWallSlideMove,
+  createActionInputBuffer,
+  createMagneticFocusRing,
+  animateRollingNumber
+} from './petit-juice-controls.js';
+import { computeCosmeticCollectionBonus } from './petit-decor-dressroom-core.js';
+
+const juiceLocoState = createJuiceLocomotionState();
+const actionInputBuffer = createActionInputBuffer(150);
+let magneticFocusRing = null;
 
 let petitFeatures = null;
 let farmGardenNav = null;
@@ -5027,7 +5040,8 @@ function getActiveTrackedMission() {
 
 function updateHUD() {
   const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
-  setTxt('pp-coin-val', Math.floor(state.coins).toLocaleString('ko-KR'));
+  const coinEl = document.getElementById('pp-coin-val');
+  if (coinEl) animateRollingNumber(coinEl, Math.floor(state.coins || 0));
   setTxt('pp-lv-val', Math.max(state.playerLevel || 1, state.worldTree?.level || 1));
   storyNpcCtrl?.syncOchreGroundUniform?.();
   storyNpcCtrl?.refreshFloatingQuestTracker?.();
@@ -7091,34 +7105,37 @@ function animate(now) {
   const wantsSprint = Boolean(player.keys.shift || mag > 0.82 || isRoyalSet);
   player.sprinting = false;
 
-  if (!introActive && !fishingMiniGame.active && !staminaCtrl?.isResting?.() && !aquariaSocialEngine?.isSocialMinigameOrCutsceneActive?.() && mag > 0.06) {
+  const canMoveNow = !introActive && !fishingMiniGame.active && !staminaCtrl?.isResting?.() && !aquariaSocialEngine?.isSocialMinigameOrCutsceneActive?.();
+  const sinY = Math.sin(camRig.yaw);
+  const cosY = Math.cos(camRig.yaw);
+  const normIx = mag > 0.06 ? ix / Math.max(1, mag) : 0;
+  const normIz = mag > 0.06 ? iz / Math.max(1, mag) : 0;
+  const worldDirX = canMoveNow && mag > 0.06 ? (normIx * cosY + normIz * sinY) : 0;
+  const worldDirZ = canMoveNow && mag > 0.06 ? (-normIx * sinY + normIz * cosY) : 0;
+
+  const jetFinsMult = hyperAddictionEngine?.getMovementSpeedBonusMultiplier?.() || 1.0;
+  const cosmeticBonus = computeCosmeticCollectionBonus(state.ownedCosmetics || []);
+  const effSpeed = player.speed * (wantsSprint ? 1.18 : 1.0) * royalSpeedMult * mealSpeedMult * jetFinsMult * cosmeticBonus.moveSpeedMult;
+
+  const locoStep = stepJuiceLocomotion(juiceLocoState, worldDirX, worldDirZ, effSpeed, dt, {
+    isDeepSeaBoost: inDeepSeaSwim && wantsSprint
+  });
+
+  if (canMoveNow && locoStep.speed > 0.04) {
     moving = true;
-    const nx = ix / Math.max(1, mag);
-    const nz = iz / Math.max(1, mag);
-    const sinY = Math.sin(camRig.yaw);
-    const cosY = Math.cos(camRig.yaw);
-    const moveX = nx * cosY + nz * sinY;
-    const moveZ = -nx * sinY + nz * cosY;
-
-    const jetFinsMult = hyperAddictionEngine?.getMovementSpeedBonusMultiplier?.() || 1.0;
-    const effSpeed = player.speed * (wantsSprint ? 1.18 : 1.0) * royalSpeedMult * mealSpeedMult * jetFinsMult;
-
     const SUBSTEPS = 4;
-    const stepDt = dt / SUBSTEPS;
+    const stepDx = locoStep.dx / SUBSTEPS;
+    const stepDz = locoStep.dz / SUBSTEPS;
     for (let s = 0; s < SUBSTEPS; s++) {
-      const candX = player.pos.x + moveX * effSpeed * stepDt;
-      const candZ = player.pos.z + moveZ * effSpeed * stepDt;
-      const resolved = resolveRigidCollisions(candX, candZ);
+      const resolved = projectWallSlideMove(player.pos.x, player.pos.z, player.pos.x + stepDx, player.pos.z + stepDz, resolveRigidCollisions);
       player.pos.x = resolved.x;
       player.pos.z = resolved.z;
     }
 
-    player.facingYaw = Math.atan2(moveX, moveZ);
-    player.bobPhase += dt * (player.sprinting ? 13.5 : 11.2);
+    player.facingYaw = juiceLocoState.yaw;
+    player.bobPhase = juiceLocoState.walkPhase;
 
-    footBubbleCooldown -= dt;
-    if (footBubbleCooldown <= 0 && state.currentZone !== 'indoor') {
-      footBubbleCooldown = player.sprinting ? 0.11 : 0.20;
+    if (locoStep.shouldEmitStepPuff && state.currentZone !== 'indoor') {
       spawnFootstepBubbleTrail(player.pos, isRoyalSet || inDeepSeaSwim);
     }
 
@@ -7137,7 +7154,7 @@ function animate(now) {
       warpToExpeditionZone('planet');
     }
 
-    if (!player.draggingLook && !photoMode.active && !state.decorateMode && !cocoCloseupActive && alchemyCloseupTimer <= 0 && (now - lastManualLookAt > 2500) && nz <= 0.35) {
+    if (!player.draggingLook && !photoMode.active && !state.decorateMode && !cocoCloseupActive && alchemyCloseupTimer <= 0 && (now - lastManualLookAt > 2500) && normIz <= 0.35) {
       // STEP 3.1: 유저 수동 드래그 후 2.5초 유예 뒤, 걸어갈 때만 진행 방향 등 뒤를 부드럽게 추종
       const behindPlayerYaw = player.facingYaw + Math.PI;
       const yawErr = shortestAngleDiff(camRig.targetYaw, behindPlayerYaw);
@@ -7179,6 +7196,24 @@ function animate(now) {
       headBubbleCooldown = 0.24;
       spawnFootstepBubbleTrail(_tempVec1.set(player.pos.x, player.pos.y + 1.15, player.pos.z), true);
     }
+  }
+
+  if (worldAvatarMesh && !inDeepSeaSwim && !staminaCtrl?.isResting?.()) {
+    worldAvatarMesh.position.y = player.pos.y + juiceLocoState.hopY;
+    worldAvatarMesh.rotation.z = juiceLocoState.bankRoll;
+    worldAvatarMesh.rotation.x = juiceLocoState.sprintPitch;
+    worldAvatarMesh.scale.set(juiceLocoState.scaleX, juiceLocoState.scaleY, juiceLocoState.scaleZ);
+  }
+  if (inDeepSeaSwim && camera && Math.abs(juiceLocoState.deepSeaFovBoost) > 0.05) {
+    const tgtFov = 55 + juiceLocoState.deepSeaFovBoost;
+    if (Math.abs(camera.fov - tgtFov) > 0.1) {
+      camera.fov = tgtFov;
+      camera.updateProjectionMatrix();
+    }
+  }
+  if (magneticFocusRing) {
+    const focusPos = (promptTarget?.targetPos && promptTarget.dist <= 2.4 && state.currentZone === 'planet') ? promptTarget.targetPos : null;
+    magneticFocusRing.update(focusPos, tSec);
   }
 
   let actionProg = 0;
@@ -8166,6 +8201,9 @@ function bootstrap() {
   window.__aquariaSaga = sagaStoryCtrl;
   sagaStoryCtrl.mountSagaDOM();
   sagaStoryCtrl.rebuildSagaWorldProps();
+
+  magneticFocusRing = createMagneticFocusRing(THREE);
+  scene.add(magneticFocusRing.group);
 
   // STEP 1 (v29): 실시간 3D 라이브 수중 어항 디오라마 & 산호·진주 해변 스탠딩 캐릭터 선택 무대!
   titleDioramaCtrl = createLiveTitleDioramaController({
