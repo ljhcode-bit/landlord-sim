@@ -8239,7 +8239,7 @@ function bootstrap() {
     const pauseOv = document.createElement('div');
     pauseOv.id = 'pp-auto-pause-overlay';
     pauseOv.className = 'hidden';
-    pauseOv.innerHTML = `<div class="pp-auto-pause-card"><h3>⏸️ 잠시 자리를 비우셨어요!</h3><p>심해 산소와 야간 식당 타이머를 안전하게 멈춰 두었습니다.</p><button type="button" id="pp-auto-pause-resume">▶ 이어서 하기</button></div>`;
+    pauseOv.innerHTML = `<div class="pp-auto-pause-card aq-card"><h3>잠시 자리를 비우셨어요!</h3><p>심해 산소와 야간 식당 타이머를 안전하게 멈춰 두었습니다.</p><button type="button" id="pp-auto-pause-resume" class="aq-btn-3d primary">이어서 하기</button></div>`;
     document.body.appendChild(pauseOv);
     pauseOv.querySelector('#pp-auto-pause-resume')?.addEventListener('click', () => lifecycleShield?.resumeNow?.());
   }

@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { instantiateGLB, disposeObject3DTree } from './petit-glb-loader.js';
 import { render3DUIIcon, bakeAllGLBUIIcons, trigger3DButtonJellyPop } from './petit-glb-icon-studio.js';
+import { renderUIModSvg } from './petit-ui-art.js';
 import { createNormalizedRig } from './petit-director-qol.js';
 import { playAquariaSynthTone } from './petit-aquaria-social-world.js';
 import {
@@ -152,8 +153,8 @@ export function createSagaStoryEngine(ctx) {
       btn = document.createElement('button');
       btn.type = 'button';
       btn.id = 'global-cutscene-skip-btn';
-      btn.className = 'aq-global-skip-btn hidden';
-      btn.textContent = '건너뛰기 ⏭';
+      btn.className = 'aq-global-skip-btn aq-btn-3d danger hidden';
+      btn.innerHTML = `<span>건너뛰기</span> ${renderUIModSvg('skip', 16)}`;
       document.body.appendChild(btn);
     }
     btn.classList.toggle('hidden', !show);

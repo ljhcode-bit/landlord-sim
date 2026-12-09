@@ -446,3 +446,25 @@ export function getToolArtName(toolId) {
   };
   return map[toolId] || 'pearl_clam';
 }
+
+
+// ==================== v65 STEP 4: 고퀄리티 커스텀 듀얼톤 그라데이션 SVG UI 심볼 세트 (생짜 이모지 퇴출!) ====================
+export const UI_ICON_SVGS = {
+  coin: `<svg class="aq-svg-ico" viewBox="0 0 32 32" width="22" height="22"><defs><linearGradient id="aqCoinG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#FFE885"/><stop offset="100%" stop-color="#F59E0B"/></linearGradient></defs><circle cx="16" cy="16" r="13" fill="url(#aqCoinG)" stroke="#8A4B08" stroke-width="2.2"/><circle cx="16" cy="16" r="8.5" fill="none" stroke="#FFF7D6" stroke-width="1.6"/><circle cx="12" cy="11" r="2.4" fill="#FFFFFF" opacity="0.8"/></svg>`,
+  energy: `<svg class="aq-svg-ico" viewBox="0 0 32 32" width="22" height="22"><defs><linearGradient id="aqEnG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#72EFDD"/><stop offset="100%" stop-color="#16B897"/></linearGradient></defs><path d="M18 3 L7 18 H15 L13 29 L25 14 H17 Z" fill="url(#aqEnG)" stroke="#0B4F43" stroke-width="2" stroke-linejoin="round"/></svg>`,
+  charm_star: `<svg class="aq-svg-ico" viewBox="0 0 32 32" width="22" height="22"><defs><linearGradient id="aqStG" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#FFE66D"/><stop offset="100%" stop-color="#FF7E7E"/></linearGradient></defs><path d="M16 3 L19.8 11.2 L28.8 12.2 L22.1 18.3 L23.9 27.2 L16 22.7 L8.1 27.2 L9.9 18.3 L3.2 12.2 L12.2 11.2 Z" fill="url(#aqStG)" stroke="#8C3B2B" stroke-width="1.8" stroke-linejoin="round"/></svg>`,
+  bag: `<svg class="aq-svg-ico" viewBox="0 0 32 32" width="22" height="22"><defs><linearGradient id="aqBagG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#FFD86B"/><stop offset="100%" stop-color="#D97706"/></linearGradient></defs><rect x="6" y="10" width="20" height="17" rx="5" fill="url(#aqBagG)" stroke="#6B3A0E" stroke-width="2"/><path d="M11 10 V7 C11 5, 21 5, 21 7 V10" fill="none" stroke="#6B3A0E" stroke-width="2.4" stroke-linecap="round"/><rect x="13" y="15" width="6" height="4" rx="1.5" fill="#FFFDF8"/></svg>`,
+  hammer: `<svg class="aq-svg-ico" viewBox="0 0 32 32" width="22" height="22"><defs><linearGradient id="aqHamG" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#3CF0C5"/><stop offset="100%" stop-color="#0E9F82"/></linearGradient></defs><rect x="14" y="12" width="4.5" height="16" rx="2" fill="#D4A373" stroke="#6B3A1E" stroke-width="1.6"/><rect x="6" y="5" width="20" height="9" rx="3.5" fill="url(#aqHamG)" stroke="#0B4F43" stroke-width="2"/></svg>`,
+  phone: `<svg class="aq-svg-ico" viewBox="0 0 32 32" width="22" height="22"><defs><linearGradient id="aqPhG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#90E0EF"/><stop offset="100%" stop-color="#0077B6"/></linearGradient></defs><rect x="8" y="3" width="16" height="26" rx="4.5" fill="url(#aqPhG)" stroke="#0B3B59" stroke-width="2"/><rect x="11" y="7" width="10" height="16" rx="2" fill="#FFFDF8" opacity="0.9"/><circle cx="16" cy="25.5" r="1.4" fill="#FFE66D"/></svg>`,
+  harpoon: `<svg class="aq-svg-ico" viewBox="0 0 32 32" width="22" height="22"><defs><linearGradient id="aqHpG" x1="0" y1="1" x2="1" y2="0"><stop offset="0%" stop-color="#FFD86B"/><stop offset="100%" stop-color="#3CF0C5"/></linearGradient></defs><path d="M5 27 L24 8 M24 8 L16 8 M24 8 L24 16" fill="none" stroke="url(#aqHpG)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  oxygen: `<svg class="aq-svg-ico" viewBox="0 0 32 32" width="22" height="22"><defs><radialGradient id="aqO2G" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#FFFFFF"/><stop offset="55%" stop-color="#72EFDD"/><stop offset="100%" stop-color="#0096C7"/></radialGradient></defs><circle cx="16" cy="16" r="12" fill="url(#aqO2G)" stroke="#0B4F6C" stroke-width="2"/><circle cx="12" cy="11.5" r="3" fill="#FFFFFF" opacity="0.85"/></svg>`,
+  close: `<svg class="aq-svg-ico" viewBox="0 0 24 24" width="18" height="18"><path d="M6 6 L18 18 M18 6 L6 18" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round"/></svg>`,
+  skip: `<svg class="aq-svg-ico" viewBox="0 0 24 24" width="18" height="18"><path d="M4 5 L13 12 L4 19 Z M13 5 L20 12 L13 19 Z M20 5 V19" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="1.6" stroke-linejoin="round"/></svg>`,
+  rotate: `<svg class="aq-svg-ico" viewBox="0 0 24 24" width="18" height="18"><path d="M19 12 A7 7 0 1 1 16.5 6.6 M19 4 V9 H14" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  lock: `<svg class="aq-svg-ico" viewBox="0 0 24 24" width="18" height="18"><rect x="5" y="11" width="14" height="10" rx="3" fill="#FFD86B" stroke="#7A4B08" stroke-width="1.8"/><path d="M8 11 V8 A4 4 0 0 1 16 8 V11" fill="none" stroke="#FFFDF8" stroke-width="2.2" stroke-linecap="round"/></svg>`
+};
+
+export function renderUIModSvg(key, size = 20) {
+  const raw = UI_ICON_SVGS[key] || UI_ICON_SVGS.coin;
+  return raw.replace(/width="\d+"/, `width="${size}"`).replace(/height="\d+"/, `height="${size}"`);
+}
