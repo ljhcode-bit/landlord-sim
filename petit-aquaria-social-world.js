@@ -42,14 +42,26 @@ function getSocialAudioCtx() {
   return ctx;
 }
 
+const _sfxLastPlayedAt = new Map();
+
 export function playAquariaSynthTone(kind = 'marimba', freq = 523.25, harmonyFreq = 0, duration = 0.36) {
   const ctx = getSocialAudioCtx();
   if (!ctx) return;
+  // STEP 3 (v64): Polyphony Limiter (55ms Throttle) + 0.94~1.06 유기적 랜덤 피치 변조 (귀 피로도 제거)
+  const nowMs = performance.now();
+  const minGap = kind === 'fanfare' ? 120 : 55;
+  if (nowMs - (_sfxLastPlayedAt.get(kind) || 0) < minGap) return;
+  _sfxLastPlayedAt.set(kind, nowMs);
+
+  const pitchVar = 0.94 + Math.random() * 0.12;
+  const modFreq = freq * pitchVar;
+  const modHarmony = harmonyFreq > 0 ? harmonyFreq * pitchVar : 0;
   const now = ctx.currentTime;
 
   const playVoice = (f, type, vol, dur, delay = 0) => {
     if (!f || f <= 20) return;
     const osc = ctx.createOscillator();
+    const filter = ctx.createBiquadFilter();
     const gain = ctx.createGain();
     osc.type = type;
     osc.frequency.setValueAtTime(f, now + delay);
@@ -58,32 +70,35 @@ export function playAquariaSynthTone(kind = 'marimba', freq = 523.25, harmonyFre
     } else if (kind === 'puffer_boom') {
       osc.frequency.exponentialRampToValueAtTime(42, now + delay + dur);
     }
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(kind === 'puffer_boom' ? 1400 : 3800, now + delay);
     gain.gain.setValueAtTime(0.001, now + delay);
     gain.gain.linearRampToValueAtTime(vol, now + delay + 0.018);
     gain.gain.exponentialRampToValueAtTime(0.0008, now + delay + dur);
-    osc.connect(gain);
+    osc.connect(filter);
+    filter.connect(gain);
     gain.connect(ctx.destination);
     osc.start(now + delay);
     osc.stop(now + delay + dur + 0.02);
   };
 
   if (kind === 'marimba') {
-    playVoice(freq, 'sine', 0.16, duration, 0);
-    playVoice(freq * 2, 'triangle', 0.05, duration * 0.55, 0);
-    if (harmonyFreq > 0) playVoice(harmonyFreq, 'sine', 0.09, duration * 0.85, 0.03);
+    playVoice(modFreq, 'sine', 0.16, duration, 0);
+    playVoice(modFreq * 2, 'triangle', 0.05, duration * 0.55, 0);
+    if (modHarmony > 0) playVoice(modHarmony, 'sine', 0.09, duration * 0.85, 0.03);
   } else if (kind === 'ocarina') {
-    playVoice(freq, 'sine', 0.14, 0.48, 0);
-    playVoice(freq * 1.25, 'sine', 0.10, 0.44, 0.14);
-    playVoice(freq * 1.5, 'triangle', 0.09, 0.52, 0.28);
+    playVoice(modFreq, 'sine', 0.14, 0.48, 0);
+    playVoice(modFreq * 1.25, 'sine', 0.10, 0.44, 0.14);
+    playVoice(modFreq * 1.5, 'triangle', 0.09, 0.52, 0.28);
   } else if (kind === 'tambourine') {
-    playVoice(1320, 'triangle', 0.09, 0.12, 0);
-    playVoice(1760, 'sine', 0.08, 0.14, 0.03);
-    playVoice(2349, 'sine', 0.07, 0.16, 0.06);
+    playVoice(1320 * pitchVar, 'triangle', 0.09, 0.12, 0);
+    playVoice(1760 * pitchVar, 'sine', 0.08, 0.14, 0.03);
+    playVoice(2349 * pitchVar, 'sine', 0.07, 0.16, 0.06);
   } else if (kind === 'bubble_pop') {
-    playVoice(freq, 'sine', 0.13, 0.16, 0);
+    playVoice(modFreq, 'sine', 0.13, 0.16, 0);
   } else if (kind === 'puffer_boom') {
-    playVoice(190, 'sawtooth', 0.20, 0.46, 0);
-    playVoice(125, 'triangle', 0.18, 0.52, 0.02);
+    playVoice(190 * pitchVar, 'sawtooth', 0.20, 0.46, 0);
+    playVoice(125 * pitchVar, 'triangle', 0.18, 0.52, 0.02);
   } else if (kind === 'fanfare') {
     playVoice(523.25, 'triangle', 0.12, 0.22, 0.00);
     playVoice(659.25, 'triangle', 0.12, 0.22, 0.10);

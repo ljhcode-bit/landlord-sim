@@ -157,9 +157,21 @@ import {
   animateRollingNumber
 } from './petit-juice-controls.js';
 import { computeCosmeticCollectionBonus } from './petit-decor-dressroom-core.js';
+import {
+  getSafeDevicePixelRatio,
+  createAdaptiveQualityGovernor,
+  installLifecycleAndAudioShield,
+  computeOfflineRentSummary,
+  encodeSaveBackupCode,
+  decodeSaveBackupCode,
+  createIdleBreadcrumbTracker
+} from './petit-production-readiness.js';
 
 const juiceLocoState = createJuiceLocomotionState();
 const actionInputBuffer = createActionInputBuffer(150);
+const qualityGovernor = createAdaptiveQualityGovernor();
+const idleBreadcrumbTracker = createIdleBreadcrumbTracker(12.0);
+let lifecycleShield = null;
 let magneticFocusRing = null;
 
 let petitFeatures = null;
@@ -6780,6 +6792,13 @@ function animate(now) {
   lastTime = now;
   const tSec = now * 0.001;
 
+  // STEP 1~2 (v64): 백그라운드 탭 일시정지 방어 & Adaptive Quality Governor(60f FPS < 42 자동 경량화)
+  if (lifecycleShield?.isPaused?.()) return;
+  qualityGovernor.recordFrameDt(dt);
+  if (renderer?.shadowMap) {
+    renderer.shadowMap.autoUpdate = qualityGovernor.shouldUpdateShadowsThisFrame();
+  }
+
   // STEP 1 (v29): 타이틀 화면(introActive) 동안 정지된 파란 벽지 대신 메인 3D 캔버스에서 『실시간 3D 라이브 수중 어항 디오라마 & 산호·진주 해변 스탠딩 무대』를 60FPS로 렌더링!
   isWorldPaused = Boolean(introActive);
   if (isWorldPaused) {
@@ -7214,6 +7233,16 @@ function animate(now) {
   if (magneticFocusRing) {
     const focusPos = (promptTarget?.targetPos && promptTarget.dist <= 2.4 && state.currentZone === 'planet') ? promptTarget.targetPos : null;
     magneticFocusRing.update(focusPos, tSec);
+  }
+  if (!introActive && state.currentZone === 'planet') {
+    const shouldGuide = idleBreadcrumbTracker.tick(dt, {
+      isMoving: moving,
+      hasOpenModal: Boolean(sagaStoryCtrl?.isAnySagaCinematicActive?.()),
+      isSeason1: (state.saga?.season || 1) === 1
+    });
+    if (shouldGuide) {
+      document.getElementById('pp-saga-mini-bar')?.click();
+    }
   }
 
   let actionProg = 0;
@@ -8204,6 +8233,49 @@ function bootstrap() {
 
   magneticFocusRing = createMagneticFocusRing(THREE);
   scene.add(magneticFocusRing.group);
+
+  // STEP 2 & STEP 4 (v64): 백그라운드 자동 일시정지 · 오디오 자동 복구 · 오프라인 임대 정산 · 세이브 백업 코드
+  if (!document.getElementById('pp-auto-pause-overlay')) {
+    const pauseOv = document.createElement('div');
+    pauseOv.id = 'pp-auto-pause-overlay';
+    pauseOv.className = 'hidden';
+    pauseOv.innerHTML = `<div class="pp-auto-pause-card"><h3>⏸️ 잠시 자리를 비우셨어요!</h3><p>심해 산소와 야간 식당 타이머를 안전하게 멈춰 두었습니다.</p><button type="button" id="pp-auto-pause-resume">▶ 이어서 하기</button></div>`;
+    document.body.appendChild(pauseOv);
+    pauseOv.querySelector('#pp-auto-pause-resume')?.addEventListener('click', () => lifecycleShield?.resumeNow?.());
+  }
+  lifecycleShield = installLifecycleAndAudioShield({
+    resumeAudioFn: () => ambientAudio?.startIfAllowed?.()
+  });
+
+  window.__aquariaBackup = {
+    exportCode: () => encodeSaveBackupCode(state),
+    importCode: (codeStr) => {
+      const res = decodeSaveBackupCode(codeStr);
+      if (!res.ok) { showToast(res.error); return res; }
+      Object.assign(state, res.data);
+      saveState();
+      rebuildWorld();
+      updateHUD();
+      showToast('📥 백업 코드로 세이브 데이터를 완벽히 복원했습니다!');
+      return res;
+    },
+    checkOfflineRent: () => {
+      const summary = computeOfflineRentSummary(state);
+      if (summary.eligible && summary.coins > 0) {
+        state.coins = (state.coins || 0) + summary.coins;
+        state.socialAquaria = state.socialAquaria || {};
+        state.socialAquaria.pearlDew = (state.socialAquaria.pearlDew || 0) + summary.dew;
+        state.lastSavedAt = Date.now();
+        saveState();
+        updateHUD();
+        showToast(`💰 ${summary.headline} (+진주 이슬 ${summary.dew}개)`);
+      }
+      return summary;
+    }
+  };
+  if (hadSave) {
+    setTimeout(() => window.__aquariaBackup?.checkOfflineRent?.(), 1800);
+  }
 
   // STEP 1 (v29): 실시간 3D 라이브 수중 어항 디오라마 & 산호·진주 해변 스탠딩 캐릭터 선택 무대!
   titleDioramaCtrl = createLiveTitleDioramaController({

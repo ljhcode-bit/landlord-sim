@@ -10919,3 +10919,48 @@ button:active {
   font-weight: 800;
   cursor: pointer;
 }
+
+
+/* ============================================================================
+ * v64: STEP 2 모바일 브라우저 오작동 제스처 봉인 & 자동 일시정지/오프라인 영수증 UI
+ * ============================================================================ */
+html, body, #game-container {
+  overscroll-behavior: none !important;
+  -webkit-touch-callout: none !important;
+  -webkit-user-select: none !important;
+  user-select: none !important;
+  touch-action: none;
+}
+#pp-auto-pause-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2147482500;
+  background: rgba(6, 22, 38, 0.72);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#pp-auto-pause-overlay.hidden { display: none !important; }
+.pp-auto-pause-card {
+  padding: 22px 28px;
+  border-radius: 24px;
+  border: 3px solid #FFE66D;
+  background: rgba(246, 253, 255, 0.96);
+  color: #10324A;
+  text-align: center;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.48);
+}
+.pp-auto-pause-card h3 { margin: 0 0 8px; font-family: 'Cafe24Ssurround', 'Jua', sans-serif; font-size: 20px; }
+.pp-auto-pause-card button {
+  margin-top: 12px;
+  padding: 10px 26px;
+  border-radius: 999px;
+  border: none;
+  background: linear-gradient(135deg, #00B4D8, #2A9D8F);
+  color: #FFFFFF;
+  font-family: 'Jua', sans-serif;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+}
