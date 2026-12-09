@@ -243,7 +243,7 @@ export function createAquariaOriginalSocialEngine(ctx) {
     if (!layer) {
       layer = document.createElement('div');
       layer.id = 'aq-social-bubble-layer';
-      layer.className = 'aq-social-bubble-layer';
+      layer.className = 'aq-social-bubble-layer ingame-hud-element';
       document.body.appendChild(layer);
     }
     return layer;
@@ -1370,7 +1370,7 @@ export function createAquariaOriginalSocialEngine(ctx) {
     // 1) 필드 소셜 퀵 액션 도크 (우산 돌리기 [T] · 날씨 전환 · 16감정표현 [G] · 보물소환 · 항해보너스)
     const hudDock = document.createElement('div');
     hudDock.id = 'aq-social-hud-dock';
-    hudDock.className = 'aq-social-hud-dock';
+    hudDock.className = 'aq-social-hud-dock ingame-hud-element';
     hudDock.innerHTML = `
       <button type="button" id="aq-btn-umbrella-spin" class="aq-quick-pill aq-pill-umbrella" title="발광 해파리 우산 빙글 돌리기 (단축키 T)">
         <span class="ico">${render3DUIIcon('umbrella', 24)}</span>
@@ -1398,18 +1398,18 @@ export function createAquariaOriginalSocialEngine(ctx) {
     // 2) 상단 구역 / 테마 어항 방문 배너 & 부티크 시착 플로팅 바
     const topBanner = document.createElement('div');
     topBanner.id = 'aq-zone-visit-banner';
-    topBanner.className = 'aq-zone-visit-banner hidden';
+    topBanner.className = 'aq-zone-visit-banner ingame-hud-element hidden';
     document.body.appendChild(topBanner);
 
     const tryOnBar = document.createElement('div');
     tryOnBar.id = 'aq-tryon-floating-bar';
-    tryOnBar.className = 'aq-tryon-floating-bar hidden';
+    tryOnBar.className = 'aq-tryon-floating-bar ingame-hud-element hidden';
     document.body.appendChild(tryOnBar);
 
     // 3) 16칸 아쿠아 감정표현 & 꽃게·바위·불가사리 팝업 휠
     const emoteDrawer = document.createElement('div');
     emoteDrawer.id = 'aq-emote-wheel-panel';
-    emoteDrawer.className = 'aq-emote-wheel-panel hidden';
+    emoteDrawer.className = 'aq-emote-wheel-panel ingame-hud-element hidden';
     emoteDrawer.innerHTML = `
       <div class="aq-emote-head">
         <strong>${render3DUIIcon('crab_claw', 22)} <span>아쿠아 감정표현 & 꽃게·바위·불가사리 승부</span></strong>
@@ -1429,7 +1429,7 @@ export function createAquariaOriginalSocialEngine(ctx) {
     // 4) 잠수함 전망 티하우스 & 야시장 하단 실시간 자유 채팅 입력 바
     const chatBar = document.createElement('div');
     chatBar.id = 'aq-teahouse-chat-bar';
-    chatBar.className = 'aq-teahouse-chat-bar hidden';
+    chatBar.className = 'aq-teahouse-chat-bar ingame-hud-element hidden';
     chatBar.innerHTML = `
       <div class="aq-chat-props">
         <button type="button" class="aq-toy-chip" data-aq-toy="pearl_ocarina" title="3D 진주 소라 오카리나 불기">${render3DUIIcon('ocarina', 22)} <span>오카리나</span></button>

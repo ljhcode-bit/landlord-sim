@@ -489,7 +489,7 @@ export function createStoryAndLivingNPCController(ctx) {
     const root = document.createElement('div');
     root.id = 'pp-petit-ux-root';
     root.innerHTML = `
-      <div id="pp-petit-tl-cluster">
+      <div id="pp-petit-tl-cluster" class="ingame-hud-element">
         <div class="pp-petit-tl-row">
           <button type="button" id="pp-petit-phone-btn" class="pp-petit-phone-btn" title="휴대폰 & 추억 앨범 열기">
             <span class="ph-ico">${render3DUIIcon('phone', 30, 'pp-tl-3d-pop')}</span>
@@ -518,28 +518,28 @@ export function createStoryAndLivingNPCController(ctx) {
         </div>
       </div>
 
-      <div id="pp-phone-feature-toast" class="hidden">
+      <div id="pp-phone-feature-toast" class="ingame-hud-element hidden">
         <span class="ico">${render3DUIIcon('phone', 20)}</span>
         <span id="pp-phone-feature-txt">새로운 기능! 휴대폰에 [추억 앨범]이 열렸어요!</span>
       </div>
 
-      <div id="pp-chapter-cloud-banner" class="hidden">
+      <div id="pp-chapter-cloud-banner" class="ingame-hud-element hidden">
         <span class="cloud-ico" id="pp-cloud-ico">${render3DUIIcon('star_berry', 22)}</span>
         <span class="cloud-txt" id="pp-cloud-txt">제1장 · 텅 빈 수족관 돔의 첫 씨앗</span>
       </div>
 
-      <button type="button" id="pp-yellow-target-pointer" class="hidden" title="누르면 목표 지점까지 자동으로 걸어가요">
+      <button type="button" id="pp-yellow-target-pointer" class="ingame-hud-element hidden" title="누르면 목표 지점까지 자동으로 걸어가요">
         <span class="ytp-arrow" id="pp-ytp-arrow">▲</span>
         <span class="ytp-ring"><span class="ytp-core"></span></span>
         <span class="ytp-dist" id="pp-ytp-dist">8m</span>
       </button>
 
-      <button type="button" id="pp-npc-talk-capsule" class="hidden">
+      <button type="button" id="pp-npc-talk-capsule" class="ingame-hud-element hidden">
         <span class="ntc-bubble">${render3DUIIcon('gift', 15)}</span>
         <span class="ntc-pill" id="pp-ntc-name">뭉치 대장</span>
       </button>
 
-      <div id="pp-finger-walk-guide" class="hidden">
+      <div id="pp-finger-walk-guide" class="ingame-hud-element hidden">
         <div class="pp-fg-hand">${render3DUIIcon('hand', 30)}</div>
         <div class="pp-fg-tip">조이스틱이나 방향키로 뭉치 대장님께 다가가거나 노란 과녁을 눌러 보세요!</div>
       </div>
@@ -993,6 +993,7 @@ export function createStoryAndLivingNPCController(ctx) {
         if (other?.mesh) other.mesh.visible = false;
       }
     }
+    window.__aquariaUIMode?.setDialogue?.(true);
     setFieldHUDVisible(false);
     document.getElementById('pp-npc-talk-capsule')?.classList.add('hidden');
     document.getElementById('pp-story-dialog-root')?.classList.remove('hidden');
@@ -1067,6 +1068,7 @@ export function createStoryAndLivingNPCController(ctx) {
     window.__aquariaSaga?.applyPopulationGatekeeperVisibility?.();
     document.getElementById('pp-story-dialog-root')?.classList.add('hidden');
     document.getElementById('pp-story-choices-col')?.classList.add('hidden');
+    window.__aquariaUIMode?.setDialogue?.(false);
     if (!storyCutscene.active) setFieldHUDVisible(true);
     if (runCallback && typeof cb === 'function') cb();
   }
@@ -1329,6 +1331,7 @@ export function createStoryAndLivingNPCController(ctx) {
     storyCutscene.savedDist = camRig.targetDist;
     storyCutscene.onComplete = onComplete;
     storyCutscene.extra = extra;
+    window.__aquariaUIMode?.setCutscene?.(true);
     setFieldHUDVisible(false);
     document.getElementById('pp-story-cs-skip')?.classList.remove('hidden');
   }
@@ -1392,6 +1395,7 @@ export function createStoryAndLivingNPCController(ctx) {
     camRig.targetYaw = storyCutscene.savedYaw;
     camRig.targetPitchDeg = storyCutscene.savedPitch;
     camRig.targetDist = storyCutscene.savedDist;
+    window.__aquariaUIMode?.setCutscene?.(false);
     setFieldHUDVisible(true);
     if (typeof cb === 'function') cb();
   }
@@ -1413,6 +1417,7 @@ export function createStoryAndLivingNPCController(ctx) {
   function playOpeningIfNeeded() {
     ensureStoryState();
     if (state.story.openingSeen || state.devMode || state.currentZone !== 'planet') return;
+    window.__aquariaUIMode?.setCutscene?.(true);
     setFieldHUDVisible(false);
     document.getElementById('pp-opening-prologue')?.classList.remove('hidden');
   }

@@ -890,6 +890,8 @@ export function createLoadingDirector({ containerEl }) {
     ensureDOM();
     applyNextPostcardScene(false);
     setProgress(pct, status);
+    window.__aquariaUIMode?.setLoading?.(true);
+    if (typeof document !== 'undefined' && document.body) document.body.dataset.uiMode = 'loading';
     overlayEl.classList.remove('hidden', 'pp-ll-fade-out');
     visible = true;
     if (!rafId) {
@@ -908,12 +910,16 @@ export function createLoadingDirector({ containerEl }) {
   }
 
   function hide(immediate = false) {
-    if (!overlayEl || !visible) return;
+    if (!overlayEl || !visible) {
+      window.__aquariaUIMode?.setLoading?.(false);
+      return;
+    }
     if (immediate) {
       visible = false;
       if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
       overlayEl.classList.add('hidden');
       overlayEl.classList.remove('pp-ll-fade-out');
+      window.__aquariaUIMode?.setLoading?.(false);
       return;
     }
     overlayEl.classList.add('pp-ll-fade-out');
@@ -922,6 +928,7 @@ export function createLoadingDirector({ containerEl }) {
       if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
       overlayEl.classList.add('hidden');
       overlayEl.classList.remove('pp-ll-fade-out');
+      window.__aquariaUIMode?.setLoading?.(false);
     }, 340);
   }
 

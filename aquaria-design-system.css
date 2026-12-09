@@ -413,3 +413,82 @@ button,
   word-break: keep-all !important;
   min-height: 40px;
 }
+
+/* ==================== v69: 전역 상태 기반 화이트리스트 UI 격리 아키텍처 (body[data-ui-mode]) ==================== */
+/* 로딩 오버레이 최상위 격리 */
+#pp-live-loading-overlay,
+.pp-live-loading-overlay {
+  z-index: 2147483500 !important;
+}
+
+/* 1) data-ui-mode="loading": 오직 로딩 화면(#pp-live-loading-overlay) 단 하나만 표시! 나머지 HUD·대사창·스킵 버튼 전원 차단 */
+body[data-ui-mode="loading"] .ingame-hud-element,
+body[data-ui-mode="loading"] #game-hud-root,
+body[data-ui-mode="loading"] #pp-hud-root,
+body[data-ui-mode="loading"] #aq-social-hud-dock,
+body[data-ui-mode="loading"] #ha-core-action-dock,
+body[data-ui-mode="loading"] #ha-next-unlock-teaser,
+body[data-ui-mode="loading"] #pp-saga-mini-bar,
+body[data-ui-mode="loading"] #pp-joystick-zone,
+body[data-ui-mode="loading"] #pp-petit-tl-cluster,
+body[data-ui-mode="loading"] .pp-hud-top-left,
+body[data-ui-mode="loading"] .pp-hud-top-right,
+body[data-ui-mode="loading"] #pp-play-bottom-bar,
+body[data-ui-mode="loading"] #pp-right-cluster,
+body[data-ui-mode="loading"] #pp-stamina-capsule,
+body[data-ui-mode="loading"] #pp-stamina-ux-layer,
+body[data-ui-mode="loading"] #pp-saga-solo-dialog,
+body[data-ui-mode="loading"] #pp-saga-nameplate,
+body[data-ui-mode="loading"] #pp-saga-bus-banner,
+body[data-ui-mode="loading"] #pp-story-dialog-root,
+body[data-ui-mode="loading"] #pp-coco-dialog,
+body[data-ui-mode="loading"] #pp-visual-tut-overlay,
+body[data-ui-mode="loading"] #global-cutscene-skip-btn,
+body[data-ui-mode="loading"] #pp-story-cs-skip {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+/* 2) data-ui-mode="dialogue" & "cutscene": 3D 캔버스 + 대사/연출 모달 + [건너뛰기] 화이트리스트 외 인게임 HUD 전원 숨김 */
+body[data-ui-mode="dialogue"] .ingame-hud-element,
+body[data-ui-mode="cutscene"] .ingame-hud-element,
+body[data-ui-mode="dialogue"] #game-hud-root,
+body[data-ui-mode="cutscene"] #game-hud-root,
+body[data-ui-mode="dialogue"] #pp-hud-root,
+body[data-ui-mode="cutscene"] #pp-hud-root,
+body[data-ui-mode="dialogue"] #aq-social-hud-dock,
+body[data-ui-mode="cutscene"] #aq-social-hud-dock,
+body[data-ui-mode="dialogue"] #ha-core-action-dock,
+body[data-ui-mode="cutscene"] #ha-core-action-dock,
+body[data-ui-mode="dialogue"] #ha-next-unlock-teaser,
+body[data-ui-mode="cutscene"] #ha-next-unlock-teaser,
+body[data-ui-mode="dialogue"] #pp-saga-mini-bar,
+body[data-ui-mode="cutscene"] #pp-saga-mini-bar,
+body[data-ui-mode="dialogue"] #pp-joystick-zone,
+body[data-ui-mode="cutscene"] #pp-joystick-zone,
+body[data-ui-mode="dialogue"] #pp-petit-tl-cluster,
+body[data-ui-mode="cutscene"] #pp-petit-tl-cluster,
+body[data-ui-mode="dialogue"] .pp-hud-top-left,
+body[data-ui-mode="cutscene"] .pp-hud-top-left,
+body[data-ui-mode="dialogue"] .pp-hud-top-right,
+body[data-ui-mode="cutscene"] .pp-hud-top-right,
+body[data-ui-mode="dialogue"] #pp-play-bottom-bar,
+body[data-ui-mode="cutscene"] #pp-play-bottom-bar,
+body[data-ui-mode="dialogue"] #pp-right-cluster,
+body[data-ui-mode="cutscene"] #pp-right-cluster,
+body[data-ui-mode="dialogue"] #pp-stamina-capsule,
+body[data-ui-mode="cutscene"] #pp-stamina-capsule,
+body[data-ui-mode="dialogue"] #pp-stamina-ux-layer,
+body[data-ui-mode="cutscene"] #pp-stamina-ux-layer,
+body[data-ui-mode="dialogue"] #aq-social-bubble-layer,
+body[data-ui-mode="cutscene"] #aq-social-bubble-layer {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+/* 3) data-ui-mode="playing": 순수 자유 조작 복귀 시 부드러운 0.2s 페이드인 */
+body[data-ui-mode="playing"] .ingame-hud-element {
+  transition: opacity 0.2s ease;
+}

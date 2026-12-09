@@ -188,7 +188,7 @@ export function createStaminaAndHungerController(ctx) {
       hudCapsuleEl = document.createElement('button');
       hudCapsuleEl.type = 'button';
       hudCapsuleEl.id = 'pp-stamina-capsule';
-      hudCapsuleEl.className = 'pp-stamina-capsule state-healthy';
+      hudCapsuleEl.className = 'pp-stamina-capsule state-healthy ingame-hud-element';
       hudCapsuleEl.setAttribute('aria-label', '현재 기운 및 간식 먹기');
       hudCapsuleEl.innerHTML = `
         <span class="pp-st-ico" id="pp-st-ico">${render3DUIIcon('stamina', 26, 'pp-tl-3d-pop')}</span>
@@ -216,6 +216,7 @@ export function createStaminaAndHungerController(ctx) {
     if (!document.getElementById('pp-stamina-ux-layer')) {
       const layer = document.createElement('div');
       layer.id = 'pp-stamina-ux-layer';
+      layer.className = 'ingame-hud-element';
       layer.innerHTML = `
         <div id="pp-hungry-speech-bubble" class="pp-hungry-speech-bubble hidden">
           <span>${render3DUIIcon('stamina_low', 18)} 꼬르륵... 배가 고파서 힘이 없어요!</span>

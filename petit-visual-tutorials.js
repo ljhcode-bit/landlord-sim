@@ -133,6 +133,7 @@ export function createVisualTutorialDirector(ctx = {}) {
     setGlobalSkip(false);
     const av = getWorldAvatarMesh?.();
     if (av && (!state || state.currentZone === 'planet')) av.visible = true;
+    window.__aquariaUIMode?.setCutscene?.(false);
     setFieldHUDVisible?.(true);
   }
 
@@ -170,6 +171,7 @@ export function createVisualTutorialDirector(ctx = {}) {
     // 1인칭 단독 시점 유지: 시범 중 주인공 숨김 + 필드 HUD 숨김 + 최상단 SKIP 표시
     const av = getWorldAvatarMesh?.();
     if (av) av.visible = false;
+    window.__aquariaUIMode?.setCutscene?.(true);
     setFieldHUDVisible?.(false);
     setGlobalSkip(true);
 

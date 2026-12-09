@@ -182,7 +182,7 @@ export function createSagaStoryEngine(ctx) {
       const bar = document.createElement('button');
       bar.type = 'button';
       bar.id = 'pp-saga-mini-bar';
-      bar.className = 'pp-saga-mini-bar';
+      bar.className = 'pp-saga-mini-bar ingame-hud-element';
       bar.innerHTML = `
         <span class="sg-ico">${render3DUIIcon('chapter_crest', 24)}</span>
         <span class="sg-txt" id="pp-saga-mini-txt">시즌 1-1화: 강상어의 1차 이자 갚기 (0 / 1,500 코인)</span>
@@ -359,6 +359,7 @@ export function createSagaStoryEngine(ctx) {
     }
 
     closeAllExclusiveDrawers?.('saga_dialogue');
+    window.__aquariaUIMode?.setDialogue?.(true);
     setFieldHUDVisible?.(false);
 
     let spMesh = findSpeakerMeshByNpcId(npcId);
@@ -461,6 +462,8 @@ export function createSagaStoryEngine(ctx) {
     if (av && state.currentZone === 'planet') av.visible = true;
     applyPopulationGatekeeperVisibility();
     showGlobalSkipBtn(false);
+    window.__aquariaUIMode?.setDialogue?.(false);
+    window.__aquariaUIMode?.setCutscene?.(false);
     setFieldHUDVisible?.(true);
   }
 
@@ -567,6 +570,7 @@ export function createSagaStoryEngine(ctx) {
     saveState?.();
 
     closeAllExclusiveDrawers?.('bus_arrival');
+    window.__aquariaUIMode?.setCutscene?.(true);
     setFieldHUDVisible?.(false);
 
     const isLuxury = npcId === 'bella' || npcId === 'don_octo' || npcId === 'leblanc';
@@ -644,6 +648,7 @@ export function createSagaStoryEngine(ctx) {
   // ==================== 6) STEP 4: 3종 퀘스트 클리어 전용 3D 애니메이션 ====================
   function playQuestClearCinematic(ep, onDone = null) {
     closeAllExclusiveDrawers?.('quest_clear');
+    window.__aquariaUIMode?.setCutscene?.(true);
     setFieldHUDVisible?.(false);
 
     const ov = document.getElementById('pp-saga-clear-overlay');

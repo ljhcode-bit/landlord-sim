@@ -888,11 +888,68 @@ const joystick = {
   maxRadius: 30
 };
 
+// ==================== 전역 상태 기반 화이트리스트 UI 격리 엔진 (body[data-ui-mode]) ====================
+// 우선순위: loading > cutscene > dialogue > playing
+const aquariaUIModeState = {
+  loading: false,
+  cutscene: false,
+  dialogue: false,
+  hudHiddenBySubScreen: false
+};
+
+function computeGlobalUIMode() {
+  if (aquariaUIModeState.loading) return 'loading';
+  if (aquariaUIModeState.cutscene || aquariaUIModeState.hudHiddenBySubScreen) return 'cutscene';
+  if (aquariaUIModeState.dialogue) return 'dialogue';
+  return 'playing';
+}
+
+function syncGlobalUIMode() {
+  const mode = computeGlobalUIMode();
+  if (typeof document !== 'undefined' && document.body) {
+    document.body.dataset.uiMode = mode;
+  }
+  return mode;
+}
+
+if (typeof window !== 'undefined') {
+  window.__aquariaUIMode = {
+    state: aquariaUIModeState,
+    setLoading(flag) {
+      aquariaUIModeState.loading = Boolean(flag);
+      return syncGlobalUIMode();
+    },
+    setDialogue(flag) {
+      aquariaUIModeState.dialogue = Boolean(flag);
+      return syncGlobalUIMode();
+    },
+    setCutscene(flag) {
+      aquariaUIModeState.cutscene = Boolean(flag);
+      return syncGlobalUIMode();
+    },
+    setSubScreenHidden(flag) {
+      aquariaUIModeState.hudHiddenBySubScreen = Boolean(flag);
+      return syncGlobalUIMode();
+    },
+    getMode() {
+      return computeGlobalUIMode();
+    },
+    resetToPlaying() {
+      aquariaUIModeState.loading = false;
+      aquariaUIModeState.cutscene = false;
+      aquariaUIModeState.dialogue = false;
+      aquariaUIModeState.hudHiddenBySubScreen = false;
+      return syncGlobalUIMode();
+    }
+  };
+}
+
 // STEP 4.1: 모든 서브 화면(가방/옷장/꾸미기/상점/공방/도감/포토모드/정밀농사) 진입 시 필드 HUD 100% 숨김 토글
 function setFieldHUDVisible(isVisible) {
   const gc = document.getElementById('game-container');
-  if (!gc) return;
   const shouldHide = !isVisible || Boolean(introActive);
+  window.__aquariaUIMode?.setSubScreenHidden?.(shouldHide);
+  if (!gc) return;
   gc.classList.toggle('pp-field-hud-hidden', shouldHide);
   gc.classList.toggle('pp-ui-modal-open', shouldHide);
   gc.classList.toggle('pp-intro-active', Boolean(introActive));
@@ -1491,12 +1548,14 @@ function openCocoPrologueDialog(customTitle = '', customLine = '') {
     lineEl.innerHTML = customLine || `"발광 심해 산호 왕국 <strong style="color:#0077B6;">아쿠아리아</strong>에 오신 걸 환영해요! 지금은 <strong style="color:#0096C7;">0 G · Lv.1 · 맨손</strong>으로 시작하며 중앙 세계수의 <strong>산소 방울 결계</strong> 안에서만 숨 쉴 수 있어요. 먼저 맨손으로 <strong>심해 원수×2·진주 모래·산호 가지</strong>를 모아 <strong style="color:#28857A;">진주 해수 정제기</strong>로 생명수를 여과하면 <strong>소라 물뿌리개</strong>가 해금된답니다!"`;
   }
   document.getElementById('pp-coco-dialog')?.classList.remove('hidden');
+  window.__aquariaUIMode?.setDialogue?.(true);
 }
 
 function closeCocoPrologueDialog() {
   cocoCloseupActive = false;
   state.prologueSeen = true;
   document.getElementById('pp-coco-dialog')?.classList.add('hidden');
+  window.__aquariaUIMode?.setDialogue?.(false);
   resetCameraActionState();
   saveState();
 }
@@ -2115,8 +2174,8 @@ function mountUI(hadSave) {
     </div>
 
     <!-- 초경량 반투명 아쿠아 플로팅 HUD (STEP 3 · 5 · 6 · 7) -->
-    <div id="pp-hud-root">
-      <div class="pp-hud-top-left">
+    <div id="pp-hud-root" class="ingame-hud-element" data-hud-root="game-hud-root">
+      <div class="pp-hud-top-left ingame-hud-element">
         <!-- STEP 5.3: 24px 슬림 반투명 2종 캡슐 (🦪 0 G · 🌿 Lv. 1 — 클릭 시 세계수 성장 타임라인 열기!) -->
         <div class="pp-stat-row">
           <div class="pp-stat-pill">${uiArtIcon('pearl_coin', 14)}<span id="pp-coin-val" class="gold-txt">0</span> G</div>
@@ -2150,7 +2209,7 @@ function mountUI(hadSave) {
       </div>
 
       <!-- STEP 5.1 (v46): 우상단 3D 토이 메달리온 아이콘 바 (가방 · 조개상점 · 그림도감 · 메뉴) -->
-      <div class="pp-hud-top-right">
+      <div class="pp-hud-top-right ingame-hud-element">
         <button type="button" id="pp-top-bag" class="pp-top-icon-btn" title="통합 가방 (소지품 · 옷장 · 꾸미기)">
           <div class="pp-top-medallion"><span class="ico">${render3DUIIcon('bag', 30, 'pp-top-3d-pop')}</span></div>
           <span class="lbl" id="pp-bag-count-lbl">가방</span>
@@ -2170,7 +2229,7 @@ function mountUI(hadSave) {
       </div>
 
       <!-- STEP 5.2 & PHASE 4 (v46): [메뉴] 진주빛 3D 미니어처 팝업 드로어 -->
-      <div id="pp-more-menu-drawer" class="hidden" role="menu" aria-label="부가 기능 메뉴">
+      <div id="pp-more-menu-drawer" class="ingame-hud-element hidden" role="menu" aria-label="부가 기능 메뉴">
         <button type="button" id="pp-top-subdome-warp" class="pp-more-item-btn">${render3DUIIcon('subdome', 24)}<span>온실 농장</span></button>
         <button type="button" id="pp-top-deepsea-dive" class="pp-more-item-btn">${render3DUIIcon('deepsea', 24)}<span>심해 사냥</span></button>
         <button type="button" id="pp-top-lumiphone" class="pp-more-item-btn">${render3DUIIcon('phone', 24)}<span>루미폰</span></button>
@@ -2219,17 +2278,6 @@ function mountUI(hadSave) {
         <span id="pp-nv-label">이웃 산호섬 나들이 중</span>
         <button type="button" id="pp-btn-cheer-village" class="pp-btn pp-btn-butter" style="padding:4px 11px;font-size:11.5px;">${uiArtIcon('love_letter', 15)}<span>인사 남기기</span></button>
         <button type="button" id="pp-btn-return-home" class="pp-btn pp-btn-sage" style="padding:4px 11px;font-size:11.5px;">${uiArtIcon('pearl_clam', 15)}<span>우리 마을로</span></button>
-      </div>
-
-      <div id="pp-coco-dialog" class="hidden">
-        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;gap:8px;">
-          <span id="pp-npc-dialog-badge" class="pp-coco-name-pill">${uiArtIcon('coco_angler', 18)}<span>초롱아귀 길잡이 코코</span></span>
-          <span style="font-size:11.5px;font-weight:700;color:#7A5C43;">발밑 화살표가 다정히 길을 알려주어요</span>
-        </div>
-        <p id="pp-npc-dialog-line" style="margin:0 0 10px;font-size:13.5px;line-height:1.62;font-weight:700;color:#4A3B32;"></p>
-        <div style="display:flex;justify-content:flex-end;">
-          <button type="button" id="pp-coco-start-btn" class="pp-btn pp-btn-sage" style="padding:7px 18px;font-size:13px;">${uiArtIcon('sprout_leaf', 17)}<span>산책 시작하기</span></button>
-        </div>
       </div>
 
       <div id="pp-quest-beacon-tag" class="hidden">▼ 15m</div>
@@ -2282,14 +2330,14 @@ function mountUI(hadSave) {
         </div>
       </div>
 
-      <div id="pp-play-bottom-bar" class="pp-hud-bottom-left">
+      <div id="pp-play-bottom-bar" class="pp-hud-bottom-left ingame-hud-element">
         <button type="button" id="pp-btn-snap" class="pp-mini-pill-btn" title="사진기">${render3DUIIcon('camera', 19)}<span>사진기</span></button>
         <button type="button" id="pp-btn-cam-preset" class="pp-mini-pill-btn" title="시점 배율 전환 (기본 / 넓게 / 정면)">${render3DUIIcon('compass', 19)}<span id="pp-cam-preset-lbl">시점: 기본</span></button>
         <button type="button" id="pp-btn-zone-toggle" class="pp-mini-pill-btn hidden">${render3DUIIcon('house', 18)}<span>마을로</span></button>
       </div>
 
       <!-- STEP 1.1 & v46 STEP 2.2: 우하단 3D 진주 소프트 글래스 쿠션 [도구변경] + [현재 도구] 버튼 분리 배치 -->
-      <div id="pp-right-cluster" class="pp-hud-bottom-right">
+      <div id="pp-right-cluster" class="pp-hud-bottom-right ingame-hud-element">
         <button type="button" id="pp-btn-radial-toggle" class="pp-toolbox-indep-btn" title="도구함 열기 / 도구 바꾸기" aria-label="도구함 열기">
           <span class="tb-ico">${render3DUIIcon('toolbox', 38, 'pp-br-3d-ico')}</span>
           <span class="tb-lbl">도구변경</span>
@@ -2316,8 +2364,20 @@ function mountUI(hadSave) {
       </div>
     </div>
 
+    <!-- 대화 화이트리스트: #pp-hud-root 바깥에 배치하여 dialogue 모드에서도 정상 표시 -->
+    <div id="pp-coco-dialog" class="hidden">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;gap:8px;">
+        <span id="pp-npc-dialog-badge" class="pp-coco-name-pill">${uiArtIcon('coco_angler', 18)}<span>초롱아귀 길잡이 코코</span></span>
+        <span style="font-size:11.5px;font-weight:700;color:#7A5C43;">발밑 화살표가 다정히 길을 알려주어요</span>
+      </div>
+      <p id="pp-npc-dialog-line" style="margin:0 0 10px;font-size:13.5px;line-height:1.62;font-weight:700;color:#4A3B32;"></p>
+      <div style="display:flex;justify-content:flex-end;">
+        <button type="button" id="pp-coco-start-btn" class="pp-btn pp-btn-sage" style="padding:7px 18px;font-size:13px;">${uiArtIcon('sprout_leaf', 17)}<span>산책 시작하기</span></button>
+      </div>
+    </div>
+
     <!-- STEP 1: 최상위 레이어(z-index: 9999, position: fixed) 가상 조이스틱 + 십자 D-Pad 보조 패드 -->
-    <div id="pp-joystick-zone" aria-label="캐릭터 이동 조이스틱">
+    <div id="pp-joystick-zone" class="ingame-hud-element" aria-label="캐릭터 이동 조이스틱">
       <div id="pp-joy-base">
         <span class="pp-joy-dpad-arrow up">▲</span>
         <span class="pp-joy-dpad-arrow down">▼</span>
@@ -2327,7 +2387,7 @@ function mountUI(hadSave) {
       </div>
     </div>
 
-    <div id="pp-radial-wheel-overlay">
+    <div id="pp-radial-wheel-overlay" class="ingame-hud-element">
       <div class="pp-radial-ring">${radialSlotsHtml}</div>
       <div id="pp-radial-center-pill">맨손</div>
     </div>

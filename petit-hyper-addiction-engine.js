@@ -452,7 +452,7 @@ export function createHyperAddictionCoreEngine(ctx) {
     const teaser = document.createElement('button');
     teaser.type = 'button';
     teaser.id = 'ha-next-unlock-teaser';
-    teaser.className = 'ha-next-unlock-teaser';
+    teaser.className = 'ha-next-unlock-teaser ingame-hud-element';
     teaser.innerHTML = `
       <span class="ico" id="ha-teaser-ico">${render3DUIIcon('star_forge', 24)}</span>
       <div class="col">
@@ -470,7 +470,7 @@ export function createHyperAddictionCoreEngine(ctx) {
     // 2) 좌하단(조이스틱 위쪽/측면 비간섭) 또는 우측 도파민 4대 코어 컨트롤 독
     const coreDock = document.createElement('div');
     coreDock.id = 'ha-core-action-dock';
-    coreDock.className = 'ha-core-action-dock';
+    coreDock.className = 'ha-core-action-dock ingame-hud-element';
     coreDock.innerHTML = `
       <button type="button" id="ha-btn-night-rush" class="ha-core-btn rush" title="낮 파밍 재료로 90초 황금 야간 피크타임 서빙 러시 개막!">
         ${render3DUIIcon('night_rush', 24)}
@@ -494,7 +494,7 @@ export function createHyperAddictionCoreEngine(ctx) {
     // 3) 90초 황금 야간 식당 러시 전용 상단 HUD & 테이블 주문 오버레이
     const rushHud = document.createElement('div');
     rushHud.id = 'ha-night-rush-hud';
-    rushHud.className = 'ha-night-rush-hud hidden';
+    rushHud.className = 'ha-night-rush-hud ingame-hud-element hidden';
     rushHud.innerHTML = `
       <div class="ha-rush-banner">
         <div class="left">

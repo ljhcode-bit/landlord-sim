@@ -369,6 +369,7 @@ export function createDeepSeaSwimmingHuntingController(ctx) {
     const gc = document.getElementById('game-container') || document.body;
     const wrap = document.createElement('div');
     wrap.id = 'pp-deepsea-hunt-layer';
+    wrap.className = 'ingame-hud-element';
     wrap.innerHTML = `
       <div id="pp-deepsea-reticle" class="pp-deepsea-reticle hidden">
         <div class="pp-dsr-ring"></div>
