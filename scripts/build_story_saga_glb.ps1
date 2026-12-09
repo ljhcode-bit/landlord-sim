@@ -290,10 +290,12 @@ public class GlbSagaBuilder {
         foreach (var m in mats) {
             string alphaPart = m.IsBlend ? ",\"alphaMode\":\"BLEND\",\"doubleSided\":true" : "";
             string emiPart = (m.Er > 0.001f || m.Eg > 0.001f || m.Eb > 0.001f)
-                ? string.Format(ic, ",\"emissiveFactor\":[{0:F4},{1:F4},{2:F4}]", m.Er, m.Eg, m.Eb) : "";
-            matJson.Add(string.Format(ic,
-                "{{\"name\":\"{0}\",\"pbrMetallicRoughness\":{{\"baseColorFactor\":[{1:F4},{2:F4},{3:F4},{4:F4}],\"metallicFactor\":{5:F3},\"roughnessFactor\":{6:F3}}}{7}{8}}}",
-                m.Name, m.R, m.G, m.B, m.A, m.Metal, m.Rough, emiPart, alphaPart));
+                ? string.Format(ic, ",\"emissiveFactor\":[{0},{1},{2}]", m.Er.ToString("F4", ic), m.Eg.ToString("F4", ic), m.Eb.ToString("F4", ic)) : "";
+            string pbr = string.Format(ic,
+                "\"baseColorFactor\":[{0},{1},{2},{3}],\"metallicFactor\":{4},\"roughnessFactor\":{5}",
+                m.R.ToString("F4", ic), m.G.ToString("F4", ic), m.B.ToString("F4", ic), m.A.ToString("F4", ic),
+                m.Metal.ToString("F3", ic), m.Rough.ToString("F3", ic));
+            matJson.Add("{\"name\":\"" + m.Name + "\",\"pbrMetallicRoughness\":{" + pbr + "}" + emiPart + alphaPart + "}");
         }
 
         string json = string.Format(ic,

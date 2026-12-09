@@ -1314,8 +1314,12 @@ export function createHyperAddictionCoreEngine(ctx) {
       forgeAnimReq = requestAnimationFrame(tickNeedle);
     }
 
+    let forgeStrikeCooldownUntil = 0;
     card.querySelector('#ha-btn-strike-anvil')?.addEventListener('click', () => {
       if (!nextTier) return;
+      const nowMs = performance.now();
+      if (nowMs < forgeStrikeCooldownUntil) return;
+      forgeStrikeCooldownUntil = nowMs + 350;
       const sa = state.socialAquaria || {};
       if (!state.devMode) {
         if ((state.coins || 0) < nextTier.coinCost) {

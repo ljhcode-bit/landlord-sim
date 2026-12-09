@@ -408,20 +408,42 @@ export function createSagaStoryEngine(ctx) {
 
     const spEl = document.getElementById('pp-saga-sd-speaker');
     if (spEl) spEl.textContent = prof.name;
+    soloDialogue.typewriterFullText = soloDialogue.lines[0] || '';
+    soloDialogue.typewriterChars = 0;
+    soloDialogue.typewriterAccum = 0;
     const lnEl = document.getElementById('pp-saga-sd-line');
-    if (lnEl) lnEl.textContent = soloDialogue.lines[0] || '';
+    if (lnEl) lnEl.textContent = soloDialogue.typewriterFullText.slice(0, 1);
     document.getElementById('pp-saga-solo-dialog')?.classList.remove('hidden');
 
     playAquariaSynthTone(isFirstMeet ? 'bubble_pop' : 'ui_click', isFirstMeet ? 660 : 520, 0, 0.16);
     showGlobalSkipBtn(true, () => closeSoloDialogue(true));
   }
 
+  function finishTypewriterNow() {
+    if (!soloDialogue.typewriterFullText) return false;
+    if (soloDialogue.typewriterChars < soloDialogue.typewriterFullText.length) {
+      soloDialogue.typewriterChars = soloDialogue.typewriterFullText.length;
+      const lnEl = document.getElementById('pp-saga-sd-line');
+      if (lnEl) lnEl.textContent = soloDialogue.typewriterFullText;
+      return true;
+    }
+    return false;
+  }
+
   function advanceSoloDialogue() {
     if (!soloDialogue.active) return;
+    // 1st tap: 타이핑 중이면 현재 대사 즉시 전체 출력! 2nd tap: 다음 대사로 이동!
+    if (finishTypewriterNow()) {
+      playAquariaSynthTone('ui_click', 520, 0, 0.05);
+      return;
+    }
     if (soloDialogue.idx < soloDialogue.lines.length - 1) {
       soloDialogue.idx++;
+      soloDialogue.typewriterFullText = soloDialogue.lines[soloDialogue.idx] || '';
+      soloDialogue.typewriterChars = 0;
+      soloDialogue.typewriterAccum = 0;
       const lnEl = document.getElementById('pp-saga-sd-line');
-      if (lnEl) lnEl.textContent = soloDialogue.lines[soloDialogue.idx] || '';
+      if (lnEl) lnEl.textContent = soloDialogue.typewriterFullText.slice(0, 1);
       playAquariaSynthTone('ui_click', 580, 0, 0.08);
     } else {
       closeSoloDialogue(true);
@@ -725,9 +747,13 @@ export function createSagaStoryEngine(ctx) {
     return false;
   }
 
+  let episodeCompletingLock = false;
   function completeCurrentEpisode() {
+    if (episodeCompletingLock) return false;
     const ep = getActiveEpisode();
     if (!ep || !checkEpisodeReady(ep)) return false;
+    episodeCompletingLock = true;
+    setTimeout(() => { episodeCompletingLock = false; }, 500);
     const s = ensureSagaStoryState(state);
 
     if (!state.devMode && ep.payCostOnClear > 0) {
@@ -1187,6 +1213,47 @@ export function createSagaStoryEngine(ctx) {
   }
 
   // ==================== 10) 매 프레임 틱: 단독 아이컨택 카메라 · 버스 착륙 · 퀘스트 클리어 · 3초 발밑 화살표 ====================
+  // ==================== 10) 매 프레임 틱: Raycaster 장애물 회피 1인칭 단독 카메라 · 타이프라이터 · 버스 착륙 ====================
+  const _soloRaycaster = new T.Raycaster();
+  const _soloRayOrigin = new T.Vector3();
+  const _soloRayDir = new T.Vector3();
+
+  function resolveUnoccludedSoloCameraPos(sp) {
+    const eyeY = sp.position.y + 1.05;
+    _soloRayOrigin.set(sp.position.x, eyeY, sp.position.z);
+    const baseYaw = sp.rotation.y;
+    const wg = getWorldGroup?.();
+    const candidates = [0, 0.6, -0.6, 1.2, -1.2, 2.0, -2.0, Math.PI];
+
+    for (const offset of candidates) {
+      const yaw = baseYaw + offset;
+      const fx = Math.sin(yaw);
+      const fz = Math.cos(yaw);
+      const goal = new T.Vector3(sp.position.x + fx * 2.15, sp.position.y + 1.22, sp.position.z + fz * 2.15);
+      if (!wg) return { goal, yaw };
+
+      _soloRayDir.subVectors(goal, _soloRayOrigin).normalize();
+      _soloRaycaster.set(_soloRayOrigin, _soloRayDir);
+      _soloRaycaster.far = 2.05;
+      const hits = _soloRaycaster.intersectObjects(wg.children, true).filter((h) => {
+        let cur = h.object;
+        while (cur) {
+          if (cur === sp || cur === sagaWorldGroup) return false;
+          cur = cur.parent;
+        }
+        return h.object?.visible && h.distance > 0.25;
+      });
+      if (hits.length === 0) {
+        if (offset !== 0) sp.rotation.y = yaw;
+        return { goal, yaw };
+      }
+    }
+    return {
+      goal: new T.Vector3(sp.position.x + Math.sin(baseYaw) * 2.15, sp.position.y + 1.22, sp.position.z + Math.cos(baseYaw) * 2.15),
+      yaw: baseYaw
+    };
+  }
+
   function tickSagaStoryEngine(dt, tSec) {
     // 0) 어항 바깥 강상어 압류 잠수함 순찰
     if (repoSubMesh && state.currentZone === 'planet') {
@@ -1203,14 +1270,22 @@ export function createSagaStoryEngine(ctx) {
       footGuideArrowGroup.rotation.y = Math.atan2(footGuideTarget.x - player.pos.x, footGuideTarget.z - player.pos.z);
     }
 
-    // 2) 1인칭 단독 아이컨택 대화 카메라 오버라이드 (주인공·비화자 0명, 오직 화자 1명만 정면!)
+    // 2) 1인칭 단독 아이컨택 대화 카메라 오버라이드 (주인공·비화자 0명 + Raycaster 장애물 자동 회피 + 타이프라이터)
     if (soloDialogue.active && soloDialogue.speakerMesh && camera) {
       const sp = soloDialogue.speakerMesh;
-      const fwdX = Math.sin(sp.rotation.y);
-      const fwdZ = Math.cos(sp.rotation.y);
-      const camGoal = new T.Vector3(sp.position.x + fwdX * 2.15, sp.position.y + 1.22, sp.position.z + fwdZ * 2.15);
+      const { goal: camGoal } = resolveUnoccludedSoloCameraPos(sp);
       camera.position.lerp(camGoal, Math.min(1, dt * 8.5));
       camera.lookAt(sp.position.x, sp.position.y + 1.02, sp.position.z);
+
+      if (soloDialogue.typewriterFullText && soloDialogue.typewriterChars < soloDialogue.typewriterFullText.length) {
+        soloDialogue.typewriterAccum = (soloDialogue.typewriterAccum || 0) + dt * 42;
+        const nextChars = Math.min(soloDialogue.typewriterFullText.length, Math.max(1, Math.floor(soloDialogue.typewriterAccum)));
+        if (nextChars > soloDialogue.typewriterChars) {
+          soloDialogue.typewriterChars = nextChars;
+          const lnEl = document.getElementById('pp-saga-sd-line');
+          if (lnEl) lnEl.textContent = soloDialogue.typewriterFullText.slice(0, nextChars);
+        }
+      }
 
       if (soloDialogue.firstMeetTimer > 0) {
         soloDialogue.firstMeetTimer = Math.max(0, soloDialogue.firstMeetTimer - dt);

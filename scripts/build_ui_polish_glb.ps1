@@ -199,9 +199,14 @@ public class UiPolishGlbBuilder {
       int accIdx = accList.Count;
       accList.Add(string.Format("{{\"bufferView\":{0},\"componentType\":5125,\"count\":{1},\"type\":\"SCALAR\"}}", bvIdx, p.Idx.Count));
 
-      matList.Add(string.Format(System.Globalization.CultureInfo.InvariantCulture,
-        "{{\"pbrMetallicRoughness\":{{\"baseColorFactor\":[{0:F3},{1:F3},{2:F3},1],\"metallicFactor\":{3:F3},\"roughnessFactor\":{4:F3}}},\"emissiveFactor\":[{5:F3},{6:F3},{7:F3}]}}",
-        p.Color[0], p.Color[1], p.Color[2], p.Metallic, p.Roughness, p.Emissive[0], p.Emissive[1], p.Emissive[2]));
+      var ic = System.Globalization.CultureInfo.InvariantCulture;
+      string pbr = string.Format(ic,
+        "\"baseColorFactor\":[{0},{1},{2},1],\"metallicFactor\":{3},\"roughnessFactor\":{4}",
+        p.Color[0].ToString("F3", ic), p.Color[1].ToString("F3", ic), p.Color[2].ToString("F3", ic),
+        p.Metallic.ToString("F3", ic), p.Roughness.ToString("F3", ic));
+      string emi = string.Format(ic, "[{0},{1},{2}]",
+        p.Emissive[0].ToString("F3", ic), p.Emissive[1].ToString("F3", ic), p.Emissive[2].ToString("F3", ic));
+      matList.Add("{\"pbrMetallicRoughness\":{" + pbr + "},\"emissiveFactor\":" + emi + "}");
 
       primList.Add(string.Format("{{\"attributes\":{{\"POSITION\":{0},\"NORMAL\":{1}}},\"indices\":{2},\"material\":{3}}}", accPos, accNorm, accIdx, i));
     }
