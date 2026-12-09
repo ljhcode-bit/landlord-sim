@@ -13,7 +13,7 @@
   <meta name="application-name" content="아쿠아리아" />
   <link rel="icon" type="image/png" sizes="192x192" href="./assets/icons/icon-192.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/apple-touch-icon.png" />
-  <link rel="manifest" href="./manifest.json?v=66" />
+  <link rel="manifest" href="./manifest.json?v=67" />
   <title>아쿠아리아 — 산호 세계수의 숨결</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -52,8 +52,8 @@
       }
     }
   </script>
-  <link rel="stylesheet" href="./petit-planet.css?v=20261209_v66" />
-  <link rel="stylesheet" href="./aquaria-design-system.css?v=20261209_v66" />
+  <link rel="stylesheet" href="./petit-planet.css?v=20261209_v67" />
+  <link rel="stylesheet" href="./aquaria-design-system.css?v=20261209_v67" />
 </head>
 <body class="petit-planet-mode">
   <main id="game-container" tabindex="0" aria-label="아쿠아리아 해저 산호 마을 화면"></main>
@@ -79,7 +79,7 @@
         window.location.reload();
       });
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js?v=66', { updateViaCache: 'none' }).then((reg) => {
+        navigator.serviceWorker.register('./sw.js?v=67', { updateViaCache: 'none' }).then((reg) => {
           reg.update().catch(() => {});
           if (reg.waiting) {
             reg.waiting.postMessage({ type: 'SKIP_WAITING' });
@@ -97,6 +97,6 @@
       });
     }
   </script>
-  <script type="module" src="./petit-main.js?v=20261209_v66"></script>
+  <script type="module" src="./petit-main.js?v=20261209_v67"></script>
 </body>
 </html>

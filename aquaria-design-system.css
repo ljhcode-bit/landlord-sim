@@ -292,3 +292,66 @@ input, select, textarea {
   padding: 0 4px;
   border-radius: 6px;
 }
+
+
+/* ==================== v67: 6대 3D 시범 애니메이션 오버레이 & 1초 꾹 터치 링 ==================== */
+#pp-visual-tut-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2147481850;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  padding: max(20px, env(safe-area-inset-top)) 16px max(18px, env(safe-area-inset-bottom));
+}
+#pp-visual-tut-overlay.hidden { display: none !important; }
+.vt-stage-pills {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.vt-pill {
+  padding: 6px 14px;
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-surface-glass);
+  border: 1.5px solid var(--ui-glass-border);
+  color: rgba(244, 253, 255, 0.72);
+  font-family: var(--font-display);
+  font-size: var(--fs-badge);
+  transition: transform 0.2s ease, background 0.2s ease;
+}
+.vt-pill.active {
+  background: var(--ui-cta-gold);
+  color: #3A2204;
+  transform: scale(1.08);
+}
+.vt-touch-ring {
+  position: fixed;
+  right: 28px;
+  bottom: 34px;
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  border: 4px solid #3CF0C5;
+  background: rgba(60, 240, 197, 0.22);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-size: var(--fs-body);
+  color: #FFFFFF;
+  text-shadow: var(--ui-num-shadow);
+  animation: vtHoldPulse 1.2s ease-in-out infinite;
+}
+.vt-touch-ring.hidden { display: none !important; }
+@keyframes vtHoldPulse {
+  0%, 100% { transform: scale(1); opacity: 0.9; }
+  50% { transform: scale(0.84); opacity: 1; }
+}
+.vt-dialog-card {
+  width: min(92vw, 620px);
+  pointer-events: auto;
+}

@@ -166,12 +166,16 @@ import {
   decodeSaveBackupCode,
   createIdleBreadcrumbTracker
 } from './petit-production-readiness.js';
+import { createVisualTutorialDirector } from './petit-visual-tutorials.js';
+import { triggerNpcFurnitureToll, clearBlockedReefLot, BLOCKED_REEF_LOTS } from './petit-decor-synergy-lots.js';
 
 const juiceLocoState = createJuiceLocomotionState();
 const actionInputBuffer = createActionInputBuffer(150);
 const qualityGovernor = createAdaptiveQualityGovernor();
 const idleBreadcrumbTracker = createIdleBreadcrumbTracker(12.0);
 let lifecycleShield = null;
+let visualTutCtrl = null;
+let npcPlaygroundTollAccum = 0;
 let magneticFocusRing = null;
 
 let petitFeatures = null;
@@ -7350,10 +7354,26 @@ function animate(now) {
   const camOverriddenByPhotoStudio = photoStudioCtrl?.tickPhotoStudio(dt, tSec);
   const camOverriddenBySocial = !camOverriddenByPhotoStudio && aquariaSocialEngine?.tickAquariaSocialWorld(dt, tSec);
   const camOverriddenBySaga = !camOverriddenByPhotoStudio && !camOverriddenBySocial && sagaStoryCtrl?.tickSagaStoryEngine?.(dt, tSec);
-  const camOverriddenByFeature = !camOverriddenByPhotoStudio && !camOverriddenBySocial && !camOverriddenBySaga && petitFeatures?.tickFeatures(dt, tSec, photoMode.active);
-  const camOverriddenByStory = !camOverriddenByPhotoStudio && !camOverriddenBySocial && !camOverriddenBySaga && storyNpcCtrl?.tickStoryAndLivingNPCs(dt, tSec, moving);
+  const camOverriddenByVisualTut = !camOverriddenByPhotoStudio && !camOverriddenBySocial && !camOverriddenBySaga && visualTutCtrl?.tickVisualTutorial?.(dt);
+  const camOverriddenByFeature = !camOverriddenByPhotoStudio && !camOverriddenBySocial && !camOverriddenBySaga && !camOverriddenByVisualTut && petitFeatures?.tickFeatures(dt, tSec, photoMode.active);
+  const camOverriddenByStory = !camOverriddenByPhotoStudio && !camOverriddenBySocial && !camOverriddenBySaga && !camOverriddenByVisualTut && storyNpcCtrl?.tickStoryAndLivingNPCs(dt, tSec, moving);
 
-  if (!camOverriddenByPhotoStudio && !camOverriddenBySocial && !camOverriddenBySaga && !camOverriddenByFeature && !camOverriddenByStory) {
+  // STEP 2A (v67): 입주 NPC 반응형 가구 이용 & 이용료(+20~30G) 짤랑! 루프
+  if (!introActive && state.currentZone === 'planet' && (state.planetPlaced?.length || 0) > 0) {
+    npcPlaygroundTollAccum += dt;
+    if (npcPlaygroundTollAccum >= 18.0) {
+      npcPlaygroundTollAccum = 0;
+      const item = state.planetPlaced[Math.floor(Math.random() * state.planetPlaced.length)];
+      const toll = triggerNpcFurnitureToll(state, '해달 대장 뭉치', item);
+      if (toll.paid) {
+        updateHUD();
+        saveState();
+        showToast(toll.message);
+      }
+    }
+  }
+
+  if (!camOverriddenByPhotoStudio && !camOverriddenBySocial && !camOverriddenBySaga && !camOverriddenByVisualTut && !camOverriddenByFeature && !camOverriddenByStory) {
     camera.position.set(
       camRig.focus.x + sinYaw * hDist,
       Math.max(player.pos.y + 0.85, camRig.focus.y + vDist),
@@ -8246,6 +8266,35 @@ function bootstrap() {
   lifecycleShield = installLifecycleAndAudioShield({
     resumeAudioFn: () => ambientAudio?.startIfAllowed?.()
   });
+
+  // STEP 3 (v67): 6대 핵심 재미 규칙 3~5초 3D 시범 애니메이션 디렉터 & 외곽 성게 바위 영토 개간
+  visualTutCtrl = createVisualTutorialDirector({
+    state,
+    camera,
+    getWorldAvatarMesh: () => worldAvatarMesh,
+    setFieldHUDVisible,
+    saveState,
+    onCameraFocus: (ft, ang) => {
+      if (!camera) return;
+      camera.position.lerp(_tempVec1.set(ft.x + Math.sin(ang) * 5.2, ft.y + 2.8, ft.z + Math.cos(ang) * 5.2), 0.12);
+      camera.lookAt(ft.x, ft.y, ft.z);
+    }
+  });
+  window.__aquariaVisualTut = visualTutCtrl;
+  window.__aquariaReefLots = {
+    lots: BLOCKED_REEF_LOTS,
+    clearLot: (lotId) => {
+      const res = clearBlockedReefLot(state, lotId);
+      if (res.ok) {
+        saveState();
+        updateHUD();
+        showToast(res.message);
+      } else {
+        showToast(res.reason);
+      }
+      return res;
+    }
+  };
 
   window.__aquariaBackup = {
     exportCode: () => encodeSaveBackupCode(state),

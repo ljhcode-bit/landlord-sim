@@ -17,6 +17,7 @@ import {
   evaluateHousingThemeResonance,
   computeHousingEconomics
 } from './petit-decor-dressroom-core.js';
+import { evaluateAdjacencySynergies } from './petit-decor-synergy-lots.js';
 
 export const DECORATOR_CATEGORIES = [
   { id: 'all', label: '전체' },
@@ -711,8 +712,10 @@ export function createAquaMapDecoratorController(ctx) {
     onSyncWorldColliders?.();
     saveState?.();
     const eco = computeHousingEconomics(state.planetPlaced || [], 0);
-    const setMsg = eco.activeSets.length > 0 ? ` · ✨ [${eco.activeSets[0].name} 공명 ×${eco.rentMult}배!]` : '';
-    showToast(`「${spec.name}」 배치 완료! ✨ 매력도 +25 ★${setMsg}`);
+    const adj = evaluateAdjacencySynergies(state.planetPlaced || []);
+    const adjBadge = adj.tethers.length > 0 ? ` · ${adj.tethers[adj.tethers.length - 1].badge}` : '';
+    const setMsg = eco.activeSets.length > 0 ? ` · ✨ [${eco.activeSets[0].name} ×${eco.rentMult}배]` : '';
+    showToast(`「${spec.name}」 배치 완료! ✨ 매력도 +25 ★${adjBadge}${setMsg}`);
   }
 
   function rotateSelectedItems() {
