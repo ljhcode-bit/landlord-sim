@@ -133,6 +133,7 @@ export const UI_ICON_SPECS = {
   ma_stamp:          { glb: 'ui_golden_ma_stamp',             pitch: 22, yaw: -26, roll: -8,  tint: '#FFD166' },
   shell_trophy:      { glb: 'ui_golden_shell_trophy',         pitch: 20, yaw: -22, roll: 4,   tint: '#FFE66D' },
   chapter_crest:     { glb: 'ui_saga_chapter_crest',          pitch: 18, yaw: -22, roll: 3,   tint: '#00B4D8' },
+  quest:             { glb: 'ui_quest_clipboard',             pitch: 20, yaw: -22, roll: 5,   tint: '#FFD86B' },
   golden_sub:        { glb: 'bus_submarine_chibi',            pitch: 18, yaw: -36, roll: 5,   tint: '#FFE66D' },
   electric_jelly:    { glb: 'hat_jellyfish',                  pitch: 22, yaw: -22, roll: 8,   tint: '#00F5D4' }
 };
@@ -423,11 +424,44 @@ export function getBaked3DIconUrl(rawKey) {
   return bakedIconCache.get(k) || '';
 }
 
+// STEP 1 (v68): 빈 이미지/깨진 박스 0% 보장 — 카테고리별 즉시 렌더링 듀얼톤 SVG 폴백 & ensureValidThumbnail 재시도
+const FALLBACK_CATEGORY_SVG = {
+  coin: 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#FFE885"/><stop offset="100%" stop-color="#F59E0B"/></linearGradient></defs><circle cx="20" cy="20" r="16" fill="url(#g)" stroke="#8A4B08" stroke-width="2.5"/><circle cx="20" cy="20" r="10" fill="none" stroke="#FFF8DC" stroke-width="1.8"/><circle cx="15" cy="14" r="3" fill="#FFF" opacity="0.8"/></svg>'),
+  fish: 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#72EFDD"/><stop offset="100%" stop-color="#0096C7"/></linearGradient></defs><ellipse cx="22" cy="20" rx="13" ry="9" fill="url(#g)" stroke="#0B4F6C" stroke-width="2.2"/><polygon points="9,20 3,12 3,28" fill="#FFD86B" stroke="#0B4F6C" stroke-width="2"/><circle cx="28" cy="18" r="2.2" fill="#FFF"/></svg>'),
+  plant: 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#74C69D"/><stop offset="100%" stop-color="#1B4332"/></linearGradient></defs><circle cx="20" cy="17" r="12" fill="url(#g)" stroke="#1B4332" stroke-width="2"/><rect x="17" y="25" width="6" height="10" rx="3" fill="#8D5524"/><circle cx="16" cy="14" r="3" fill="#FF7E7E"/><circle cx="24" cy="16" r="3" fill="#FFD86B"/></svg>'),
+  npc: 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#FFD86B"/><stop offset="100%" stop-color="#F4A261"/></linearGradient></defs><circle cx="20" cy="18" r="12" fill="url(#g)" stroke="#6B3A1E" stroke-width="2.2"/><circle cx="15" cy="17" r="2" fill="#243B53"/><circle cx="25" cy="17" r="2" fill="#243B53"/><path d="M16 23 Q20 26 24 23" fill="none" stroke="#6B3A1E" stroke-width="2" stroke-linecap="round"/></svg>'),
+  default: 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#3CF0C5"/><stop offset="100%" stop-color="#0077B6"/></linearGradient></defs><rect x="5" y="5" width="30" height="30" rx="10" fill="url(#g)" stroke="#0B3B59" stroke-width="2.2"/><circle cx="20" cy="20" r="7" fill="#FFFDF8" opacity="0.9"/></svg>')
+};
+
+function getInstantFallbackSvgDataUrl(key = '') {
+  const s = String(key || '').toLowerCase();
+  if (/coin|gold|shop|chest|stamp|trophy/.test(s)) return FALLBACK_CATEGORY_SVG.coin;
+  if (/fish|whale|manta|deepsea|harpoon|boss|aqua/.test(s)) return FALLBACK_CATEGORY_SVG.fish;
+  if (/tree|fruit|berry|peach|mango|apple|flower|seed|sprout|farm|crop/.test(s)) return FALLBACK_CATEGORY_SVG.plant;
+  if (/npc|mungchi|haeri|coco|dori|bella|octo|leblanc|kang/.test(s)) return FALLBACK_CATEGORY_SVG.npc;
+  return FALLBACK_CATEGORY_SVG.default;
+}
+
+if (typeof window !== 'undefined') {
+  window.__aquariaFallbackIconUrl = FALLBACK_CATEGORY_SVG.default;
+}
+
+export function ensureValidThumbnail(imgEl, rawKey) {
+  if (!imgEl) return;
+  const k = resolve3DIconKey(rawKey || imgEl.dataset?.glbUiIcon);
+  const url = bakedIconCache.get(k);
+  if (url && url.length > 64) {
+    if (imgEl.getAttribute('src') !== url) imgEl.setAttribute('src', url);
+  } else {
+    const fb = getInstantFallbackSvgDataUrl(k);
+    if (!imgEl.getAttribute('src')) imgEl.setAttribute('src', fb);
+  }
+}
+
 export function render3DUIIcon(rawKey, size = 24, extraClass = '') {
   const k = resolve3DIconKey(rawKey);
-  const src = bakedIconCache.get(k) || '';
-  const srcAttr = src ? ` src="${src}"` : '';
-  return `<img class="pp-3d-glb-icon ${extraClass}" data-glb-ui-icon="${k}" width="${size}" height="${size}" style="width:${size}px;height:${size}px;" alt="" draggable="false" aria-hidden="true"${srcAttr} />`;
+  const src = bakedIconCache.get(k) || getInstantFallbackSvgDataUrl(k);
+  return `<img class="pp-3d-glb-icon ${extraClass}" data-glb-ui-icon="${k}" width="${size}" height="${size}" style="width:${size}px;height:${size}px;" alt="" draggable="false" aria-hidden="true" src="${src}" onerror="this.onerror=null;this.src=window.__aquariaFallbackIconUrl||''" />`;
 }
 
 export function hydrateAll3DUIIcons(root = typeof document !== 'undefined' ? document : null) {
@@ -449,11 +483,7 @@ export function hydrateAll3DUIIcons(root = typeof document !== 'undefined' ? doc
     });
   }
   imgs.forEach((img) => {
-    const k = resolve3DIconKey(img.dataset.glbUiIcon);
-    const url = bakedIconCache.get(k);
-    if (url && img.getAttribute('src') !== url) {
-      img.setAttribute('src', url);
-    }
+    ensureValidThumbnail(img, img.dataset.glbUiIcon);
   });
 }
 

@@ -355,3 +355,61 @@ input, select, textarea {
   width: min(92vw, 620px);
   pointer-events: auto;
 }
+
+
+/* ==================== v68 STEP 2: 1줄 고정 텍스트 줄바꿈 깨짐 원천 차단 (Single-Line Lock) ==================== */
+button,
+.aq-btn-3d,
+.aq-primary-btn,
+.aq-ghost-btn,
+.aq-tab-btn,
+.nb-tab,
+.pp-saga-nb-tab,
+.ep-clear-btn,
+.ct-sign-btn,
+.sd-speaker,
+.np-role,
+.np-badge,
+.pp-ll-badge,
+.pp-hud-pill,
+.pp-dec-rail-btn,
+.pp-dec-floating-ctx button,
+.ha-mult-chip,
+.vt-pill,
+#global-cutscene-skip-btn,
+#pp-saga-mini-bar,
+#pp-saga-mini-bar .sg-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap !important;
+  flex-shrink: 0;
+  font-size: clamp(11.5px, 3.1vw, 15px);
+  letter-spacing: -0.02em;
+}
+
+/* 카드 헤더·가격 배지·flex 자식 컨테이너 오버플로우 방지 (min-width: 0) */
+.pp-saga-ep-card .ep-top,
+.pp-saga-char-card .ch-head,
+.aq-modal-header .ttl,
+.aq-modal-header h3,
+#pp-saga-mini-bar .sg-txt,
+#pp-saga-mini-bar .saga-mini-text {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 2줄 이상 허용 영역 (대사 본문·설명문·툴팁) 명확 분리 */
+#pp-saga-solo-dialog .sd-line,
+#pp-saga-solo-dialog .sd-body,
+.vt-dialog-card .sd-line,
+.pp-saga-ep-card .ep-desc,
+.pp-saga-char-card .ch-story,
+.pp-ll-tip-text {
+  white-space: normal !important;
+  word-break: keep-all !important;
+  min-height: 40px;
+}
