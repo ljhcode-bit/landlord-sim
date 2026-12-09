@@ -256,3 +256,39 @@ input, select, textarea {
   flex-shrink: 0;
   filter: drop-shadow(0 2px 3px rgba(6, 18, 34, 0.35));
 }
+
+
+/* ==================== v66: 8종 로딩 엽서 크로스페이드 & 대사 핵심어 하이라이트 ==================== */
+.pp-ll-postcard-art {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.72;
+  transition: opacity 0.5s ease;
+}
+.pp-ll-postcard-sub {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--fs-badge);
+  color: rgba(235, 250, 255, 0.86);
+}
+#pp-saga-solo-dialog .sd-line {
+  line-height: 1.58 !important;
+  letter-spacing: -0.01em !important;
+  font-size: 16px !important;
+}
+.dlg-hl-gold {
+  color: #C96A04;
+  font-weight: 800;
+  background: rgba(255, 216, 107, 0.28);
+  padding: 0 4px;
+  border-radius: 6px;
+}
+.dlg-hl-aqua {
+  color: #0B7285;
+  font-weight: 800;
+  background: rgba(60, 240, 197, 0.22);
+  padding: 0 4px;
+  border-radius: 6px;
+}

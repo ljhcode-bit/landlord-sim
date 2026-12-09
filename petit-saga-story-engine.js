@@ -18,7 +18,9 @@ import {
   SAGA_CHARACTER_PROFILES,
   SAGA_EPISODES,
   ensureSagaStoryState,
-  getSagaPassiveIncomeMultiplier
+  getSagaPassiveIncomeMultiplier,
+  stripDialogueMarkup,
+  formatDialogueHighlightHtml
 } from './petit-saga-story-data.js';
 
 function createClosedSignCanvasTexture() {
@@ -409,7 +411,8 @@ export function createSagaStoryEngine(ctx) {
 
     const spEl = document.getElementById('pp-saga-sd-speaker');
     if (spEl) spEl.textContent = prof.name;
-    soloDialogue.typewriterFullText = soloDialogue.lines[0] || '';
+    soloDialogue.rawMarkupLine = soloDialogue.lines[0] || '';
+    soloDialogue.typewriterFullText = stripDialogueMarkup(soloDialogue.rawMarkupLine);
     soloDialogue.typewriterChars = 0;
     soloDialogue.typewriterAccum = 0;
     const lnEl = document.getElementById('pp-saga-sd-line');
@@ -425,7 +428,7 @@ export function createSagaStoryEngine(ctx) {
     if (soloDialogue.typewriterChars < soloDialogue.typewriterFullText.length) {
       soloDialogue.typewriterChars = soloDialogue.typewriterFullText.length;
       const lnEl = document.getElementById('pp-saga-sd-line');
-      if (lnEl) lnEl.textContent = soloDialogue.typewriterFullText;
+      if (lnEl) lnEl.innerHTML = formatDialogueHighlightHtml(soloDialogue.rawMarkupLine || soloDialogue.typewriterFullText);
       return true;
     }
     return false;
@@ -433,14 +436,15 @@ export function createSagaStoryEngine(ctx) {
 
   function advanceSoloDialogue() {
     if (!soloDialogue.active) return;
-    // 1st tap: 타이핑 중이면 현재 대사 즉시 전체 출력! 2nd tap: 다음 대사로 이동!
+    // 1st tap: 타이핑 중이면 현재 대사 즉시 전체 출력(키워드 하이라이트 포함)! 2nd tap: 다음 대사로 이동!
     if (finishTypewriterNow()) {
       playAquariaSynthTone('ui_click', 520, 0, 0.05);
       return;
     }
     if (soloDialogue.idx < soloDialogue.lines.length - 1) {
       soloDialogue.idx++;
-      soloDialogue.typewriterFullText = soloDialogue.lines[soloDialogue.idx] || '';
+      soloDialogue.rawMarkupLine = soloDialogue.lines[soloDialogue.idx] || '';
+      soloDialogue.typewriterFullText = stripDialogueMarkup(soloDialogue.rawMarkupLine);
       soloDialogue.typewriterChars = 0;
       soloDialogue.typewriterAccum = 0;
       const lnEl = document.getElementById('pp-saga-sd-line');
@@ -1279,12 +1283,18 @@ export function createSagaStoryEngine(ctx) {
       camera.lookAt(sp.position.x, sp.position.y + 1.02, sp.position.z);
 
       if (soloDialogue.typewriterFullText && soloDialogue.typewriterChars < soloDialogue.typewriterFullText.length) {
-        soloDialogue.typewriterAccum = (soloDialogue.typewriterAccum || 0) + dt * 42;
+        soloDialogue.typewriterAccum = (soloDialogue.typewriterAccum || 0) + dt * 30;
         const nextChars = Math.min(soloDialogue.typewriterFullText.length, Math.max(1, Math.floor(soloDialogue.typewriterAccum)));
         if (nextChars > soloDialogue.typewriterChars) {
           soloDialogue.typewriterChars = nextChars;
           const lnEl = document.getElementById('pp-saga-sd-line');
-          if (lnEl) lnEl.textContent = soloDialogue.typewriterFullText.slice(0, nextChars);
+          if (lnEl) {
+            if (nextChars >= soloDialogue.typewriterFullText.length) {
+              lnEl.innerHTML = formatDialogueHighlightHtml(soloDialogue.rawMarkupLine || soloDialogue.typewriterFullText);
+            } else {
+              lnEl.textContent = soloDialogue.typewriterFullText.slice(0, nextChars);
+            }
+          }
         }
       }
 

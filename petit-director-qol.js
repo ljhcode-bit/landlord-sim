@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { isGLBReady, instantiateGLB, disposeObject3DTree } from './petit-glb-loader.js';
 import { render3DUIIcon } from './petit-glb-icon-studio.js';
+import { createNonRepeatingLoadingDeck } from './petit-loading-gallery.js';
 
 // ==================== 1. CANONICAL +Z FORWARD AXIS & NORMALIZED ACTOR RIG ====================
 // Geometry audit results:
@@ -553,6 +554,35 @@ export function createLoadingDirector({ containerEl }) {
   let autoTipTimer = 0;
   let lastFrameTime = 0;
 
+  const loadingDeck = createNonRepeatingLoadingDeck();
+  let postcardBgEl = null;
+  let postcardSubEl = null;
+
+  function applyNextPostcardScene(withFade = false) {
+    ensureDOM();
+    const card = loadingDeck.nextScene();
+    currentTheme = card.theme || currentTheme;
+    if (overlayEl) overlayEl.style.background = card.bgGradient;
+    if (postcardBgEl) {
+      if (withFade) {
+        postcardBgEl.style.opacity = '0.25';
+        setTimeout(() => {
+          postcardBgEl.innerHTML = card.svgArt;
+          postcardBgEl.style.opacity = '0.72';
+        }, 180);
+      } else {
+        postcardBgEl.innerHTML = card.svgArt;
+        postcardBgEl.style.opacity = '0.72';
+      }
+    }
+    if (badgeEl) badgeEl.textContent = card.title;
+    if (postcardSubEl) postcardSubEl.textContent = card.subtitle;
+    if (tipTagEl) tipTagEl.textContent = '아쿠아리아 엽서 팁';
+    if (tipBodyEl) tipBodyEl.textContent = card.tip;
+    syncDioramaModels(true);
+    autoTipTimer = 0;
+  }
+
   function ensureDOM() {
     if (overlayEl) return;
     const host = containerEl || document.getElementById('game-container') || document.body;
@@ -560,6 +590,7 @@ export function createLoadingDirector({ containerEl }) {
     overlayEl.id = 'pp-live-loading-overlay';
     overlayEl.className = 'pp-live-loading-overlay hidden';
     overlayEl.innerHTML = `
+      <div class="pp-ll-postcard-art" id="pp-ll-postcard-art" aria-hidden="true"></div>
       <div class="pp-ll-godrays" aria-hidden="true"></div>
       <div class="pp-ll-caustics" aria-hidden="true"></div>
       <div class="pp-ll-bubbles" aria-hidden="true">
@@ -570,6 +601,7 @@ export function createLoadingDirector({ containerEl }) {
         <div class="pp-ll-header">
           <span class="pp-ll-badge" id="pp-ll-badge">심해 항해 준비</span>
           <strong class="pp-ll-title" id="pp-ll-status">크리스탈 수족관으로 향하는 중...</strong>
+          <small class="pp-ll-postcard-sub" id="pp-ll-postcard-sub"></small>
         </div>
 
         <div class="pp-ll-stage-wrap">
@@ -608,10 +640,15 @@ export function createLoadingDirector({ containerEl }) {
     tipTagEl = overlayEl.querySelector('#pp-ll-tip-tag');
     tipBodyEl = overlayEl.querySelector('#pp-ll-tip-text');
     tipCardEl = overlayEl.querySelector('#pp-ll-tip-card');
+    postcardBgEl = overlayEl.querySelector('#pp-ll-postcard-art');
+    postcardSubEl = overlayEl.querySelector('#pp-ll-postcard-sub');
 
     tipCardEl?.addEventListener('click', (e) => {
       e.stopPropagation();
-      cycleTip(true);
+      applyNextPostcardScene(true);
+    });
+    overlayEl.addEventListener('click', () => {
+      applyNextPostcardScene(true);
     });
 
     applyTip(tipIndex, false);
@@ -829,8 +866,8 @@ export function createLoadingDirector({ containerEl }) {
     lastFrameTime = now;
 
     autoTipTimer += dt;
-    if (autoTipTimer >= 4.5) {
-      cycleTip(true);
+    if (autoTipTimer >= 3.5) {
+      applyNextPostcardScene(true);
     }
 
     syncDioramaModels(false);
@@ -851,12 +888,10 @@ export function createLoadingDirector({ containerEl }) {
 
   function show({ theme = 'aquarium_bus', badge = '심해 항해 준비', status = '크리스탈 수족관으로 향하는 중...', pct = 4 } = {}) {
     ensureDOM();
-    currentTheme = theme;
-    if (badgeEl && badge) badgeEl.textContent = badge;
+    applyNextPostcardScene(false);
     setProgress(pct, status);
     overlayEl.classList.remove('hidden', 'pp-ll-fade-out');
     visible = true;
-    syncDioramaModels(true);
     if (!rafId) {
       lastFrameTime = performance.now();
       rafId = requestAnimationFrame(tick);
