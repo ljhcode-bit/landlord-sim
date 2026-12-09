@@ -12,7 +12,8 @@ import {
   DEEP_SEA_DEPTH_TIERS,
   DEEP_SEA_TIER_LOOT_SPECS,
   DEEP_SEA_HAZARD_SPECS,
-  DEEP_SEA_BOSS_BOUNTIES
+  DEEP_SEA_BOSS_BOUNTIES,
+  STAR_FORGE_TIER_TABLE
 } from './petit-hyper-addiction-data.js';
 
 export const SUBDOME_CENTER = { x: -85.0, z: 0.0 };
@@ -405,7 +406,7 @@ export function createDeepSeaSwimmingHuntingController(ctx) {
           <div class="boss-head">
             ${render3DUIIcon('boss_bounty', 24)}
             <strong id="pp-dsh-boss-name">심연의 제왕: 네온 황금 대왕고래</strong>
-            <span id="pp-dsh-boss-hp-txt">320 / 320</span>
+            <span id="pp-dsh-boss-hp-txt">7,400 / 7,400</span>
           </div>
           <div class="boss-track"><div id="pp-dsh-boss-fill" class="boss-fill" style="width:100%"></div></div>
           <small id="pp-dsh-boss-warn">약점에 작살을 연타하고 보스 돌진 시 [수중 부스터 회피]를 누르세요!</small>
@@ -1333,7 +1334,8 @@ export function createDeepSeaSwimmingHuntingController(ctx) {
       showToast('⚡ 풀차징 관통 하이드로 레이저 작살 발사!!');
     }
 
-    const baseDmg = Math.round((24 + starLv * 11) * (hasRelic('relic_giant_slayer_tip') ? 2.4 : 1.0) * (hasWeaponPotential('pot_boss_executioner') ? 1.75 : 1.0));
+    const starPowerMult = STAR_FORGE_TIER_TABLE.find((t) => t.targetLv === starLv)?.powerMult || 1.0;
+    const baseDmg = Math.round((22 * starPowerMult + starLv * 8) * (hasRelic('relic_giant_slayer_tip') ? 2.4 : 1.0) * (hasWeaponPotential('pot_boss_executioner') ? 1.75 : 1.0));
     activeProjectiles.push({
       kind: isHarpoon ? 'harpoon' : 'bubble_net',
       mesh: projGroup,
@@ -1637,8 +1639,11 @@ export function createDeepSeaSwimmingHuntingController(ctx) {
         const bf = document.getElementById('pp-dsh-boss-fill');
         const bw = document.getElementById('pp-dsh-boss-warn');
         if (bn) bn.textContent = activeBoss.spec.name;
-        if (bhp) bhp.textContent = `HP ${activeBoss.hp} / ${activeBoss.maxHp}`;
-        if (bf) bf.style.width = `${(activeBoss.hp / activeBoss.maxHp) * 100}%`;
+        const safeHp = Math.max(0, Math.ceil(activeBoss.hp));
+        const safeMaxHp = Math.max(1, Math.ceil(activeBoss.maxHp));
+        const hpPct = Math.max(0, Math.min(100, (safeHp / safeMaxHp) * 100));
+        if (bhp) bhp.textContent = `HP ${safeHp.toLocaleString()} / ${safeMaxHp.toLocaleString()}`;
+        if (bf) bf.style.width = `${hpPct.toFixed(1)}%`;
         if (bw) {
           bw.textContent = activeBoss.chargingTimer > 0
             ? '보스 초고속 돌진 중!! [수중 부스터 회피(Shift)]로 피하세요!!'
@@ -1794,7 +1799,7 @@ export function createDeepSeaSwimmingHuntingController(ctx) {
           activeBoss.stunTimer = Math.max(activeBoss.stunTimer || 0, 1.8);
           activeBoss.chargingTimer = 0;
           spawnShockwaveRing?.(pr.mesh.position.clone(), '#00F5D4', 0.5, 3.8, 0.72, 0.12);
-          showToast(`💥 3.5배 크리티컬 관통 명중!! 보스 돌진 패턴 경직(Stagger)! (-${pr.damage})`);
+          showToast(`💥 3.5배 크리티컬 관통 명중!! 보스 돌진 패턴 경직(Stagger)! (-${Math.round(pr.damage).toLocaleString()})`);
         }
         hit = true;
       }
@@ -1881,7 +1886,8 @@ export function createDeepSeaSwimmingHuntingController(ctx) {
       }
       if (activeBoss && !activeBoss.defeated && vx.bossTick >= 0.5 && activeBoss.mesh.position.distanceTo(vx.pos) <= 13.0) {
         vx.bossTick = 0;
-        damageAbyssBoss(48, vx.pos.clone());
+        const vPowerMult = STAR_FORGE_TIER_TABLE.find((t) => t.targetLv === getWeaponStarLv('harpoon'))?.powerMult || 1.0;
+        damageAbyssBoss(Math.round(52 * vPowerMult), vx.pos.clone());
       }
       if (vx.remain <= 0) {
         if (vx.caughtCount > 0) {
