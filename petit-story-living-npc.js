@@ -248,6 +248,8 @@ export function createStoryAndLivingNPCController(ctx) {
   let cutsceneConstructMesh = null;
   let cutsceneWhaleMesh = null;
   let cutsceneLandingFlashMesh = null;
+  let cutsceneFishSwarmMesh = null;
+  const _swarmDummy = new T.Object3D();
 
   // STEP 7: 오프닝 노란 잠수 버스 3차원 곡선 비행 궤적 (CatmullRomCurve3 — 급격한 꺾임·옆걸음 0%!)
   const OPENING_SUBMARINE_CURVE = new THREE.CatmullRomCurve3([
@@ -981,6 +983,15 @@ export function createStoryAndLivingNPCController(ctx) {
     if (npcObj) {
       npcObj.mode = 'chatting';
       smartCam.lockNpcForDialogue(npcObj, player.pos);
+      // 1인칭 단독 아이컨택 규칙: 대화 중 주인공 아바타 및 비화자 NPC 전원 숨김!
+      const av = getWorldAvatarMesh?.();
+      if (av) av.visible = false;
+      for (const other of livingNPCs) {
+        if (other?.mesh && other !== npcObj) other.mesh.visible = false;
+      }
+      for (const other of (getNpcEntities?.() || [])) {
+        if (other?.mesh) other.mesh.visible = false;
+      }
     }
     setFieldHUDVisible(false);
     document.getElementById('pp-npc-talk-capsule')?.classList.add('hidden');
@@ -1051,6 +1062,9 @@ export function createStoryAndLivingNPCController(ctx) {
       npc.mode = 'move';
       npc.modeTimer = 2.0;
     }
+    const av = getWorldAvatarMesh?.();
+    if (av && !storyCutscene.active) av.visible = true;
+    window.__aquariaSaga?.applyPopulationGatekeeperVisibility?.();
     document.getElementById('pp-story-dialog-root')?.classList.add('hidden');
     document.getElementById('pp-story-choices-col')?.classList.add('hidden');
     if (!storyCutscene.active) setFieldHUDVisible(true);
@@ -1346,6 +1360,11 @@ export function createStoryAndLivingNPCController(ctx) {
       storyWorldGroup.remove(cutsceneLandingFlashMesh);
       cutsceneLandingFlashMesh = null;
     }
+    if (cutsceneFishSwarmMesh) {
+      storyWorldGroup.remove(cutsceneFishSwarmMesh);
+      disposeObject3DTree(cutsceneFishSwarmMesh);
+      cutsceneFishSwarmMesh = null;
+    }
 
     const mungchi = livingNPCs.find((n) => n.id === 'mungchi');
     if (mungchi?.mesh?.userData?.seedHeldMesh) {
@@ -1402,7 +1421,21 @@ export function createStoryAndLivingNPCController(ctx) {
     state.story.openingSeen = true;
     saveState();
 
-    // 컷신 도중 잠수 버스 옆을 나란히 유영하는 리얼 혹등고래 에스코트 스폰!
+    // STEP 1.2 (v58): 300마리 알록달록한 3D 열대어 떼(THREE.InstancedMesh) 거대 이중 원형 볼텍스 링 & 나선형 리본 에스코트!
+    const SWARM_COUNT = 300;
+    const fishGeo = new T.ConeGeometry(0.16, 0.56, 6);
+    fishGeo.rotateX(Math.PI * 0.5);
+    const fishMat = new T.MeshStandardMaterial({ color: '#FFFFFF', roughness: 0.25, metalness: 0.15, emissive: '#38BDF8', emissiveIntensity: 0.22 });
+    cutsceneFishSwarmMesh = new T.InstancedMesh(fishGeo, fishMat, SWARM_COUNT);
+    const palette = ['#FFD166', '#00F5D4', '#FF758F', '#48CAE4', '#A8F9FF', '#FFB703'];
+    const cTmp = new T.Color();
+    for (let i = 0; i < SWARM_COUNT; i++) {
+      cTmp.set(palette[i % palette.length]);
+      cutsceneFishSwarmMesh.setColorAt(i, cTmp);
+    }
+    if (cutsceneFishSwarmMesh.instanceColor) cutsceneFishSwarmMesh.instanceColor.needsUpdate = true;
+    storyWorldGroup.add(cutsceneFishSwarmMesh);
+
     const glbW = instantiateGLB('fish_whale_chibi', 0.85);
     if (glbW) {
       cutsceneWhaleMesh = glbW.wrapper;
@@ -1415,9 +1448,13 @@ export function createStoryAndLivingNPCController(ctx) {
     beginStoryCutscene('opening_van', 26.0, () => {
       player.pos.set(5.4, getTerrainHeightWorld(5.4, 3.8), 3.8);
       player.facingYaw = -Math.PI * 0.45;
-      showCloudChapterBanner('🔓', '제1장 · 텅 빈 수족관 돔의 첫 씨앗');
+      showCloudChapterBanner('🔓', '시즌 1-1화 · 폐업 어항과 깨알 계약서!');
       refreshFloatingQuestTracker();
-      setTimeout(() => greetPlayerWithMungchiRightAfterLanding(), 350);
+      if (window.__aquariaSaga && !state.saga?.prologueContractSigned) {
+        setTimeout(() => window.__aquariaSaga.triggerPrologueMungchiContractSequence(), 320);
+      } else {
+        setTimeout(() => greetPlayerWithMungchiRightAfterLanding(), 350);
+      }
     });
   }
 
@@ -1718,6 +1755,12 @@ export function createStoryAndLivingNPCController(ctx) {
 
     if (state.currentZone === 'planet') {
       for (const npc of livingNPCs) {
+        // STEP 2 (v58): Population Gatekeeper — 아직 잠수 버스로 도착하지 않은 NPC는 숨김 & 상호작용 차단!
+        const unlocked = window.__aquariaSaga ? window.__aquariaSaga.isNpcUnlockedBySaga(npc.id) : true;
+        if (!unlocked) {
+          if (npc.mesh) npc.mesh.visible = false;
+          continue;
+        }
         const distPlayer = Math.hypot(player.pos.x - npc.x, player.pos.z - npc.z);
         if (distPlayer < closestDist) {
           closestDist = distPlayer;
@@ -1963,11 +2006,31 @@ export function createStoryAndLivingNPCController(ctx) {
           const tangent = new THREE.Vector3().subVectors(aheadPos, busPos).normalize();
           const rightVec = new THREE.Vector3(-tangent.z, 0, tangent.x).normalize();
 
+          // STEP 1.2 (v58): 300마리 열대어 떼 이중 원형 볼텍스 링 & 나선 리본 호위 군무 실시간 업데이트!
+          if (cutsceneFishSwarmMesh) {
+            const upVec = new THREE.Vector3(0, 1, 0);
+            for (let i = 0; i < 300; i++) {
+              const isOuter = i >= 150;
+              const ringR = isOuter ? 6.2 : 3.9;
+              const ang = (i / 150) * Math.PI * 2 + el * (isOuter ? -1.8 : 2.5);
+              const along = ((i % 30) - 15) * 0.45 + Math.sin(el * 2.0 + i) * 0.4;
+              const fx = busPos.x + tangent.x * along + rightVec.x * Math.cos(ang) * ringR;
+              const fy = busPos.y + 0.8 + upVec.y * Math.sin(ang) * (ringR * 0.72);
+              const fz = busPos.z + tangent.z * along + rightVec.z * Math.cos(ang) * ringR;
+              _swarmDummy.position.set(fx, fy, fz);
+              _swarmDummy.lookAt(fx + tangent.x * 2, fy, fz + tangent.z * 2);
+              _swarmDummy.scale.setScalar(0.85 + (i % 5) * 0.14);
+              _swarmDummy.updateMatrix();
+              cutsceneFishSwarmMesh.setMatrixAt(i, _swarmDummy.matrix);
+            }
+            cutsceneFishSwarmMesh.instanceMatrix.needsUpdate = true;
+          }
+
           if (el < 5.2) {
-            // [앵글 1] 후방 다이내믹 팔로우 샷 (프로펠러 물방울 궤적과 출발 전경)
+            // [앵글 1] 후방 다이내믹 팔로우 샷 (300마리 열대어 원형 군무 & 출발 전경)
             if (storyCutscene.lastCutIdx !== 1) {
               storyCutscene.lastCutIdx = 1;
-              showInlineCutsceneSubtitle('🚌 노란 잠수 버스 출발', '보글보글 물방울 프로펠러를 돌리며 귀여운 노란 잠수 버스가 깊은 사파이어 바닷속으로 힘차게 나아갑니다!');
+              showInlineCutsceneSubtitle('🚌 노란 잠수 버스 출발', '드디어 꿈에 그리던 초호화 해저 휴양지 도착...! 300마리 알록달록한 열대어 떼가 이중 원형 고리를 그리며 버스를 호위합니다!');
             }
             const camTarget = busPos.clone()
               .addScaledVector(tangent, -7.2)
@@ -2010,10 +2073,10 @@ export function createStoryAndLivingNPCController(ctx) {
             camera.position.lerp(camTarget, Math.min(1, dt * 4.0));
             camera.lookAt(0, 6.5, 0);
           } else {
-            // [앵글 4] 수족관 유리 돔 상공 진입 & 황금빛 광장 하강 다이빙 부감 샷
+            // [앵글 4] 수족관 유리 돔 상공 진입 & 낡은 폐업 어항 반전 공개!
             if (storyCutscene.lastCutIdx !== 4) {
               storyCutscene.lastCutIdx = 4;
-              showInlineCutsceneSubtitle('✨ 수족관 광장으로 착륙', '투명한 유리 돔 안으로 사뿐히 들어왔어요! 아래쪽 광장에서 해달 대장 뭉치와 친구들이 반갑게 손을 흔들고 있네요!');
+              showInlineCutsceneSubtitle('🏚️ 어라... 임시 휴업?!', '가까이서 보니 유리 천장엔 이끼가 끼고 [아쿠아리아 (임시 휴업)] 간판이 삐딱하게 매달린 썰렁한 어항이잖아요?! 텅 빈 광장에서 해달 1마리만 빗자루를 들고 기다리고 있어요!');
             }
             const camTarget = new THREE.Vector3(busPos.x + 7.5, busPos.y + 5.8, busPos.z + 9.2);
             camera.position.lerp(camTarget, Math.min(1, dt * 4.2));
@@ -2030,6 +2093,10 @@ export function createStoryAndLivingNPCController(ctx) {
               yellowVanMesh.position.set(9.2, groundBusY, 3.4);
               yellowVanMesh.rotation.set(0, -0.72, 0);
             }
+            if (cutsceneFishSwarmMesh) cutsceneFishSwarmMesh.visible = false;
+            // 연료 바닥 연기 방울('푸스스스... 텅!') 반전 연출!
+            spawnBurst(new THREE.Vector3(10.6, groundBusY + 1.1, 4.4), '#94A3B8', 22);
+            showInlineCutsceneSubtitle('💨 푸스스스... 텅! (연료 고갈)', '착륙과 동시에 잠수 버스 연료가 바닥나 시동이 꺼져 버렸어요! 찬란한 불빛과 함께 문이 열리며 뭉치 대장이 쪼르르 달려옵니다!');
 
             // 해치 개방 3D 발광 플래시 구체 + 오로라 링 생성!
             const flashGrp = new THREE.Group();

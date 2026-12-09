@@ -1,0 +1,420 @@
+// petit-saga-story-data.js — AQUARIA v58 3시즌 무한 확장 메인 스토리 캠페인 데이터 & 캐릭터 첫 만남 대사 DB
+// 시즌 1: 강상어 참교육 & 폐업 어항 기적의 부활 (Ch.1 ~ Ch.3)
+// 시즌 2: 심해 부동산 M&A 리그 & 2호 네온 스파 돔 / 3호 VIP 미식 연회장 돔 증축 (Ch.4 ~ Ch.6)
+// 시즌 3: 5중 유산 금고 개방 · 고대 아틀란티스 복원 · 제2해역 프랜차이즈 프레스티지 무한 루프 (Ch.7 ~ Ch.8+)
+
+export const EAST_SPA_DOME_CENTER = { x: 84.0, z: 0.0 };
+export const EAST_SPA_DOME_RADIUS = 24.0;
+export const EAST_SPA_DOOR_POS = { x: 58.2, z: 0.0 };
+
+export const SOUTH_VIP_DOME_CENTER = { x: 0.0, z: 82.0 };
+export const SOUTH_VIP_DOME_RADIUS = 24.0;
+export const SOUTH_VIP_DOOR_POS = { x: 0.0, z: 58.2 };
+
+export const LEGACY_VAULT_POS = { x: -12.8, z: -13.5 };
+export const ATLANTIS_MONOLITH_POS = { x: 0.0, z: -48.5 };
+export const BUS_STOP_LANDING_POS = { x: 9.2, z: 3.4 };
+
+// ==================== STEP 1.1: 챕터 연동 3D 라이브 로딩 컨텍스트 ====================
+export const STORY_LOADING_CONTEXTS = {
+  prologue_ticket: {
+    theme: 'prologue_ticket',
+    badge: '★ 심해 펜트하우스 평생 무료 숙박권 당첨! ★',
+    title: '설레는 무료 해저 휴양지 아쿠아리아로 출발하는 중... (과연 진짜 무료일까요?)',
+    tipTag: '프롤로그 특급 티켓',
+    tipText: '노란 잠수 버스를 타고 300마리 열대어 원형 군무를 지나 꿈의 해저 휴양지로 이동합니다. 계약서 하단의 작은 글씨를 꼭 확인하세요!'
+  },
+  season1_vault: {
+    theme: 'season1_vault',
+    badge: '시즌 1 · 강상어 참교육 & 폐업 어항 부활',
+    title: '5중 쇠사슬 비밀 금고와 서쪽 온실의 황금 광맥을 향해 준비하는 중...',
+    tipTag: '시즌 1 공략 팁',
+    tipText: '서쪽 온실의 황금 광맥과 야간 식당 90초 피크타임 러시 배수를 활용하면 강상어의 이자와 대출을 통쾌하게 일시불 청산할 수 있어요!'
+  },
+  deep_dive_hunt: {
+    theme: 'deep_dive',
+    badge: '심해 잠수 · 원버튼 차징 작살 & 해류 소용돌이',
+    title: '산소 헬멧과 차징 번개 작살을 점검하며 심해 1~5층으로 잠수하는 중...',
+    tipTag: '심해 사냥 손맛 팁',
+    tipText: '작살 버튼을 1초간 꾹 누르면 일직선 물고기를 꿰뚫는 관통 레이저 샷! 8~10마리 포획해 황금 게이지를 채우면 화면 싹쓸이 [해류 폭풍] 궁극기로 변신해요!'
+  },
+  season2_spa_ma: {
+    theme: 'season2_spa_ma',
+    badge: '시즌 2 · 심해 부동산 M&A 리그 & 2·3호 돔 증축',
+    title: '네온 진주 온천 스파 돔과 VIP 미식 연회장의 화려한 문을 여는 중...',
+    tipTag: 'M&A 시너지 팁',
+    tipText: '라이벌 벨라·돈 옥토·르블랑을 차례로 M&A 영입하면 임대 수익 ×2.5배, 경매 보너스 ×2.0배, 야간 피크타임 MAX ×25.0배까지 폭발합니다!'
+  },
+  season3_atlantis: {
+    theme: 'season3_atlantis',
+    badge: '시즌 3 · 고대 아틀란티스 복원 & 프레스티지',
+    title: '5중 유산 금고의 비밀과 아틀란티스 심장부 세계수 각성을 불러오는 중...',
+    tipTag: '아틀란티스 신화 팁',
+    tipText: '전임 문어 촌장이 남긴 금고의 진실을 열고 아틀란티스 수호 보스를 정복하면, 영구 수익 배수(×3배, ×6배...)를 계승하는 제2해역 프랜차이즈 개척이 열려요!'
+  }
+};
+
+export function resolveStoryLoadingContext(state, overrideKey = null) {
+  if (overrideKey && STORY_LOADING_CONTEXTS[overrideKey]) {
+    return STORY_LOADING_CONTEXTS[overrideKey];
+  }
+  const saga = state?.saga;
+  if (!saga || !saga.prologueContractSigned) {
+    return STORY_LOADING_CONTEXTS.prologue_ticket;
+  }
+  const s = Number(saga.season || 1);
+  if (s >= 3) return STORY_LOADING_CONTEXTS.season3_atlantis;
+  if (s === 2) return STORY_LOADING_CONTEXTS.season2_spa_ma;
+  return STORY_LOADING_CONTEXTS.season1_vault;
+}
+
+// ==================== STEP 2 & STEP 3 & STEP 7: 인물 도감 & 첫 만남 시그니처 대사 DB ====================
+export const SAGA_CHARACTER_PROFILES = {
+  mungchi: {
+    id: 'mungchi',
+    name: '해달 대장 뭉치',
+    roleTitle: '전임 촌장 대행',
+    quote: '"어푸푸, 도장 찍었으니 무르기 없기라구요오!"',
+    glbKey: 'npc_chief_otter_mungchi',
+    iconKey: 'npc_mungchi',
+    accentHex: '#F4A261',
+    motionKind: 'hat_bow',
+    rimHex: '#FFD166',
+    arrivalBadge: '초기 유일 주민',
+    passiveBonus: '어항 기본 관리 · 비상 주먹밥 보급',
+    firstMeetLines: [
+      '어푸푸!! 드디어 노란 잠수 버스를 타고 새 주인님이 오셨다구요오! 반가워요, 저는 전임 촌장 대행 해달 대장 뭉치라구요오!',
+      '아... 유리 천장에 이끼가 좀 끼고 휴업 간판이 삐딱하지만, 그래도 평생 무료 숙박권에 당첨되셨으니 여기 입주 서류에 꾹— 도장만 찍으시면 끝이라구요오!',
+      '(돋보기로 깨알 약관 확대) ...앗, 잠깐! 하단 제74조에 "전임 촌장의 어항 대출금 및 해저면 이자 전액 승계"라고 적혀 있지만... 어푸푸! 우리 둘이 힘 합치면 금방 갚을 수 있다구요오!'
+    ]
+  },
+  kang_shark: {
+    id: 'kang_shark',
+    name: '강상어 지점장',
+    roleTitle: '메갈로 캐피탈 압류팀',
+    roleTitleAfterMA: '아쿠아리아 설거지·배달 수석 알바',
+    quote: '"이자는 칼같이, 압류는 자비 없이!"',
+    quoteAfterMA: '"사, 사장님! 접시 200장 광택 나게 닦았습니다요!"',
+    glbKey: 'npc_shark_tycoon_kang',
+    glbKeyAfterMA: 'npc_shark_apron_kang',
+    iconKey: 'npc_kang_shark',
+    iconKeyAfterMA: 'npc_kang_apron',
+    accentHex: '#E63946',
+    motionKind: 'watch_flick_siren',
+    rimHex: '#FF2A55',
+    arrivalBadge: '시즌 1 메인 빌런 ➔ M&A 1호 직원',
+    passiveBonus: '압류 잠수함 개조 배달 셔틀 (자동 임대 수익 ×1.5배)',
+    firstMeetLines: [
+      '크하하하!! 메갈로 캐피탈 해저 지점장 강상어다! 약관 제74조 해저면 압류 조항 못 봤나? 도장 잉크가 마르기도 전에 1차 이자 1,500 코인 청구서가 발행됐지!',
+      '이 낡아빠진 폐업 어항 바닥을 쓸고 닦아서 제때 이자를 갚지 못하면, 내 상어 이빨 압류 잠수함으로 유리 돔째 통째로 뜯어 가겠다!',
+      '기한 안에 1,500 코인을 모아 1차 이자부터 내놔라! 크하하, 어디 한 번 버텨 보시지!'
+    ],
+    afterMALines: [
+      '사, 사장님!! 대출 원금 일시불 청산에 저희 메갈로 캐피탈 지점까지 역인수하시다니... 분홍 물방울 앞치마 두르고 접시 200장 광택 나게 닦았습니다요!',
+      '제 상어 압류 잠수함도 오늘부터 마을 특급 배달 셔틀로 개조해서 임대 수익을 1.5배로 굴려 드리겠습니다요!',
+      '그, 그런데 사장님... 제 위로 진짜 바다 재벌 3인방(백고래 여왕 벨라, 문어 대부 돈 옥토, 랍스터 백작 르블랑)이 이 어항의 황금 진주 광맥 소문을 듣고 몰려오고 있습니다요!!'
+    ]
+  },
+  haeri: {
+    id: 'haeri',
+    name: '탐험가 해리',
+    roleTitle: '해저 지질학 & 심해 다이버',
+    quote: '"이 어항 바닥 밑에 엄청난 게 묻혀 있어요!"',
+    glbKey: 'npc_helper_bunny_haeri',
+    iconKey: 'npc_haeri',
+    accentHex: '#00B4D8',
+    motionKind: 'goggles_scroll',
+    rimHex: '#72EFDD',
+    arrivalBadge: '잠수 버스 1호 입주',
+    passiveBonus: '서쪽 온실 황금 광맥 탐사 & 심해 작살 사냥 가이드',
+    firstMeetLines: [
+      '우와, 버스가 딱 맞춰 도착했네요! 반가워요! 저는 해저 지질학자 겸 심해 다이버 해리예요!',
+      '전임 문어 촌장님이 보내신 암호 해류 편지를 받고 달려왔어요! 지질도를 분석해 보니 서쪽 온실 어항 바닥 밑에 엄청난 「로열 황금 진주 광맥」이 묻혀 있더라고요!',
+      '게다가 강상어가 이 광맥을 독차지하려고 일부러 유리 어항에 먹물을 풀어 폐업시킨 공작 증거도 찾아냈어요! 서쪽 온실과 동북쪽 심해 에어록을 함께 열어 강상어 코를 납작하게 해 줍시다!'
+    ]
+  },
+  coco_chef: {
+    id: 'coco_chef',
+    name: '티마스터 코코',
+    roleTitle: '심야 티하우스 셰프',
+    quote: '"낮에 잡은 생선, 밤에 황금 요리로 바꿔드릴게요!"',
+    glbKey: 'npc_coco_angler',
+    iconKey: 'npc_coco',
+    accentHex: '#FF8FA3',
+    motionKind: 'teapot_heart',
+    rimHex: '#FFB703',
+    arrivalBadge: '잠수 버스 2호 입주',
+    passiveBonus: '90초 황금 야간 식당 서빙 러시 & 보양 요리 해금',
+    firstMeetLines: [
+      '향긋한 바다 유자차 향기가 여기까지 퍼지네요~ 안녕하세요, 심야 티하우스 셰프 코코예요!',
+      '신선한 심해 식재료가 쏟아지는 기적의 새 어항이 다시 열렸다는 소문을 듣고 냄비와 찻주전자부터 챙겨서 잠수 버스에 올라탔답니다!',
+      '낮에 심해에서 잡은 싱싱한 물고기를 밤 90초 피크타임 러시에서 서빙하면 코인이 눈덩이처럼 불어나요! 함께 최고의 심해 맛집을 만들어 봐요!'
+    ]
+  },
+  cheoli_smith: {
+    id: 'cheoli_smith',
+    name: '대장장이 철이',
+    roleTitle: '진주 모루 스타 세공 장인',
+    quote: '"진주 이슬만 가져오면 작살에 번개를 불어넣어 주지!"',
+    glbKey: 'npc_craft_redpanda_dori',
+    iconKey: 'npc_dori',
+    accentHex: '#FFB703',
+    motionKind: 'hammer_spark',
+    rimHex: '#FFD166',
+    arrivalBadge: '잠수 버스 2호 동반 입주',
+    passiveBonus: '진주 대장간 +10강 스타 세공 & 차징 작살 개조',
+    firstMeetLines: [
+      '뚝딱뚝딱! 반갑네, 진주 모루 장인 철이라네! 코코랑 같은 잠수 버스를 타고 막 부두에 내렸지!',
+      '자네가 쓰는 아쿠아 작살을 살짝 개조해 뒀다네! 이제 발사 버튼을 1초간 꾹 누르면 물고기 떼를 한 줄로 꿰뚫는 관통 레이저 샷이 나갈 걸세!',
+      '게다가 물고기를 연속으로 잡아 황금 게이지를 100% 채우면 해류 소용돌이 궁극기까지 터지니, 심해에서 화끈한 손맛을 즐겨 보게나!'
+    ]
+  },
+  bella: {
+    id: 'bella',
+    name: '백고래 여왕 벨라',
+    roleTitle: '펄 라군 스파 리조트 회장',
+    roleTitleAfterMA: '아쿠아리아 2호 네온 스파 돔 총지배인',
+    quote: '"어머, 개구리 밥그릇 같은 어항이네요 호호!"',
+    quoteAfterMA: '"호호... 인정할게요! 2호 스파 돔은 제게 맡기세요!"',
+    glbKey: 'npc_beluga_queen_bella',
+    iconKey: 'npc_bella',
+    accentHex: '#F472B6',
+    motionKind: 'fan_wink',
+    rimHex: '#FF8FAB',
+    arrivalBadge: '시즌 2 라이벌 1호 ➔ 2호 스파 돔 총지배인',
+    passiveBonus: '동쪽 2호 네온 진주 온천 스파 돔 개방 & 임대 수익 ×2.5배',
+    firstMeetLines: [
+      '호호호~ 어머, 강상어 지점을 역인수했다길래 리무진 잠수함을 타고 와 봤더니... 개구리 밥그릇처럼 아담한 어항이네요?',
+      '저는 심해 럭셔리 스파 체인의 여왕 벨라예요. 12,000 코인 자본금과 품격을 증명해 보인다면, 기꺼이 동쪽 2호 네온 진주 온천 스파 돔을 합병해 드릴게요!',
+      '호호, 어디 그 작은 어항이 진짜 럭셔리를 감당할 수 있을지 지켜보겠어요!'
+    ]
+  },
+  don_octo: {
+    id: 'don_octo',
+    name: '문어 대부 돈 옥토',
+    roleTitle: '심해 VIP 경매 신디케이트 대부',
+    roleTitleAfterMA: '아쿠아리아 VIP 경매장 총괄 이사',
+    quote: '"비즈니스는 다리 여덟 개로 굴리는 법이지!"',
+    quoteAfterMA: '"훌륭한 수완이로군! 내 8개 촉수로 VIP 경매를 돌리지!"',
+    glbKey: 'npc_octopus_don_octo',
+    iconKey: 'npc_don_octo',
+    accentHex: '#8B5CF6',
+    motionKind: 'hat_dice_toss',
+    rimHex: '#C77DFF',
+    arrivalBadge: '시즌 2 라이벌 2호 ➔ VIP 경매 총괄',
+    passiveBonus: '심해 전리품 & 경매 판매가 영구 ×2.0배',
+    firstMeetLines: [
+      '흐음... 벨라 여왕마저 인수해 버린 신예 사장님이 바로 자네인가? 나는 심해 경매 신디케이트의 대부, 돈 옥토라네.',
+      '비즈니스는 다리 여덟 개로 굴리는 법이지! 28,000 코인의 거대 M&A 승부에서 나를 이긴다면, 내 황금 주사위와 VIP 경매 라인을 통째로 자네 산하에 붙이겠네!',
+      '후후, 전임 문어 촌장... 내 오래된 친구가 왜 이 어항을 자네에게 맡겼는지 직접 확인해 보겠어.'
+    ]
+  },
+  leblanc: {
+    id: 'leblanc',
+    name: '랍스터 백작 르블랑',
+    roleTitle: '심해 미슐랭 5성 백작',
+    roleTitleAfterMA: '아쿠아리아 3호 VIP 연회장 수석 셰프',
+    quote: '"오 몽 디외! 이 향기, 심해의 기적이로군!"',
+    quoteAfterMA: '"오 몽 디외! 이제 피크타임 MAX ×25.0배를 선보이죠!"',
+    glbKey: 'npc_lobster_count_leblanc',
+    iconKey: 'npc_leblanc',
+    accentHex: '#E63946',
+    motionKind: 'golden_fork_pose',
+    rimHex: '#FFD166',
+    arrivalBadge: '시즌 2 라이벌 3호 ➔ 3호 VIP 연회장 수석 셰프',
+    passiveBonus: '남쪽 3호 VIP 미식 연회장 돔 개방 & 피크타임 MAX ×25.0배 해금',
+    firstMeetLines: [
+      '오 몽 디외!! 코코 셰프의 티하우스에서 풍겨오는 이 황홀한 버터와 진주 조개 향기는 무엇이오?!',
+      '나는 심해 미식의 정점, 랍스터 백작 르블랑이오! 55,000 코인 미식 그랑프리에서 나를 감동시킨다면, 남쪽 3호 VIP 연회장 돔을 짓고 수석 셰프로 합류하겠소!',
+      '황금 포크의 명예를 걸고, 심해 역사상 최고의 만찬 승부를 펼쳐 봅시다!'
+    ]
+  }
+};
+
+// ==================== 3시즌 무한 확장 메인 스토리 에피소드 (8대 챕터 + 프레스티지 무한 루프) ====================
+export const SAGA_EPISODES = [
+  {
+    id: 's1_ep1',
+    season: 1,
+    episodeNo: '1-1화',
+    title: '강상어의 1차 이자 갚기',
+    shortObjective: '강상어의 1차 이자 갚기',
+    targetCoins: 1500,
+    payCostOnClear: 1500,
+    targetKind: 'mungchi',
+    clearVariant: 'facility_door', // 서쪽 1호 온실 돔 개방 + 잠수 버스 1호 해리 도착!
+    clearDoorPos: { x: -58.2, z: 0.0, label: '서쪽 1호 온실 어항 돔' },
+    clearTitle: '1차 이자 상환 & 서쪽 온실 개방!',
+    clearSub: '노란 잠수 버스 1호가 도착해 지질학자 「탐험가 해리」가 합류합니다!',
+    busArrivalNpcId: 'haeri',
+    rewardCoins: 450,
+    rewardDew: 6,
+    summary: '무료 숙박권에 숨겨진 깨알 약관 때문에 강상어에게 1차 이자 1,500 코인을 갚아야 해요! 과일·조개·물고기 채집으로 자금을 모아 서쪽 온실을 열고 첫 동료를 맞이하세요.'
+  },
+  {
+    id: 's1_ep2',
+    season: 1,
+    episodeNo: '1-2화',
+    title: '해리와 황금 광맥 & 첫 심해 사냥',
+    shortObjective: '동북쪽 심해 사냥 물고기 포획',
+    targetFishCount: 3,
+    payCostOnClear: 0,
+    targetKind: 'dive_airlock',
+    clearVariant: 'normal_trophy',
+    clearTitle: '첫 심해 원정 대성공 & 2호 버스 입주!',
+    clearSub: '티마스터 「코코」와 대장장이 「철이」가 버스를 타고 도착해 식당과 대장간을 엽니다!',
+    busArrivalNpcId: 'coco_chef',
+    rewardCoins: 900,
+    rewardDew: 10,
+    summary: '해리가 발견한 지하 황금 광맥과 동북쪽 심해 사냥터로 출항해 물고기 3마리를 포획하세요! 차징 작살과 해류 소용돌이 궁극기로 시원하게 사냥할 수 있어요.'
+  },
+  {
+    id: 's1_ep3',
+    season: 1,
+    episodeNo: '1-3화',
+    title: '강상어 대출 일시불 청산 & 역인수!',
+    shortObjective: '강상어 대출 청산 & 지점 역인수',
+    targetCoins: 5000,
+    payCostOnClear: 5000,
+    targetKind: 'legacy_vault',
+    clearVariant: 'debt_ma_stamp',
+    clearStampText: '👑 차용증서 소멸 · 강상어 지점 역인수 완료!',
+    clearTitle: '시즌 1 피날레! 폐업 어항 기적의 부활!',
+    clearSub: '이끼가 걷히고 로즈골드 햇살이 비추며, 앞치마를 두른 강상어가 1호 직원으로 합류합니다! (임대 수익 ×1.5배)',
+    busArrivalNpcId: 'kang_shark',
+    rewardCoins: 2000,
+    rewardDew: 18,
+    summary: '5,000 코인을 모아 강상어의 악덕 대출을 일시불로 갚고 메갈로 캐피탈 지점을 역인수하세요! 낡은 폐업 어항이 화려한 에메랄드 성소로 대변신합니다.'
+  },
+  {
+    id: 's2_ep1',
+    season: 2,
+    episodeNo: '2-1화',
+    title: '백고래 여왕 벨라 M&A & 2호 스파 돔',
+    shortObjective: '벨라 여왕 M&A & 동쪽 2호 스파 돔 증축',
+    targetCoins: 12000,
+    payCostOnClear: 12000,
+    targetKind: 'east_spa_door',
+    clearVariant: 'facility_door',
+    clearDoorPos: { x: 58.2, z: 0.0, label: '동쪽 2호 네온 진주 온천 스파 돔' },
+    clearTitle: '동쪽 2호 네온 진주 온천 스파 돔 개통!',
+    clearSub: '백고래 여왕 「벨라」가 2호 스파 돔 총지배인으로 합류했습니다! (임대 수익 영구 ×2.5배)',
+    busArrivalNpcId: 'bella',
+    rewardCoins: 3500,
+    rewardDew: 25,
+    summary: '심해 스파 체인의 여왕 벨라와 12,000 코인 자본 대결에서 승리해 동쪽 2호 네온 진주 온천 스파 돔을 증축하세요!'
+  },
+  {
+    id: 's2_ep2',
+    season: 2,
+    episodeNo: '2-2화',
+    title: '문어 대부 돈 옥토 VIP 경매 승리',
+    shortObjective: '돈 옥토 VIP 경매 신디케이트 M&A',
+    targetCoins: 28000,
+    payCostOnClear: 28000,
+    targetKind: 'legacy_vault',
+    clearVariant: 'debt_ma_stamp',
+    clearStampText: '👑 돈 옥토 VIP 경매장 M&A 인수 완료!',
+    clearTitle: 'VIP 경매 신디케이트 합병 성공!',
+    clearSub: '문어 대부 「돈 옥토」가 VIP 경매 총괄 이사로 합류했습니다! (판매·경매 수익 영구 ×2.0배)',
+    busArrivalNpcId: 'don_octo',
+    rewardCoins: 6500,
+    rewardDew: 35,
+    summary: '전임 문어 촌장의 옛 친구 돈 옥토와 28,000 코인 VIP 경매 대결을 펼쳐 승리하고 전리품 판매 배수를 두 배로 끌어올리세요!'
+  },
+  {
+    id: 's2_ep3',
+    season: 2,
+    episodeNo: '2-3화',
+    title: '랍스터 백작 르블랑 & 3호 VIP 연회장 돔',
+    shortObjective: '르블랑 백작 미식 승부 & 남쪽 3호 VIP 돔 증축',
+    targetCoins: 55000,
+    payCostOnClear: 55000,
+    targetKind: 'south_vip_door',
+    clearVariant: 'facility_door',
+    clearDoorPos: { x: 0.0, z: 58.2, label: '남쪽 3호 VIP 미식 연회장 돔' },
+    clearTitle: '남쪽 3호 VIP 미식 연회장 돔 개통!',
+    clearSub: '랍스터 백작 「르블랑」이 수석 셰프로 합류! 야간 피크타임 배수 MAX ×25.0배 해금!',
+    busArrivalNpcId: 'leblanc',
+    rewardCoins: 12000,
+    rewardDew: 50,
+    summary: '55,000 코인 미식 그랑프리에서 르블랑 백작을 감동시켜 남쪽 3호 VIP 미식 연회장 돔을 증축하고 시즌 2를 정복하세요!'
+  },
+  {
+    id: 's3_ep1',
+    season: 3,
+    episodeNo: '3-1화',
+    title: '5중 유산 금고 개방 & 아틀란티스 석문',
+    shortObjective: '5중 유산 금고 봉인 해제 (85,000 코인)',
+    targetCoins: 85000,
+    payCostOnClear: 85000,
+    targetKind: 'atlantis_monolith',
+    clearVariant: 'debt_ma_stamp',
+    clearStampText: '✨ 5중 유산 금고 개방 · 아틀란티스 석문 각성!',
+    clearTitle: '전임 문어 촌장의 진실 & 아틀란티스 심장부 개방!',
+    clearSub: '심해 4층 자수정 동굴 & 5층 고대 수도 아틀란티스 심장부가 완전히 열렸습니다!',
+    busArrivalNpcId: null,
+    rewardCoins: 20000,
+    rewardDew: 80,
+    summary: '5중 쇠사슬 유산 금고를 열어 전임 문어 촌장이 남긴 비밀 편지와 고대 수도 아틀란티스로 향하는 시안색 룬 석문을 깨우세요!'
+  },
+  {
+    id: 's3_ep2',
+    season: 3,
+    episodeNo: '3-2화 (피날레)',
+    title: '고대 수호 보스 토벌 & 제2해역 프랜차이즈',
+    shortObjective: '심해 보스 토벌 또는 150,000 코인 신화 달성',
+    targetCoins: 150000,
+    payCostOnClear: 0,
+    targetKind: 'dive_airlock',
+    clearVariant: 'debt_ma_stamp',
+    clearStampText: '👑 고대 아틀란티스 복원 & 제2해역 프레스티지 해금!',
+    clearTitle: '시즌 3 그랜드 피날레! 아쿠아리아 신화 완성!',
+    clearSub: '이제 [📖 이야기 수첩]에서 영구 수익 배수(×3배, ×6배...)를 계승하는 제2해역 프랜차이즈 개척과 주간 미식 그랑프리를 무한으로 즐길 수 있어요!',
+    busArrivalNpcId: null,
+    rewardCoins: 50000,
+    rewardDew: 150,
+    summary: '심해 4~5층 고대 수호 보스를 정복하거나 150,000 코인을 달성해 산호 세계수를 신화 각성시키고 무한 프랜차이즈 시대를 여세요!'
+  }
+];
+
+export function ensureSagaStoryState(state) {
+  if (!state.saga || typeof state.saga !== 'object') {
+    state.saga = {};
+  }
+  const s = state.saga;
+  if (typeof s.season !== 'number' || !Number.isFinite(s.season)) s.season = 1;
+  if (typeof s.episodeIdx !== 'number' || !Number.isFinite(s.episodeIdx)) s.episodeIdx = 0;
+  if (!Array.isArray(s.completedEpisodes)) s.completedEpisodes = [];
+  if (typeof s.prologueContractSigned !== 'boolean') s.prologueContractSigned = false;
+  if (typeof s.kangThreatSeen !== 'boolean') s.kangThreatSeen = false;
+  if (!Array.isArray(s.unlockedResidents)) s.unlockedResidents = ['mungchi'];
+  if (!s.unlockedResidents.includes('mungchi')) s.unlockedResidents.unshift('mungchi');
+  if (!s.firstMetFlags || typeof s.firstMetFlags !== 'object') s.firstMetFlags = {};
+  if (typeof s.villageRemodeled !== 'boolean') s.villageRemodeled = false;
+  if (typeof s.eastSpaDomeUnlocked !== 'boolean') s.eastSpaDomeUnlocked = false;
+  if (typeof s.southVipDomeUnlocked !== 'boolean') s.southVipDomeUnlocked = false;
+  if (typeof s.atlantisSealOpened !== 'boolean') s.atlantisSealOpened = false;
+  if (typeof s.touristBusUnlocked !== 'boolean') s.touristBusUnlocked = false;
+  if (typeof s.prestigeCount !== 'number' || !Number.isFinite(s.prestigeCount)) s.prestigeCount = 0;
+  if (typeof s.weeklyGrandPrixRank !== 'number' || !Number.isFinite(s.weeklyGrandPrixRank)) s.weeklyGrandPrixRank = 0;
+  if (typeof s.sagaFishCaught !== 'number' || !Number.isFinite(s.sagaFishCaught)) s.sagaFishCaught = 0;
+
+  if (typeof window !== 'undefined') {
+    window.__aquariaSagaSubDomes = {
+      eastSpa: Boolean(s.eastSpaDomeUnlocked || state.devMode),
+      southVip: Boolean(s.southVipDomeUnlocked || state.devMode)
+    };
+  }
+  return s;
+}
+
+export function getSagaPassiveIncomeMultiplier(state) {
+  const s = ensureSagaStoryState(state);
+  let mult = 1.0;
+  if (s.completedEpisodes.includes('s1_ep3')) mult *= 1.5; // 앞치마 강상어 배달 셔틀
+  if (s.completedEpisodes.includes('s2_ep1')) mult *= 2.5; // 벨라 2호 스파 돔
+  if (s.completedEpisodes.includes('s2_ep2')) mult *= 2.0; // 돈 옥토 VIP 경매
+  if (s.prestigeCount > 0) mult *= (s.prestigeCount * 3.0); // 제2해역 프랜차이즈 영구 배수 (×3, ×6, ×9...)
+  return mult;
+}

@@ -118,6 +118,17 @@ export const UI_ICON_SPECS = {
   boss_bounty:       { glb: 'fish_whale_chibi',               pitch: 18, yaw: -34, roll: 6,   tint: '#FFE66D' },
   synergy_mult:      { glb: 'unique_solar_fountain',          pitch: 22, yaw: -26, roll: 4,   tint: '#00F5D4' },
   penthouse_2f:      { glb: 'furn_golden_canopy_bed',         pitch: 20, yaw: -28, roll: 4,   tint: '#FFD166' },
+
+  // 7. v58 3시즌 메인 스토리 캠페인 캐릭터 & 소품 3D 아이콘
+  npc_kang_shark:    { glb: 'npc_shark_tycoon_kang',          pitch: 14, yaw: -18, roll: 3,   tint: '#4B6B8A' },
+  npc_kang_apron:    { glb: 'npc_shark_apron_kang',           pitch: 14, yaw: -18, roll: 3,   tint: '#FF8FAB' },
+  npc_bella:         { glb: 'npc_beluga_queen_bella',         pitch: 14, yaw: -18, roll: 3,   tint: '#F472B6' },
+  npc_don_octo:      { glb: 'npc_octopus_don_octo',           pitch: 14, yaw: -18, roll: 3,   tint: '#8B5CF6' },
+  npc_leblanc:       { glb: 'npc_lobster_count_leblanc',      pitch: 14, yaw: -18, roll: 3,   tint: '#E63946' },
+  shark_repo_sub:    { glb: 'prop_shark_repo_sub',            pitch: 18, yaw: -32, roll: 4,   tint: '#E63946' },
+  legacy_vault:      { glb: 'prop_chained_legacy_vault',      pitch: 20, yaw: -28, roll: 4,   tint: '#FFD166' },
+  atlantis_monolith: { glb: 'prop_atlantis_seal_monolith',    pitch: 18, yaw: -24, roll: 3,   tint: '#00F5D4' },
+  vortex_ult:        { glb: 'weapon_aqua_harpoon',            pitch: 24, yaw: -36, roll: -24, tint: '#FFD166' },
   golden_sub:        { glb: 'bus_submarine_chibi',            pitch: 18, yaw: -36, roll: 5,   tint: '#FFE66D' },
   electric_jelly:    { glb: 'hat_jellyfish',                  pitch: 22, yaw: -22, roll: 8,   tint: '#00F5D4' }
 };

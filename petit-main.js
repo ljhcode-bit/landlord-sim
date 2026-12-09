@@ -141,6 +141,13 @@ import {
   createHyperAddictionCoreEngine,
   ensureHyperAddictionState
 } from './petit-hyper-addiction-engine.js';
+import { createSagaStoryEngine } from './petit-saga-story-engine.js';
+import {
+  ensureSagaStoryState,
+  resolveStoryLoadingContext,
+  LEGACY_VAULT_POS,
+  ATLANTIS_MONOLITH_POS
+} from './petit-saga-story-data.js';
 
 let petitFeatures = null;
 let farmGardenNav = null;
@@ -155,6 +162,7 @@ let mapDecoratorCtrl = null;
 let deepSeaCtrl = null;
 let aquariaSocialEngine = null;
 let hyperAddictionEngine = null;
+let sagaStoryCtrl = null;
 let subDomeRig = null;
 let neAirlockMesh = null;
 let wasOutsideCrystalDome = false;
@@ -960,6 +968,7 @@ function closeAllExclusiveDrawers(exceptKey = '') {
   if (exceptKey !== 'lumiphone') document.getElementById('pp-lumiphone-overlay')?.classList.add('hidden');
   if (exceptKey !== 'broadcast') document.getElementById('pp-broadcast-overlay')?.classList.add('hidden');
   if (exceptKey !== 'memory_album') document.getElementById('pp-memory-album-modal')?.classList.add('hidden');
+  if (exceptKey !== 'saga_notebook') sagaStoryCtrl?.closeSagaNotebookModal?.();
   if (exceptKey !== 'snack_tray') staminaCtrl?.hideQuickSnackTray?.();
   if (exceptKey !== 'cafe_cooking') staminaCtrl?.closeCafeCookingModal?.();
   if (exceptKey !== 'radial' && radialWheelOpen) closeRadialWheel();
@@ -1317,6 +1326,11 @@ function sanitizeAndMigrateSaveState(parsed) {
     merged.unlockedTools = merged.unlockedTools.filter((t) => typeof t === 'string');
     if (!merged.unlockedTools.includes('hand')) merged.unlockedTools.unshift('hand');
   }
+
+  if (safeParsed.saga && typeof safeParsed.saga === 'object') {
+    merged.saga = safeParsed.saga;
+  }
+  ensureSagaStoryState(merged);
 
   return { merged, wasInDeepSea };
 }
@@ -2738,6 +2752,7 @@ function rebuildWorld() {
   petitFeatures?.rebuildFeatureWorld();
   farmGardenNav?.rebuildGardenAndTerrace();
   storyNpcCtrl?.rebuildStoryWorld();
+  sagaStoryCtrl?.rebuildSagaWorldProps();
 
   // STEP 4 (v43): 서쪽 반구형 크리스탈 서브 어항 온실 농장(중심 -84, 0, 반경 32m) & 개폐식 유리 연결 출입문(x=-56.4, z=0) 상시 연결!
   subDomeRig = buildSubDomeGreenhouseRig(getTerrainHeightWorld);
@@ -4276,6 +4291,9 @@ function handleContextInteraction(explicitTarget = null) {
     farmGardenNav?.interactGardenSlot(target.userData.slotId);
     return;
   }
+  if (sagaStoryCtrl?.tryInteractSagaEntity?.(kind, target)) {
+    return;
+  }
   if (petitFeatures?.tryInteractFeatureObject(kind)) {
     return;
   }
@@ -5013,6 +5031,7 @@ function updateHUD() {
   setTxt('pp-lv-val', Math.max(state.playerLevel || 1, state.worldTree?.level || 1));
   storyNpcCtrl?.syncOchreGroundUniform?.();
   storyNpcCtrl?.refreshFloatingQuestTracker?.();
+  sagaStoryCtrl?.refreshSagaMiniBar?.();
 
   const o2Pill = document.getElementById('pp-o2-ring-pill');
   const o2PotionBtn = document.getElementById('pp-o2-potion-btn');
@@ -5318,6 +5337,19 @@ function tickPrompt() {
     }
     if (neAirlockMesh) {
       consider(neAirlockMesh, NORTHEAST_DIVE_AIRLOCK_POS.x, 1.8, NORTHEAST_DIVE_AIRLOCK_POS.z, '🤿 심해 산호초 사냥 출항', 'northeast_deepsea_airlock', null, 5.6);
+    }
+    const sagaVault = sagaStoryCtrl?.getLegacyVaultMesh?.();
+    if (sagaVault && sagaVault.visible) {
+      consider(sagaVault, LEGACY_VAULT_POS.x, getTerrainHeightWorld(LEGACY_VAULT_POS.x, LEGACY_VAULT_POS.z) + 1.8, LEGACY_VAULT_POS.z, '🔒 5중 유산 금고', 'saga_legacy_vault', sagaVault, 4.5);
+    }
+    const sagaMonolith = sagaStoryCtrl?.getAtlantisMonolithMesh?.();
+    if (sagaMonolith && sagaMonolith.visible) {
+      consider(sagaMonolith, ATLANTIS_MONOLITH_POS.x, getTerrainHeightWorld(ATLANTIS_MONOLITH_POS.x, ATLANTIS_MONOLITH_POS.z) + 2.4, ATLANTIS_MONOLITH_POS.z, '🏛️ 아틀란티스 석문', 'saga_atlantis_monolith', sagaMonolith, 5.2);
+    }
+    for (const sn of (sagaStoryCtrl?.getSagaNpcs?.() || [])) {
+      if (sn?.mesh?.visible) {
+        consider(sn.mesh, sn.mesh.position.x, sn.mesh.position.y + 1.5, sn.mesh.position.z, `${sn.profile?.name || '바다 이웃'}`, `saga_npc_${sn.id}`, sn.mesh, 4.2);
+      }
     }
     for (const p of state.cropPlots) {
       const m = cropMeshes.get(p.id);
@@ -7245,13 +7277,14 @@ function animate(now) {
   // v51 Hyper-Addiction Core Engine 매 프레임 틱 (외곽 거대 보스 티징 · 30초 쾌속 잭팟 온보딩 · 90초 야간 식당 러시 · 3D 자석 코인 흡수 · 상단 해금 티저)
   hyperAddictionEngine?.tickHyperAddictionEngine(dt, tSec, introActive);
 
-  // PHASE 2 ~ 4 & STEP 2~5 (v28) & v48 Social: 기념 촬영 스튜디오 + 산호 오르간/복어 테이블/3D 수중 런웨이 + 시네마틱 성장 + 스토리 컷신
+  // PHASE 2 ~ 4 & STEP 2~5 (v28) & v48 Social & v58 3-Season Saga: 기념 촬영 스튜디오 + 산호 오르간/복어 테이블/3D 수중 런웨이 + 사가 1인칭 단독 대화/버스 도착/퀘스트 클리어 + 스토리 컷신
   const camOverriddenByPhotoStudio = photoStudioCtrl?.tickPhotoStudio(dt, tSec);
   const camOverriddenBySocial = !camOverriddenByPhotoStudio && aquariaSocialEngine?.tickAquariaSocialWorld(dt, tSec);
-  const camOverriddenByFeature = !camOverriddenByPhotoStudio && !camOverriddenBySocial && petitFeatures?.tickFeatures(dt, tSec, photoMode.active);
-  const camOverriddenByStory = !camOverriddenByPhotoStudio && !camOverriddenBySocial && storyNpcCtrl?.tickStoryAndLivingNPCs(dt, tSec, moving);
+  const camOverriddenBySaga = !camOverriddenByPhotoStudio && !camOverriddenBySocial && sagaStoryCtrl?.tickSagaStoryEngine?.(dt, tSec);
+  const camOverriddenByFeature = !camOverriddenByPhotoStudio && !camOverriddenBySocial && !camOverriddenBySaga && petitFeatures?.tickFeatures(dt, tSec, photoMode.active);
+  const camOverriddenByStory = !camOverriddenByPhotoStudio && !camOverriddenBySocial && !camOverriddenBySaga && storyNpcCtrl?.tickStoryAndLivingNPCs(dt, tSec, moving);
 
-  if (!camOverriddenByPhotoStudio && !camOverriddenBySocial && !camOverriddenByFeature && !camOverriddenByStory) {
+  if (!camOverriddenByPhotoStudio && !camOverriddenBySocial && !camOverriddenBySaga && !camOverriddenByFeature && !camOverriddenByStory) {
     camera.position.set(
       camRig.focus.x + sinYaw * hDist,
       Math.max(player.pos.y + 0.85, camRig.focus.y + vDist),
@@ -7705,11 +7738,12 @@ function setupTwoStageIntro() {
 
   document.getElementById('pp-btn-new-game')?.addEventListener('click', () => {
     if (loadingDirector) {
+      const lc = resolveStoryLoadingContext(state, 'prologue_ticket');
       loadingDirector.playZoneTransition({
-        theme: 'aquarium_bus',
-        badge: '새 해저 성소 출항',
-        title: '노란 잠수 버스를 타고 크리스탈 수족관으로 출발해요...',
-        durationMs: 950,
+        theme: lc.theme,
+        badge: lc.badge,
+        title: lc.title,
+        durationMs: 1100,
         onMidpoint: () => {
           resetToNewGame(true);
           dismiss();
@@ -7739,11 +7773,12 @@ function setupTwoStageIntro() {
       dismiss('🌺 따스한 바다 마을 「아쿠아리아」로 다시 돌아왔어요!');
     };
     if (loadingDirector) {
+      const lc = resolveStoryLoadingContext(state, null);
       loadingDirector.playZoneTransition({
-        theme: 'world_tree',
-        badge: '산호 세계수 성소 진입',
-        title: '정성껏 가꾼 크리스탈 수족관 마을을 불러오는 중...',
-        durationMs: 920,
+        theme: lc.theme,
+        badge: lc.badge,
+        title: lc.title,
+        durationMs: 1050,
         onMidpoint: enterContinue
       });
       return;
@@ -8098,6 +8133,35 @@ function bootstrap() {
   hyperAddictionEngine.ensureHyperDOM();
   window.__aquariaHyper = hyperAddictionEngine;
 
+  // v58 STEP 1~8: 3시즌 메인 스토리 캠페인 · 1인칭 단독 아이컨택 대화 · 잠수 버스 입주 연출 · 2·3호 서브돔 증축 엔진 초기화!
+  ensureSagaStoryState(state);
+  sagaStoryCtrl = createSagaStoryEngine({
+    THREE,
+    scene,
+    camera,
+    camRig,
+    state,
+    player,
+    getWorldGroup: () => worldGroup,
+    getWorldAvatarMesh: () => worldAvatarMesh,
+    getLivingNPCs: () => storyNpcCtrl?.getLivingNPCs?.() || [],
+    getNpcEntities: () => npcEntities,
+    getTerrainHeightWorld,
+    setFieldHUDVisible,
+    closeAllExclusiveDrawers,
+    rebuildWorld,
+    updateHUD,
+    saveState,
+    showToast,
+    triggerPlayerAction,
+    spawnBurst,
+    spawnShockwaveRing,
+    addCoins: (amt) => { state.coins = (state.coins || 0) + amt; }
+  });
+  window.__aquariaSaga = sagaStoryCtrl;
+  sagaStoryCtrl.mountSagaDOM();
+  sagaStoryCtrl.rebuildSagaWorldProps();
+
   // STEP 1 (v29): 실시간 3D 라이브 수중 어항 디오라마 & 산호·진주 해변 스탠딩 캐릭터 선택 무대!
   titleDioramaCtrl = createLiveTitleDioramaController({
     THREE,
@@ -8178,6 +8242,7 @@ function bootstrap() {
     farmGardenNav,
     petitFeatures,
     storyNpcCtrl,
+    sagaStoryCtrl,
     photoStudioCtrl,
     titleDioramaCtrl,
     staminaCtrl,

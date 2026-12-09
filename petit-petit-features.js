@@ -1428,6 +1428,7 @@ export function createPetitFeaturesController(ctx) {
     if (view === 'home') {
       const sa = state.socialAquaria || {};
       const apps = [
+        { id: 'saga_notebook', iconKey: 'encyclopedia', name: '이야기 수첩' },
         { id: 'night_rush', iconKey: 'night_rush', name: '90초 야간러시' },
         { id: 'star_forge', iconKey: 'star_forge', name: '+10 스타세공' },
         { id: 'blessing_tarot', iconKey: 'blessing_tarot', name: '해신 유물카드' },
@@ -1438,7 +1439,6 @@ export function createPetitFeaturesController(ctx) {
         { id: 'teahouse', iconKey: 'drink_teapot', name: '잠수함 찻집' },
         { id: 'treasure_gacha', iconKey: 'seahorse_carriage', name: '보물 소환' },
         { id: 'voyage_bonus', iconKey: 'sora_horn', name: '출석·쿠폰' },
-        { id: 'drift_bottle', iconKey: 'drift_bottle', name: '병편지 코드' },
         { id: 'photo_album', iconKey: 'album', name: '추억 앨범' }
       ];
       body.innerHTML = `
@@ -1450,7 +1450,8 @@ export function createPetitFeaturesController(ctx) {
       body.querySelectorAll('[data-phone-app]').forEach((btn) => {
         btn.addEventListener('click', () => {
           const aid = btn.dataset.phoneApp;
-          if (aid === 'night_rush') { closeLumiPhone(); window.__aquariaHyper?.openNightRushPrepModal(); }
+          if (aid === 'saga_notebook') { closeLumiPhone(); window.__aquariaSaga?.openSagaNotebookModal('episodes'); }
+          else if (aid === 'night_rush') { closeLumiPhone(); window.__aquariaHyper?.openNightRushPrepModal(); }
           else if (aid === 'star_forge') { closeLumiPhone(); window.__aquariaHyper?.openStarForgeModal('harpoon'); }
           else if (aid === 'blessing_tarot') { closeLumiPhone(); window.__aquariaHyper?.openBlessingTarotDraft(); }
           else if (aid === 'synergy_codex') { closeLumiPhone(); window.__aquariaHyper?.openSynergyCodexModal(); }

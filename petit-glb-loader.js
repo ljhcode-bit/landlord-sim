@@ -454,7 +454,17 @@ export const GLB_ASSET_SPECS = {
   toy_pearl_conch_ocarina: { url: './assets/models/social/toy_pearl_conch_ocarina.glb', goldenRatio: 0.26, fitMode: 'maxDim', anchorBottom: false },
   toy_bubble_clam_tambourine: { url: './assets/models/social/toy_bubble_clam_tambourine.glb', goldenRatio: 0.28, fitMode: 'maxDim', anchorBottom: false },
   toy_baby_otter_plush: { url: './assets/models/social/toy_baby_otter_plush.glb', goldenRatio: 0.34, fitMode: 'height', anchorBottom: false },
-  carriage_golden_seahorse_chest: { url: './assets/models/social/carriage_golden_seahorse_chest.glb', goldenRatio: 1.85, fitMode: 'maxDim', anchorBottom: true }
+  carriage_golden_seahorse_chest: { url: './assets/models/social/carriage_golden_seahorse_chest.glb', goldenRatio: 1.85, fitMode: 'maxDim', anchorBottom: true },
+
+  // ==================== v58 STEP 6: 3시즌 메인 스토리 캠페인 캐릭터 & 소품 .glb 8종 ====================
+  npc_shark_tycoon_kang: { url: './assets/models/story_saga/npc_shark_tycoon_kang.glb', goldenRatio: 1.12, fitMode: 'height', anchorBottom: true },
+  npc_shark_apron_kang: { url: './assets/models/story_saga/npc_shark_apron_kang.glb', goldenRatio: 1.12, fitMode: 'height', anchorBottom: true },
+  npc_beluga_queen_bella: { url: './assets/models/story_saga/npc_beluga_queen_bella.glb', goldenRatio: 1.08, fitMode: 'height', anchorBottom: true },
+  npc_octopus_don_octo: { url: './assets/models/story_saga/npc_octopus_don_octo.glb', goldenRatio: 1.10, fitMode: 'height', anchorBottom: true },
+  npc_lobster_count_leblanc: { url: './assets/models/story_saga/npc_lobster_count_leblanc.glb', goldenRatio: 1.06, fitMode: 'height', anchorBottom: true },
+  prop_shark_repo_sub: { url: './assets/models/story_saga/prop_shark_repo_sub.glb', goldenRatio: 3.40, fitMode: 'maxDim', anchorBottom: true },
+  prop_chained_legacy_vault: { url: './assets/models/story_saga/prop_chained_legacy_vault.glb', goldenRatio: 1.95, fitMode: 'height', anchorBottom: true },
+  prop_atlantis_seal_monolith: { url: './assets/models/story_saga/prop_atlantis_seal_monolith.glb', goldenRatio: 4.20, fitMode: 'height', anchorBottom: true }
 };
 
 const gltfLoader = new GLTFLoader();

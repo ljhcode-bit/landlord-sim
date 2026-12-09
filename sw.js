@@ -1,5 +1,5 @@
-// sw.js — 아쿠아리아 모바일 풀스크린 PWA Network-First 즉시 갱신 서비스 워커 (aquaria-cache-v51)
-const CACHE_NAME = 'aquaria-cache-v51';
+// sw.js — 아쿠아리아 모바일 풀스크린 PWA Network-First 즉시 갱신 서비스 워커 (aquaria-cache-v58)
+const CACHE_NAME = 'aquaria-cache-v58';
 const CORE_SHELL = [
   './',
   './index.html',
@@ -25,6 +25,8 @@ const CORE_SHELL = [
   './petit-aquaria-social-world.js',
   './petit-hyper-addiction-data.js',
   './petit-hyper-addiction-engine.js',
+  './petit-saga-story-data.js',
+  './petit-saga-story-engine.js',
   './petit-systems.js',
   './petit-main.js',
   './assets/icons/icon-192.png',
@@ -57,7 +59,15 @@ const CORE_SHELL = [
   './assets/models/social/toy_pearl_conch_ocarina.glb',
   './assets/models/social/toy_bubble_clam_tambourine.glb',
   './assets/models/social/toy_baby_otter_plush.glb',
-  './assets/models/social/carriage_golden_seahorse_chest.glb'
+  './assets/models/social/carriage_golden_seahorse_chest.glb',
+  './assets/models/story_saga/npc_shark_tycoon_kang.glb',
+  './assets/models/story_saga/npc_shark_apron_kang.glb',
+  './assets/models/story_saga/npc_beluga_queen_bella.glb',
+  './assets/models/story_saga/npc_octopus_don_octo.glb',
+  './assets/models/story_saga/npc_lobster_count_leblanc.glb',
+  './assets/models/story_saga/prop_shark_repo_sub.glb',
+  './assets/models/story_saga/prop_chained_legacy_vault.glb',
+  './assets/models/story_saga/prop_atlantis_seal_monolith.glb'
 ];
 
 self.addEventListener('install', (event) => {

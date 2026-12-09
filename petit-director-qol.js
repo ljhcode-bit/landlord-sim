@@ -24,7 +24,15 @@ export const GLB_FORWARD_YAW_OFFSETS = {
   npc_dori_squirrel: 0,
   fish_whale_chibi: 0,
   fish_manta_vivid: 0,
-  fish_clown_tropical: 0
+  fish_clown_tropical: 0,
+  npc_shark_tycoon_kang: 0,
+  npc_shark_apron_kang: 0,
+  npc_beluga_queen_bella: 0,
+  npc_octopus_don_octo: 0,
+  npc_lobster_count_leblanc: 0,
+  prop_shark_repo_sub: 0,
+  prop_chained_legacy_vault: 0,
+  prop_atlantis_seal_monolith: 0
 };
 
 export function createNormalizedRig(glbKey, opts = {}) {
@@ -695,12 +703,40 @@ export function createLoadingDirector({ containerEl }) {
   }
 
   function getThemeSpecs(theme) {
+    if (theme === 'prologue_ticket') {
+      return [
+        { key: 'bus_submarine_chibi', scale: 0.60, pos: [0.0, 0.14, 0.0], rotY: 0.35 },
+        { key: 'ui_pearl_coin_emblem', scale: 1.45, pos: [-1.05, 0.72, 0.40], rotY: -0.35 },
+        { key: 'fish_clown_tropical', scale: 1.15, pos: [1.05, 0.80, 0.30], rotY: -0.75 }
+      ];
+    }
+    if (theme === 'season1_vault') {
+      return [
+        { key: 'prop_chained_legacy_vault', scale: 0.56, pos: [-0.35, -0.08, 0.0], rotY: 0.32 },
+        { key: 'npc_shark_tycoon_kang', scale: 0.72, pos: [0.82, -0.08, 0.32], rotY: -0.45 },
+        { key: 'ui_pearl_coin_emblem', scale: 1.15, pos: [-0.95, 0.82, 0.35], rotY: 0.2 }
+      ];
+    }
+    if (theme === 'season2_spa_ma') {
+      return [
+        { key: 'npc_beluga_queen_bella', scale: 0.72, pos: [-0.68, -0.08, 0.20], rotY: 0.35 },
+        { key: 'npc_octopus_don_octo', scale: 0.72, pos: [0.0, -0.08, -0.20], rotY: 0.0 },
+        { key: 'npc_lobster_count_leblanc', scale: 0.72, pos: [0.68, -0.08, 0.20], rotY: -0.35 }
+      ];
+    }
+    if (theme === 'season3_atlantis') {
+      return [
+        { key: 'prop_atlantis_seal_monolith', scale: 0.44, pos: [0.0, -0.14, -0.10], rotY: 0.20 },
+        { key: 'worldtree_kawaii_s5', scale: 0.36, pos: [-0.92, -0.12, 0.30], rotY: 0.3 },
+        { key: 'fish_whale_chibi', scale: 0.24, pos: [0.85, 0.92, 0.25], rotY: -0.55 }
+      ];
+    }
     if (theme === 'deep_dive') {
       return [
         { key: 'gear_chibi_oxygen_helmet', scale: 2.35, pos: [-0.45, 0.55, 0.15], rotY: 0.35 },
+        { key: 'weapon_aqua_harpoon', scale: 1.55, pos: [0.0, 0.15, 0.52], rotY: -0.42 },
         { key: 'fish_manta_vivid', scale: 0.58, pos: [0.65, 0.92, -0.25], rotY: -0.55 },
-        { key: 'fish_clown_tropical', scale: 1.15, pos: [0.55, 0.22, 0.55], rotY: -0.8 },
-        { key: 'item_rainbow_shell', scale: 1.45, pos: [-0.65, -0.05, 0.65], rotY: 0.4 }
+        { key: 'fish_clown_tropical', scale: 1.15, pos: [0.55, 0.22, 0.55], rotY: -0.8 }
       ];
     }
     if (theme === 'world_tree') {

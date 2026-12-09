@@ -136,6 +136,18 @@ export function createHyperAddictionCoreEngine(ctx) {
       }
     }
 
+    // 3시즌 집주인 사가 패시브 배수 연동 (×1.5 ~ ×30.0+)
+    const sagaMult = window.__aquariaSaga?.getPassiveIncomeMultiplier?.() || 1.0;
+    if (sagaMult > 1.0) {
+      totalMult *= sagaMult;
+      rentMult *= sagaMult;
+      activeChips.push({ name: `바다 사가 패시브`, mult: sagaMult, iconKey: 'quest' });
+    }
+    // 시즌2 에피소드3 (르블랑 미식 연회장 M&A 완료) 시 나이트 러시 피크 배수 최대 ×25.0 확장
+    if (state.saga?.completedEpisodes?.includes('s2_ep3')) {
+      nightVipMult = Math.min(25.0, nightVipMult * 2.5);
+    }
+
     return {
       totalMult: Number(totalMult.toFixed(2)),
       cropMult: Number(cropMult.toFixed(2)),

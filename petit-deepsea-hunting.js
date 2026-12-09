@@ -40,6 +40,16 @@ export function isInsideAnyBreathableDome(x, z, mainRadius = 58.0) {
   if (x >= -64.5 && x <= -51.5 && Math.abs(z) <= 4.6) return true;
   const dSub = Math.hypot(x - SUBDOME_CENTER.x, z - SUBDOME_CENTER.z);
   if (dSub <= SUBDOME_RADIUS - 1.10) return true;
+
+  const extra = (typeof window !== 'undefined' && window.__aquariaSagaSubDomes) || null;
+  if (extra?.eastSpa) {
+    if (x >= 51.5 && x <= 64.5 && Math.abs(z) <= 4.6) return true;
+    if (Math.hypot(x - 84.0, z) <= 24.0 - 1.10) return true;
+  }
+  if (extra?.southVip) {
+    if (z >= 51.5 && z <= 64.5 && Math.abs(x) <= 4.6) return true;
+    if (Math.hypot(x, z - 82.0) <= 24.0 - 1.10) return true;
+  }
   return false;
 }
 
@@ -60,6 +70,21 @@ export function clampToConnectedDomes(rx, rz, mainRadius = 58.0) {
       z: SUBDOME_CENTER.z + (dz / d) * maxR,
       clamped: true
     };
+  }
+  const extra = (typeof window !== 'undefined' && window.__aquariaSagaSubDomes) || null;
+  if (extra?.eastSpa && rx > 59.5) {
+    const dx = rx - 84.0;
+    const dz = rz;
+    const d = Math.hypot(dx, dz) || 1;
+    const maxR = 24.0 - 1.15;
+    return { x: 84.0 + (dx / d) * maxR, z: (dz / d) * maxR, clamped: true };
+  }
+  if (extra?.southVip && rz > 59.5) {
+    const dx = rx;
+    const dz = rz - 82.0;
+    const d = Math.hypot(dx, dz) || 1;
+    const maxR = 24.0 - 1.15;
+    return { x: (dx / d) * maxR, z: 82.0 + (dz / d) * maxR, clamped: true };
   }
   const d = Math.hypot(rx, rz) || 1;
   const maxR = mainRadius - 1.15;
@@ -410,10 +435,12 @@ export function createDeepSeaSwimmingHuntingController(ctx) {
           </div>
 
           <button type="button" id="pp-dsh-fire-btn" class="pp-dsh-fire-btn">
+            <div class="pp-dsh-vortex-ring" id="pp-dsh-vortex-ring" style="--vortex-pct:0%;"></div>
+            <div class="pp-dsh-charge-fill" id="pp-dsh-charge-fill" style="width:0%;"></div>
             <span class="fire-ico" id="pp-dsh-fire-ico">${render3DUIIcon('harpoon', 36, 'pp-br-3d-ico')}</span>
             <div class="fire-col">
               <strong id="pp-dsh-fire-lbl">로프 작살 발사!</strong>
-              <small>Space / 터치 연사</small>
+              <small id="pp-dsh-fire-sub">탭: 단발 · 1초 홀드: 관통 샷 · 게이지 0%</small>
             </div>
           </button>
         </div>
@@ -437,11 +464,21 @@ export function createDeepSeaSwimmingHuntingController(ctx) {
       triggerUnderwaterBoosterDash();
     });
 
-    document.getElementById('pp-dsh-fire-btn')?.addEventListener('click', (e) => {
-      e.stopPropagation();
-      trigger3DButtonJellyPop(e.currentTarget);
-      fireDeepSeaWeapon();
-    });
+    // STEP 5 (v58): UI 버튼 추가 ZERO! 기존 작살 버튼 1개에 [짧은 탭 단발 / 1초 홀드 관통 레이저 차징 샷 / 100% 해류 소용돌이 궁극기 변신] 완전 통합!
+    const fireBtn = document.getElementById('pp-dsh-fire-btn');
+    if (fireBtn) {
+      fireBtn.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        beginOneButtonCharge(fireBtn);
+      });
+      fireBtn.addEventListener('pointerup', (e) => {
+        e.stopPropagation();
+        releaseOneButtonCharge(fireBtn);
+      });
+      fireBtn.addEventListener('pointercancel', () => {
+        cancelOneButtonCharge();
+      });
+    }
 
     hudEl.querySelectorAll('[data-ds-wpn]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -462,15 +499,25 @@ export function createDeepSeaSwimmingHuntingController(ctx) {
 
     window.addEventListener('keydown', (ev) => {
       if (state.currentZone !== 'deep_sea_reef') return;
-      if (ev.code === 'Space') {
+      if (ev.code === 'Space' && !ev.repeat) {
         ev.preventDefault();
-        fireDeepSeaWeapon();
+        beginOneButtonCharge(document.getElementById('pp-dsh-fire-btn'));
+      } else if (ev.code === 'KeyQ' && oneButtonCombat.vortexGauge >= 100) {
+        ev.preventDefault();
+        triggerTidalVortexUltimate();
       } else if (ev.code === 'ShiftLeft' || ev.code === 'ShiftRight') {
         triggerUnderwaterBoosterDash();
       } else if (ev.code === 'KeyE') {
         swimTargetY = Math.min(2.6, swimTargetY + 1.35);
       } else if (ev.code === 'KeyQ') {
         swimTargetY = Math.max(-32.5, swimTargetY - 1.35);
+      }
+    });
+    window.addEventListener('keyup', (ev) => {
+      if (state.currentZone !== 'deep_sea_reef') return;
+      if (ev.code === 'Space') {
+        ev.preventDefault();
+        releaseOneButtonCharge(document.getElementById('pp-dsh-fire-btn'));
       }
     });
   }
@@ -1037,10 +1084,162 @@ export function createDeepSeaSwimmingHuntingController(ctx) {
     }
   }
 
-  // ==================== 작살총(뇌전 체인·유도·+10강 배수) & 블랙홀 버블 어망 발사 ====================
-  function fireDeepSeaWeapon() {
+  // ==================== STEP 5 (v58): 원버튼 1초 차징 관통 샷 & 황금 해류 소용돌이 궁극기 상태 머신 ====================
+  const oneButtonCombat = {
+    holding: false,
+    holdSec: 0,
+    maxChargeNotified: false,
+    vortexGauge: 0, // 0 ~ 100%
+    hitstopRemain: 0,
+    shakeRemain: 0,
+    chargeOrbMesh: null,
+    aimLaserMesh: null,
+    activeVortex: null // { group, pos, remain, caughtCount, bossTick }
+  };
+
+  function syncOneButtonCombatUI() {
+    const btn = document.getElementById('pp-dsh-fire-btn');
+    const lbl = document.getElementById('pp-dsh-fire-lbl');
+    const sub = document.getElementById('pp-dsh-fire-sub');
+    const ring = document.getElementById('pp-dsh-vortex-ring');
+    const cFill = document.getElementById('pp-dsh-charge-fill');
+    if (!btn) return;
+
+    const pct = Math.min(100, Math.round(oneButtonCombat.vortexGauge));
+    const isUltReady = pct >= 100;
+    const chRatio = Math.min(1, oneButtonCombat.holdSec / 1.0);
+
+    if (ring) ring.style.setProperty('--vortex-pct', `${pct}%`);
+    if (cFill) cFill.style.width = oneButtonCombat.holding ? `${Math.round(chRatio * 100)}%` : '0%';
+    btn.classList.toggle('vortex-ready', isUltReady);
+    btn.classList.toggle('is-charging', oneButtonCombat.holding && oneButtonCombat.holdSec >= 0.25);
+    btn.classList.toggle('charge-max', oneButtonCombat.holding && oneButtonCombat.holdSec >= 0.95);
+
+    if (isUltReady) {
+      if (lbl) lbl.textContent = '🌪️ 해류 폭풍 발동!';
+      if (sub) sub.textContent = '터치 또는 Q키 · 12m 화면 싹쓸이 궁극기!';
+    } else if (oneButtonCombat.holding && oneButtonCombat.holdSec >= 0.95) {
+      if (lbl) lbl.textContent = '★ MAX CHARGE! 관통 샷!';
+      if (sub) sub.textContent = '손을 떼면 2.5배 하이드로 레이저 발사!';
+    } else if (oneButtonCombat.holding && oneButtonCombat.holdSec >= 0.25) {
+      if (lbl) lbl.textContent = `⚡ 차징 중... ${Math.round(chRatio * 100)}%`;
+      if (sub) sub.textContent = '1.0초 풀차징 시 일직선 관통 & 보스 경직!';
+    } else {
+      if (lbl) lbl.textContent = activeWeapon === 'harpoon' ? '로프 작살 발사!' : '버블 어망 발사!';
+      if (sub) sub.textContent = `탭: 단발 · 1초 홀드: 관통 샷 · 궁극기 ${pct}%`;
+    }
+  }
+
+  function addVortexGauge(amount) {
+    const prev = oneButtonCombat.vortexGauge;
+    oneButtonCombat.vortexGauge = Math.min(100, oneButtonCombat.vortexGauge + amount);
+    if (prev < 100 && oneButtonCombat.vortexGauge >= 100) {
+      playAquariaSynthTone('fanfare', 783.99, 1046.5, 0.35);
+      showToast('🌪️ 황금 게이지 100%! 작살 버튼이 [해류 폭풍 궁극기]로 변신했습니다! 터치하거나 Q키로 발동하세요!');
+    }
+    syncOneButtonCombatUI();
+  }
+
+  function clearChargeVisuals() {
+    if (oneButtonCombat.chargeOrbMesh) {
+      if (oneButtonCombat.chargeOrbMesh.parent) oneButtonCombat.chargeOrbMesh.parent.remove(oneButtonCombat.chargeOrbMesh);
+      disposeObject3DTree(oneButtonCombat.chargeOrbMesh);
+      oneButtonCombat.chargeOrbMesh = null;
+    }
+    if (oneButtonCombat.aimLaserMesh) {
+      if (oneButtonCombat.aimLaserMesh.parent) oneButtonCombat.aimLaserMesh.parent.remove(oneButtonCombat.aimLaserMesh);
+      disposeObject3DTree(oneButtonCombat.aimLaserMesh);
+      oneButtonCombat.aimLaserMesh = null;
+    }
+  }
+
+  function beginOneButtonCharge(btnEl) {
+    if (state.currentZone !== 'deep_sea_reef') return;
+    if (oneButtonCombat.vortexGauge >= 100) {
+      trigger3DButtonJellyPop(btnEl);
+      triggerTidalVortexUltimate();
+      return;
+    }
+    oneButtonCombat.holding = true;
+    oneButtonCombat.holdSec = 0;
+    oneButtonCombat.maxChargeNotified = false;
+    syncOneButtonCombatUI();
+  }
+
+  function cancelOneButtonCharge() {
+    oneButtonCombat.holding = false;
+    oneButtonCombat.holdSec = 0;
+    oneButtonCombat.maxChargeNotified = false;
+    clearChargeVisuals();
+    syncOneButtonCombatUI();
+  }
+
+  function releaseOneButtonCharge(btnEl) {
+    if (!oneButtonCombat.holding) return;
+    const held = oneButtonCombat.holdSec;
+    cancelOneButtonCharge();
+    trigger3DButtonJellyPop(btnEl);
+    if (held >= 0.92) {
+      fireDeepSeaWeapon({ isChargedPiercing: true });
+    } else {
+      fireDeepSeaWeapon({ isChargedPiercing: false });
+    }
+  }
+
+  function triggerTidalVortexUltimate() {
+    if (state.currentZone !== 'deep_sea_reef' || !reefRootGroup) return;
+    oneButtonCombat.vortexGauge = 0;
+    cancelOneButtonCharge();
+
+    if (oneButtonCombat.activeVortex?.group) {
+      reefRootGroup.remove(oneButtonCombat.activeVortex.group);
+      disposeObject3DTree(oneButtonCombat.activeVortex.group);
+      oneButtonCombat.activeVortex = null;
+    }
+
+    const fwd = new T.Vector3(Math.sin(player.facingYaw), 0, Math.cos(player.facingYaw));
+    const center = new T.Vector3(player.pos.x + fwd.x * 6.8, player.pos.y + 0.5, player.pos.z + fwd.z * 6.8);
+
+    const vGroup = new T.Group();
+    vGroup.position.copy(center);
+    for (let r = 0; r < 5; r++) {
+      const ring = new T.Mesh(
+        new T.TorusGeometry(1.4 + r * 1.45, 0.16, 10, 36),
+        new T.MeshBasicMaterial({ color: r % 2 === 0 ? '#00F5D4' : '#FFD166', transparent: true, opacity: 0.72 })
+      );
+      ring.rotation.x = Math.PI * 0.5;
+      ring.position.y = (r - 2) * 0.65;
+      vGroup.add(ring);
+    }
+    const core = new T.Mesh(
+      new T.CylinderGeometry(3.8, 0.5, 5.2, 24, 1, true),
+      new T.MeshBasicMaterial({ color: '#72EFDD', transparent: true, opacity: 0.34, side: T.DoubleSide, depthWrite: false })
+    );
+    vGroup.add(core);
+    reefRootGroup.add(vGroup);
+
+    oneButtonCombat.activeVortex = {
+      group: vGroup,
+      pos: center,
+      remain: 3.5,
+      caughtCount: 0,
+      bossTick: 0
+    };
+    oneButtonCombat.shakeRemain = 0.55;
+    playAquariaSynthTone('puffer_boom', 110, 0, 0.42);
+    playAquariaSynthTone('fanfare', 880, 1174.6, 0.45);
+    spawnBurst?.(center, '#00F5D4', 36);
+    spawnBurst?.(center, '#FFD166', 28);
+    spawnShockwaveRing?.(center, '#FFD166', 0.8, 12.0, 1.2, 0.12);
+    showToast('🌪️ 심해 마엘스트롬 해류 소용돌이 발동!! 반경 12m 물고기 떼 & 보물상자 초고속 흡입!!');
+    syncOneButtonCombatUI();
+  }
+
+  // ==================== 작살총(1초 차징 관통 샷·뇌전 체인·유도·+10강 배수) & 블랙홀 버블 어망 발사 ====================
+  function fireDeepSeaWeapon(opts = {}) {
     if (state.currentZone !== 'deep_sea_reef' || !reefRootGroup) return;
 
+    const isChargedPiercing = Boolean(opts.isChargedPiercing);
     const midasCostMult = hasRelic('relic_midas_golden_touch') ? 1.5 : 1.0;
     const staminaCost = Math.round(6 * midasCostMult);
     const stamina = getStaminaCtrl?.();
@@ -1048,10 +1247,10 @@ export function createDeepSeaSwimmingHuntingController(ctx) {
       return;
     }
 
-    const isHarpoon = activeWeapon === 'harpoon';
+    const isHarpoon = isChargedPiercing || activeWeapon === 'harpoon';
     const starLv = getWeaponStarLv(activeWeapon);
     const giantHoming = hasWeaponPotential('pot_giant_homing_spear');
-    const sizeScale = (giantHoming ? 1.85 : 1.0) * (1 + starLv * 0.06);
+    const sizeScale = (giantHoming ? 1.85 : 1.0) * (1 + starLv * 0.06) * (isChargedPiercing ? 2.5 : 1.0);
 
     const startPos = new T.Vector3(player.pos.x, player.pos.y + 0.75, player.pos.z);
     const dir = new T.Vector3(Math.sin(player.facingYaw), 0, Math.cos(player.facingYaw));
@@ -1065,7 +1264,7 @@ export function createDeepSeaSwimmingHuntingController(ctx) {
       player.facingYaw = Math.atan2(dir.x, dir.z);
     }
 
-    triggerPlayerAction?.('harpoon_fire', 0.42);
+    triggerPlayerAction?.('harpoon_fire', isChargedPiercing ? 0.58 : 0.42);
 
     const projGroup = new T.Group();
     projGroup.position.copy(startPos);
@@ -1081,11 +1280,22 @@ export function createDeepSeaSwimmingHuntingController(ctx) {
         shaft.rotation.x = Math.PI * 0.5;
         projGroup.add(shaft);
       }
+      if (isChargedPiercing) {
+        // 초고속 관통 하이드로 레이저 오라 코어!
+        const laserCore = new T.Mesh(
+          new T.CylinderGeometry(0.14, 0.06, 2.2, 12),
+          new T.MeshBasicMaterial({ color: '#00F5D4', transparent: true, opacity: 0.85 })
+        );
+        laserCore.rotation.x = Math.PI * 0.5;
+        projGroup.add(laserCore);
+        oneButtonCombat.hitstopRemain = 0.06;
+        oneButtonCombat.shakeRemain = 0.28;
+      }
       projGroup.lookAt(startPos.clone().add(dir));
 
-      const ropeCol = starLv >= 7 ? '#FF4D6D' : (hasRelic('relic_chain_lightning_harpoon') ? '#00F5D4' : '#FFD166');
+      const ropeCol = isChargedPiercing ? '#00F5D4' : (starLv >= 7 ? '#FF4D6D' : (hasRelic('relic_chain_lightning_harpoon') ? '#00F5D4' : '#FFD166'));
       const ropeGeo = new T.BufferGeometry().setFromPoints([startPos.clone(), startPos.clone()]);
-      const ropeMat = new T.LineBasicMaterial({ color: ropeCol, transparent: true, opacity: 0.9 });
+      const ropeMat = new T.LineBasicMaterial({ color: ropeCol, transparent: true, opacity: 0.92 });
       ropeLine = new T.Line(ropeGeo, ropeMat);
       reefRootGroup.add(ropeLine);
     } else {
@@ -1107,19 +1317,26 @@ export function createDeepSeaSwimmingHuntingController(ctx) {
     }
 
     reefRootGroup.add(projGroup);
-    playAquariaSynthTone('bubble_pop', isHarpoon ? 720 : 540);
-    spawnBurst?.(startPos, isHarpoon ? '#00F5D4' : '#FFD166', 10);
+    playAquariaSynthTone(isChargedPiercing ? 'puffer_boom' : 'bubble_pop', isChargedPiercing ? 180 : (isHarpoon ? 720 : 540));
+    spawnBurst?.(startPos, isChargedPiercing ? '#FFD166' : (isHarpoon ? '#00F5D4' : '#FFD166'), isChargedPiercing ? 24 : 10);
+    if (isChargedPiercing) {
+      spawnShockwaveRing?.(startPos, '#00F5D4', 0.4, 3.5, 0.65, 0.1);
+      showToast('⚡ 풀차징 관통 하이드로 레이저 작살 발사!!');
+    }
 
+    const baseDmg = Math.round((24 + starLv * 11) * (hasRelic('relic_giant_slayer_tip') ? 2.4 : 1.0) * (hasWeaponPotential('pot_boss_executioner') ? 1.75 : 1.0));
     activeProjectiles.push({
-      kind: activeWeapon,
+      kind: isHarpoon ? 'harpoon' : 'bubble_net',
       mesh: projGroup,
       ropeLine,
-      vel: dir.multiplyScalar((isHarpoon ? 26.5 : 17.5) * (1 + starLv * 0.04)),
-      hitRadius: (isHarpoon ? 1.75 : 2.75) * (giantHoming ? 1.55 : 1.0) * (1 + starLv * 0.05),
-      maxLife: (!isHarpoon && hasRelic('relic_blackhole_golden_net')) ? 2.15 : (isHarpoon ? 1.2 : 1.4),
+      vel: dir.multiplyScalar((isHarpoon ? (isChargedPiercing ? 38.0 : 26.5) : 17.5) * (1 + starLv * 0.04)),
+      hitRadius: (isHarpoon ? (isChargedPiercing ? 2.6 : 1.75) : 2.75) * (giantHoming ? 1.55 : 1.0) * (1 + starLv * 0.05),
+      maxLife: isChargedPiercing ? 2.4 : ((!isHarpoon && hasRelic('relic_blackhole_golden_net')) ? 2.15 : (isHarpoon ? 1.2 : 1.4)),
       isBlackhole: !isHarpoon && hasRelic('relic_blackhole_golden_net'),
-      isHoming: giantHoming,
-      damage: Math.round((24 + starLv * 11) * (hasRelic('relic_giant_slayer_tip') ? 2.4 : 1.0) * (hasWeaponPotential('pot_boss_executioner') ? 1.75 : 1.0)),
+      isHoming: giantHoming && !isChargedPiercing,
+      isPiercing: isChargedPiercing,
+      bossHitDone: false,
+      damage: isChargedPiercing ? Math.round(baseDmg * 3.5) : baseDmg,
       age: 0
     });
   }
@@ -1176,6 +1393,10 @@ export function createDeepSeaSwimmingHuntingController(ctx) {
     state.gatherStats.fish = (state.gatherStats.fish || 0) + qty;
     grantNatureExp?.(30, '');
     window.__aquariaHyper?.notifyPlayerActionTick?.('catch', catchPos);
+    window.__aquariaSaga?.onFishCaughtForSaga?.();
+    if (!oneButtonCombat.activeVortex) {
+      addVortexGauge(12);
+    }
 
     const tags = [];
     if (isGolden) tags.push('★황금 돌연변이 8배!!');
@@ -1555,27 +1776,118 @@ export function createDeepSeaSwimmingHuntingController(ctx) {
       }
 
       let hit = false;
-      // 보스 피격 판정
-      if (activeBoss && !activeBoss.defeated && activeBoss.mesh.position.distanceTo(pr.mesh.position) <= pr.hitRadius + 2.8) {
+      // 보스 피격 판정 (1초 풀차징 관통 작살은 3.5배 크리티컬 + 즉시 경직 + 3.5m 충격파!)
+      if (!pr.bossHitDone && activeBoss && !activeBoss.defeated && activeBoss.mesh.position.distanceTo(pr.mesh.position) <= pr.hitRadius + 2.8) {
         damageAbyssBoss(pr.damage, pr.mesh.position.clone());
+        addVortexGauge(9);
+        pr.bossHitDone = true;
+        if (pr.isPiercing) {
+          activeBoss.stunTimer = Math.max(activeBoss.stunTimer || 0, 1.8);
+          activeBoss.chargingTimer = 0;
+          spawnShockwaveRing?.(pr.mesh.position.clone(), '#00F5D4', 0.5, 3.8, 0.72, 0.12);
+          showToast(`💥 3.5배 크리티컬 관통 명중!! 보스 돌진 패턴 경직(Stagger)! (-${pr.damage})`);
+        }
         hit = true;
       }
 
-      if (!hit || pr.kind === 'bubble_net') {
+      if (!hit || pr.kind === 'bubble_net' || pr.isPiercing) {
         for (const f of reefFishList) {
           if (f.captured || !f.mesh.visible) continue;
           if (f.mesh.position.distanceTo(pr.mesh.position) <= pr.hitRadius) {
             recordDiveLootCapture(f, true);
             hit = true;
-            if (pr.kind === 'harpoon') break;
+            if (pr.kind === 'harpoon' && !pr.isPiercing) break;
           }
         }
       }
 
-      if ((hit && !pr.isBlackhole) || pr.age >= pr.maxLife) {
+      if ((hit && !pr.isBlackhole && !pr.isPiercing) || pr.age >= pr.maxLife) {
         disposeProjectile(pr);
         activeProjectiles.splice(i, 1);
       }
+    }
+
+    // STEP 5 (v58): 1초 홀드 차징 에너지 구체 & 전방 조준 레이저 가이드라인 업데이트
+    if (oneButtonCombat.holding) {
+      oneButtonCombat.holdSec += dt;
+      if (oneButtonCombat.holdSec >= 0.25 && reefRootGroup) {
+        const tipPos = new T.Vector3(
+          player.pos.x + Math.sin(player.facingYaw) * 0.95,
+          player.pos.y + 0.78,
+          player.pos.z + Math.cos(player.facingYaw) * 0.95
+        );
+        if (!oneButtonCombat.chargeOrbMesh) {
+          oneButtonCombat.chargeOrbMesh = new T.Mesh(
+            new T.SphereGeometry(0.24, 14, 12),
+            new T.MeshBasicMaterial({ color: '#00F5D4', transparent: true, opacity: 0.85 })
+          );
+          reefRootGroup.add(oneButtonCombat.chargeOrbMesh);
+        }
+        if (!oneButtonCombat.aimLaserMesh) {
+          oneButtonCombat.aimLaserMesh = new T.Mesh(
+            new T.CylinderGeometry(0.05, 0.05, 18.0, 8),
+            new T.MeshBasicMaterial({ color: '#72EFDD', transparent: true, opacity: 0.42 })
+          );
+          reefRootGroup.add(oneButtonCombat.aimLaserMesh);
+        }
+        const ch = Math.min(1, oneButtonCombat.holdSec / 1.0);
+        oneButtonCombat.chargeOrbMesh.position.copy(tipPos);
+        oneButtonCombat.chargeOrbMesh.scale.setScalar(0.6 + ch * 1.45);
+        oneButtonCombat.chargeOrbMesh.material.color.set(ch >= 0.95 ? '#FFD166' : '#00F5D4');
+
+        oneButtonCombat.aimLaserMesh.position.set(
+          tipPos.x + Math.sin(player.facingYaw) * 9.0,
+          tipPos.y,
+          tipPos.z + Math.cos(player.facingYaw) * 9.0
+        );
+        oneButtonCombat.aimLaserMesh.rotation.set(Math.PI * 0.5, 0, -player.facingYaw);
+
+        if (ch >= 0.98 && !oneButtonCombat.maxChargeNotified) {
+          oneButtonCombat.maxChargeNotified = true;
+          playAquariaSynthTone('bubble_pop', 1046.5, 0, 0.14);
+          spawnBurst?.(tipPos, '#FFD166', 14);
+        }
+      }
+      syncOneButtonCombatUI();
+    }
+
+    // STEP 5 (v58): 3.5초 심해 마엘스트롬 해류 소용돌이 궁극기 흡입 & MEGA VORTEX CATCH!!
+    if (oneButtonCombat.activeVortex) {
+      const vx = oneButtonCombat.activeVortex;
+      vx.remain -= dt;
+      vx.bossTick += dt;
+      vx.group.rotation.y += dt * 7.5;
+      for (const f of reefFishList) {
+        if (f.captured || !f.mesh.visible) continue;
+        const d = f.mesh.position.distanceTo(vx.pos);
+        if (d <= 12.2) {
+          f.mesh.position.lerp(vx.pos, Math.min(1, dt * 6.5));
+          f.centerX = THREE.MathUtils.lerp(f.centerX, vx.pos.x, dt * 4.5);
+          f.centerZ = THREE.MathUtils.lerp(f.centerZ, vx.pos.z, dt * 4.5);
+          if (d <= 2.35) {
+            recordDiveLootCapture(f, false);
+            vx.caughtCount++;
+          }
+        }
+      }
+      if (activeBoss && !activeBoss.defeated && vx.bossTick >= 0.5 && activeBoss.mesh.position.distanceTo(vx.pos) <= 13.0) {
+        vx.bossTick = 0;
+        damageAbyssBoss(48, vx.pos.clone());
+      }
+      if (vx.remain <= 0) {
+        if (vx.caughtCount > 0) {
+          showToast(`🌪️ MEGA VORTEX CATCH!! 해류 소용돌이로 단숨에 +${vx.caughtCount}마리 대량 포획!!`);
+        }
+        if (vx.group.parent) vx.group.parent.remove(vx.group);
+        disposeObject3DTree(vx.group);
+        oneButtonCombat.activeVortex = null;
+      }
+    }
+
+    if (oneButtonCombat.shakeRemain > 0 && camera) {
+      oneButtonCombat.shakeRemain = Math.max(0, oneButtonCombat.shakeRemain - dt);
+      camera.position.x += (Math.random() - 0.5) * 0.24;
+      camera.position.y += (Math.random() - 0.5) * 0.24;
     }
 
     // 번개 잔상 페이드아웃
