@@ -457,7 +457,8 @@ export function createSagaStoryEngine(ctx) {
   }
 
   function ensurePlayerAndWorldVisibleAfterCutscene() {
-    if (soloDialogue.active || busArrival.active || questClear.active) return;
+    const contractOpen = typeof document !== 'undefined' && !document.getElementById('pp-saga-contract-modal')?.classList.contains('hidden');
+    if (soloDialogue.active || busArrival.active || questClear.active || contractOpen) return;
     const av = getWorldAvatarMesh?.();
     if (av && state.currentZone === 'planet') av.visible = true;
     applyPopulationGatekeeperVisibility();
@@ -510,6 +511,7 @@ export function createSagaStoryEngine(ctx) {
       npcId: 'mungchi',
       forceFirstMeet: true,
       onDone: () => {
+        window.__aquariaUIMode?.setCutscene?.(true);
         setFieldHUDVisible?.(false);
         document.getElementById('pp-saga-stamp-mark')?.classList.add('hidden');
         document.getElementById('pp-saga-contract-modal')?.classList.remove('hidden');

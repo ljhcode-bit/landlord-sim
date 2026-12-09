@@ -669,9 +669,17 @@ export function createStoryAndLivingNPCController(ctx) {
       document.getElementById('pp-opening-prologue')?.classList.add('hidden');
       state.story.openingSeen = true;
       saveState();
+      window.__aquariaUIMode?.setCutscene?.(false);
       setFieldHUDVisible(true);
-      showCloudChapterBanner('🔓', '제1장 · 텅 빈 수족관 돔의 첫 씨앗');
-      greetPlayerWithMungchiRightAfterLanding();
+      player.pos.set(5.4, getTerrainHeightWorld(5.4, 3.8), 3.8);
+      player.facingYaw = -Math.PI * 0.45;
+      showCloudChapterBanner('🔓', '시즌 1-1화 · 폐업 어항과 깨알 계약서!');
+      refreshFloatingQuestTracker();
+      if (window.__aquariaSaga && !state.saga?.prologueContractSigned) {
+        setTimeout(() => window.__aquariaSaga.triggerPrologueMungchiContractSequence(), 120);
+      } else {
+        greetPlayerWithMungchiRightAfterLanding();
+      }
     });
 
     document.getElementById('pp-story-cs-skip')?.addEventListener('click', finishActiveStoryCutscene);
@@ -1334,6 +1342,11 @@ export function createStoryAndLivingNPCController(ctx) {
     window.__aquariaUIMode?.setCutscene?.(true);
     setFieldHUDVisible(false);
     document.getElementById('pp-story-cs-skip')?.classList.remove('hidden');
+    let gSkip = document.getElementById('global-cutscene-skip-btn');
+    if (gSkip) {
+      gSkip.classList.remove('hidden');
+      gSkip.onclick = () => finishActiveStoryCutscene();
+    }
   }
 
   function finishActiveStoryCutscene() {
@@ -1344,59 +1357,63 @@ export function createStoryAndLivingNPCController(ctx) {
     storyCutscene.kind = null;
     storyCutscene.onComplete = null;
     storyCutscene.lastCutIdx = -1;
-    document.getElementById('pp-story-cs-skip')?.classList.add('hidden');
-    document.getElementById('pp-story-dialog-root')?.classList.add('hidden');
+    try {
+      document.getElementById('pp-story-cs-skip')?.classList.add('hidden');
+      document.getElementById('global-cutscene-skip-btn')?.classList.add('hidden');
+      document.getElementById('pp-story-dialog-root')?.classList.add('hidden');
 
-    if (cutsceneSeedMesh) {
-      storyWorldGroup.remove(cutsceneSeedMesh);
-      cutsceneSeedMesh = null;
-    }
-    if (cutsceneConstructMesh) {
-      storyWorldGroup.remove(cutsceneConstructMesh);
-      cutsceneConstructMesh = null;
-    }
-    if (cutsceneWhaleMesh) {
-      storyWorldGroup.remove(cutsceneWhaleMesh);
-      cutsceneWhaleMesh = null;
-    }
-    if (cutsceneLandingFlashMesh) {
-      storyWorldGroup.remove(cutsceneLandingFlashMesh);
-      cutsceneLandingFlashMesh = null;
-    }
-    if (cutsceneFishSwarmMesh) {
-      storyWorldGroup.remove(cutsceneFishSwarmMesh);
-      disposeObject3DTree(cutsceneFishSwarmMesh);
-      cutsceneFishSwarmMesh = null;
-    }
-
-    const mungchi = livingNPCs.find((n) => n.id === 'mungchi');
-    if (mungchi?.mesh?.userData?.seedHeldMesh) {
-      mungchi.mesh.userData.seedHeldMesh.visible = false;
-    }
-
-    if (yellowVanMesh && kind === 'opening_van') {
-      yellowVanMesh.position.set(9.2, getTerrainHeightWorld(9.2, 3.4), 3.4);
-      yellowVanMesh.rotation.set(0, -0.72, 0);
-    }
-
-    const av = getWorldAvatarMesh?.();
-    if (av) {
-      av.visible = true;
-      av.rotation.z = 0;
-    }
-
-    for (const n of livingNPCs) {
-      if (n.mode === 'cutscene') {
-        n.mode = 'move';
-        n.mesh.rotation.z = 0;
+      if (cutsceneSeedMesh) {
+        storyWorldGroup.remove(cutsceneSeedMesh);
+        cutsceneSeedMesh = null;
       }
-    }
+      if (cutsceneConstructMesh) {
+        storyWorldGroup.remove(cutsceneConstructMesh);
+        cutsceneConstructMesh = null;
+      }
+      if (cutsceneWhaleMesh) {
+        storyWorldGroup.remove(cutsceneWhaleMesh);
+        cutsceneWhaleMesh = null;
+      }
+      if (cutsceneLandingFlashMesh) {
+        storyWorldGroup.remove(cutsceneLandingFlashMesh);
+        cutsceneLandingFlashMesh = null;
+      }
+      if (cutsceneFishSwarmMesh) {
+        storyWorldGroup.remove(cutsceneFishSwarmMesh);
+        disposeObject3DTree(cutsceneFishSwarmMesh);
+        cutsceneFishSwarmMesh = null;
+      }
 
-    camRig.targetYaw = storyCutscene.savedYaw;
-    camRig.targetPitchDeg = storyCutscene.savedPitch;
-    camRig.targetDist = storyCutscene.savedDist;
-    window.__aquariaUIMode?.setCutscene?.(false);
-    setFieldHUDVisible(true);
+      const mungchi = livingNPCs.find((n) => n.id === 'mungchi');
+      if (mungchi?.mesh?.userData?.seedHeldMesh) {
+        mungchi.mesh.userData.seedHeldMesh.visible = false;
+      }
+
+      if (yellowVanMesh && kind === 'opening_van') {
+        yellowVanMesh.position.set(9.2, getTerrainHeightWorld(9.2, 3.4), 3.4);
+        yellowVanMesh.rotation.set(0, -0.72, 0);
+      }
+
+      const av = getWorldAvatarMesh?.();
+      if (av) {
+        av.visible = true;
+        av.rotation.z = 0;
+      }
+
+      for (const n of livingNPCs) {
+        if (n.mode === 'cutscene') {
+          n.mode = 'move';
+          n.mesh.rotation.z = 0;
+        }
+      }
+
+      camRig.targetYaw = storyCutscene.savedYaw;
+      camRig.targetPitchDeg = storyCutscene.savedPitch;
+      camRig.targetDist = storyCutscene.savedDist;
+    } finally {
+      window.__aquariaUIMode?.setCutscene?.(false);
+      setFieldHUDVisible(true);
+    }
     if (typeof cb === 'function') cb();
   }
 
@@ -2446,6 +2463,7 @@ export function createStoryAndLivingNPCController(ctx) {
     syncOchreGroundUniform,
     getAirlockGateMesh: () => airlockGateMesh,
     getLivingNPCs: () => livingNPCs,
+    finishActiveStoryCutscene,
     isStoryCameraActive: () => dialogueState.active || storyCutscene.active
   };
 }

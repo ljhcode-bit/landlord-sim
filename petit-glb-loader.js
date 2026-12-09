@@ -878,9 +878,38 @@ export function findRigBones(rootObj) {
   return bones;
 }
 
-function loadSingleGLTF(url) {
+function loadSingleGLTF(url, timeoutMs = 4500) {
   return new Promise((resolve, reject) => {
-    gltfLoader.load(url, (gltf) => resolve(gltf), undefined, (err) => reject(err));
+    let settled = false;
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      reject(new Error(`GLTF load timeout (${timeoutMs}ms): ${url}`));
+    }, timeoutMs);
+    try {
+      gltfLoader.load(
+        url,
+        (gltf) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          resolve(gltf);
+        },
+        undefined,
+        (err) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          reject(err);
+        }
+      );
+    } catch (err) {
+      if (!settled) {
+        settled = true;
+        clearTimeout(timer);
+        reject(err);
+      }
+    }
   });
 }
 
@@ -928,7 +957,12 @@ async function loadOneEntryKey(key, spec, cacheTag, results) {
 }
 
 export function preloadPetitGLBModels(onLoadedCallback = null, forceReload = false) {
-  if (preloadPromise && !forceReload) return preloadPromise;
+  if (preloadPromise && !forceReload) {
+    if (typeof onLoadedCallback === 'function') {
+      preloadPromise.then((res) => onLoadedCallback(res)).catch(() => onLoadedCallback([]));
+    }
+    return preloadPromise;
+  }
 
   const cacheTag = '?v=opt28';
   const heroPriorityKeys = [

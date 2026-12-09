@@ -59,8 +59,12 @@ export function validateFurniturePlacement(candidate, placedList = [], opts = {}
   const ignoreUid = candidate.uid || null;
   const maxDomeRadius = opts.maxDomeRadius || 53.5;
 
-  // 1) 어항 경계 체크
-  if (Math.hypot(cx, cz) > maxDomeRadius) {
+  // 1) 어항 경계 체크 (메인 돔 + 서쪽 1호 온실 서브돔 + 동쪽 2호 스파 서브돔 + 남쪽 3호 VIP 서브돔 모두 허용!)
+  const inMainDome = Math.hypot(cx, cz) <= maxDomeRadius;
+  const inWestSubDome = Math.hypot(cx - (-84.0), cz) <= 23.5;
+  const inEastSpaDome = Math.hypot(cx - 84.0, cz) <= 24.5;
+  const inSouthVipDome = Math.hypot(cx, cz - 84.0) <= 24.5;
+  if (!inMainDome && !inWestSubDome && !inEastSpaDome && !inSouthVipDome) {
     return { valid: false, reason: '어항 유리벽 바깥에는 배치할 수 없어요!', x: cx, z: cz, blocker: 'dome_wall' };
   }
 

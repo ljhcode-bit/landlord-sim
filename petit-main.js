@@ -899,8 +899,9 @@ const aquariaUIModeState = {
 
 function computeGlobalUIMode() {
   if (aquariaUIModeState.loading) return 'loading';
-  if (aquariaUIModeState.cutscene || aquariaUIModeState.hudHiddenBySubScreen) return 'cutscene';
+  if (aquariaUIModeState.cutscene) return 'cutscene';
   if (aquariaUIModeState.dialogue) return 'dialogue';
+  if (aquariaUIModeState.hudHiddenBySubScreen) return 'cutscene';
   return 'playing';
 }
 
@@ -961,15 +962,19 @@ function setFieldHUDVisible(isVisible) {
 function syncJoystickOverlayVisibility() {
   const gc = document.getElementById('game-container');
   if (!gc) return;
-  const subOpen = !document.getElementById('pp-modal-subapp')?.classList.contains('hidden');
-  const expOpen = !document.getElementById('pp-modal-expand')?.classList.contains('hidden');
-  const duOpen = Boolean(dressupStudio?.open) || !document.getElementById('pp-dressup-studio')?.classList.contains('hidden');
-  const unlockOpen = !document.getElementById('pp-tool-unlock-modal')?.classList.contains('hidden');
-  const timelineOpen = !document.getElementById('pp-tree-timeline-overlay')?.classList.contains('hidden');
-  const journalOpen = !document.getElementById('pp-petit-journal-modal')?.classList.contains('hidden');
-  const albumOpen = !document.getElementById('pp-memory-album-modal')?.classList.contains('hidden');
-  const phoneOpen = !document.getElementById('pp-lumiphone-overlay')?.classList.contains('hidden');
-  const cookOpen = !document.getElementById('pp-cafe-cooking-modal')?.classList.contains('hidden');
+  const isVisOpen = (id) => {
+    const el = document.getElementById(id);
+    return Boolean(el && !el.classList.contains('hidden'));
+  };
+  const subOpen = isVisOpen('pp-modal-subapp');
+  const expOpen = isVisOpen('pp-modal-expand');
+  const duOpen = Boolean(dressupStudio?.open) || isVisOpen('pp-dressup-studio');
+  const unlockOpen = isVisOpen('pp-tool-unlock-modal');
+  const timelineOpen = isVisOpen('pp-tree-timeline-overlay');
+  const journalOpen = isVisOpen('pp-petit-journal-modal');
+  const albumOpen = isVisOpen('pp-memory-album-modal');
+  const phoneOpen = isVisOpen('pp-lumiphone-overlay');
+  const cookOpen = isVisOpen('pp-cafe-cooking-modal');
   const anySubScreen = Boolean(
     introActive ||
     subOpen ||
@@ -7241,7 +7246,7 @@ function animate(now) {
       // STEP 3.1: 유저 수동 드래그 후 2.5초 유예 뒤, 걸어갈 때만 진행 방향 등 뒤를 부드럽게 추종
       const behindPlayerYaw = player.facingYaw + Math.PI;
       const yawErr = shortestAngleDiff(camRig.targetYaw, behindPlayerYaw);
-      camRig.targetYaw += yawErr * Math.min(1, dt * 2.6 * Math.min(1, Math.abs(nx) * 0.7 + 0.65));
+      camRig.targetYaw += yawErr * Math.min(1, dt * 2.6 * Math.min(1, Math.abs(normIx) * 0.7 + 0.65));
     }
   }
 
@@ -7295,7 +7300,7 @@ function animate(now) {
     }
   }
   if (magneticFocusRing) {
-    const focusPos = (promptTarget?.targetPos && promptTarget.dist <= 2.4 && state.currentZone === 'planet') ? promptTarget.targetPos : null;
+    const focusPos = (currentTargetInfo?.pos && currentTargetInfo.dist <= 2.4 && state.currentZone === 'planet') ? currentTargetInfo.pos : null;
     magneticFocusRing.update(focusPos, tSec);
   }
   if (!introActive && state.currentZone === 'planet') {
@@ -7833,39 +7838,56 @@ function setupTwoStageIntro() {
     loadingDirector?.setProgress(pct, txt);
   };
 
+  let introReadyDone = false;
+  const finishIntroBootReady = () => {
+    if (introReadyDone) return;
+    introReadyDone = true;
+    clearInterval(progTimer);
+    clearTimeout(bootTimeoutId);
+    setPct(100, '바닷속 산호 마을 준비 완료!');
+    loaderCard?.classList.add('hidden');
+    btnRow?.classList.remove('hidden');
+    loadingDirector?.hide(true);
+  };
+
+  // STEP 2.2: 비동기 무한 대기(Infinite Hang) 원천 차단 — 최대 2.5초 하드 타임아웃 가드!
+  const bootTimeoutId = setTimeout(() => {
+    finishIntroBootReady();
+  }, 2400);
+
   const progTimer = setInterval(() => {
     if (isGLBReady('player_male') && isGLBReady('player_female')) {
-      clearInterval(progTimer);
-      setPct(100, '바닷속 산호 마을 준비 완료!');
-      loaderCard?.classList.add('hidden');
-      btnRow?.classList.remove('hidden');
-      loadingDirector?.hide();
+      finishIntroBootReady();
     } else if (pct < 90) {
       setPct(pct + 15, '카이 & 마린 해변 무대 준비 중...');
     }
   }, 160);
 
   preloadPetitGLBModels(() => {
-    clearInterval(progTimer);
-    setPct(100, '바닷속 산호 마을 준비 완료!');
-    rebuildWorld();
-    refreshAvatarVisuals();
-    if (introActive) {
+    const stillOnIntro = Boolean(introActive);
+    finishIntroBootReady();
+    const anyCutsceneRunning = Boolean(
+      sagaStoryCtrl?.isAnySagaCinematicActive?.() ||
+      storyNpcCtrl?.isStoryCameraActive?.() ||
+      visualTutCtrl?.isActive?.()
+    );
+    if (!anyCutsceneRunning) {
+      rebuildWorld();
+      refreshAvatarVisuals();
+    }
+    if (stillOnIntro && introActive) {
       titleDioramaCtrl?.mountDioramaStage();
     }
-    loaderCard?.classList.add('hidden');
-    btnRow?.classList.remove('hidden');
-    loadingDirector?.hide();
     setTimeout(() => {
-      bakeAllGLBUIIcons(true);
-      ensure3DThumbnailsGenerated(true);
+      try { bakeAllGLBUIIcons(true); } catch (_) {}
+      try { ensure3DThumbnailsGenerated(true); } catch (_) {}
       syncRadialWheelUI(state.activeTool);
       staminaCtrl?.syncEnergyHUD?.();
     }, 120);
   });
 
-  const dismiss = (msg) => {
-    ambientAudio.startIfAllowed();
+  const dismiss = (msg, immediateHide = false) => {
+    try { ambientAudio.startIfAllowed(); } catch (_) {}
     introActive = false;
     isWorldPaused = false;
     titleDioramaCtrl?.unmountDioramaStage();
@@ -7873,42 +7895,50 @@ function setupTwoStageIntro() {
     if (worldAvatarMesh) worldAvatarMesh.visible = true;
     resetCameraActionState();
     overlay.classList.add('fade-out');
+    overlay.style.pointerEvents = 'none';
+    if (immediateHide) {
+      overlay.classList.add('hidden');
+    }
     syncJoystickOverlayVisibility();
     if (document.activeElement && document.activeElement.tagName === 'BUTTON') {
-      document.activeElement.blur();
+      try { document.activeElement.blur(); } catch (_) {}
     }
-    window.focus();
+    try { window.focus?.(); } catch (_) {}
     setTimeout(() => {
       overlay.classList.add('hidden');
       syncJoystickOverlayVisibility();
-    }, 450);
+    }, immediateHide ? 0 : 380);
     if (msg) showToast(msg);
   };
 
   document.getElementById('pp-btn-new-game')?.addEventListener('click', () => {
+    clearTimeout(bootTimeoutId);
+    clearInterval(progTimer);
     if (loadingDirector) {
       const lc = resolveStoryLoadingContext(state, 'prologue_ticket');
       loadingDirector.playZoneTransition({
         theme: lc.theme,
         badge: lc.badge,
         title: lc.title,
-        durationMs: 1100,
+        durationMs: 950,
         onMidpoint: () => {
           resetToNewGame(true);
-          dismiss();
+          dismiss('', true);
         },
         onDone: () => {
-          setTimeout(() => storyNpcCtrl?.playOpeningIfNeeded(), 180);
+          setTimeout(() => storyNpcCtrl?.playOpeningIfNeeded(), 60);
         }
       });
       return;
     }
     resetToNewGame(true);
-    dismiss();
-    setTimeout(() => storyNpcCtrl?.playOpeningIfNeeded(), 480);
+    dismiss('', true);
+    setTimeout(() => storyNpcCtrl?.playOpeningIfNeeded(), 80);
   });
 
   document.getElementById('pp-btn-continue-game')?.addEventListener('click', () => {
+    clearTimeout(bootTimeoutId);
+    clearInterval(progTimer);
     const enterContinue = () => {
       loadState();
       cocoCloseupActive = false;
@@ -7919,7 +7949,7 @@ function setupTwoStageIntro() {
       applyAtmosphere();
       ambientAudio.setZoneBiome(state.currentZone);
       updateHUD();
-      dismiss('🌺 따스한 바다 마을 「아쿠아리아」로 다시 돌아왔어요!');
+      dismiss('🌺 따스한 바다 마을 「아쿠아리아」로 다시 돌아왔어요!', true);
     };
     if (loadingDirector) {
       const lc = resolveStoryLoadingContext(state, null);
@@ -7927,7 +7957,7 @@ function setupTwoStageIntro() {
         theme: lc.theme,
         badge: lc.badge,
         title: lc.title,
-        durationMs: 1050,
+        durationMs: 900,
         onMidpoint: enterContinue
       });
       return;

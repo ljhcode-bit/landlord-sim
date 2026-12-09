@@ -655,7 +655,23 @@ export function createAquaMapDecoratorController(ctx) {
 
     const rawX = snapToHalfMeterGrid(decCam.focusX);
     const rawZ = snapToHalfMeterGrid(decCam.focusZ);
-    const check = validateFurniturePlacement({ x: rawX, z: rawZ, radius: 0.75 }, state.planetPlaced || []);
+    let check = validateFurniturePlacement({ x: rawX, z: rawZ, radius: 0.75 }, state.planetPlaced || []);
+    // 카메라 중심이 세계수 광장 보호구역이나 기존 가구 위일 경우 주변 0.5m~8.5m 나선형 빈 타일을 자동 탐색해 즉시 배치!
+    if (!check.valid) {
+      outerSearch: for (let r = 1.0; r <= 9.0; r += 0.5) {
+        for (let a = 0; a < 16; a++) {
+          const ang = (a / 16) * Math.PI * 2;
+          const cand = validateFurniturePlacement(
+            { x: rawX + Math.cos(ang) * r, z: rawZ + Math.sin(ang) * r, radius: 0.75 },
+            state.planetPlaced || []
+          );
+          if (cand.valid) {
+            check = cand;
+            break outerSearch;
+          }
+        }
+      }
+    }
     if (!check.valid) {
       showToast(`🚫 ${check.reason}`);
       return;

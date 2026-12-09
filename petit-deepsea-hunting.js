@@ -1735,7 +1735,8 @@ export function createDeepSeaSwimmingHuntingController(ctx) {
       const targetMesh = (activeBoss && !activeBoss.defeated && activeBoss.mesh.position.distanceTo(player.pos) < 18.0 && (!lockedFish || activeBoss.mesh.position.distanceTo(player.pos) < lockedFish.mesh.position.distanceTo(player.pos)))
         ? activeBoss.mesh
         : lockedFish?.mesh;
-      const targetName = targetMesh === activeBoss?.mesh
+      const isBossTarget = Boolean(targetMesh && activeBoss && targetMesh === activeBoss.mesh);
+      const targetName = isBossTarget
         ? `[BOSS] ${activeBoss.spec.name}`
         : (lockedFish ? `${lockedFish.spec.name} (${lockedFish.spec.baseValue.toLocaleString()}G)` : '');
 

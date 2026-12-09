@@ -549,6 +549,7 @@ export function createLoadingDirector({ containerEl }) {
   let mountedThemeKey = '';
   let mountedGlbCount = 0;
   let rafId = 0;
+  let hideTimerId = 0;
   let visible = false;
   let tipIndex = Math.floor(Math.random() * AQUARIA_GAME_TIPS.length);
   let autoTipTimer = 0;
@@ -888,6 +889,10 @@ export function createLoadingDirector({ containerEl }) {
 
   function show({ theme = 'aquarium_bus', badge = '심해 항해 준비', status = '크리스탈 수족관으로 향하는 중...', pct = 4 } = {}) {
     ensureDOM();
+    if (hideTimerId) {
+      clearTimeout(hideTimerId);
+      hideTimerId = 0;
+    }
     applyNextPostcardScene(false);
     setProgress(pct, status);
     window.__aquariaUIMode?.setLoading?.(true);
@@ -910,8 +915,13 @@ export function createLoadingDirector({ containerEl }) {
   }
 
   function hide(immediate = false) {
+    if (hideTimerId) {
+      clearTimeout(hideTimerId);
+      hideTimerId = 0;
+    }
+    window.__aquariaUIMode?.setLoading?.(false);
     if (!overlayEl || !visible) {
-      window.__aquariaUIMode?.setLoading?.(false);
+      if (overlayEl) overlayEl.classList.add('hidden');
       return;
     }
     if (immediate) {
@@ -919,17 +929,16 @@ export function createLoadingDirector({ containerEl }) {
       if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
       overlayEl.classList.add('hidden');
       overlayEl.classList.remove('pp-ll-fade-out');
-      window.__aquariaUIMode?.setLoading?.(false);
       return;
     }
     overlayEl.classList.add('pp-ll-fade-out');
-    setTimeout(() => {
+    hideTimerId = setTimeout(() => {
+      hideTimerId = 0;
       visible = false;
       if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
       overlayEl.classList.add('hidden');
       overlayEl.classList.remove('pp-ll-fade-out');
-      window.__aquariaUIMode?.setLoading?.(false);
-    }, 340);
+    }, 300);
   }
 
   function playZoneTransition({
@@ -942,31 +951,51 @@ export function createLoadingDirector({ containerEl }) {
   } = {}) {
     cycleTip(false);
     show({ theme, badge, status: title, pct: 12 });
-    const start = performance.now();
+    const startWall = Date.now();
+    const safeDur = Math.max(350, Math.min(2000, Number(durationMs) || 1050));
     let midCalled = false;
+    let doneCalled = false;
+    let stepRaf = 0;
 
-    function step(now) {
-      const elapsed = now - start;
-      const ratio = Math.min(1, elapsed / Math.max(400, durationMs));
+    const completeNow = (immediateHide = false) => {
+      if (doneCalled) return;
+      doneCalled = true;
+      clearTimeout(watchdogId);
+      if (stepRaf) { cancelAnimationFrame(stepRaf); stepRaf = 0; }
+      if (!midCalled) {
+        midCalled = true;
+        try { onMidpoint?.(); } catch (err) { console.error('[ZoneTransition onMidpoint]', err); }
+      }
+      setProgress(100);
+      hide(immediateHide);
+      try { onDone?.(); } catch (err) { console.error('[ZoneTransition onDone]', err); }
+    };
+
+    // STEP 2.2: rAF 스로틀링/지연 시에도 최대 2.5초 내 100% 전환 보장 워치독!
+    const watchdogId = setTimeout(() => {
+      completeNow(true);
+    }, Math.min(2400, safeDur + 550));
+
+    function step() {
+      if (doneCalled) return;
+      const elapsed = Date.now() - startWall;
+      const ratio = Math.min(1, elapsed / safeDur);
       const eased = 1 - Math.pow(1 - ratio, 2.2);
       setProgress(12 + eased * 88);
 
       if (!midCalled && ratio >= 0.45) {
         midCalled = true;
-        try { onMidpoint?.(); } catch (_) {}
+        try { onMidpoint?.(); } catch (err) { console.error('[ZoneTransition onMidpoint]', err); }
       }
 
       if (ratio < 1) {
-        requestAnimationFrame(step);
+        stepRaf = requestAnimationFrame(step);
       } else {
         setProgress(100);
-        setTimeout(() => {
-          hide(false);
-          try { onDone?.(); } catch (_) {}
-        }, 120);
+        setTimeout(() => completeNow(false), 80);
       }
     }
-    requestAnimationFrame(step);
+    stepRaf = requestAnimationFrame(step);
   }
 
   return {

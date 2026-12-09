@@ -492,3 +492,43 @@ body[data-ui-mode="cutscene"] #aq-social-bubble-layer {
 body[data-ui-mode="playing"] .ingame-hud-element {
   transition: opacity 0.2s ease;
 }
+
+/* 4) v70 회귀 차단 가드: 타이틀 페이드아웃 시 클릭 가로채기 봉인 · 노란 잠수버스 시작 프롤로그 & 스킵 버튼 최상위 보장 · 모달 내부 터치 스크롤 복구 */
+#pp-intro-overlay.fade-out,
+#pp-intro-overlay.fade-out * {
+  pointer-events: none !important;
+}
+#pp-opening-prologue {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 2147482600 !important;
+  pointer-events: auto !important;
+}
+#pp-opening-prologue.hidden {
+  display: none !important;
+}
+#pp-story-cs-skip {
+  position: fixed !important;
+  top: max(14px, env(safe-area-inset-top)) !important;
+  right: max(16px, env(safe-area-inset-right)) !important;
+  z-index: 2147483000 !important;
+  pointer-events: auto !important;
+}
+#pp-story-cs-skip.hidden {
+  display: none !important;
+}
+button {
+  touch-action: manipulation;
+}
+.pp-modal-panel,
+.pp-subapp-body,
+.aq-social-modal-card,
+.pp-saga-nb-shell,
+.pp-saga-nb-body,
+.pp-bd-cards,
+.pp-dec-cards,
+.pp-pj-cards,
+.pp-malb-shell,
+.pp-scroll-body {
+  touch-action: pan-y pan-x !important;
+}
