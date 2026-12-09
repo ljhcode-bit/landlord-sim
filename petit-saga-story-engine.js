@@ -181,7 +181,7 @@ export function createSagaStoryEngine(ctx) {
       bar.id = 'pp-saga-mini-bar';
       bar.className = 'pp-saga-mini-bar';
       bar.innerHTML = `
-        <span class="sg-ico">${render3DUIIcon('clipboard', 22)}</span>
+        <span class="sg-ico">${render3DUIIcon('chapter_crest', 24)}</span>
         <span class="sg-txt" id="pp-saga-mini-txt">시즌 1-1화: 강상어의 1차 이자 갚기 (0 / 1,500 코인)</span>
         <span class="sg-cta hidden" id="pp-saga-mini-cta">완료하기!</span>
       `;
@@ -230,19 +230,19 @@ export function createSagaStoryEngine(ctx) {
               <span class="mag-tag">🔍 돋보기 확대 · 깨알 약관 제74조</span>
               <p>※ 단, 전임 문어 촌장이 메갈로 캐피탈(강상어 지점장)에 남긴 어항 대출 원금 및 1차 이자 1,500 코인은 도장 날인과 동시에 100% 승계됩니다.</p>
             </div>
-            <div class="ct-stamp-mark hidden" id="pp-saga-stamp-mark">인수 승인</div>
-            <button type="button" id="pp-saga-sign-btn" class="ct-sign-btn">도장 꾹— 찍고 입주하기!</button>
+            <div class="ct-stamp-mark hidden" id="pp-saga-stamp-mark">${render3DUIIcon('starfish_stamp', 34)} <span>인수 승인</span></div>
+            <button type="button" id="pp-saga-sign-btn" class="ct-sign-btn">${render3DUIIcon('starfish_stamp', 22)} 도장 꾹— 찍고 입주하기!</button>
           </div>
         </div>
 
         <!-- STEP 4: 퀘스트 클리어 리본 & M&A 황금 인장 오버레이 -->
         <div id="pp-saga-clear-overlay" class="pp-saga-clear-overlay hidden">
           <div class="qc-ribbon">
-            <div class="qc-kicker">✨ QUEST CLEAR! 임무 완료 ✨</div>
+            <div class="qc-kicker">${render3DUIIcon('shell_trophy', 30)} <span>QUEST CLEAR! 임무 완료</span> ${render3DUIIcon('shell_trophy', 30)}</div>
             <h2 id="pp-saga-qc-title">1차 이자 상환 & 서쪽 온실 개방!</h2>
             <p id="pp-saga-qc-sub">노란 잠수 버스 1호가 도착해 탐험가 해리가 합류합니다!</p>
           </div>
-          <div class="qc-ma-stamp hidden" id="pp-saga-ma-stamp">👑 M&A 인수합병 완료!</div>
+          <div class="qc-ma-stamp hidden" id="pp-saga-ma-stamp">${render3DUIIcon('ma_stamp', 40)} <span id="pp-saga-ma-stamp-txt">M&A 인수합병 완료!</span></div>
         </div>
 
         <!-- STEP 8: 스마트폰 [📖 바다 이야기 수첩] 모달 -->
@@ -428,6 +428,15 @@ export function createSagaStoryEngine(ctx) {
     }
   }
 
+  function ensurePlayerAndWorldVisibleAfterCutscene() {
+    if (soloDialogue.active || busArrival.active || questClear.active) return;
+    const av = getWorldAvatarMesh?.();
+    if (av && state.currentZone === 'planet') av.visible = true;
+    applyPopulationGatekeeperVisibility();
+    showGlobalSkipBtn(false);
+    setFieldHUDVisible?.(true);
+  }
+
   function closeSoloDialogue(runCb = true) {
     if (!soloDialogue.active) return;
     const cb = soloDialogue.onDone;
@@ -435,27 +444,31 @@ export function createSagaStoryEngine(ctx) {
     soloDialogue.onDone = null;
     soloDialogue.firstMeetTimer = 0;
 
-    if (soloDialogue.tempSpawnedMesh) {
-      sagaWorldGroup.remove(soloDialogue.tempSpawnedMesh);
-      disposeObject3DTree(soloDialogue.tempSpawnedMesh);
-      soloDialogue.tempSpawnedMesh = null;
-    }
-    if (soloDialogue.sirenLight) {
-      scene.remove(soloDialogue.sirenLight);
-      soloDialogue.sirenLight = null;
-    }
-    if (soloDialogue.speakerMesh) {
-      soloDialogue.speakerMesh.rotation.z = 0;
-    }
-    soloDialogue.speakerMesh = null;
+    try {
+      if (soloDialogue.tempSpawnedMesh) {
+        sagaWorldGroup.remove(soloDialogue.tempSpawnedMesh);
+        disposeObject3DTree(soloDialogue.tempSpawnedMesh);
+        soloDialogue.tempSpawnedMesh = null;
+      }
+      if (soloDialogue.sirenLight) {
+        scene.remove(soloDialogue.sirenLight);
+        soloDialogue.sirenLight = null;
+      }
+      if (soloDialogue.speakerMesh) {
+        soloDialogue.speakerMesh.rotation.z = 0;
+      }
+      soloDialogue.speakerMesh = null;
 
-    document.getElementById('pp-saga-solo-dialog')?.classList.add('hidden');
-    document.getElementById('pp-saga-nameplate')?.classList.add('hidden');
-    showGlobalSkipBtn(false);
-    restoreHiddenActors();
-    setFieldHUDVisible?.(true);
+      document.getElementById('pp-saga-solo-dialog')?.classList.add('hidden');
+      document.getElementById('pp-saga-nameplate')?.classList.add('hidden');
+    } finally {
+      restoreHiddenActors();
+      ensurePlayerAndWorldVisibleAfterCutscene();
+    }
 
-    if (runCb && typeof cb === 'function') cb();
+    if (runCb && typeof cb === 'function') {
+      try { cb(); } finally { ensurePlayerAndWorldVisibleAfterCutscene(); }
+    }
   }
 
   // ==================== 4) STEP 1.2: 프롤로그 깨알 계약서 도장 & 강상어 1차 협박 시퀀스 ====================
@@ -475,7 +488,10 @@ export function createSagaStoryEngine(ctx) {
     });
   }
 
+  let contractSigningInProgress = false;
   function handleContractStampSign() {
+    if (contractSigningInProgress) return;
+    contractSigningInProgress = true;
     const s = ensureSagaStoryState(state);
     const modal = document.getElementById('pp-saga-contract-modal');
     const stamp = document.getElementById('pp-saga-stamp-mark');
@@ -485,23 +501,26 @@ export function createSagaStoryEngine(ctx) {
     saveState?.();
 
     setTimeout(() => {
-      modal?.classList.add('hidden');
-      if (!s.kangThreatSeen) {
-        s.kangThreatSeen = true;
-        saveState?.();
-        openSoloFirstPersonDialogue({
-          npcId: 'kang_shark',
-          forceFirstMeet: true,
-          onDone: () => {
-            showToast('🦈 강상어가 검은 압류 잠수함을 타고 어항 바깥으로 물러났습니다! 1차 이자 1,500 코인을 모아 갚아 주세요!');
-            refreshSagaMiniBar();
-            rebuildSagaWorldProps();
-          }
-        });
-      } else {
-        showGlobalSkipBtn(false);
-        setFieldHUDVisible?.(true);
-        refreshSagaMiniBar();
+      try {
+        modal?.classList.add('hidden');
+        if (!s.kangThreatSeen) {
+          s.kangThreatSeen = true;
+          saveState?.();
+          openSoloFirstPersonDialogue({
+            npcId: 'kang_shark',
+            forceFirstMeet: true,
+            onDone: () => {
+              showToast('🦈 강상어가 검은 압류 잠수함을 타고 어항 바깥으로 물러났습니다! 1차 이자 1,500 코인을 모아 갚아 주세요!');
+              refreshSagaMiniBar();
+              rebuildSagaWorldProps();
+            }
+          });
+        } else {
+          ensurePlayerAndWorldVisibleAfterCutscene();
+          refreshSagaMiniBar();
+        }
+      } finally {
+        contractSigningInProgress = false;
       }
     }, 520);
   }
@@ -567,21 +586,22 @@ export function createSagaStoryEngine(ctx) {
     busArrival.active = false;
     busArrival.onDone = null;
 
-    if (busArrival.busMesh) {
-      sagaWorldGroup.remove(busArrival.busMesh);
-      disposeObject3DTree(busArrival.busMesh);
-      busArrival.busMesh = null;
+    try {
+      if (busArrival.busMesh) {
+        sagaWorldGroup.remove(busArrival.busMesh);
+        disposeObject3DTree(busArrival.busMesh);
+        busArrival.busMesh = null;
+      }
+      if (busArrival.npcMesh) {
+        sagaWorldGroup.remove(busArrival.npcMesh);
+        disposeObject3DTree(busArrival.npcMesh);
+        busArrival.npcMesh = null;
+      }
+      document.getElementById('pp-saga-bus-banner')?.classList.add('hidden');
+      rebuildSagaWorldProps();
+    } finally {
+      ensurePlayerAndWorldVisibleAfterCutscene();
     }
-    if (busArrival.npcMesh) {
-      sagaWorldGroup.remove(busArrival.npcMesh);
-      disposeObject3DTree(busArrival.npcMesh);
-      busArrival.npcMesh = null;
-    }
-    document.getElementById('pp-saga-bus-banner')?.classList.add('hidden');
-    showGlobalSkipBtn(false);
-    rebuildSagaWorldProps();
-    applyPopulationGatekeeperVisibility();
-    setFieldHUDVisible?.(true);
 
     // 버스 도착 직후 새 주민과 바로 첫 만남 인사 연결!
     openSoloFirstPersonDialogue({
@@ -608,7 +628,9 @@ export function createSagaStoryEngine(ctx) {
 
     const variant = ep.clearVariant || 'normal_trophy';
     if (stampEl) {
-      stampEl.textContent = ep.clearStampText || '👑 M&A 인수합병 완료!';
+      const stampTxt = document.getElementById('pp-saga-ma-stamp-txt');
+      if (stampTxt) stampTxt.textContent = ep.clearStampText || 'M&A 인수합병 완료!';
+      else stampEl.textContent = ep.clearStampText || 'M&A 인수합병 완료!';
       stampEl.classList.toggle('hidden', variant !== 'debt_ma_stamp');
     }
     ov?.classList.remove('hidden');
@@ -648,25 +670,59 @@ export function createSagaStoryEngine(ctx) {
     const cb = questClear.onDone;
     questClear.active = false;
     questClear.onDone = null;
-    document.getElementById('pp-saga-clear-overlay')?.classList.add('hidden');
-    showGlobalSkipBtn(false);
-    setFieldHUDVisible?.(true);
-    cb?.();
+    try {
+      document.getElementById('pp-saga-clear-overlay')?.classList.add('hidden');
+    } finally {
+      ensurePlayerAndWorldVisibleAfterCutscene();
+    }
+    if (typeof cb === 'function') {
+      try { cb(); } finally { ensurePlayerAndWorldVisibleAfterCutscene(); }
+    }
   }
 
-  // ==================== 7) 에피소드 진행 체크 & 완료 실행 ====================
+  // ==================== 7) 에피소드 다중 성장 축 진행 체크 · 소급 판정(retroactiveQuestCheck) & 완료 실행 ====================
+  function computeVillageCharmStars() {
+    const placed = Array.isArray(state.planetPlaced) ? state.planetPlaced.length : 0;
+    const treeLv = Math.max(1, state.worldTree?.level || 1);
+    const aqSpecies = state.socialAquaria?.donatedSpecies?.length || 0;
+    const extraDomes = (state.saga?.eastSpaDomeUnlocked ? 2 : 0) + (state.saga?.southVipDomeUnlocked ? 3 : 0);
+    return Math.min(20, Math.floor(treeLv * 0.5 + placed * 0.2 + aqSpecies * 0.35 + extraDomes));
+  }
+
+  function getMaxStarForgeLevel() {
+    const lvls = Object.values(state.hyperAddiction?.starForgeLevels || {});
+    return lvls.length ? Math.max(...lvls.map((v) => Number(v) || 0)) : 0;
+  }
+
   function checkEpisodeReady(ep) {
     if (!ep) return false;
     if (state.devMode) return true;
     const s = ensureSagaStoryState(state);
     if (ep.targetFishCount && ep.targetFishCount > 0) {
-      return (s.sagaFishCaught || 0) >= ep.targetFishCount || (state.gatherStats?.fish || 0) >= ep.targetFishCount;
+      const fishDone = (s.sagaFishCaught || 0) >= ep.targetFishCount || (state.gatherStats?.fish || 0) >= ep.targetFishCount;
+      if (!fishDone) return false;
     }
     if (ep.targetCoins && ep.targetCoins > 0) {
-      if (ep.id === 's3_ep2' && (state.hyperAddiction?.defeatedBossIds?.length || 0) > 0) return true;
-      return (state.coins || 0) >= ep.targetCoins;
+      if ((Number(state.coins) || 0) < ep.targetCoins) return false;
     }
+    if (ep.reqCharmStars && computeVillageCharmStars() < ep.reqCharmStars) return false;
+    if (ep.reqStarForgeLv && getMaxStarForgeLevel() < ep.reqStarForgeLv) return false;
+    if (ep.reqNightRushRevenue && (state.hyperAddiction?.bestNightRushRevenue || 0) < ep.reqNightRushRevenue) return false;
+    if (ep.reqAquariumSpecies && (state.socialAquaria?.donatedSpecies?.length || 0) < ep.reqAquariumSpecies) return false;
+    if (ep.reqBossCount && (state.hyperAddiction?.defeatedBossIds?.length || 0) < ep.reqBossCount) return false;
     return true;
+  }
+
+  let lastRetroNotifiedEpId = '';
+  function retroactiveQuestCheck() {
+    const ep = getActiveEpisode();
+    if (!ep) return false;
+    if (checkEpisodeReady(ep) && lastRetroNotifiedEpId !== ep.id) {
+      lastRetroNotifiedEpId = ep.id;
+      showToast(`✨ [${ep.title}] 목표 조건을 이미 달성했습니다! 좌상단 목표 바를 눌러 바로 완료하세요!`);
+      return true;
+    }
+    return false;
   }
 
   function completeCurrentEpisode() {
@@ -976,6 +1032,7 @@ export function createSagaStoryEngine(ctx) {
     }
 
     const ready = checkEpisodeReady(ep);
+    if (ready) retroactiveQuestCheck();
     let progText = '';
     if (ep.targetFishCount) {
       const curF = Math.max(s.sagaFishCaught || 0, state.gatherStats?.fish || 0);

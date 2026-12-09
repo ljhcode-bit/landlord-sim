@@ -1,5 +1,5 @@
-// sw.js — 아쿠아리아 모바일 풀스크린 PWA Network-First 즉시 갱신 서비스 워커 (aquaria-cache-v58)
-const CACHE_NAME = 'aquaria-cache-v58';
+// sw.js — 아쿠아리아 모바일 풀스크린 PWA Network-First 즉시 갱신 서비스 워커 (aquaria-cache-v59)
+const CACHE_NAME = 'aquaria-cache-v59';
 const CORE_SHELL = [
   './',
   './index.html',
@@ -67,7 +67,13 @@ const CORE_SHELL = [
   './assets/models/story_saga/npc_lobster_count_leblanc.glb',
   './assets/models/story_saga/prop_shark_repo_sub.glb',
   './assets/models/story_saga/prop_chained_legacy_vault.glb',
-  './assets/models/story_saga/prop_atlantis_seal_monolith.glb'
+  './assets/models/story_saga/prop_atlantis_seal_monolith.glb',
+  './assets/models/ui_polish/ui_starfish_ink_stamp.glb',
+  './assets/models/ui_polish/ui_golden_ma_stamp.glb',
+  './assets/models/ui_polish/ui_pearl_anvil_hammer.glb',
+  './assets/models/ui_polish/ui_trident_vortex_emblem.glb',
+  './assets/models/ui_polish/ui_golden_shell_trophy.glb',
+  './assets/models/ui_polish/ui_saga_chapter_crest.glb'
 ];
 
 self.addEventListener('install', (event) => {

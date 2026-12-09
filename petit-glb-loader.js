@@ -464,7 +464,15 @@ export const GLB_ASSET_SPECS = {
   npc_lobster_count_leblanc: { url: './assets/models/story_saga/npc_lobster_count_leblanc.glb', goldenRatio: 1.06, fitMode: 'height', anchorBottom: true },
   prop_shark_repo_sub: { url: './assets/models/story_saga/prop_shark_repo_sub.glb', goldenRatio: 3.40, fitMode: 'maxDim', anchorBottom: true },
   prop_chained_legacy_vault: { url: './assets/models/story_saga/prop_chained_legacy_vault.glb', goldenRatio: 1.95, fitMode: 'height', anchorBottom: true },
-  prop_atlantis_seal_monolith: { url: './assets/models/story_saga/prop_atlantis_seal_monolith.glb', goldenRatio: 4.20, fitMode: 'height', anchorBottom: true }
+  prop_atlantis_seal_monolith: { url: './assets/models/story_saga/prop_atlantis_seal_monolith.glb', goldenRatio: 4.20, fitMode: 'height', anchorBottom: true },
+
+  // ==================== STEP 2 (v59): 3D UI 마감 보완 6종 (.glb) ====================
+  ui_starfish_ink_stamp: { url: './assets/models/ui_polish/ui_starfish_ink_stamp.glb', goldenRatio: 0.72, fitMode: 'height', anchorBottom: true },
+  ui_golden_ma_stamp: { url: './assets/models/ui_polish/ui_golden_ma_stamp.glb', goldenRatio: 0.78, fitMode: 'height', anchorBottom: true },
+  ui_pearl_anvil_hammer: { url: './assets/models/ui_polish/ui_pearl_anvil_hammer.glb', goldenRatio: 0.85, fitMode: 'height', anchorBottom: true },
+  ui_trident_vortex_emblem: { url: './assets/models/ui_polish/ui_trident_vortex_emblem.glb', goldenRatio: 0.82, fitMode: 'height', anchorBottom: true },
+  ui_golden_shell_trophy: { url: './assets/models/ui_polish/ui_golden_shell_trophy.glb', goldenRatio: 0.82, fitMode: 'height', anchorBottom: true },
+  ui_saga_chapter_crest: { url: './assets/models/ui_polish/ui_saga_chapter_crest.glb', goldenRatio: 0.78, fitMode: 'height', anchorBottom: true }
 };
 
 const gltfLoader = new GLTFLoader();

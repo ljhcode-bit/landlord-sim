@@ -18,7 +18,8 @@ import {
   CAPITALIST_PRESTIGE_UNLOCKS,
   STAR_FORGE_GEARS,
   STAR_FORGE_TIER_TABLE,
-  CORAL_REFORGE_POTENTIALS
+  CORAL_REFORGE_POTENTIALS,
+  applyEconomySoftCap
 } from './petit-hyper-addiction-data.js';
 
 export function ensureHyperAddictionState(state) {
@@ -148,10 +149,15 @@ export function createHyperAddictionCoreEngine(ctx) {
       nightVipMult = Math.min(25.0, nightVipMult * 2.5);
     }
 
+    // STEP 4 (v59): 30일+ 장기 성장 밸런스를 위한 곱연산 수익 체감 소프트캡 (단일 소스)
+    const cappedTotal = applyEconomySoftCap(totalMult);
+    const cappedRent = applyEconomySoftCap(rentMult);
+
     return {
-      totalMult: Number(totalMult.toFixed(2)),
-      cropMult: Number(cropMult.toFixed(2)),
-      rentMult: Number(rentMult.toFixed(2)),
+      totalMult: cappedTotal,
+      rawTotalMult: Number(totalMult.toFixed(2)),
+      cropMult: applyEconomySoftCap(cropMult),
+      rentMult: cappedRent,
       nightVipMult: Number(nightVipMult.toFixed(2)),
       activeChips
     };
@@ -945,11 +951,14 @@ export function createHyperAddictionCoreEngine(ctx) {
     const payoutCoins = Math.round(baseDishPrice * rushMult * totalMult * potMult * vipBonus);
     const payoutDew = Math.max(1, Math.round((usedPremiumStock ? nightRush.dishSpec.dewTip : 2) * (tb.isVip ? 1.5 : 1.0)));
 
-    nightRush.revenueCoins += payoutCoins;
-    nightRush.earnedDew += payoutDew;
+    const safePayoutCoins = Number.isFinite(payoutCoins) && payoutCoins > 0 ? Math.min(payoutCoins, 999999999) : 0;
+    const safePayoutDew = Number.isFinite(payoutDew) && payoutDew > 0 ? Math.min(payoutDew, 99999) : 1;
+
+    nightRush.revenueCoins = Math.max(0, (Number(nightRush.revenueCoins) || 0) + safePayoutCoins);
+    nightRush.earnedDew = Math.max(0, (Number(nightRush.earnedDew) || 0) + safePayoutDew);
 
     // 테이블에서 황금 코인 산더미 & 진주 이슬이 폭발해 캐릭터에게 자석처럼 흡수!!
-    spawnMagneticCoinExplosion(tb.pos, rushMult >= 5 ? 16 : 10, payoutCoins, payoutDew);
+    spawnMagneticCoinExplosion(tb.pos, rushMult >= 5 ? 16 : 10, safePayoutCoins, safePayoutDew);
     spawnBurst?.(tb.pos.clone().add(new THREE.Vector3(0, 1.2, 0)), rushMult >= 7.5 ? '#FF4D6D' : '#FFE66D', 18);
     playAquariaSynthTone('marimba', 523.25 + nightRush.multTierIdx * 85, 783.99 + nightRush.multTierIdx * 95, 0.28);
 
@@ -962,24 +971,41 @@ export function createHyperAddictionCoreEngine(ctx) {
 
   function finishNightGoldenRush() {
     if (!nightRush.active) return;
-    nightRush.active = false;
-    document.getElementById('ha-night-rush-hud')?.classList.add('hidden');
+    const finalRevenue = Math.max(0, Math.floor(Number(nightRush.revenueCoins) || 0));
+    const finalDew = Math.max(0, Math.floor(Number(nightRush.earnedDew) || 0));
+    const finalServed = Math.max(0, Math.floor(Number(nightRush.servedCount) || 0));
+    const finalPeakMult = Math.max(1.0, Number(nightRush.peakMult) || 1.0);
 
-    if (nightRush.plazaGroup) {
-      scene.remove(nightRush.plazaGroup);
-      disposeObject3DTree(nightRush.plazaGroup);
-      nightRush.plazaGroup = null;
-      nightRush.otterWaiterMesh = null;
-    }
-    if (scene.fog && getCurrentZone() === 'planet') {
-      scene.fog.color.set('#0A2463');
+    try {
+      nightRush.active = false;
+      nightRush.remainSec = 0;
+      nightRush.streak = 0;
+      nightRush.multTierIdx = 0;
+      nightRush.peakMult = 1.0;
+      nightRush.tables = [];
+      document.getElementById('ha-night-rush-hud')?.classList.add('hidden');
+
+      if (nightRush.plazaGroup) {
+        scene.remove(nightRush.plazaGroup);
+        disposeObject3DTree(nightRush.plazaGroup);
+        nightRush.plazaGroup = null;
+        nightRush.otterWaiterMesh = null;
+      }
+      if (scene.fog && getCurrentZone() === 'planet') {
+        scene.fog.color.set('#0A2463');
+      }
+
+      if (!Number.isFinite(state.coins) || state.coins < 0) state.coins = 0;
+    } catch (_) {
+      nightRush.active = false;
+      nightRush.tables = [];
     }
 
     const ha = ensureHyperAddictionState(state);
     ha.nightRushCount = (ha.nightRushCount || 0) + 1;
-    const isNewRecord = nightRush.revenueCoins > (ha.bestNightRushRevenue || 0);
+    const isNewRecord = finalRevenue > (ha.bestNightRushRevenue || 0);
     if (isNewRecord) {
-      ha.bestNightRushRevenue = nightRush.revenueCoins;
+      ha.bestNightRushRevenue = finalRevenue;
     }
 
     playAquariaSynthTone('fanfare');
@@ -993,7 +1019,7 @@ export function createHyperAddictionCoreEngine(ctx) {
           ${render3DUIIcon('night_rush', 32)}
           <div>
             <h3>황금 야간 영업 정산 영수증 ${isNewRecord ? '(신기록 달성!! 🏆)' : ''}</h3>
-            <small>총 서빙 ${nightRush.servedCount}접시 · 최고 폭주 배수 RUSH x${nightRush.peakMult.toFixed(1)}</small>
+            <small>총 서빙 ${finalServed}접시 · 최고 폭주 배수 RUSH x${finalPeakMult.toFixed(1)}</small>
           </div>
         </div>
         <button type="button" data-ha-close class="aq-x-btn">확인</button>
@@ -1001,8 +1027,8 @@ export function createHyperAddictionCoreEngine(ctx) {
       <div class="aq-modal-body" style="text-align:center;">
         <div class="ha-receipt-total">
           <span>오늘 밤 총매출</span>
-          <strong>+${nightRush.revenueCoins.toLocaleString()} 코인!!</strong>
-          <small>진주 이슬 팁 +${nightRush.earnedDew}개 · 역대 최고 기록: ${ha.bestNightRushRevenue.toLocaleString()} 코인</small>
+          <strong>+${finalRevenue.toLocaleString()} 코인!!</strong>
+          <small>진주 이슬 팁 +${finalDew}개 · 역대 최고 기록: ${ha.bestNightRushRevenue.toLocaleString()} 코인</small>
         </div>
         <p style="font-size:13px;color:#334155;margin:12px 0;">심해 3층 전설 어종과 세트 시너지 배수를 올리면 다음 밤 매출 <strong>100,000 코인+</strong>에 도전할 수 있습니다!</p>
         <div class="aq-center-actions" style="gap:10px;flex-wrap:wrap;">

@@ -112,7 +112,7 @@ export const UI_ICON_SPECS = {
   drift_bottle:      { glb: 'pearl_purifier',                 pitch: 22, yaw: -28, roll: 12, tint: '#72EFDD' },
 
   // 6. v51 Hyper-Addiction 5대 하드코어 도파민 엔진 전용 3D 스튜디오 아이콘
-  star_forge:        { glb: 'tool_hammer',                    pitch: 24, yaw: -32, roll: -14, tint: '#FFD166' },
+  star_forge:        { glb: 'ui_pearl_anvil_hammer',          pitch: 24, yaw: -28, roll: -6,  tint: '#FFD166' },
   blessing_tarot:    { glb: 'item_abyss_core',                pitch: 20, yaw: -26, roll: 8,   tint: '#C77DFF' },
   night_rush:        { glb: 'drink_mango_cream_parfait',      pitch: 20, yaw: -24, roll: 6,   tint: '#FFB703' },
   boss_bounty:       { glb: 'fish_whale_chibi',               pitch: 18, yaw: -34, roll: 6,   tint: '#FFE66D' },
@@ -128,7 +128,11 @@ export const UI_ICON_SPECS = {
   shark_repo_sub:    { glb: 'prop_shark_repo_sub',            pitch: 18, yaw: -32, roll: 4,   tint: '#E63946' },
   legacy_vault:      { glb: 'prop_chained_legacy_vault',      pitch: 20, yaw: -28, roll: 4,   tint: '#FFD166' },
   atlantis_monolith: { glb: 'prop_atlantis_seal_monolith',    pitch: 18, yaw: -24, roll: 3,   tint: '#00F5D4' },
-  vortex_ult:        { glb: 'weapon_aqua_harpoon',            pitch: 24, yaw: -36, roll: -24, tint: '#FFD166' },
+  vortex_ult:        { glb: 'ui_trident_vortex_emblem',       pitch: 22, yaw: -26, roll: -6,  tint: '#00F5D4' },
+  starfish_stamp:    { glb: 'ui_starfish_ink_stamp',          pitch: 24, yaw: -24, roll: 6,   tint: '#FF5D73' },
+  ma_stamp:          { glb: 'ui_golden_ma_stamp',             pitch: 22, yaw: -26, roll: -8,  tint: '#FFD166' },
+  shell_trophy:      { glb: 'ui_golden_shell_trophy',         pitch: 20, yaw: -22, roll: 4,   tint: '#FFE66D' },
+  chapter_crest:     { glb: 'ui_saga_chapter_crest',          pitch: 18, yaw: -22, roll: 3,   tint: '#00B4D8' },
   golden_sub:        { glb: 'bus_submarine_chibi',            pitch: 18, yaw: -36, roll: 5,   tint: '#FFE66D' },
   electric_jelly:    { glb: 'hat_jellyfish',                  pitch: 22, yaw: -22, roll: 8,   tint: '#00F5D4' }
 };

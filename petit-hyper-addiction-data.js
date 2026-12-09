@@ -438,17 +438,25 @@ export const STAR_FORGE_GEARS = [
 ];
 
 export const STAR_FORGE_TIER_TABLE = [
-  { targetLv: 1, baseRate: 95, coinCost: 220, dewCost: 0, powerMult: 1.18, auraTitle: '진주 연마 (+1)' },
-  { targetLv: 2, baseRate: 88, coinCost: 450, dewCost: 0, powerMult: 1.38, auraTitle: '해류 각인 (+2)' },
-  { targetLv: 3, baseRate: 78, coinCost: 850, dewCost: 8, powerMult: 1.65, auraTitle: '아쿠아 물방울 오라 개방! (+3)' },
-  { targetLv: 4, baseRate: 68, coinCost: 1450, dewCost: 12, powerMult: 1.95, auraTitle: '심해 파동 증폭 (+4)' },
-  { targetLv: 5, baseRate: 58, coinCost: 2400, dewCost: 18, powerMult: 2.35, auraTitle: '찬란한 황금 스파크 오라 개방! (+5)' },
-  { targetLv: 6, baseRate: 48, coinCost: 3900, dewCost: 25, powerMult: 2.80, auraTitle: '황금 번개 공명 (+6)' },
-  { targetLv: 7, baseRate: 38, coinCost: 6200, dewCost: 35, powerMult: 3.45, auraTitle: '네온 시안-핑크 오로라 검기 개방! (+7)' },
-  { targetLv: 8, baseRate: 30, coinCost: 9800, dewCost: 48, powerMult: 4.20, auraTitle: '초심해 오로라 폭주 (+8)' },
-  { targetLv: 9, baseRate: 24, coinCost: 15500, dewCost: 65, powerMult: 5.10, auraTitle: '해신의 권능 임계 (+9)' },
-  { targetLv: 10, baseRate: 18, coinCost: 25000, dewCost: 90, powerMult: 6.80, auraTitle: 'MAX 전설의 심해 신화 성운 오라! (+10)' }
+  { targetLv: 1, baseRate: 95, coinCost: 350, dewCost: 0, powerMult: 1.18, auraTitle: '진주 연마 (+1)' },
+  { targetLv: 2, baseRate: 88, coinCost: 900, dewCost: 8, powerMult: 1.38, auraTitle: '해류 각인 (+2)' },
+  { targetLv: 3, baseRate: 76, coinCost: 2600, dewCost: 26, powerMult: 1.65, auraTitle: '아쿠아 물방울 오라 개방! (+3)' },
+  { targetLv: 4, baseRate: 64, coinCost: 7500, dewCost: 70, powerMult: 1.95, auraTitle: '심해 파동 증폭 (+4)' },
+  { targetLv: 5, baseRate: 52, coinCost: 22000, dewCost: 170, powerMult: 2.35, auraTitle: '찬란한 황금 스파크 오라 개방! (+5)' },
+  { targetLv: 6, baseRate: 42, coinCost: 68000, dewCost: 340, powerMult: 2.80, auraTitle: '황금 번개 공명 (+6)' },
+  { targetLv: 7, baseRate: 32, coinCost: 190000, dewCost: 580, powerMult: 3.45, auraTitle: '네온 시안-핑크 오로라 검기 개방! (+7)' },
+  { targetLv: 8, baseRate: 24, coinCost: 520000, dewCost: 920, powerMult: 4.20, auraTitle: '초심해 오로라 폭주 (+8)' },
+  { targetLv: 9, baseRate: 18, coinCost: 1350000, dewCost: 1450, powerMult: 5.10, auraTitle: '해신의 권능 임계 (+9)' },
+  { targetLv: 10, baseRate: 12, coinCost: 3200000, dewCost: 2200, powerMult: 6.80, auraTitle: 'MAX 전설의 심해 신화 성운 오라! (+10)' }
 ];
+
+// STEP 4 (v59): 30일+ 장기 성장 밸런스를 위한 곱연산 수익 체감 소프트캡 (단일 소스)
+export function applyEconomySoftCap(rawMult) {
+  const v = Number(rawMult);
+  if (!Number.isFinite(v) || v <= 1.0) return 1.0;
+  if (v <= 2.5) return Number(v.toFixed(2));
+  return Number((2.5 + Math.pow(v - 2.5, 0.42) * 0.95).toFixed(2));
+}
 
 export const CORAL_REFORGE_POTENTIALS = [
   { id: 'pot_triple_harvest', grade: 'LEGENDARY', hex: '#FFB703', text: '전설: 수확·채집 시 35% 확률로 아이템 +3개 추가 드랍!' },

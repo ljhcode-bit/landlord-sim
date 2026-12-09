@@ -1015,6 +1015,15 @@ export function createDeepSeaSwimmingHuntingController(ctx) {
     if (state.currentZone !== 'deep_sea_reef') return;
 
     const doReturn = () => {
+      cancelOneButtonCharge();
+      if (oneButtonCombat.vortexMesh) {
+        if (oneButtonCombat.vortexMesh.parent) oneButtonCombat.vortexMesh.parent.remove(oneButtonCombat.vortexMesh);
+        disposeObject3DTree(oneButtonCombat.vortexMesh);
+        oneButtonCombat.vortexMesh = null;
+      }
+      oneButtonCombat.vortexActiveSec = 0;
+      oneButtonCombat.hitstopRemain = 0;
+      oneButtonCombat.shakeRemain = 0;
       clearAllProjectiles();
       closeAllExclusiveDrawers?.('deep_sea_exit');
       const stCtrl = getStaminaCtrl?.();
