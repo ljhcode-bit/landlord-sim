@@ -1359,11 +1359,12 @@ export function createHyperAddictionCoreEngine(ctx) {
         showToast(msg);
         openStarForgeModal(forgeSelectedGear, msg);
       } else {
-        ha.starForgePity[forgeSelectedGear] = Math.min(100, pity + 45);
+        const pityGain = nextTier.pityStep || 50;
+        ha.starForgePity[forgeSelectedGear] = Math.min(100, pity + pityGain);
         playAquariaSynthTone('puffer_boom');
         saveState();
         updateHUD?.();
-        const msg = `아깝다! 세공 미끄러짐 (장비 손상 없음! 해신의 축복 천장 게이지 +45% -> 현재 ${ha.starForgePity[forgeSelectedGear]}%)`;
+        const msg = `아깝다! 세공 미끄러짐 (장비 손상 없음! 해신의 축복 천장 게이지 +${pityGain}% -> 현재 ${ha.starForgePity[forgeSelectedGear]}%)`;
         openStarForgeModal(forgeSelectedGear, msg);
       }
     });

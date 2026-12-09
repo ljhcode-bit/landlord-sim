@@ -14,7 +14,8 @@ export const DEEP_SEA_DEPTH_TIERS = [
     dangerStars: '★☆☆',
     fogHex: '#0A4F68',
     ambientHex: '#72EFDD',
-    drainPerSec: 0.95,
+    drainPerSec: 2.04,
+    bubbleRefillPct: 10,
     valueMultLabel: '기본 1x~3x',
     reqStarLevel: 0
   },
@@ -28,9 +29,10 @@ export const DEEP_SEA_DEPTH_TIERS = [
     dangerStars: '★★☆',
     fogHex: '#071E4A',
     ambientHex: '#3A86FF',
-    drainPerSec: 1.72,
+    drainPerSec: 1.80,
+    bubbleRefillPct: 15,
     valueMultLabel: '희귀 5x~15x',
-    reqStarLevel: 1
+    reqStarLevel: 2
   },
   {
     tier: 3,
@@ -42,9 +44,40 @@ export const DEEP_SEA_DEPTH_TIERS = [
     dangerStars: '★★★',
     fogHex: '#17072E',
     ambientHex: '#C77DFF',
-    drainPerSec: 2.65,
+    drainPerSec: 1.70,
+    bubbleRefillPct: 16,
     valueMultLabel: '전설 15x~50x & 보스',
-    reqStarLevel: 3
+    reqStarLevel: 4
+  },
+  {
+    tier: 4,
+    minDepthM: 150,
+    maxDepthM: 220,
+    yTop: -34.0,
+    yBottom: -48.0,
+    name: '4층 자수정 수정 동굴',
+    dangerStars: '★★★★',
+    fogHex: '#1B0638',
+    ambientHex: '#E0AAFF',
+    drainPerSec: 1.56,
+    bubbleRefillPct: 23,
+    valueMultLabel: '신화 40x~80x & 수정 광맥',
+    reqStarLevel: 6
+  },
+  {
+    tier: 5,
+    minDepthM: 220,
+    maxDepthM: 300,
+    yTop: -48.0,
+    yBottom: -64.0,
+    name: '5층 고대 수도 아틀란티스',
+    dangerStars: '★★★★★',
+    fogHex: '#041E42',
+    ambientHex: '#00F5D4',
+    drainPerSec: 1.50,
+    bubbleRefillPct: 24,
+    valueMultLabel: '태초 80x~150x & 수호신',
+    reqStarLevel: 8
   }
 ];
 
@@ -109,26 +142,30 @@ export const DEEP_SEA_BOSS_BOUNTIES = [
     iconKey: 'boss_bounty',
     glbKey: 'fish_whale_chibi',
     scale: 0.88,
-    maxHp: 320,
+    maxHp: 7400,
+    recStarLevel: 6,
+    fightDrainPerSec: 1.88,
     bountyCoins: 38000,
     bountyDew: 160,
-    oxygenHit: 18,
+    oxygenHit: 16,
     tintHex: '#FFE66D',
-    chargeInterval: 5.5
+    chargeInterval: 5.2
   },
   {
     id: 'boss_crystal_kraken_manta',
     name: '심연의 폭군: 크리스탈 크라켄 가오리',
-    subtitle: '초심해 네온 폭풍 보스 · 현상금 55,000 코인',
+    subtitle: '초심해 아틀란티스 수호신 · 현상금 55,000 코인',
     iconKey: 'abyss_core',
     glbKey: 'fish_manta_vivid',
     scale: 2.15,
-    maxHp: 460,
+    maxHp: 11200,
+    recStarLevel: 8,
+    fightDrainPerSec: 1.82,
     bountyCoins: 55000,
     bountyDew: 240,
-    oxygenHit: 20,
+    oxygenHit: 18,
     tintHex: '#C77DFF',
-    chargeInterval: 4.8
+    chargeInterval: 4.6
   }
 ];
 
@@ -438,16 +475,16 @@ export const STAR_FORGE_GEARS = [
 ];
 
 export const STAR_FORGE_TIER_TABLE = [
-  { targetLv: 1, baseRate: 95, coinCost: 350, dewCost: 0, powerMult: 1.18, auraTitle: '진주 연마 (+1)' },
-  { targetLv: 2, baseRate: 88, coinCost: 900, dewCost: 8, powerMult: 1.38, auraTitle: '해류 각인 (+2)' },
-  { targetLv: 3, baseRate: 76, coinCost: 2600, dewCost: 26, powerMult: 1.65, auraTitle: '아쿠아 물방울 오라 개방! (+3)' },
-  { targetLv: 4, baseRate: 64, coinCost: 7500, dewCost: 70, powerMult: 1.95, auraTitle: '심해 파동 증폭 (+4)' },
-  { targetLv: 5, baseRate: 52, coinCost: 22000, dewCost: 170, powerMult: 2.35, auraTitle: '찬란한 황금 스파크 오라 개방! (+5)' },
-  { targetLv: 6, baseRate: 42, coinCost: 68000, dewCost: 340, powerMult: 2.80, auraTitle: '황금 번개 공명 (+6)' },
-  { targetLv: 7, baseRate: 32, coinCost: 190000, dewCost: 580, powerMult: 3.45, auraTitle: '네온 시안-핑크 오로라 검기 개방! (+7)' },
-  { targetLv: 8, baseRate: 24, coinCost: 520000, dewCost: 920, powerMult: 4.20, auraTitle: '초심해 오로라 폭주 (+8)' },
-  { targetLv: 9, baseRate: 18, coinCost: 1350000, dewCost: 1450, powerMult: 5.10, auraTitle: '해신의 권능 임계 (+9)' },
-  { targetLv: 10, baseRate: 12, coinCost: 3200000, dewCost: 2200, powerMult: 6.80, auraTitle: 'MAX 전설의 심해 신화 성운 오라! (+10)' }
+  { targetLv: 1, baseRate: 95, pityStep: 50, coinCost: 350, dewCost: 0, powerMult: 1.18, auraTitle: '진주 연마 (+1)' },
+  { targetLv: 2, baseRate: 88, pityStep: 50, coinCost: 900, dewCost: 8, powerMult: 1.38, auraTitle: '해류 각인 (+2)' },
+  { targetLv: 3, baseRate: 78, pityStep: 35, coinCost: 2500, dewCost: 24, powerMult: 1.65, auraTitle: '아쿠아 물방울 오라 개방! (+3)' },
+  { targetLv: 4, baseRate: 68, pityStep: 35, coinCost: 7000, dewCost: 60, powerMult: 1.95, auraTitle: '심해 파동 증폭 (+4)' },
+  { targetLv: 5, baseRate: 56, pityStep: 35, coinCost: 20000, dewCost: 130, powerMult: 2.35, auraTitle: '찬란한 황금 스파크 오라 개방! (+5)' },
+  { targetLv: 6, baseRate: 46, pityStep: 35, coinCost: 58000, dewCost: 245, powerMult: 2.80, auraTitle: '황금 번개 공명 (+6)' },
+  { targetLv: 7, baseRate: 42, pityStep: 50, coinCost: 155000, dewCost: 480, powerMult: 3.45, auraTitle: '네온 시안-핑크 오로라 검기 개방! (+7)' },
+  { targetLv: 8, baseRate: 35, pityStep: 50, coinCost: 410000, dewCost: 760, powerMult: 4.20, auraTitle: '초심해 오로라 폭주 (+8)' },
+  { targetLv: 9, baseRate: 30, pityStep: 50, coinCost: 1050000, dewCost: 1220, powerMult: 5.10, auraTitle: '해신의 권능 임계 (+9)' },
+  { targetLv: 10, baseRate: 25, pityStep: 50, coinCost: 2400000, dewCost: 1980, powerMult: 6.80, auraTitle: 'MAX 전설의 심해 신화 성운 오라! (+10)' }
 ];
 
 // STEP 4 (v59): 30일+ 장기 성장 밸런스를 위한 곱연산 수익 체감 소프트캡 (단일 소스)
